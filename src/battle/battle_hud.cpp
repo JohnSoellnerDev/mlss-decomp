@@ -1361,9 +1361,9 @@ void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase)
     else
         mode = CURSOR_LIST_BARRED;
 
-    x = (gListWindowX[list] << 3) + 4 + gWorld->battleMap->camera_x();
+    x = gListWindowX[list] * 8 + 4 + gWorld->battleMap->camera_x();
     y = gWorld->battleMap->camera_y();
-    rowOffset = index * LIST_ROW_HEIGHT + (gListWindowY[list] << 3);
+    rowOffset = index * LIST_ROW_HEIGHT + gListWindowY[list] * 8;
     cursor_place(x, 0, y - rowOffset - 24, mode, SPRITE_BATTLE_ICONS);
 }
 
@@ -1420,7 +1420,7 @@ void bros_level_icon_step(u16 block)
     }
     else if (gWorld->uploadState == ANIM_SECOND_HALF)
     {
-        dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((block << 4) + 8) << 5), ANIM_TILES_VRAM,
+        dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + ((block << 4) + 8) * 32, ANIM_TILES_VRAM,
                           ANIM_FRAME_BYTES, 32, DMA_NEXT_VBLANK);
     }
 
@@ -1446,7 +1446,7 @@ void bros_level_icon_show(u16 block)
     }
     else if (countdown > 0 && countdown <= 18)
     {
-        dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((block << 4) + 8) << 5), ANIM_TILES_VRAM,
+        dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + ((block << 4) + 8) * 32, ANIM_TILES_VRAM,
                           ANIM_FRAME_BYTES, 32, DMA_NEXT_VBLANK);
     }
 }
@@ -2605,7 +2605,7 @@ void hp_panel_set_mode(u32 index, s32 mode)
     {
         panel->index = mode;
 
-        dma_copy_or_queue(gWorld->tileBank + (((mode * 3) << 8) + 196 * TILE_SIZE_4BPP), OBJ_TILES(111),
+        dma_copy_or_queue(gWorld->tileBank + ((mode * 3) * 256 + 196 * TILE_SIZE_4BPP), OBJ_TILES(111),
                           24 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
         switch (mode)
         {

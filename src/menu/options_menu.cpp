@@ -1143,8 +1143,8 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
     for (page = 0; page < 5; page++)
     {
         lang = gSys.lang;
-        y = gFormatTextY[(lang * 5) + page];
-        boxW = gFormatPageSizes[(lang * 10) + (page * 2)];
+        y = gFormatTextY[lang * 5 + page];
+        boxW = gFormatPageSizes[lang * 10 + page * 2];
         source = gFormatPageTexts[page][lang];
 
         text[0] = TEXT_COMMAND;
@@ -1428,8 +1428,8 @@ void OptionsMenu::open_page(s32 w, s32 h)
     left = 15 - w / 2;
     top = 10 - h / 2;
     popup_open(&window, windowMap, left, top, w, h, VRAM_OFFSET(BG_MAP(25)));
-    promptX = (left << 3) + (w << 2) - 16;
-    promptY = ((top + h) << 3) - 22;
+    promptX = left * 8 + w * 4 - 16;
+    promptY = (top + h) * 8 - 22;
 }
 
 /* Opens a popup of width by height tiles in the middle of the screen. */

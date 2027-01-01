@@ -967,12 +967,12 @@ bool Chuckorok::step(struct ChuckolaPair *pair, u32 turn, struct MiniObjList *li
 
             if (hits > 1)
             {
-                rock->set_pos(pos.x + (rock->velocity.x << 3), 0, pos.z + (rock->velocity.z << 3));
+                rock->set_pos(pos.x + rock->velocity.x * 8, 0, pos.z + rock->velocity.z * 8);
                 sprite_set_anim(this->sprite, CHUCKOROK_ANIM_HURT_THROW, 0, NULL, 0);
             }
             else
             {
-                rock->set_pos(pos.x + (rock->velocity.x << 4), 0, pos.z + (rock->velocity.z << 4));
+                rock->set_pos(pos.x + rock->velocity.x * 16, 0, pos.z + rock->velocity.z * 16);
                 sprite_set_anim(this->sprite, CHUCKOROK_ANIM_THROW, 0, NULL, 0);
             }
 

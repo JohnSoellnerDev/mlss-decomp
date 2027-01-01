@@ -794,7 +794,7 @@ struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 
                 affine = partMode;
         }
 
-        size = gOamSizeTable + (((part->attr0High >> 6) << 3) + ((part->attr1High >> 6) << 1));
+        size = gOamSizeTable + ((part->attr0High >> 6) * 8 + (part->attr1High >> 6) * 2);
         w = size[0];
         h = size[1];
         dx = part->x;
@@ -984,7 +984,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
         else
             affine = mode;
 
-        size = gOamSizeTable + ((part->flags >> 4) << 1);
+        size = gOamSizeTable + (part->flags >> 4) * 2;
         w = size[0];
         h = size[1];
         dx = part->dx;
@@ -1164,7 +1164,7 @@ struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 
     for (i = 0; i < count; i++, part++)
     {
         flags = part->flags;
-        size = gOamSizeTable + ((flags >> 4) << 1);
+        size = gOamSizeTable + (flags >> 4) * 2;
         w = size[0];
         h = size[1];
         dx = part->dx;
@@ -1335,7 +1335,7 @@ struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 
     for (i = 0; i < count; i++, part++)
     {
         flags = part->flags;
-        size = gOamSizeTable + ((flags >> 4) << 1);
+        size = gOamSizeTable + (flags >> 4) * 2;
         w = size[0];
         h = size[1];
         dx = part->dx;
@@ -1515,7 +1515,7 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
         y = part->y;
         tileBits = part->tile;
 
-        size = gOamSizeTable + (((x >> 6) << 3) + ((y >> 6) << 1));
+        size = gOamSizeTable + ((x >> 6) * 8 + (y >> 6) * 2);
         w = size[0];
         h = size[1];
         dx = x & 0x3F;
@@ -1684,7 +1684,7 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
         y = part->y;
         tileBits = part->tile;
 
-        size = gOamSizeTable + (((x >> 6) << 3) + ((y >> 6) << 1));
+        size = gOamSizeTable + ((x >> 6) * 8 + (y >> 6) * 2);
         w = size[0];
         h = size[1];
         dx = x & 0x3F;

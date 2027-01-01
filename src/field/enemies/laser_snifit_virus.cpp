@@ -184,7 +184,7 @@ static void laser_snifit_line_up(struct Room *room, struct Enemy *enemy)
         if (enemy->moveDestX == enemy->posX && enemy->moveDestY == enemy->posY && !enemy->body->active)
         {
             enemy->set_dir_anim(
-                gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + LASER_SNIFIT_ANIM_CHARGE, 0);
+                gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8] + LASER_SNIFIT_ANIM_CHARGE, 0);
             enemy->set_anim_speed(16);
             ai->state = laser_snifit_charge;
             ai->nextState = laser_snifit_shoot;
@@ -262,7 +262,7 @@ static void laser_snifit_charge(struct Room *room, struct Enemy *enemy)
         ai->timer++;
     if (ai->timer < 6 && enemy->sprite->animDone && ++ai->timer == 6)
     {
-        enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + LASER_SNIFIT_ANIM_SHOOT,
+        enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8] + LASER_SNIFIT_ANIM_SHOOT,
                             0);
         ai->timer++;
         enemy->sprite->endMode = ANIM_HOLD_LAST;
@@ -275,7 +275,7 @@ static void laser_snifit_charge(struct Room *room, struct Enemy *enemy)
     broIndex = rand_below(4, mt19937_next());
     speed = *(((const struct HuntParams *)ai->tables[AI_PARAMS])->throwSpeed + broIndex);
     enemy->allowsActions = 0;
-    dir = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
+    dir = gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8];
     facing = dir;
 
     body->set_dir_anim((facing & 1) + LASER_SNIFIT_ANIM_LASER, 0);

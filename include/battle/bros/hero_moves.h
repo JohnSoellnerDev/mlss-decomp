@@ -64,4 +64,10 @@ inline void body_speed_slow(struct Actor *a, struct Actor *b, struct Actor *part
         body_speed_set(a, b, partner, 100);
 }
 
+/* The part of its path (up to PATH_END) at which a jump is at its top; see parabola_height */
+inline s32 parabola_top(s32 span, s32 offset)
+{
+    return DIV(offset << 14, span);
+}
+
 #endif /* GUARD_BATTLE_BROS_HERO_MOVES_H */

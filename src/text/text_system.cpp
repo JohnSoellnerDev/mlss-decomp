@@ -847,7 +847,7 @@ void TextLayer::close_boxes()
             {
                 u16 x = col;
                 for (; x < colEnd; x++)
-                    this->state->tileMap[(y << 5) + x] = this->state->blankTile;
+                    this->state->tileMap[y * 32 + x] = this->state->blankTile;
             }
 
             box->printer.text = NULL;
@@ -897,7 +897,7 @@ void TextLayer::box_close(u16 index)
         {
             u16 x = col;
             for (; x < colEnd; x++)
-                this->state->tileMap[(y << 5) + x] = this->state->blankTile;
+                this->state->tileMap[y * 32 + x] = this->state->blankTile;
         }
 
         this->state->openBoxes &= ~(1 << index);
@@ -1551,7 +1551,7 @@ void TextLayer::box_fill_buffer(u8 *tiles, u32 unused2, u32 unused3, u8 cols, u8
 /* Clears a box with its frame (not used). */
 void TextLayer::box_clear(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
-    gTileRectFill(tiles, cols + 1, x, y, x + (cols << 3), y + (rows << 3), 0);
+    gTileRectFill(tiles, cols + 1, x, y, x + cols * 8, y + rows * 8, 0);
 }
 
 /* Fills the inside of a box with the colour of a balloon. */

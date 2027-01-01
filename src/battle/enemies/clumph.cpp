@@ -164,7 +164,7 @@ static void quake_dust_spread(struct Actor *obj)
     /* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
     dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
     dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
-    dist = gSqrt(dx * dx + dy * (dy * 4));
+    dist = gSqrt(dx * dx + (dy * 2) * (dy * 2));
     if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
         (hero->side == SIDE_HERO && !hero->hurt))
     {
@@ -178,7 +178,7 @@ static void quake_dust_spread(struct Actor *obj)
 
         dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
         dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
-        dist = gSqrt(dx * dx + dy * (dy * 4));
+        dist = gSqrt(dx * dx + (dy * 2) * (dy * 2));
         if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
             (hero->side == SIDE_HERO && !hero->hurt))
         {
@@ -276,7 +276,7 @@ static void slow_quake_dust_spread(struct Actor *obj)
     /* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
     dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
     dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
-    dist = gSqrt(dx * dx + dy * (dy * 4));
+    dist = gSqrt(dx * dx + (dy * 2) * (dy * 2));
     if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
         (hero->side == SIDE_HERO && !hero->hurt))
     {
@@ -290,7 +290,7 @@ static void slow_quake_dust_spread(struct Actor *obj)
 
         dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
         dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
-        dist = gSqrt(dx * dx + dy * (dy * 4));
+        dist = gSqrt(dx * dx + (dy * 2) * (dy * 2));
         if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
             (hero->side == SIDE_HERO && !hero->hurt))
         {

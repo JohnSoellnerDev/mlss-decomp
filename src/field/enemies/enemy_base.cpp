@@ -1184,7 +1184,7 @@ static void enemy_start_random_wander(struct FieldObj *enemy, s8 (*start_move)(s
     start_move(enemy, dist, speed);
 
     enemy->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
-    enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8], 0);
+    enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8], 0);
     enemy->state = OBJ_STATE_TURN_WALK;
 }
 

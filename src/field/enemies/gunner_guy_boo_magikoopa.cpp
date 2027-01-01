@@ -1064,7 +1064,7 @@ static void boo_play_pose(struct FieldObj *enemy, u8 pose)
 
     enemy->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
     enemy->state = OBJ_STATE_PLAY;
-    enemy->set_dir_anim(pose + gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8], 0);
+    enemy->set_dir_anim(pose + gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8], 0);
 }
 
 /* Whether a bro who is not close looks at the Boo: straight ahead when it is well inside what he sees there,
@@ -1568,17 +1568,17 @@ static void magikoopa_play_cast(struct Room *room, struct FieldObj *enemy, u16 p
     switch (phase)
     {
     case CAST_RAISES_WAND:
-        pose = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
+        pose = gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8];
         pose += MAGIKOOPA_RAISES_WAND;
         break;
 
     case CAST_SWINGS_WAND:
-        pose = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
+        pose = gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8];
         pose += MAGIKOOPA_SWINGS_WAND;
         break;
 
     case CAST_HOLDS_WAND:
-        pose = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
+        pose = gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8];
         pose += MAGIKOOPA_HOLDS_WAND;
         break;
 
@@ -1599,7 +1599,7 @@ static void magikoopa_place_spell(struct Enemy *enemy, u8 flies)
 
     if (flies)
     {
-        switch (gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8])
+        switch (gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8])
         {
         case DIR4_UP:
             x = enemy->posX - 6 * ONE_PIXEL;
@@ -1624,7 +1624,7 @@ static void magikoopa_place_spell(struct Enemy *enemy, u8 flies)
     }
     else
     {
-        switch (gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8])
+        switch (gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8])
         {
         case DIR4_UP:
             x = enemy->posX - 6 * ONE_PIXEL;

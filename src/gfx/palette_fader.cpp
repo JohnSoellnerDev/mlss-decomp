@@ -165,7 +165,7 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
 
     slots[slot].colours = new (0, "TPWS", 0) u16[PALETTE_SIZE / sizeof(u16)];
 
-    colourIndex = (slots[slot].isObj << 8) + (slots[slot].row << 4);
+    colourIndex = slots[slot].isObj * 256 + slots[slot].row * 16;
     CpuCopy32(BG_PALETTE(0) + colourIndex, palettes + colourIndex, PALETTE_SIZE);
     CpuCopy32(BG_PALETTE(0) + colourIndex, slots[slot].colours, PALETTE_SIZE);
     if (slots[slot].mode & PAL_SLOT_HAS_ALTERNATES)
@@ -203,13 +203,13 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
         }
         else
         {
-            colourIndex = (slots[slot].isObj << 8) + (slots[slot].last << 4);
+            colourIndex = slots[slot].isObj * 256 + slots[slot].last * 16;
             CpuCopy32(BG_PALETTE(0) + colourIndex, slots[slot].altColours, PALETTE_SIZE);
             if (slots[slot].first != 0xF && slots[slot].first != slots[slot].row)
             {
                 slots[slot].altColours2 = new (0, "TPW2", 0) u16[PALETTE_SIZE / sizeof(u16)];
 
-                colourIndex = (slots[slot].isObj << 8) + (slots[slot].first << 4);
+                colourIndex = slots[slot].isObj * 256 + slots[slot].first * 16;
                 CpuCopy32(BG_PALETTE(0) + colourIndex, slots[slot].altColours2, PALETTE_SIZE);
             }
             else
@@ -482,7 +482,7 @@ void PaletteFader::run()
         if (slot->state != FADER_SLOT_RUNNING)
             continue;
 
-        colourIndex = (slot->isObj << 8) + (slot->row << 4);
+        colourIndex = slot->isObj * 256 + slot->row * 16;
 
         switch (slot->mode)
         {

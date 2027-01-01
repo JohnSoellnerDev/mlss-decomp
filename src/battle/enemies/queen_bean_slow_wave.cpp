@@ -107,7 +107,7 @@ static void queen_bean_slow_wave_spread(struct Actor *self)
 
     dx = (bro->baseX - self->targetX) / ONE_PIXEL;
     dy = (bro->baseY - self->targetY) / ONE_PIXEL;
-    distance = gSqrt(dx * dx + dy * (dy << 2));
+    distance = gSqrt(dx * dx + (dy * 2) * (dy * 2));
 
     if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
         bro->baseZ < 8 * ONE_PIXEL && !bro->hurt)
@@ -122,7 +122,7 @@ static void queen_bean_slow_wave_spread(struct Actor *self)
 
         dx = (bro->baseX - self->targetX) / ONE_PIXEL;
         dy = (bro->baseY - self->targetY) / ONE_PIXEL;
-        distance = gSqrt(dx * dx + dy * (dy << 2));
+        distance = gSqrt(dx * dx + (dy * 2) * (dy * 2));
 
         if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
             bro->baseZ < 8 * ONE_PIXEL && (bro->side == SIDE_HERO && !bro->hurt))

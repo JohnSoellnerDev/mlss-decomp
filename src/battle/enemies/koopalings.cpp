@@ -657,7 +657,7 @@ static void wendy_ring_set_curve(struct Actor *obj, u32 speed, s32 peak)
 
     spanY = DIV(((toPeak * (peak - (s16)obj->targetY)) / 64) * toPeak, fromPeak * (fromPeak / 64));
     len = gSqrt(spanX * spanX + spanY * spanY + spanZ * spanZ);
-    obj->motionStart = len != 0 ? DIV((speed << 6) + len / 2, len) : PATH_END;
+    obj->motionStart = len != 0 ? DIV(speed * 64 + len / 2, len) : PATH_END;
 
     obj->arrived = 0;
     obj->dhStep = toPeak;

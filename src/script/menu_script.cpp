@@ -208,8 +208,8 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
     x -= cols * 4 + 16;
     if (x + 24 > tailX)
         x = tailX - 24;
-    else if (x + (cols << 3) + 8 < tailX)
-        x = tailX - ((cols << 3) + 8);
+    else if (x + cols * 8 + 8 < tailX)
+        x = tailX - (cols * 8 + 8);
 
     if (tailX < 24)
     {
@@ -221,8 +221,8 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
         x = 0;
         flags = (flags & ~SPEECH_BOX_TAIL_LEFT) | SPEECH_BOX_TAIL_SLANTED;
 
-        if (x < tailX - (cols << 1) - 24)
-            x = tailX - (cols << 1) - 24;
+        if (x < tailX - cols * 2 - 24)
+            x = tailX - cols * 2 - 24;
     }
     else if (tailX >= 216)
     {
@@ -231,7 +231,7 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
         else
             tailX = 200;
 
-        x = 208 - (cols << 3);
+        x = 208 - cols * 8;
         flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;
         if (x > tailX - 24)
             x = tailX - 24;
@@ -1068,9 +1068,9 @@ u32 MenuScript::cmd_speech_box(struct TextLayer *unused1, void *unused2, s32 *ar
             flags |= SPEECH_BOX_TAIL_SLANTED;
         }
     }
-    else if (y + (rows << 3) + 20 >= SCREEN_HEIGHT)
+    else if (y + rows * 8 + 20 >= SCREEN_HEIGHT)
     {
-        y = 144 - (rows << 3);
+        y = 144 - rows * 8;
         if (flags & SPEECH_BOX_ABOVE)
         {
             y -= 16;
@@ -1110,8 +1110,8 @@ u32 MenuScript::cmd_speech_box(struct TextLayer *unused1, void *unused2, s32 *ar
     x -= cols * 4 + 16;
     if (x + 24 > tailX)
         x = tailX - 24;
-    else if (x + (cols << 3) + 8 < tailX)
-        x = tailX - ((cols << 3) + 8);
+    else if (x + cols * 8 + 8 < tailX)
+        x = tailX - (cols * 8 + 8);
 
     if (tailX < 24)
     {
@@ -1123,8 +1123,8 @@ u32 MenuScript::cmd_speech_box(struct TextLayer *unused1, void *unused2, s32 *ar
         x = 0;
         flags = (flags & ~SPEECH_BOX_TAIL_LEFT) | SPEECH_BOX_TAIL_SLANTED;
 
-        if (x < tailX - (cols << 1) - 24)
-            x = tailX - (cols << 1) - 24;
+        if (x < tailX - cols * 2 - 24)
+            x = tailX - cols * 2 - 24;
     }
     else if (tailX >= 216)
     {
@@ -1133,7 +1133,7 @@ u32 MenuScript::cmd_speech_box(struct TextLayer *unused1, void *unused2, s32 *ar
         else
             tailX = 216;
 
-        x = 208 - (cols << 3);
+        x = 208 - cols * 8;
         flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;
         if (x > tailX - 24)
             x = tailX - 24;

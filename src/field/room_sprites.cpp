@@ -752,7 +752,7 @@ void sprite_dir_anim(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
             frame -= groupStart;
         }
 
-        attr = gFrameAttrTable[(dirMode << 4) + (allDirsDrawn << 3) + frame];
+        attr = gFrameAttrTable[dirMode * 16 + allDirsDrawn * 8 + frame];
         *outRecord = groupStart + (attr & 0x7F);
         *outFlip = attr >> 7;
     }

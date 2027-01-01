@@ -5195,7 +5195,7 @@ static void bonus_roulette_stop(struct TaskNode *owner)
 /* Shows the number until the star has burst. */
 static void bonus_burst_wait(struct TaskNode *owner)
 {
-    s32 rowY = (gWorld->commandCursor << 4) + 40;
+    s32 rowY = gWorld->commandCursor * 16 + 40;
     s32 number = owner->index;
     s32 rightX = number_right_edge(number, 184);
     struct Sprite *sprite;
@@ -5213,7 +5213,7 @@ static void bonus_burst_wait(struct TaskNode *owner)
 /* Shows the number for ten more frames, then the cursor leaves. */
 static void bonus_show_points(struct TaskNode *owner)
 {
-    s32 row_y = (gWorld->commandCursor << 4) + 40;
+    s32 row_y = gWorld->commandCursor * 16 + 40;
     s32 number = owner->index;
     s32 right_x = number_right_edge(number, 184);
 
@@ -5246,7 +5246,7 @@ static void bonus_add_points(struct TaskNode *owner)
         owner->index = (owner->index & 0xF) + (owner->index >> 4) * 10;
         gWorld->resultCounts[statRow]->fn = NULL;
         entry = result_count_add(owner, owner->index, gWorkBuf->after.list[statRow], LIMIT_3_DIGITS, 0, 0, 32,
-                                 12, (owner->index <= 9) ? 188 : 192, rowY, 168, (statRow << 4) + 42, 168);
+                                 12, (owner->index <= 9) ? 188 : 192, rowY, 168, statRow * 16 + 42, 168);
         gWorld->resultCounts[statRow] = entry;
         hero = &gParty->bros[owner->x];
 

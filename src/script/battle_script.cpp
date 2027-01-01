@@ -2662,7 +2662,7 @@ u32 BattleScript::cmd_slot_speech_box(struct TextLayer *unused1, void *unused2, 
     {
         s32 side = 2;
 
-        if (top - height - ((s16)(rows + 3) << 3) < 0)
+        if (top - height - (s16)(rows + 3) * 8 < 0)
             side = 1;
         flags |= (side << 8) & SPEECH_BOX_SIDE;
     }
@@ -2693,9 +2693,9 @@ u32 BattleScript::cmd_slot_speech_box(struct TextLayer *unused1, void *unused2, 
             flags |= SPEECH_BOX_TAIL_SLANTED;
         }
     }
-    else if (top + (rows << 3) + 20 >= SCREEN_HEIGHT)
+    else if (top + rows * 8 + 20 >= SCREEN_HEIGHT)
     {
-        top = 144 - (rows << 3);
+        top = 144 - rows * 8;
         if (flags & SPEECH_BOX_ABOVE)
         {
             top -= 16;
@@ -2735,8 +2735,8 @@ u32 BattleScript::cmd_slot_speech_box(struct TextLayer *unused1, void *unused2, 
     left -= cols * 4 + 16;
     if (left + 24 > tailX)
         left = tailX - 24;
-    else if (left + (cols << 3) + 8 < tailX)
-        left = tailX - ((cols << 3) + 8);
+    else if (left + cols * 8 + 8 < tailX)
+        left = tailX - (cols * 8 + 8);
 
     if (tailX < 24)
     {
@@ -2748,8 +2748,8 @@ u32 BattleScript::cmd_slot_speech_box(struct TextLayer *unused1, void *unused2, 
         left = 0;
         flags = (flags & ~SPEECH_BOX_TAIL_LEFT) | SPEECH_BOX_TAIL_SLANTED;
 
-        if (left < tailX - (cols << 1) - 24)
-            left = tailX - (cols << 1) - 24;
+        if (left < tailX - cols * 2 - 24)
+            left = tailX - cols * 2 - 24;
     }
     else if (tailX >= 216)
     {
@@ -2758,7 +2758,7 @@ u32 BattleScript::cmd_slot_speech_box(struct TextLayer *unused1, void *unused2, 
         else
             tailX = 216;
 
-        left = 208 - (cols << 3);
+        left = 208 - cols * 8;
         flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;
         if (left > tailX - 24)
             left = tailX - 24;

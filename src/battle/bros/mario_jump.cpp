@@ -204,7 +204,7 @@ static void mario_jump_fly(struct Actor *self)
 
     path_step(mario);
     perFrame = mario->motionStart;
-    pressStart -= perFrame * 8;
+    pressStart += perFrame * -8;
     pressEnd = perFrame * 4 + pathEnd;
     if (mario->progress < pressEnd)
         mario->arrived = 0;

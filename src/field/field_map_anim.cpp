@@ -356,7 +356,7 @@ void FieldMap::load_blend_anim()
     {
         blendFlags = gMapBlendAnims[index].mode + BLEND_ANIM_ACTIVE;
         blendBldCnt =
-            (gMapBlendAnims[index].target2 << 8) + BLDCNT_EFFECT_BLEND + gMapBlendAnims[index].target1;
+            (gMapBlendAnims[index].target2 * 256) + BLDCNT_EFFECT_BLEND + gMapBlendAnims[index].target1;
         blendKeys = gMapBlendAnims[index].keys;
         blendTimer = blendKeys[0].duration;
         REG_BUF_BLDALPHA = (blendKeys[blendFrame].evb << 8) + blendKeys[blendFrame].eva;

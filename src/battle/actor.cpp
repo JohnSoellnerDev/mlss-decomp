@@ -74,7 +74,7 @@ s32 jump_velocity(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, s32 height
     apex = rise + gSqrt(fallPart) * 2;
     pathSq = ((apex * (apex / 2)) / 2) + (dist * (dist / 4)) / 4;
     path = gSqrt(pathSq) * 4;
-    *outVh = DIV(((speed * apex) << 1) + (path >> 1), path);
+    *outVh = DIV((speed * apex) * 2 + (path >> 1), path);
     frames = DIV(path + speed / 2, speed);
     way = 0;
     framesLeft = frames;
@@ -123,7 +123,7 @@ s32 plan_jump_deltas_damped(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, 
     apex = rise + gSqrt(fallPart) * 2;
     pathSq = ((apex * (apex / 2)) / 2) + (dist * (dist / 4)) / 4;
     path = gSqrt(pathSq) * 4;
-    *outVh = DIV(((speed * apex) << 1) + (path >> 1), path);
+    *outVh = DIV((speed * apex) * 2 + (path >> 1), path);
     frames = DIV(path + speed / 2, speed);
     way = 0;
     framesLeft = frames;
@@ -159,7 +159,7 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
     *outVelH = DIV(speed * apex * 16 + path / 2, path) << 3;
     frames = DIV(path * 4 + speed / 2, speed);
     frameProduct = frames * (frames + 1);
-    gravity = DIV(((height << 8) - *outVelH * frames) * 2 + frameProduct / 2, frameProduct);
+    gravity = DIV((height * 256 - *outVelH * frames) * 2 + frameProduct / 2, frameProduct);
     *outLandFrame = fall_frames(*outVelH, gravity, height);
 
     return gravity;
@@ -283,8 +283,8 @@ s32 actor_fall_frames(struct Actor *obj)
  * quadratic equation). */
 static s32 fall_frames(s32 speed, s32 accel, s32 distance)
 {
-    s32 halfB = (speed << 1) + accel;
-    u32 root = gSqrt(halfB * halfB + ((distance * accel) << 3));
+    s32 halfB = speed * 2 + accel;
+    u32 root = gSqrt(halfB * halfB + (distance * accel) * 8);
     s32 numer = -root - halfB;
 
     return DIV(numer, accel << 1);

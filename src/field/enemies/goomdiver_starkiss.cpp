@@ -318,9 +318,7 @@ static void cheep_cheep_run(struct Room *room, struct Enemy *enemy)
     {
         enemy->zOffset = (enemy->pivotZ - enemy->posZ) + gSineTable[enemy->arcPos & 0xFF] / 64 * 2;
 
-        s32 bobSpeed = enemy->arcStep;
-
-        enemy->arcPos = (((enemy->sprite->animSpeed * bobSpeed + 8) / 16) + enemy->arcPos) & 0xFF;
+        enemy->arcPos = ((enemy->arcStep * enemy->sprite->animSpeed + 8) / 16 + enemy->arcPos) & 0xFF;
 
         cheep_cheep_hover(&enemy->pivotZ, enemy, 2 * ONE_CELL);
     }
@@ -533,7 +531,7 @@ static void starkiss_start_wander(struct Room *room, struct Enemy *enemy, struct
 
     enemy_wander_to(room, enemy, room->target_bro(), *(wander->length + mood), wander->speed[mood],
                     wander->stepChance[0], wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-    enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8], 0);
+    enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8], 0);
     enemy->state = OBJ_STATE_TURN_WALK;
     enemy->sprite->animSpeed = *(wander->animSpeed + mood);
     enemy->sprite->endMode = ANIM_LOOP;
@@ -573,7 +571,7 @@ static void starkiss_wander(struct Room *room, struct Enemy *enemy, struct Enemy
     {
         ai->waitTimer =
             *(((const struct StarkissParams *)ai->tables[AI_PARAMS])->wait + rand_below(4, mt19937_next()));
-        enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + STARKISS_ANIM_BOB, 0);
+        enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8] + STARKISS_ANIM_BOB, 0);
         enemy->state = OBJ_STATE_PLAY;
         enemy->sprite->endMode = ANIM_LOOP;
     }
@@ -595,7 +593,7 @@ static void starkiss_notice(struct Room *room, struct Enemy *enemy, struct Enemy
     const struct StarkissParams *params = enemy->ai.tables[AI_PARAMS];
 
     enemy->ai.index = rand_below(4, mt19937_next());
-    enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + STARKISS_ANIM_LEAN, 0);
+    enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8] + STARKISS_ANIM_LEAN, 0);
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->endMode = ANIM_HOLD_LAST;
     enemy->sprite->animSpeed = *(params->poseAnimSpeed + enemy->ai.index);
@@ -617,7 +615,7 @@ static void starkiss_pose(struct Room *room, struct Enemy *enemy, struct EnemySt
         {
             enemy->ai.waitTimer = *(params->poseTime + enemy->ai.index);
             enemy->set_dir_anim(
-                gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + STARKISS_ANIM_HOLD_KISS, 0);
+                gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8] + STARKISS_ANIM_HOLD_KISS, 0);
             enemy->sprite->endMode = ANIM_LOOP;
             enemy->ai.ready = 0;
         }
@@ -642,7 +640,7 @@ static void starkiss_pose(struct Room *room, struct Enemy *enemy, struct EnemySt
             enemy->dir = down;
         }
 
-        enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + STARKISS_ANIM_KISS, 0);
+        enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8] + STARKISS_ANIM_KISS, 0);
         enemy->state = OBJ_STATE_PLAY;
         enemy->sprite->endMode = ANIM_HOLD_LAST;
         steps->now = starkiss_release_heart;
@@ -701,7 +699,7 @@ static void starkiss_release_heart(struct Room *room, struct Enemy *enemy, struc
     body->stretchYStep = 0x140;
 
     ai->waitTimer = *(params->swingTime + ai->index);
-    enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + STARKISS_ANIM_BOB, 0);
+    enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8] + STARKISS_ANIM_BOB, 0);
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->endMode = ANIM_LOOP;
     steps->now = starkiss_swing_heart;
@@ -900,7 +898,7 @@ static void starkiss_place_heart(struct Enemy *heart)
 {
     struct FieldObj *enemy = heart->body;
 
-    switch (gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8])
+    switch (gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8])
     {
     case DIR4_UP:
         heart->place(enemy->posX, enemy->posY - heart->boxDepth, enemy->posZ + enemy->zOffset + 9 * ONE_PIXEL,

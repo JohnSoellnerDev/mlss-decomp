@@ -400,7 +400,7 @@ bool obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 abo
     s16 top;
     s16 bottom;
 
-    switch (gFrameAttrTable[(self->dirMode << 4) + self->dir + 8])
+    switch (gFrameAttrTable[self->dirMode * 16 + self->dir + 8])
     {
     case DIR4_UP:
         left = reach[BOX_LEFT];

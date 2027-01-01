@@ -109,7 +109,7 @@ static void ice_snifit_start_stroll(struct Room *room, struct Enemy *enemy, stru
     u8 side;
 
     enemy->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
-    side = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
+    side = gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8];
     enemy->set_dir_anim(side, 0);
     enemy->state = OBJ_STATE_TURN_WALK;
     enemy->heading = (enemy->speedX | enemy->speedY) != 0
@@ -216,7 +216,7 @@ static void ice_snifit_start_chase(struct Room *room, struct Enemy *enemy, struc
     u8 side;
 
     enemy->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
-    side = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
+    side = gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8];
     enemy->set_dir_anim(side, 0);
     enemy->state = OBJ_STATE_TURN_WALK;
     enemy->heading = (enemy->speedX | enemy->speedY) != 0
@@ -415,7 +415,7 @@ static void ice_snifit_throw_ahead(struct Room *room, struct Enemy *enemy, struc
     s16 unusedBox[BOX_SIZE];
 
     shot = enemy->body;
-    side = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
+    side = gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8];
     speed = *(((const struct IceSnifitParams *)enemy->ai.tables[AI_PARAMS])->throwSpeed +
               rand_below(2, mt19937_next()));
     enemy->allowsActions = 0;

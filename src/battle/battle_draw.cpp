@@ -633,8 +633,8 @@ void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
     s32 w;
     s32 h;
 
-    w = gObjWidths[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
-    h = gObjHeights[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
+    w = gObjWidths[(node->attr1 >> 14) + (node->attr0 >> 14) * 4];
+    h = gObjHeights[(node->attr1 >> 14) + (node->attr0 >> 14) * 4];
     if (x < -w || x >= SCREEN_WIDTH || y < -h || y >= SCREEN_HEIGHT)
     {
         node->attr3 = 1;

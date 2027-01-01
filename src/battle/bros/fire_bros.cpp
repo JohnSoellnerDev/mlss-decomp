@@ -671,10 +671,10 @@ static void fire_bros_strike(struct Actor *self)
 
     path_step(mario->child);
     perFrame = mario->child->motionStart;
-    slowStart = pressEnd - perFrame * 24;
+    slowStart = pressEnd + perFrame * -24;
     goOnFrom = pressEnd - (perFrame * 12 - perFrame) * 2;
     pressStart = goOnFrom;
-    pressEnd -= perFrame * 9;
+    pressEnd += perFrame * -9;
 
     if (mario->child->progress < pressEnd)
         mario->child->arrived = 0;
@@ -1407,10 +1407,10 @@ static void fire_adv_strike(struct Actor *self)
 
     path_step(mario->child);
     perFrame = mario->child->motionStart;
-    slowStart = pressEnd - perFrame * 24;
+    slowStart = pressEnd + perFrame * -24;
     goOnFrom = pressEnd - (perFrame * 12 - perFrame) * 2;
     pressStart = goOnFrom;
-    pressEnd -= perFrame * 9;
+    pressEnd += perFrame * -9;
 
     if (mario->child->progress < pressEnd)
         mario->child->arrived = 0;

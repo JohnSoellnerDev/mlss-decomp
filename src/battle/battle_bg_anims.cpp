@@ -110,7 +110,7 @@ void BattleBackground::put_rect(u16 layer, u16 *rect)
 
     for (row = 0; row < rows; row++)
     {
-        u16 rowStart = x + ((layer << 9) + ((y + row) << 5));
+        u16 rowStart = x + ((layer << 9) + (y + row) * 32);
 
         for (col = 0; col < cols; col++)
         {

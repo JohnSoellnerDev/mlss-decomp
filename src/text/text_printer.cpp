@@ -114,10 +114,10 @@ static void printer_start_line(struct TextPrinter *printer, u32 textWidth)
         break;
     case TEXT_ALIGN_CENTER:
         printer->x =
-            ((printer->lineTiles << 3) + printer->leftMargin - printer->rightMargin - (textWidth >> 16)) >> 1;
+            (printer->lineTiles * 8 + printer->leftMargin - printer->rightMargin - (textWidth >> 16)) >> 1;
         break;
     case TEXT_ALIGN_RIGHT:
-        printer->x = (printer->lineTiles << 3) - printer->rightMargin - (textWidth >> 16);
+        printer->x = printer->lineTiles * 8 - printer->rightMargin - (textWidth >> 16);
         break;
     }
 }

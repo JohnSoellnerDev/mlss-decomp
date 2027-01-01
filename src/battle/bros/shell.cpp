@@ -196,7 +196,7 @@ static void shell_fly_to_enemy(struct Actor *self)
         return;
 
     hitStatus = self->hitStatus;
-    enemy_take_damage(self, target, (self->work[3] << 1) + 6);
+    enemy_take_damage(self, target, self->work[3] * 2 + 6);
     self->hitStatus = hitStatus;
 
     effect_spawn_at(EFFECT_SHELL_HITS_ENEMY, self->pos.x / ONE_PIXEL, self->pos.y / ONE_PIXEL,

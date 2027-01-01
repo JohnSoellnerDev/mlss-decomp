@@ -316,7 +316,7 @@ void sound_set_volume(u8 level, u8 period)
         gSys.soundVolPeriod = period;
         gSys.soundVolCount = 0;
         gSys.soundVolRamping = 1;
-        gSys.soundVolStep = (target - (gSys.soundVol << 8)) / period; /* BUG: soundVol is shifted already */
+        gSys.soundVolStep = (target - gSys.soundVol * 256) / period; /* BUG: soundVol is shifted already */
     }
 }
 

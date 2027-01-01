@@ -371,7 +371,7 @@ void Bro::sync_facing(u8 force)
         }
         else
         {
-            u8 dirFrame = gFrameAttrTable[(dirMode << 4) + (allDirsDrawn << 3) + dir];
+            u8 dirFrame = gFrameAttrTable[dirMode * 16 + allDirsDrawn * 8 + dir];
 
             frameIndex = dirFrame & 0x7F;
             flipX = dirFrame >> 7;
@@ -397,7 +397,7 @@ void Bro::sync_facing(u8 force)
     }
     else
     {
-        u8 dirFrame = gFrameAttrTable[(dirMode << 4) + (allDirsDrawn << 3) + dir];
+        u8 dirFrame = gFrameAttrTable[dirMode * 16 + allDirsDrawn * 8 + dir];
 
         frameIndex = dirFrame & 0x7F;
         flipX = dirFrame >> 7;

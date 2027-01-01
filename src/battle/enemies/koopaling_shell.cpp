@@ -357,7 +357,7 @@ static void shock_wave_spread(struct Actor *obj)
     dxp = (partner->baseX - obj->targetX) / ONE_PIXEL;
     dyp = (partner->baseY - obj->targetY) / ONE_PIXEL;
 
-    dist = gSqrt(dxp * dxp + dyp * (dyp << 2));
+    dist = gSqrt(dxp * dxp + (dyp * 2) * (dyp * 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 &&
         partner->baseZ < 8 * ONE_PIXEL && obj->work[SHOCK_WAVE_HIT_TARGET] == 0)
     {
@@ -373,7 +373,7 @@ static void shock_wave_spread(struct Actor *obj)
         dxp = (partner->baseX - obj->targetX) / ONE_PIXEL;
         dyp = (partner->baseY - obj->targetY) / ONE_PIXEL;
 
-        dist = gSqrt(dxp * dxp + dyp * (dyp << 2));
+        dist = gSqrt(dxp * dxp + (dyp * 2) * (dyp * 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 &&
             partner->baseZ < 8 * ONE_PIXEL && obj->work[SHOCK_WAVE_HIT_OTHER] == 0)
         {

@@ -452,10 +452,10 @@ void DialogWindow::open_plain(u8 *text, s32 x, s32 y)
 
     frame.width = text[0];
     frame.height = text[1];
-    if (frame.x + (frame.width << 3) > WIN_MAX_RIGHT)
-        frame.x = WIN_MAX_RIGHT - (frame.width << 3);
-    if (frame.y + (frame.height << 3) > WIN_MAX_BOTTOM)
-        frame.y = WIN_MAX_BOTTOM - (frame.height << 3);
+    if (frame.x + frame.width * 8 > WIN_MAX_RIGHT)
+        frame.x = WIN_MAX_RIGHT - frame.width * 8;
+    if (frame.y + frame.height * 8 > WIN_MAX_BOTTOM)
+        frame.y = WIN_MAX_BOTTOM - frame.height * 8;
 
     text_printer_setup(&printer, frame.tiles, 32, 12, (32 - frame.width) * 8 + 12, 0, 0, 6, 1, 0);
     text_set_string(&printer, 0, 6, text + 2);
@@ -548,10 +548,10 @@ void DialogWindow::open(u8 *text, s32 x, s32 y)
     frame.width = text_width(text);
     frame.height = text_height(text);
 
-    if (frame.x + (frame.width << 3) > WIN_MAX_RIGHT)
-        frame.x = WIN_MAX_RIGHT - (frame.width << 3);
-    if (frame.y + (frame.height << 3) > WIN_MAX_BOTTOM)
-        frame.y = WIN_MAX_BOTTOM - (frame.height << 3);
+    if (frame.x + frame.width * 8 > WIN_MAX_RIGHT)
+        frame.x = WIN_MAX_RIGHT - frame.width * 8;
+    if (frame.y + frame.height * 8 > WIN_MAX_BOTTOM)
+        frame.y = WIN_MAX_BOTTOM - frame.height * 8;
 
     text_printer_setup(&printer, frame.tiles, 32, 12, (32 - frame.width) * 8 + 12, 0, 0, 6, 1, 2);
     text_set_string(&printer, 0, 6, text + 2);
@@ -854,7 +854,7 @@ u32 DialogWindow::step()
 
                 /* in the bottom right corner */
                 cursor->x = frame.x + (frame.width << 3) - 8;
-                cursor->y = frame.y + (frame.height << 3) - 8;
+                cursor->y = frame.y + frame.height * 8 - 8;
                 state = DIALOG_WAIT_KEY;
                 printer.text++;
                 return DIALOG_BUSY;

@@ -274,7 +274,7 @@ static void swing_bros_grab(struct Actor *self)
     path_step(luigi);
     perFrame = luigi->motionStart;
     slowStart = pressEnd + perFrame * -7;
-    pressStart = pressEnd - perFrame * 6;
+    pressStart = pressEnd + perFrame * -6;
     pressEnd += perFrame * 4;
 
     if (luigi->progress < pressEnd)
@@ -1874,8 +1874,8 @@ static void swing_adv_grab(struct Actor *self)
     {
         pressEnd = DIV(luigi->ground << 14, luigi->dhStep);
         perFrame = luigi->motionStart;
-        slowStart = pressEnd - perFrame * 4;
-        pressStart = pressEnd - perFrame * 2;
+        slowStart = pressEnd + perFrame * -4;
+        pressStart = pressEnd + perFrame * -2;
         pathEnd = pressStart;
         pressEnd += perFrame * 6;
 

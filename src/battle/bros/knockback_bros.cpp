@@ -805,8 +805,8 @@ static void knockback_bros_bat(struct Actor *self)
 
     path_advance_flagged(mario);
     perFrame = mario->motionStart;
-    slowStart = pressEnd - perFrame * 10;
-    pressStart = pressEnd - perFrame * 8;
+    slowStart = pressEnd + perFrame * -10;
+    pressStart = pressEnd + perFrame * -8;
     pressEnd += perFrame * 2;
 
     if (mario->progress < pressEnd)
@@ -1119,8 +1119,8 @@ static void knockback_adv_bat(struct Actor *self)
 
     path_advance_flagged(mario);
     perFrame = mario->motionStart;
-    slowStart = pressEnd - perFrame * 10;
-    pressStart = pressEnd - perFrame * 8;
+    slowStart = pressEnd + perFrame * -10;
+    pressStart = pressEnd + perFrame * -8;
     pressEnd += perFrame * 2;
 
     if (mario->progress < pressEnd)
@@ -1377,8 +1377,8 @@ static void knockback_bros_fly(struct Actor *self)
 
     path_step(mario);
     perFrame = mario->motionStart;
-    slowStart = pressEnd - perFrame * 10;
-    pressStart = pressEnd - perFrame * 6;
+    slowStart = pressEnd + perFrame * -10;
+    pressStart = pressEnd + perFrame * -6;
     pressEnd += perFrame * 4;
 
     if (mario->progress < pressEnd)
@@ -1519,8 +1519,8 @@ static void knockback_bros_fly_on(struct Actor *self)
 
     path_step(mario);
     perFrame = mario->motionStart;
-    slowStart = pressEnd - perFrame * 10;
-    pressStart = pressEnd - perFrame * 6;
+    slowStart = pressEnd + perFrame * -10;
+    pressStart = pressEnd + perFrame * -6;
     pressEnd += perFrame * 4;
 
     if (mario->progress < pressEnd)
@@ -1792,7 +1792,7 @@ static void knockback_adv_fly(struct Actor *self)
 
     path_step(mario);
     perFrame = mario->motionStart;
-    slowStart = pressEnd - perFrame * 10;
+    slowStart = pressEnd + perFrame * -10;
     pressStart = mario->dy * perFrame + pressEnd;
     pressEnd += mario->dh * perFrame;
 
@@ -1901,7 +1901,7 @@ static void knockback_adv_fly_on(struct Actor *self)
 
     path_step(mario);
     perFrame = mario->motionStart;
-    slowStart = pressEnd - perFrame * 10;
+    slowStart = pressEnd + perFrame * -10;
     pressStart = mario->dy * perFrame + pressEnd;
     pressEnd += mario->dh * perFrame;
     pathEnd = PATH_END;
@@ -2220,7 +2220,7 @@ static void knockback_adv_bat_back(struct Actor *self)
     path_step(mario);
     oldMode = (mario->timing >> 12) & 0xF;
     perFrame = mario->motionStart;
-    slowStart = pressEnd - perFrame * 20;
+    slowStart = pressEnd + perFrame * -20;
     pressStart = mario->dy * perFrame + pressEnd;
     pressEnd += mario->dh * perFrame;
     pathEnd = PATH_END;
@@ -2470,7 +2470,7 @@ static void knockback_adv_fly_again(struct Actor *self)
 
     path_step(mario);
     perFrame = mario->motionStart;
-    slowStart = pressEnd - perFrame * 12;
+    slowStart = pressEnd + perFrame * -12;
     pressStart = mario->dy * perFrame + pressEnd;
     pressEnd += mario->dh * perFrame;
 
@@ -2580,7 +2580,7 @@ static void knockback_adv_fly_on_again(struct Actor *self)
 
     path_step(mario);
     perFrame = mario->motionStart;
-    slowStart = pressEnd - perFrame * 12;
+    slowStart = pressEnd + perFrame * -12;
     pressStart = mario->dy * perFrame + pressEnd;
     pressEnd += mario->dh * perFrame;
 

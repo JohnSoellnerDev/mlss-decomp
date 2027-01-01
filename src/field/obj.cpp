@@ -333,7 +333,7 @@ void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, struct Palette
 
         this->dir = dir;
         heading = this->dir << 5;
-        attr = gFrameAttrTable[(dirMode << 4) + (allDirsDrawn << 3) + this->dir];
+        attr = gFrameAttrTable[dirMode * 16 + allDirsDrawn * 8 + this->dir];
         anim = attr & 0x7F;
         flip = attr >> 7;
     }
@@ -423,7 +423,7 @@ void FieldObj::restart_anim(u8 mode, s32 anim, s32 flip)
 
     dirMode = entry->dirMode;
     allDirsDrawn = entry->allDirsDrawn;
-    attr = gFrameAttrTable[(dirMode << 4) + (allDirsDrawn << 3) + dir];
+    attr = gFrameAttrTable[dirMode * 16 + allDirsDrawn * 8 + dir];
 
     if (anim == -1)
         anim = attr & 0x7F;

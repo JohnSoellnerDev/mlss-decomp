@@ -2027,7 +2027,7 @@ void Room::bro_load_button_icon(struct Bro *bro)
     const u8 *firstTiles = gButtonIconTiles;
     u32 action = bro->button->action;
 
-    dma_copy_or_queue(tiles->dst + (firstTiles[action] << 5), OBJ_TILES(110 + bro->index * 32),
+    dma_copy_or_queue(tiles->dst + firstTiles[action] * 32, OBJ_TILES(110 + bro->index * 32),
                       gButtonIconSizes[action] << 5, 32, DMA_NEXT_VBLANK);
 }
 

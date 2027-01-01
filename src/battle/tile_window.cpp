@@ -146,7 +146,7 @@ void TileWindow::slot_set(u8 idx, u32 tilemap, u32 column, u32 row, u32 width, u
     slot->height = height;
 
     slot->pos = slot->map * TILE_WINDOW_MAP_CELLS + row * TILE_WINDOW_MAP_WIDTH + column;
-    slot->len = ((height - 1) << 5) + width;
+    slot->len = (height - 1) * 32 + width;
     slot->block = NULL;
 }
 
@@ -339,9 +339,9 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
     }
 
     slot_set(slot, 1, x, y, w, h);
-    first_cell = (y << 5) + 20 * TILE_WINDOW_MAP_WIDTH + x;
+    first_cell = y * 32 + 20 * TILE_WINDOW_MAP_WIDTH + x;
     cell = tilemap + first_cell;
-    mark_changed(first_cell, ((h - 1) << 5) + w);
+    mark_changed(first_cell, (h - 1) * 32 + w);
 
     switch (kind)
     {
@@ -568,7 +568,7 @@ void TileWindow::copy_rect(u32 map, u32 x, u32 y, s32 w, s32 h, u16 *src, u32 ad
         u16 *row = tilemap + start;
         s32 i;
 
-        mark_changed(start, ((h - 1) << 5) + w);
+        mark_changed(start, (h - 1) * 32 + w);
         while (--h >= 0)
         {
             i = w;
@@ -588,7 +588,7 @@ void TileWindow::clear_rect(u32 map, u32 x, u32 y, s32 width, s32 height)
     u16 *dst = tilemap + start;
     s32 j;
 
-    mark_changed(start, ((height - 1) << 5) + width);
+    mark_changed(start, (height - 1) * 32 + width);
     while (--height >= 0)
     {
         j = width;

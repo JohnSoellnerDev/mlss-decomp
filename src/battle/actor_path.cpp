@@ -182,7 +182,7 @@ void path_set_speed(struct Actor *obj, u32 speed)
     s32 rate;
 
     if (distance != 0)
-        rate = DIV((speed << 6) + distance / 2, distance);
+        rate = DIV(speed * 64 + distance / 2, distance);
     else
         rate = PATH_END;
 
@@ -220,7 +220,7 @@ void path_set_jump_speed(struct Actor *obj, u32 speed)
     sum = DIV(((outA * (peak - (s16)obj->targetZ)) / 64) * outA, outB * (outB / 64));
     root = gSqrt(dx * dx + dy * dy + sum * sum);
 
-    obj->motionStart = root != 0 ? DIV((speed << 6) + root / 2, root) : PATH_END;
+    obj->motionStart = root != 0 ? DIV(speed * 64 + root / 2, root) : PATH_END;
     obj->arrived = 0;
     obj->dhStep = outA;
     obj->ground = outB;
@@ -233,7 +233,7 @@ void path_set_accel(struct Actor *obj, u32 startSpeed, u32 accel)
     s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
     s32 dz = (obj->targetZ >> 16) - (s16)obj->targetZ;
     s32 dist = gSqrt(dx * dx + dy * dy + dz * dz);
-    s32 endSpeed = gSqrt((((dist << 1) * accel) << 8) + startSpeed * startSpeed);
+    s32 endSpeed = gSqrt(((dist << 1) * accel) * 256 + startSpeed * startSpeed);
     s32 step;
 
     obj->ground = DIV((endSpeed - startSpeed) << 8, endSpeed + startSpeed);

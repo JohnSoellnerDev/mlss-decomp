@@ -258,8 +258,8 @@ static void splash_bros_land_on_luigi(struct Actor *self)
 
     path_step(mario);
     perFrame = mario->motionStart;
-    slowStart = pressStart - perFrame * 8;
-    pressStart -= perFrame * 4;
+    slowStart = pressStart + perFrame * -8;
+    pressStart += perFrame * -4;
     pressEnd = pathEnd + perFrame * 6;
 
     if (mario->progress < pressEnd)
@@ -414,7 +414,7 @@ static void splash_bros_low_drop(struct Actor *self)
 
     path_step(mario);
     perFrame = mario->motionStart;
-    slowStart = pressEnd - perFrame * 10;
+    slowStart = pressEnd + perFrame * -10;
     pressStart = pressEnd + perFrame * -7;
     pressEnd += perFrame * 5;
 
@@ -664,8 +664,8 @@ static void splash_bros_over_target(struct Actor *self)
     path_step(mario);
     pressEnd = DIV(mario->ground << 14, mario->dhStep);
     perFrame = mario->motionStart;
-    slowStart = pressEnd - (((perFrame * 2 + perFrame) << 2) + perFrame);
-    pressStart = pressEnd - perFrame * 10;
+    slowStart = pressEnd + perFrame * -13;
+    pressStart = pressEnd + perFrame * -10;
     goOnFrom = pressStart;
     pressEnd += perFrame * 8;
 
@@ -839,7 +839,7 @@ static void splash_bros_solo_dive(struct Actor *self)
 
     path_accel_step(mario);
     perFrame = mario->motionStart;
-    slowStart = pressEnd - perFrame * 10;
+    slowStart = pressEnd + perFrame * -10;
     pressStart = pressEnd + perFrame * -7;
     pressEnd += perFrame * 5;
 
@@ -1494,7 +1494,7 @@ static void splash_adv_land_on_luigi(struct Actor *self)
 
     perFrame = mario->motionStart;
     slowStart = -(perFrame << 3) + PATH_END;
-    goOnFrom = PATH_END - perFrame * 6;
+    goOnFrom = PATH_END + perFrame * -6;
     pressStart = goOnFrom;
     pressEnd = perFrame * 4 + PATH_END;
 
@@ -1855,8 +1855,8 @@ static void splash_adv_dive(struct Actor *self)
 
     path_accel_step(mario);
     perFrame = mario->motionStart;
-    slowStart = pressEnd - perFrame * 6;
-    pressStart = pressEnd - perFrame * 4;
+    slowStart = pressEnd + perFrame * -6;
+    pressStart = pressEnd + perFrame * -4;
     pressEnd += perFrame * 2;
 
     if (mario->progress < pressEnd)

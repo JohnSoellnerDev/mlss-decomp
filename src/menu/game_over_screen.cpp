@@ -402,11 +402,10 @@ void GameOver::run()
 
             if (prev != cursor)
             {
-                dma_copy_or_queue(canvasBuf + (cursor * 128), PLACE_NAME_MAP, 2 * 32 * 2, 32,
-                                  DMA_NEXT_VBLANK);
+                dma_copy_or_queue(canvasBuf + cursor * 128, PLACE_NAME_MAP, 2 * 32 * 2, 32, DMA_NEXT_VBLANK);
             }
 
-            cursorSprite->y = (cursor * 26) + 49;
+            cursorSprite->y = cursor * 26 + 49;
         }
         break;
 

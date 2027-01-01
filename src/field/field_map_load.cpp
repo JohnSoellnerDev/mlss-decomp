@@ -543,18 +543,18 @@ void FieldMap::draw_row(u16 layer, s16 col, s16 row)
             x &= 0xF;
 
             bgBuf[topRight + (x << 1)] = metatiles[tilemap[start + i]][0];
-            bgBuf[topRight + (x << 1) + 1] = metatiles[tilemap[start + i]][1];
-            bgBuf[bottomRight + (x << 1)] = metatiles[tilemap[start + i]][2];
-            bgBuf[bottomRight + (x << 1) + 1] = metatiles[tilemap[start + i]][3];
+            bgBuf[topRight + x * 2 + 1] = metatiles[tilemap[start + i]][1];
+            bgBuf[bottomRight + x * 2] = metatiles[tilemap[start + i]][2];
+            bgBuf[bottomRight + x * 2 + 1] = metatiles[tilemap[start + i]][3];
         }
         else
         {
             x &= 0xF;
 
             bgBuf[topLeft + (x << 1)] = metatiles[tilemap[start + i]][0];
-            bgBuf[topLeft + (x << 1) + 1] = metatiles[tilemap[start + i]][1];
+            bgBuf[topLeft + x * 2 + 1] = metatiles[tilemap[start + i]][1];
             bgBuf[bottomLeft + (x << 1)] = metatiles[tilemap[start + i]][2];
-            bgBuf[bottomLeft + (x << 1) + 1] = metatiles[tilemap[start + i]][3];
+            bgBuf[bottomLeft + x * 2 + 1] = metatiles[tilemap[start + i]][3];
         }
     }
 }

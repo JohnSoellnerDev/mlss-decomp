@@ -242,8 +242,8 @@ static void thunder_bros_charge(struct Actor *self)
 
     path_advance_flagged(luigi);
     perFrame = luigi->motionStart;
-    slowStart = pressStart - perFrame * 30;
-    pressStart -= (((perFrame * 2 + perFrame) << 2) + perFrame) << 1;
+    slowStart = pressStart + perFrame * -30;
+    pressStart += perFrame * -26;
     goOnFrom = pressStart;
 
     if (luigi->progress < pressEnd)
@@ -674,9 +674,8 @@ static void thunder_bros_mario_bounce(struct Actor *self)
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
     perFrame = luigi->motionStart;
-    slowStart = pressEnd - perFrame * 8;
-    pressStart = pressEnd - perFrame * 4;
-    goOnFrom = pressEnd - perFrame * 4;
+    slowStart = pressEnd + perFrame * -8;
+    goOnFrom = pressStart = pressEnd + perFrame * -4;
     pressEnd += perFrame * 8;
 
     if (luigi->progress < pressEnd)
@@ -1026,7 +1025,7 @@ static void thunder_bros_high_rise(struct Actor *self)
 
     perFrame = luigi->motionStart;
     slowStart = -(perFrame * 9) + PATH_END;
-    goOnFrom = PATH_END - perFrame * 6;
+    goOnFrom = PATH_END + perFrame * -6;
     pressStart = goOnFrom;
     pressEnd = perFrame * 10 + PATH_END;
 
@@ -1498,7 +1497,7 @@ static void thunder_adv_swing(struct Actor *self)
 
     path_advance_flagged(luigi);
     perFrame = luigi->motionStart;
-    slowStart = pressStart - perFrame * 14;
+    slowStart = pressStart + perFrame * -14;
     goOnFrom = pressStart + perFrame * -12;
     pressStart += perFrame * -12;
     pressEnd = PATH_END;
@@ -1845,7 +1844,7 @@ static void thunder_adv_fly(struct Actor *self)
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
     perFrame = luigi->motionStart;
-    slowStart = pressEnd - perFrame * 4;
+    slowStart = pressEnd + perFrame * -4;
     pressEnd += perFrame * 10;
 
     if (luigi->progress < pressEnd)

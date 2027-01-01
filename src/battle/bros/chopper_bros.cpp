@@ -650,8 +650,8 @@ static void chopper_bros_fly(struct Actor *self)
     luigi->pos.y = mario->pos.y;
 
     perFrame = mario->motionStart;
-    slowStart = pressEnd - perFrame * 20;
-    pressStart = pressEnd - perFrame * 14;
+    slowStart = pressEnd + perFrame * -20;
+    pressStart = pressEnd + perFrame * -14;
     pressEnd += perFrame * 8;
 
     if (mario->progress < pressEnd)
@@ -1044,7 +1044,7 @@ static void chopper_bros_rise(struct Actor *self)
 
     path_step(mario);
     perFrame = mario->motionStart;
-    slowStart -= perFrame * 18;
+    slowStart += perFrame * -18;
     pressStart += perFrame * -12;
     goOnFrom = pressStart;
     pressEnd = PATH_END;
@@ -1369,9 +1369,9 @@ static void chopper_adv_burrow(struct Actor *self)
     pressEnd = PATH_END;
     path_step(luigi);
     perFrame = luigi->motionStart;
-    slowStart = pressEnd - perFrame * 30;
-    goOnFrom = pressStart = pressEnd - ((((perFrame * 2 + perFrame) << 2) + perFrame) << 1);
-    pressEnd -= perFrame * 14;
+    slowStart = pressEnd + perFrame * -30;
+    goOnFrom = pressStart = pressEnd + perFrame * -26;
+    pressEnd += perFrame * -14;
 
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
@@ -2882,7 +2882,7 @@ static void chopper_adv_hammer_again(struct Actor *self)
 
     path_advance_flagged(mario);
     perFrame = mario->motionStart;
-    slowStart = pressStart - perFrame * 12;
+    slowStart = pressStart + perFrame * -12;
     pressStart += perFrame * mario->dy;
     goOnFrom = pressStart;
     pressEnd += perFrame * mario->dh;

@@ -330,7 +330,7 @@ static void boomerang_fly_straight(struct Actor *obj)
     else
     {
         obj->pos.x -= obj->work[VELOCITY_X];
-        obj->pos.y = (obj->dy * ((obj->pos.x - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
+        obj->pos.y = (obj->dy * ((obj->pos.x - obj->targetX) << 8)) / (obj->dx * 256) + obj->targetY;
 
         if (obj->pos.z > 8 * ONE_PIXEL)
         {
@@ -358,7 +358,7 @@ static void boomerang_fly_out(struct Actor *obj)
     obj->sprite->rotation += 0x1000;
     x = obj->pos.x - obj->work[VELOCITY_X];
     obj->pos.x = x;
-    obj->pos.y = (obj->dy * ((x - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
+    obj->pos.y = (obj->dy * ((x - obj->targetX) << 8)) / (obj->dx * 256) + obj->targetY;
     x -= obj->target->part->homeX;
     if (x < 94 * ONE_PIXEL)
         obj->work[VELOCITY_X] -= 17;
@@ -396,7 +396,7 @@ static void boomerang_fly_back(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
     obj->pos.x -= obj->work[VELOCITY_X];
-    obj->pos.y = (obj->dy * ((obj->pos.x - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
+    obj->pos.y = (obj->dy * ((obj->pos.x - obj->targetX) << 8)) / (obj->dx * 256) + obj->targetY;
     obj->work[VELOCITY_X] -= 17;
 
     if (obj->pos.z < 16 * ONE_PIXEL)

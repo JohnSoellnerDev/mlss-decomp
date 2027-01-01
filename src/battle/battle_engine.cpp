@@ -3144,7 +3144,7 @@ void bros_dim_background(s32 depth, u32 frames)
         {
             if (gWorld->fader->fade_state() != PALETTE_FADE_NONE)
                 return;
-            gWorld->fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, DIV((frames << 8) + (depth / 2), depth),
+            gWorld->fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, DIV(frames * 256 + (depth / 2), depth),
                                       255, 0, NULL, NULL);
         }
 

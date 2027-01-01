@@ -320,9 +320,7 @@ static void paratroopea_run(struct Room *room, struct Enemy *enemy)
 
         enemy->zOffset = (enemy->pivotZ - enemy->posZ) + amplitude * (gSineTable[enemy->arcPos & 0xFF] / 64);
 
-        s32 bobSpeed = enemy->arcStep;
-
-        enemy->arcPos = (((enemy->sprite->animSpeed * bobSpeed + 8) / 16) + enemy->arcPos) & 0xFF;
+        enemy->arcPos = ((enemy->arcStep * enemy->sprite->animSpeed + 8) / 16 + enemy->arcPos) & 0xFF;
 
         u16 height = params->hover.height;
         u16 speed = params->hover.speed;
@@ -366,7 +364,7 @@ static void paratroopea_start_wander(struct Room *room, struct Enemy *enemy, str
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->endMode = ANIM_LOOP;
     enemy->state = OBJ_STATE_TURN_PLAY;
-    enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8], 0);
+    enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8], 0);
 
     paratroopea_pick_way(room, wander, enemy);
     steps->now = paratroopea_wander;
@@ -463,7 +461,7 @@ static void paratroopea_start_rise(struct Room *room, struct Enemy *enemy, struc
     }
 
     enemy->state = OBJ_STATE_PLAY;
-    enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8], 0);
+    enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8], 0);
 
     enemy->sprite->animSpeed = *(params->riseAnimSpeed + ai->index);
 
@@ -909,7 +907,7 @@ static void paratroopea_start_fall(struct Room *room, struct Enemy *enemy, struc
     const struct ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
 
     enemy->state = OBJ_STATE_PLAY;
-    enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + PARATROOPEA_ANIM_FALL, 0);
+    enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8] + PARATROOPEA_ANIM_FALL, 0);
     enemy->dropped = 1;
     enemy->sprite->animSpeed = *(params->fallAnimSpeed + enemy->ai.index);
     enemy->ai.waitTimer = *(((const struct ParatroopeaParams *)enemy->ai.tables[AI_PARAMS])->fallWait +
@@ -937,7 +935,7 @@ static void paratroopea_start_climb(struct Room *room, struct Enemy *enemy, stru
               rand_below(4, mt19937_next()));
     enemy_start_move_xyz(enemy, enemy->posX, enemy->posY, floor + 3 * ONE_CELL, speed, relative);
     enemy->state = OBJ_STATE_TURN_PLAY;
-    enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8], 0);
+    enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8], 0);
     steps->now = paratroopea_climb;
 }
 
@@ -955,7 +953,7 @@ static void paratroopea_start_return(struct Room *room, struct Enemy *enemy, str
                        rand_below(4, mt19937_next())),
                      MOVE_ABSOLUTE);
     enemy->state = OBJ_STATE_TURN_PLAY;
-    enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8], 0);
+    enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8], 0);
     enemy->sprite->animSpeed = *(params->homeAnimSpeed + ai->index);
     steps->now = paratroopea_return;
 }
@@ -1361,9 +1359,7 @@ static void lakipea_run(struct Room *room, struct Enemy *enemy)
 
     enemy->zOffset = (enemy->pivotZ - enemy->posZ) + amplitude * (gSineTable[enemy->arcPos & 0xFF] / 64);
 
-    s32 bobSpeed = enemy->arcStep;
-
-    enemy->arcPos = (((enemy->sprite->animSpeed * bobSpeed + 8) / 16) + enemy->arcPos) & 0xFF;
+    enemy->arcPos = ((enemy->arcStep * enemy->sprite->animSpeed + 8) / 16 + enemy->arcPos) & 0xFF;
 
     if (!enemy->map->map_tile_heights(enemy->posX, enemy->posY, &floor, &underside, &top, false, true)
              ->openTop)
@@ -1707,9 +1703,7 @@ static void parabeanie_run(struct Room *room, struct Enemy *enemy)
 
         enemy->zOffset = (enemy->pivotZ - enemy->posZ) + amplitude * (gSineTable[enemy->arcPos & 0xFF] / 64);
 
-        s32 bobSpeed = enemy->arcStep;
-
-        enemy->arcPos = (((enemy->sprite->animSpeed * bobSpeed + 8) / 16) + enemy->arcPos) & 0xFF;
+        enemy->arcPos = ((enemy->arcStep * enemy->sprite->animSpeed + 8) / 16 + enemy->arcPos) & 0xFF;
 
         u16 height = params->hover.height;
         u16 speed = params->hover.speed;

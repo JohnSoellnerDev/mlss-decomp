@@ -690,7 +690,7 @@ static void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s3
 
     for (node = &obj->pos, i = 0; node != NULL; node = node->next, i++)
     {
-        s32 nodeAngle = (angle + (i << 8) / 11);
+        s32 nodeAngle = (angle + i * 256 / 11);
 
         spread = gCosineTable[nodeAngle & 0xFF] / 64 * radius;
         ringY = gCosineTable[tilt & 0xFF] / 64 * (spread / 256);

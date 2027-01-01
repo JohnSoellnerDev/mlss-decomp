@@ -419,7 +419,7 @@ void laser_snifit_start_align(struct Room *room, struct Enemy *enemy, struct Ene
         broIndex = room->leader;
     bro = *(room->entries + broIndex);
 
-    switch (gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8])
+    switch (gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8])
     {
     case DIR4_UP:
     case DIR4_DOWN:
@@ -640,7 +640,7 @@ static void laser_snifit_align(struct Room *room, struct Enemy *enemy, struct En
             broIndex = room->leader;
         bro = *(room->entries + broIndex);
 
-        switch (gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8])
+        switch (gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8])
         {
         case DIR4_UP:
         case DIR4_DOWN:
@@ -1380,9 +1380,9 @@ void enemy_straight_move_step(struct FieldObj *enemy)
         else
         {
             enemy->posX =
-                (DIV(enemy->moveTime * enemy->moveStepX, enemy->moveDuration) << 2) + enemy->moveStartX;
+                (DIV(enemy->moveTime * enemy->moveStepX, enemy->moveDuration) * 4) + enemy->moveStartX;
             enemy->posY =
-                (DIV(enemy->moveTime * enemy->moveStepY, enemy->moveDuration) << 2) + enemy->moveStartY;
+                (DIV(enemy->moveTime * enemy->moveStepY, enemy->moveDuration) * 4) + enemy->moveStartY;
         }
     }
 }

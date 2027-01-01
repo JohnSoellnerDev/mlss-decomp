@@ -193,7 +193,7 @@ static void luigi_jump_fly(struct Actor *self)
 
     path_step(luigi);
     perFrame = luigi->motionStart;
-    pressStart -= perFrame * 8;
+    pressStart += perFrame * -8;
     pressEnd = perFrame * 4 + pathEnd;
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;

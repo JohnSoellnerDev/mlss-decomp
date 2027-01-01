@@ -282,7 +282,7 @@ static void bounce_bros_over_mario(struct Actor *self)
 
     perFrame = luigi->motionStart;
     slowStart = perFrame * -8 + PATH_END;
-    pressStart = PATH_END - perFrame * 4;
+    pressStart = PATH_END + perFrame * -4;
     goOnFrom = pressStart;
     pressEnd = perFrame * 10 + PATH_END;
 
@@ -522,7 +522,7 @@ static void bounce_bros_low_fly(struct Actor *self)
 
     path_step(luigi);
     perFrame = luigi->motionStart;
-    slowStart = pressEnd - perFrame * 10;
+    slowStart = pressEnd + perFrame * -10;
     pressStart = pressEnd + perFrame * -7;
     pressEnd += perFrame * 5;
 
@@ -854,8 +854,8 @@ static void bounce_bros_high_rise(struct Actor *self)
 
     pressEnd = DIV(luigi->ground << 14, luigi->dhStep);
     perFrame = luigi->motionStart;
-    slowStart = pressEnd - perFrame * 4;
-    pressStart = pressEnd - perFrame * 2;
+    slowStart = pressEnd + perFrame * -4;
+    pressStart = pressEnd + perFrame * -2;
     goOnFrom = pressStart;
     pressEnd += perFrame * 10;
 
@@ -1269,7 +1269,7 @@ static void bounce_bros_joint_fall(struct Actor *self)
 
     perFrame = luigi->motionStart;
     slowStart = -(perFrame * 10) + PATH_END;
-    pressStart = PATH_END - perFrame * 6;
+    pressStart = PATH_END + perFrame * -6;
     pressEnd = perFrame * 6 + PATH_END;
     pathEnd = PATH_END;
 

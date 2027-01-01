@@ -1509,8 +1509,8 @@ static void spike_ball_start(struct Actor *obj)
     s32 riseH;
     s32 speed;
 
-    obj->targetX = obj->baseX + DIV(dx * (dist + (throw_overshoot(obj) << 6)), dist) * 2;
-    obj->targetY = obj->baseY + DIV(dy * (dist + (throw_overshoot(obj) << 6)), dist) * 2;
+    obj->targetX = obj->baseX + DIV(dx * (dist + throw_overshoot(obj) * 64), dist) * 2;
+    obj->targetY = obj->baseY + DIV(dy * (dist + throw_overshoot(obj) * 64), dist) * 2;
 
     obj->targetZ = target->part->homeZ;
 
@@ -1549,8 +1549,8 @@ static void spike_ball_first_hop(struct Actor *obj)
         dx = (target->part->homeX - obj->baseX) / 4;
         dy = (target->part->homeY - obj->baseY) / 4;
         dist = gSqrt(dx * dx + dy * dy);
-        obj->targetX = obj->baseX + DIV(dx * (dist + (throw_overshoot(obj) << 6)), dist) * 4;
-        obj->targetY = obj->baseY + DIV(dy * (dist + (throw_overshoot(obj) << 6)), dist) * 4;
+        obj->targetX = obj->baseX + DIV(dx * (dist + throw_overshoot(obj) * 64), dist) * 4;
+        obj->targetY = obj->baseY + DIV(dy * (dist + throw_overshoot(obj) * 64), dist) * 4;
 
         obj->targetZ = target->part->homeZ;
 

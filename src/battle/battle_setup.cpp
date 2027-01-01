@@ -207,7 +207,7 @@ static void battle_setup_pick_battle(struct TaskNode *task)
 
         if (i == 5)
         {
-            partTiles[0] = sprite_block_alloc(BLOCK_TILES, (sizes->size0 << 5) + 16, 0, 0);
+            partTiles[0] = sprite_block_alloc(BLOCK_TILES, sizes->size0 * 32 + 16, 0, 0);
             break;
         }
 
@@ -226,7 +226,7 @@ static void battle_setup_pick_battle(struct TaskNode *task)
 
         if (i == 5)
         {
-            partTiles[1] = sprite_block_alloc(BLOCK_TILES, (sizes->size1 << 5) + 16, 0, 0);
+            partTiles[1] = sprite_block_alloc(BLOCK_TILES, sizes->size1 * 32 + 16, 0, 0);
             break;
         }
 
@@ -245,7 +245,7 @@ static void battle_setup_pick_battle(struct TaskNode *task)
 
         if (i == 5)
         {
-            partTiles[2] = sprite_block_alloc(BLOCK_TILES, (sizes->size2 << 5) + 16, 0, 0);
+            partTiles[2] = sprite_block_alloc(BLOCK_TILES, sizes->size2 * 32 + 16, 0, 0);
             break;
         }
 

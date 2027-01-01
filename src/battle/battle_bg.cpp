@@ -268,7 +268,7 @@ void BattleBackground::load_layouts()
             for (row = 0; row < 16; row++)
             {
                 for (col = 0; col < 32; col++)
-                    tilemap[(row << 5) + ((layer << 9) + col)] = grid[(row << 5) + col];
+                    tilemap[row * 32 + ((layer << 9) + col)] = grid[row * 32 + col];
             }
         }
         else
@@ -276,7 +276,7 @@ void BattleBackground::load_layouts()
             for (row = 0; row < 16; row++)
             {
                 for (col = 0; col < 32; col++)
-                    tilemap[(row << 5) + ((layer << 9) + col)] = 0;
+                    tilemap[row * 32 + ((layer << 9) + col)] = 0;
             }
         }
     }
@@ -298,7 +298,7 @@ void BattleBackground::draw_layers()
             {
                 for (col = 0; col < 32; col++)
                 {
-                    draw_metatile(layer, col, row, tilemap[(row << 5) + (layer << 9) + col]);
+                    draw_metatile(layer, col, row, tilemap[row * 32 + (layer << 9) + col]);
                 }
             }
         }

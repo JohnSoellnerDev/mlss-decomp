@@ -2724,9 +2724,9 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
             flags |= SPEECH_BOX_TAIL_SLANTED;
         }
     }
-    else if (boxY + (boxH << 3) + 20 >= SCREEN_HEIGHT)
+    else if (boxY + boxH * 8 + 20 >= SCREEN_HEIGHT)
     {
-        boxY = 144 - (boxH << 3);
+        boxY = 144 - boxH * 8;
         if (flags & SPEECH_BOX_ABOVE)
         {
             boxY -= 16;
@@ -2766,8 +2766,8 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
     boxX -= cols * 4 + 16;
     if (boxX + 24 > tailX)
         boxX = tailX - 24;
-    else if (boxX + (cols << 3) + 8 < tailX)
-        boxX = tailX - ((cols << 3) + 8);
+    else if (boxX + cols * 8 + 8 < tailX)
+        boxX = tailX - (cols * 8 + 8);
 
     if (tailX < 24)
     {
@@ -2779,8 +2779,8 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
         boxX = 0;
         flags = (flags & ~SPEECH_BOX_TAIL_LEFT) | SPEECH_BOX_TAIL_SLANTED;
 
-        if (boxX < tailX - (cols << 1) - 24)
-            boxX = tailX - (cols << 1) - 24;
+        if (boxX < tailX - cols * 2 - 24)
+            boxX = tailX - cols * 2 - 24;
     }
     else if (tailX >= 216)
     {
@@ -2789,7 +2789,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
         else
             tailX = 200;
 
-        boxX = 208 - (cols << 3);
+        boxX = 208 - cols * 8;
         flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;
         if (boxX > tailX - 24)
             boxX = tailX - 24;
