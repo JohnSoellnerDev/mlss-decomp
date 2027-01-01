@@ -81,19 +81,6 @@ extern const u8 gTileFacingDirDTable[];
 /* No ceiling found yet */
 #define NO_CEILING 0x00FFFFFF
 
-/* The byte of a FieldObj that has tileSides in it */
-union TileSidesByte
-{
-    u8 raw;
-
-    struct
-    {
-        u32       : 3;
-        u32 sides : 4;
-        u32       : 1;
-    } __attribute__((packed)) bits;
-} __attribute__((packed));
-
 /* The places along the side he walks against, from the left or from the back */
 #define FIRST_PLACE (1 << 0)
 
@@ -3372,129 +3359,125 @@ s32 Bro::slip_around_corner()
     s32 aheadY;
     s32 posX;
     s32 rightX;
-
-    union TileSidesByte hit;
     u8 side;
     s32 i;
     u8 sideCount;
 
-    hit.raw = ((u8 *)this)[0x25];
-    if (hit.bits.sides == 0)
-        return -1;
-    if (prev.objSides != 0)
-        return -1;
-    if (speedX != 0 && speedY != 0)
-        return -1;
-
-    /* only one side may be blocked */
-    sideCount = 0;
-    for (side = 1, i = 4; i != 0; side <<= 1, i--)
+    if (tileSides != 0 && prev.objSides == 0 && (speedX == 0 || speedY == 0))
     {
-        if ((hit.bits.sides & side) && ++sideCount == 2)
-            break;
-    }
+        /* only one side may be blocked */
+        sideCount = 0;
+        for (side = 1, i = 4; i != 0; side <<= 1, i--)
+        {
+            if ((tileSides & side) && ++sideCount == 2)
+                break;
+        }
 
-    if (sideCount != 1)
-        return -1;
-
-    stopped = 0;
-    bottom = posZ + zOffset;
-    top = tileBoxHeight + bottom;
-
-    if (speedX != 0)
-    {
-        s32 y;
-
-        if (slideY != posY)
+        if (sideCount != 1)
             return -1;
 
-        if (speedX < 0)
+        stopped = 0;
+        bottom = posZ + zOffset;
+        top = tileBoxHeight + bottom;
+
+        if (speedX != 0)
         {
-            aheadX = slideX - (tileBoxWidth >> 1);
+            s32 y;
+
+            if (slideY != posY)
+                return -1;
+
+            if (speedX < 0)
+            {
+                aheadX = slideX - (tileBoxWidth >> 1);
+            }
+            else
+            {
+                s32 x = slideX - ONE_PIXEL;
+
+                aheadX = (x + (tileBoxWidth >> 1) + (ONE_PIXEL - 1)) & -ONE_PIXEL;
+            }
+
+            y = slideY;
+            y += ONE_PIXEL;
+            backY = y - tileBoxDepth;
+            frontY = ((y + (ONE_PIXEL - 1)) & -ONE_PIXEL) - ONE_PIXEL;
+
+            map->map_tile_heights(aheadX, backY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
+            if (bottom < floor || (blockBottom >= 0 && top > blockBottom && bottom < blockTop) ||
+                (airborne && bottom > floor && bottom != blockTop))
+                stopped = FIRST_PLACE;
+
+            map->map_tile_heights(aheadX, frontY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
+            if (bottom < floor || (blockBottom >= 0 && top > blockBottom && bottom < blockTop) ||
+                (airborne && bottom > floor && bottom != blockTop))
+                stopped |= LAST_PLACE;
+
+            if (stopped == FIRST_PLACE)
+            {
+                posY = (posY + ONE_PIXEL) & -ONE_PIXEL;
+                return DIR8_DOWN;
+            }
+
+            if (stopped != LAST_PLACE)
+                return -1;
+
+            posY = ((posY + (ONE_PIXEL - 1)) & -ONE_PIXEL) - ONE_PIXEL;
+            return DIR8_UP;
         }
+
+        if (speedY == 0)
+            return -1;
+        if (slideX != this->posX)
+            return -1;
+
+        if (speedY > 0)
+            aheadY = posY + ONE_PIXEL;
         else
-        {
-            s32 x = slideX - ONE_PIXEL;
+            aheadY = posY - tileBoxDepth;
 
-            aheadX = (x + (tileBoxWidth >> 1) + (ONE_PIXEL - 1)) & -ONE_PIXEL;
-        }
+        u32 width = tileBoxWidth;
+        s32 x = this->posX - (width >> 1);
 
-        y = slideY;
-        y += ONE_PIXEL;
-        backY = y - tileBoxDepth;
-        frontY = ((y + (ONE_PIXEL - 1)) & -ONE_PIXEL) - ONE_PIXEL;
+        posX = this->posX;
+        rightX = (x + width + (ONE_PIXEL - 1)) & -ONE_PIXEL;
 
-        map->map_tile_heights(aheadX, backY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
+        map->map_tile_heights(x, aheadY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
+
         if (bottom < floor || (blockBottom >= 0 && top > blockBottom && bottom < blockTop) ||
             (airborne && bottom > floor && bottom != blockTop))
             stopped = FIRST_PLACE;
 
-        map->map_tile_heights(aheadX, frontY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
+        map->map_tile_heights(posX - ONE_PIXEL, aheadY, &floor, &blockBottom, &blockTop, true,
+                              stoppedByTiles);
+        if (bottom < floor || (blockBottom >= 0 && top > blockBottom && bottom < blockTop) ||
+            (airborne && bottom > floor && bottom != blockTop))
+            stopped |= BEFORE_MIDDLE;
+
+        map->map_tile_heights(posX, aheadY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
+        if (bottom < floor || (blockBottom >= 0 && top > blockBottom && bottom < blockTop) ||
+            (airborne && bottom > floor && bottom != blockTop))
+            stopped |= BEHIND_MIDDLE;
+
+        map->map_tile_heights(rightX, aheadY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
         if (bottom < floor || (blockBottom >= 0 && top > blockBottom && bottom < blockTop) ||
             (airborne && bottom > floor && bottom != blockTop))
             stopped |= LAST_PLACE;
 
         if (stopped == FIRST_PLACE)
         {
-            posY = (posY + ONE_PIXEL) & -ONE_PIXEL;
-            return DIR8_DOWN;
+            this->posX = (this->posX + 2 * ONE_PIXEL) & -2 * ONE_PIXEL;
+            return DIR8_RIGHT;
         }
 
         if (stopped != LAST_PLACE)
             return -1;
 
-        posY = ((posY + (ONE_PIXEL - 1)) & -ONE_PIXEL) - ONE_PIXEL;
-        return DIR8_UP;
+        this->posX = (this->posX - ONE_PIXEL) & -2 * ONE_PIXEL;
+        return DIR8_LEFT;
     }
 
-    if (speedY == 0)
-        return -1;
-    if (slideX != this->posX)
-        return -1;
-
-    if (speedY > 0)
-        aheadY = posY + ONE_PIXEL;
-    else
-        aheadY = posY - tileBoxDepth;
-
-    u32 width = tileBoxWidth;
-    s32 x = this->posX - (width >> 1);
-
-    posX = this->posX;
-    rightX = (x + width + (ONE_PIXEL - 1)) & -ONE_PIXEL;
-
-    map->map_tile_heights(x, aheadY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
-
-    if (bottom < floor || (blockBottom >= 0 && top > blockBottom && bottom < blockTop) ||
-        (airborne && bottom > floor && bottom != blockTop))
-        stopped = FIRST_PLACE;
-
-    map->map_tile_heights(posX - ONE_PIXEL, aheadY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
-    if (bottom < floor || (blockBottom >= 0 && top > blockBottom && bottom < blockTop) ||
-        (airborne && bottom > floor && bottom != blockTop))
-        stopped |= BEFORE_MIDDLE;
-
-    map->map_tile_heights(posX, aheadY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
-    if (bottom < floor || (blockBottom >= 0 && top > blockBottom && bottom < blockTop) ||
-        (airborne && bottom > floor && bottom != blockTop))
-        stopped |= BEHIND_MIDDLE;
-
-    map->map_tile_heights(rightX, aheadY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
-    if (bottom < floor || (blockBottom >= 0 && top > blockBottom && bottom < blockTop) ||
-        (airborne && bottom > floor && bottom != blockTop))
-        stopped |= LAST_PLACE;
-
-    if (stopped == FIRST_PLACE)
-    {
-        this->posX = (this->posX + 2 * ONE_PIXEL) & -2 * ONE_PIXEL;
-        return DIR8_RIGHT;
-    }
-
-    if (stopped != LAST_PLACE)
-        return -1;
-
-    this->posX = (this->posX - ONE_PIXEL) & -2 * ONE_PIXEL;
-    return DIR8_LEFT;
+    return -1;
 }
 
 /* Looks for an object that the bro's hammer or hand reaches, in front of him or, for enemies, a
