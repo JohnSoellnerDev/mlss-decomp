@@ -18,24 +18,32 @@ public:
     Vector(s32 x, s32 y, s32 z);
     Vector(const Vector &v);
     virtual ~Vector();
+
+    /* Adding and subtracting */
     void operator=(const Vector &v);
     Vector operator+(const Vector &v) const;
     void operator+=(const Vector &v);
     Vector operator-(const Vector &v) const;
     void operator-=(const Vector &v);
     Vector operator-() const;
+
+    /* Multiplying by a vector or a number */
     Vector operator*(const Vector &v) const; /* the cross product */
     Vector &operator*=(const Vector &v);
     Vector operator*(s32 scale) const;
     Vector &operator*=(s32 scale);
+
+    /* Multiplying by a matrix */
+    Vector &operator*=(const Mat4 &m);
+    Vector operator*(const Mat4 &m) const;
+
+    /* Zero, dot and cross products, and the length */
     void zero();
     s32 dot(const Vector &v) const;
     Vector &cross(const Vector &a, const Vector &b);
     Vector &cross(const Vector &v);
     s32 length() const;
     void normalize();
-    Vector &operator*=(const Mat4 &m);
-    Vector operator*(const Mat4 &m) const;
 };
 
 /* A 4x4 matrix, row by row, 24.8 fixed point */
@@ -49,15 +57,23 @@ public:
     Mat4(s32 m0, s32 m1, s32 m2, s32 m3, s32 m4, s32 m5, s32 m6, s32 m7, s32 m8, s32 m9, s32 m10, s32 m11,
          s32 m12, s32 m13, s32 m14, s32 m15);
     virtual ~Mat4();
+
+    /* Copying and adding */
     void operator=(const Mat4 &mat);
     Mat4 operator+(const Mat4 &mat) const;
+
+    /* Multiplying two matrices, and the identity */
     Mat4 operator*(const Mat4 &mat) const;
     Mat4 &operator*=(const Mat4 &mat);
+    void set_identity();
+
+    /* Scaling, rotating and moving by a vector */
     void scale(const Vector &v);
     void rotate_zxy(const Vector &v);
     void rotate_yxz(const Vector &v);
     void translate(const Vector &v);
-    void set_identity();
+
+    /* Scaling, rotating and moving by numbers */
     void scale(s32 x, s32 y, s32 z);
     void rotate_zxy(s32 angleX, s32 angleY, s32 angleZ);
     void rotate_yxz(s32 angleX, s32 angleY, s32 angleZ);
@@ -88,16 +104,19 @@ struct T3dFace
 class T3dNode
 {
 public:
+    /* Where it is in the tree */
     T3dNode *parent;
     T3dNode *next;  /* sibling */
     T3dNode *child; /* the first one */
 
+    /* Its transform */
     Vector scale;
     Vector rot;
     Vector pos;
     Mat4 local;
     Mat4 world;
 
+    /* Its vertices and faces */
     s32 vertexCount;
     T3dVertex *vertices;
     s32 faceCount;
@@ -105,8 +124,10 @@ public:
 
     T3dNode();
     ~T3dNode();
-    void walk();
+
+    /* Loading and walking the tree */
     void load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u16 *const *faces);
+    void walk();
     void update(const Mat4 &parent);
 };
 

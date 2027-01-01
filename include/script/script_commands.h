@@ -12,6 +12,7 @@
 /* These mean the same in all three sets, though none has all of them. */
 enum ScriptCommand
 {
+    /* Ends, branches and waiting */
     CMD_END = 0x00,
     CMD_RETURN,
     CMD_BRANCH_OR_CALL,
@@ -22,11 +23,13 @@ enum ScriptCommand
     CMD_STOP_SCRIPT,
     CMD_ALLOW_SECOND_EVENT,
 
+    /* Starting and stopping threads */
     CMD_START_THREAD,
     CMD_STOP_THREAD,
     CMD_BRANCH_IF_THREAD_RUNS,
     CMD_SET_VAR_THREAD_RUNS,
 
+    /* Moving and placing the actors */
     CMD_MOVE_IN_DIRECTION,
     CMD_MOVE_TO,
     CMD_PLACE_AT,
@@ -36,6 +39,7 @@ enum ScriptCommand
     CMD_OTHER_SHOW_ANIM,
     CMD_OTHER_SHOW_FRAME,
 
+    /* Text boxes */
     CMD_TEXT_BOX_AT,
     CMD_TEXT_BOX,
     CMD_SPEECH_BOX,
@@ -48,6 +52,7 @@ enum ScriptCommand
     CMD_SET_VAR_CHOICE,
     CMD_SET_CANCEL_CHOICE,
 
+    /* Emotes, music and timers */
     CMD_HIDE_EMOTE,
     CMD_SHOW_EMOTE,
     CMD_WAIT_EMOTE,
@@ -59,6 +64,7 @@ enum ScriptCommand
     CMD_SET_TIMER_DIRECTION,
     CMD_SET_TIMER_POS,
 
+    /* Screen timers and fades */
     CMD_SCREEN_TIMER,
     CMD_SET_VAR_TIMER,
     CMD_FADE,
@@ -67,6 +73,7 @@ enum ScriptCommand
     CMD_WAIT_FADE,
     CMD_CONTROL_FADE,
 
+    /* The bros' stats and the goods */
     CMD_CHANGE_BRO_STATS,
     CMD_SET_BROS_ATTACK,
     CMD_SET_VAR_BRO_STAT,
@@ -74,6 +81,7 @@ enum ScriptCommand
     CMD_SET_VAR_GOODS,
     CMD_SET_VAR,
 
+    /* Keys and their sounds */
     CMD_PRESS_KEYS,
     CMD_TURN_DPAD,
     CMD_SET_VAR_KEYS,
@@ -82,12 +90,15 @@ enum ScriptCommand
     CMD_BRANCH_IF_KEYS_FIRED,
     CMD_SET_KEY_SOUNDS,
 
+    /* Branches and loops */
     CMD_BRANCH_IF = 0x3F,
     CMD_SET_VAR_RANDOM = 0x41,
     CMD_BRANCH_RANDOM,
     CMD_LOOP_START,
     CMD_LOOP_LEAVE,
     CMD_LOOP_NEXT,
+
+    /* Switches and the system */
     CMD_SWITCH,
     CMD_CASE,
     CMD_SYSTEM,
@@ -99,12 +110,14 @@ enum ScriptCommand
 
 enum FieldScriptCommand
 {
+    /* Flags and entries of objects */
     FIELD_CMD_BRANCH_IF_BROS_ALIAS = 0x4E,
     FIELD_CMD_SET_OBJECT_FLAG = 0x50,
     FIELD_CMD_SET_OBJECT_VALUE,
     FIELD_CMD_ENTRY_SET_FLAG,
     FIELD_CMD_ENTRY_SET_VALUE,
 
+    /* Their look, priority and popups */
     FIELD_CMD_SET_MOVE_STOPS,
     FIELD_CMD_SET_PRIORITY,
     FIELD_CMD_SET_AUTO_PRIORITY,
@@ -116,6 +129,7 @@ enum FieldScriptCommand
     FIELD_CMD_SHOW_POPUP,
     FIELD_CMD_MOVE_OBJECT,
 
+    /* Swings, jumps and tweens */
     FIELD_CMD_SWING_TO_POINT,
     FIELD_CMD_SWING_TO_ENTRY,
     FIELD_CMD_PLACE_AT_POINT,
@@ -128,6 +142,7 @@ enum FieldScriptCommand
     FIELD_CMD_TWEEN_ROTATION,
     FIELD_CMD_CONTROL_TWEENS,
 
+    /* Sprite animations and states */
     FIELD_CMD_PLAY_SPRITE_ANIM,
     FIELD_CMD_SHOW_SPRITE_ANIM,
     FIELD_CMD_ENTRY_PLAY_SPRITE_ANIM,
@@ -139,6 +154,7 @@ enum FieldScriptCommand
     FIELD_CMD_ENTRY_RESTORE_SPRITE,
     FIELD_CMD_ENTRY_SET_STATE,
 
+    /* Loading and controlling sprites */
     FIELD_CMD_PLAY_ANIM_THEN_IDLE,
     FIELD_CMD_ENTRY_PLAY_ANIM_THEN_IDLE,
     FIELD_CMD_PLAY_SPRITE_ANIM_THEN_IDLE,
@@ -150,6 +166,7 @@ enum FieldScriptCommand
     FIELD_CMD_ENTRY_CONTROL_SPRITE,
     FIELD_CMD_BLOCK_KEYS,
 
+    /* Wandering, paths and rooms */
     FIELD_CMD_BRANCH_IF_ENTRY,
     FIELD_CMD_SET_WANDER_AREA,
     FIELD_CMD_SET_PATH_POINT,
@@ -163,6 +180,7 @@ enum FieldScriptCommand
     FIELD_CMD_CHANGE_ROOM_CELLS,
     FIELD_CMD_CHANGE_ROOM,
 
+    /* The camera and the map */
     FIELD_CMD_SCROLL_CAMERA,
     FIELD_CMD_SCROLL_TO_ENTRY,
     FIELD_CMD_SET_LAYER_SPEEDS,
@@ -173,6 +191,7 @@ enum FieldScriptCommand
     FIELD_CMD_START_MAP_ANIMATION,
     FIELD_CMD_START_MAP_PALETTE_ANIM,
 
+    /* Shaking, battles and menus */
     FIELD_CMD_STOP_MAP_PALETTE_ANIM,
     FIELD_CMD_START_SHAKE,
     FIELD_CMD_STOP_SHAKE,
@@ -185,12 +204,15 @@ enum FieldScriptCommand
     FIELD_CMD_OPEN_SHOP,
     FIELD_CMD_OPEN_MAP,
 
+    /* The game and the bros together */
     FIELD_CMD_END_GAME,
     FIELD_CMD_BRANCH_IF_INVENTORY_EMPTY,
     FIELD_CMD_ALLOW_SWITCH,
     FIELD_CMD_BROS_FORMATION,
     FIELD_CMD_WAIT_BROS_TOGETHER,
     FIELD_CMD_FORCE_ICONS,
+
+    /* Pairs, rooms and buttons */
     FIELD_CMD_CONTROL_SPIN,
     FIELD_CMD_CONTROL_PAIR,
     FIELD_CMD_SET_PAIR_MOVE,
@@ -200,6 +222,7 @@ enum FieldScriptCommand
     FIELD_CMD_SET_ENEMY_DEFEATED,
     FIELD_CMD_SELECT_BUTTON,
 
+    /* Pair moves and blending */
     FIELD_CMD_END_PAIR_MOVE,
     FIELD_CMD_END_PAIR_MOVE_UNSTUCK,
     FIELD_CMD_WAIT_BROS_ACTION,
@@ -208,12 +231,14 @@ enum FieldScriptCommand
     FIELD_CMD_SET_BLEND_WEIGHTS,
     FIELD_CMD_SET_BLEND_LAYERS,
 
+    /* Setting variables from the room */
     FIELD_CMD_SET_VAR_ROOM_VALUE,
     FIELD_CMD_SET_VAR_ENTITY_PROPERTY,
     FIELD_CMD_SET_VAR_DIRECTION,
     FIELD_CMD_SET_VAR_MAP_CELL,
     FIELD_CMD_SET_VAR_CONTACT_KEYS,
 
+    /* Watching objects and conditions */
     FIELD_CMD_SET_WATCH_OBJECT,
     FIELD_CMD_SET_WATCH_RECT,
     FIELD_CMD_SET_WATCH_BOX,
@@ -224,6 +249,7 @@ enum FieldScriptCommand
 
 enum BattleScriptCommand
 {
+    /* Flags and the flow */
     BATTLE_CMD_BLOCK_KEYS = 0x3D,
     BATTLE_CMD_RETURN = 0x4D,
     BATTLE_CMD_BRANCH_IF_HIT,
@@ -235,6 +261,7 @@ enum BattleScriptCommand
     BATTLE_CMD_SLOT_SET_VALUE,
     BATTLE_CMD_SLOT_LOAD_PALETTE,
 
+    /* Moving the battlers */
     BATTLE_CMD_OWN_MOVE,
     BATTLE_CMD_OWN_SET_POSITION,
     BATTLE_CMD_OWN_PLACE_NEAR_SLOT,
@@ -242,6 +269,7 @@ enum BattleScriptCommand
     BATTLE_CMD_BRANCH_IF_OWN_STILL,
     BATTLE_CMD_BRANCH_IF_SLOT_STILL,
 
+    /* Animations and pausing */
     BATTLE_CMD_OWN_PLAY_SPRITE_ANIM,
     BATTLE_CMD_OWN_SHOW_SPRITE_ANIM,
     BATTLE_CMD_SLOT_PLAY_SPRITE_ANIM,
@@ -251,6 +279,7 @@ enum BattleScriptCommand
     BATTLE_CMD_PAUSE_BATTLE,
     BATTLE_CMD_EVENT,
 
+    /* Values, stats and the end */
     BATTLE_CMD_SET_VAR_SLOT_VALUE,
     BATTLE_CMD_SET_VAR_DISTANCE,
     BATTLE_CMD_SET_VAR_BATTLE_VALUE,
@@ -261,10 +290,12 @@ enum BattleScriptCommand
     BATTLE_CMD_SLOT_SCALE_STAT,
     BATTLE_CMD_END_BATTLE,
 
+    /* The screen and all keys */
     BATTLE_CMD_DISPLAY,
     BATTLE_CMD_SWAP_SLOTS,
     BATTLE_CMD_BLOCK_ALL_KEYS,
 
+    /* Attacks, hits and extra slots */
     BATTLE_CMD_OWN_ATTACK = 0x71,
     BATTLE_CMD_SLOT_ATTACK,
     BATTLE_CMD_OWN_WAIT_ATTACK,
@@ -278,6 +309,7 @@ enum BattleScriptCommand
     BATTLE_CMD_INIT_EXTRA_SLOT,
     BATTLE_CMD_FREE_EXTRA_SLOT,
 
+    /* Homes, hit flags and the bros' level */
     BATTLE_CMD_SLOT_SET_HOME,
     BATTLE_CMD_SLOT_COPY_HOME,
     BATTLE_CMD_SLOT_MOVE_TILES,
@@ -287,6 +319,7 @@ enum BattleScriptCommand
     BATTLE_CMD_SET_NEXT_BATTLE,
     BATTLE_CMD_SET_LAST_TARGET,
 
+    /* Parts, effects and damage */
     BATTLE_CMD_PLACE_PART,
     BATTLE_CMD_LOAD_OR_SWAP_PARTS,
     BATTLE_CMD_WAIT_UNPACKING,
@@ -296,6 +329,7 @@ enum BattleScriptCommand
     BATTLE_CMD_SLOT_SPAWN_EFFECT,
     BATTLE_CMD_OWN_PASS_DAMAGE,
 
+    /* Shakes, scrolls and the turn */
     BATTLE_CMD_SET_MENU_AFTER,
     BATTLE_CMD_START_SHAKE,
     BATTLE_CMD_STOP_SHAKE,
@@ -308,11 +342,13 @@ enum BattleScriptCommand
 
 enum MenuScriptCommand
 {
+    /* Setting shown flags and values */
     MENU_CMD_OWN_SET_SHOWN = 0x4D,
     MENU_CMD_OWN_SET_VALUE,
     MENU_CMD_SLOT_SET_SHOWN,
     MENU_CMD_SLOT_SET_VALUE,
 
+    /* Moving, positioning and animating */
     MENU_CMD_OWN_MOVE,
     MENU_CMD_OWN_SET_POSITION,
     MENU_CMD_OWN_PLAY_SPRITE_ANIM,
@@ -320,6 +356,7 @@ enum MenuScriptCommand
     MENU_CMD_SLOT_PLAY_SPRITE_ANIM,
     MENU_CMD_SLOT_SHOW_SPRITE_ANIM,
 
+    /* Keys, sprites and the cursor */
     MENU_CMD_BLOCK_KEYS,
     MENU_CMD_LOAD_SPRITE,
     MENU_CMD_WAIT_UNPACKING,

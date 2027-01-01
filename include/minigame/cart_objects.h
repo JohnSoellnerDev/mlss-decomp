@@ -76,15 +76,21 @@ public:
     virtual ~CartHero();
     virtual u32 update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg);
     virtual void place_sprite(Vec2 *scroll);
+
+    /* Walking over the ground */
     void clamp_y(s32 limit);
     u32 move(TileRing *ground, s16 gravity, Vec2 *scroll);
     void move_by_speed(TileRing *unused, s32 extraY);
     void keep_above_ground(TileRing *ground);
     void put_on_ground(TileRing *ground);
+    bool in_air();
+
+    /* Running, stopping and starting over */
     void start_run();
     void stop();
     void reset();
-    bool in_air();
+
+    /* The camera and the end of the level */
     void follow_camera(u32 enable);
     void show_won();
     void show_lost();

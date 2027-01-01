@@ -42,6 +42,7 @@ enum CartResult
 class CartGame : public Task
 {
 public:
+    /* The three background layers and the camera */
     TileRing marioGround; /* BG1 */
     TileRing luigiGround; /* BG3 */
     TileRing back;        /* BG0 */
@@ -50,6 +51,7 @@ public:
     s32 bg3OffsetX; /* BG0 scrolls at a quarter of it */
     s32 bg3OffsetY;
 
+    /* The objects, the heroes and what is on the screen */
     CartObj *objects[CART_OBJS]; /* NULL where free; the heroes are the first two */
     CartHero *mario;
     CartHero *luigi;
@@ -61,6 +63,7 @@ public:
     CartLight *light;
     ScrollPos scroll;
 
+    /* The flags and the water */
     u8 filler1CC0[4];
     u16 flags; /* enum CartGameFlags */
     u16 unused;
@@ -68,6 +71,7 @@ public:
     u16 dimPalette[0x40]; /* the first 4 palette rows, recoloured */
     u8 filler1D4A[0x1F12 - 0x1D4A];
 
+    /* How the heroes move and the level */
     s16 gravity; /* passed to every object's update */
     u16 unused2;
     u16 heroSpeed;     /* the level's walkSpeed */
@@ -79,9 +83,10 @@ public:
     u8 unused3;
     u8 unused4;
     u8 filler1F23;
+
+    /* The records and the sound */
     s16 levelRecord; /* the records read at setup (script vars 0x1CDF / 0x1CE0) */
     s16 diamondRecord;
-
     s16 cooldownSound;  /* sound id last started by CartGame::play_sound_once; 0 once its cooldown ends */
     s16 cooldownFrames; /* frames left on that sound's cooldown (CartGame::play_sound_once sets 0x5A) */
     s16 diamonds;       /* the counter's value at the end of the last level */
@@ -91,20 +96,30 @@ public:
     CartGame(u8 prio, const char *tag);
     ~CartGame();
     virtual void run();
+
+    /* Loading the level */
     void load_level();
     void free_level();
-    s32 update_objects();
-    void light_mario();
-    void move_light();
-    void center_camera();
+
+    /* The objects */
     s32 find_free_slot();
+    CartObj *create_obj(const CartSpawn *spawn);
     CartObj *spawn(const CartSpawn *spawn);
     CartObj *find_obj(s32 kind);
     CartObj *find_variant(s32 kind, s32 variant);
-    void set_step(CartStep *step);
+    s32 update_objects();
+
+    /* The light and the camera */
+    void light_mario();
+    void move_light();
+    void center_camera();
+
+    /* Sound */
     void play_sound_once(s32 sound);
     void update_sound();
-    CartObj *create_obj(const CartSpawn *spawn);
+
+    /* The step it is in, and whether the heroes may move */
+    void set_step(CartStep *step);
     void set_stopped(u32 stopped);
 };
 

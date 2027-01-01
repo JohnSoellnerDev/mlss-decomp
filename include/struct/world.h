@@ -152,6 +152,7 @@ enum TurnOrder
 
 struct World
 {
+    /* The first sprites, the screen and its wipe */
     union
     {
         void *firstTiles; /* before the battle starts: of its first sprites (0x700A) */
@@ -159,9 +160,12 @@ struct World
         WipeTask *screenWipe; /* game over: closes around the hero who fell last */
     };
 
+    /* The heroes and enemies left */
     u8 heroesLeft;  /* 0: the battle is lost */
     u8 enemiesLeft; /* 0: the battle is won */
     u8 filler6;
+
+    /* The sprite slots and what is busy */
     u8 affineNext : 5; /* the 32 OAM affine parameter slots are handed out downwards */
 
     /* a command block is on the move, the others stand still: 1-4 the one of commandBlocks, 5 takenBlock */
@@ -207,12 +211,14 @@ struct World
     u8 holdTimer;
     u8 filler11;
 
+    /* Palettes and the gains of the battle */
     u16 usedPalettes; /* OBJ palettes of the sprites shown, the only ones uploaded */
     u16 paletteAnims; /* bit n: slot n of the fader moves the palette of a sprite */
     u16 expGain;
     u16 coinGain;
     u8 filler1A[0x1C - 0x1A];
 
+    /* The battle state and its task lists */
     const BattleEntry *pickedBattle; /* its entry of gBattles */
     TaskNode stateTask;              /* runs the state functions of the battle */
     TaskNode *taskFree;              /* the pool of free nodes for the task lists and rasterList */
@@ -235,6 +241,8 @@ struct World
     Actor *target;
     u16 *shadows[8]; /* pictures of the shadows on the ground (Actor.shadow) */
     u8 filler1E0[0x1F0 - 0x1E0];
+
+    /* Tiles and sprites loaded for the battle */
     u8 *tileBank;
     BlockListEntry *loadedBlocks;
     DispEntry *uploadTop;
@@ -248,6 +256,7 @@ struct World
     DrawNode *nodeFree;
     DrawNode *nodeUsed;
 
+    /* The helper objects of the battle */
     SpriteNode *nodePool; /* the free ones (sprite_node_alloc) */
     BattleScript *cur;
     PaletteFader *fader; /* sprite slots of the menus, and the fade of the palettes */
@@ -263,6 +272,7 @@ struct World
     /* each hero's state while it is parked (dodge_jump_try_float), by ~ActorPart.id */
     void (*savedState[2])(Actor *);
 
+    /* Effects that keep the picture */
     union
     {
         u16 savedBldCnt;  /* kept while the iris effect is on (light_shape_start) */
@@ -273,6 +283,7 @@ struct World
     u8 pointCount; /* number of special-mode points (BattleWork.points) */
     u8 filler271[0x274 - 0x271];
 
+    /* The cursor, the HP panels and the windows */
     TaskNode *scrollBlock;
     Actor *cursor; /* cursor_place: the target cursor, or the arrow on the level-up screen */
     TaskNode *hpPanels[2];
@@ -281,11 +292,13 @@ struct World
     HintWindow *hintWindow;
     u8 filler294[0x29C - 0x294];
 
+    /* The hint text and the keys */
     TextPrinter hintText;
     u32 frameCount;
     u16 blockedKeys; /* keys that only buzz */
     u16 battle;      /* these five: see struct BattleParams */
 
+    /* The setup of the battle and its round */
     u8 background;
     u8 party; /* enum BattleParty */
     u8 opening;
@@ -293,6 +306,7 @@ struct World
     u8 uploadState;
     u8 targetMode; /* TARGET_* */
 
+    /* Buttons and the scripts */
     u8 luigiLeads : 1; /* see struct BattleParams */
     u8            : 2;
     u8 iconCount  : 3; /* status icons (BattleWork.rewards) */
@@ -302,6 +316,8 @@ struct World
     u8 scriptOver : 1;
     u8 scriptBusy : 1; /* a thread of a part's script still runs */
     u8 fadedOut   : 1; /* the screen has gone dark at the end of the battle */
+
+    /* The menu, the KO and the turns */
     u8 noCancel   : 1; /* the list of the battle menu can't be left */
     u8 menuOpen   : 1;
     u8 brosLevel  : 2; /* level of the bros attack going on, 0-2 */
@@ -325,11 +341,13 @@ struct World
     s8 savedScroll[2][3];
     s8 savedRow[2][3];
 
+    /* Gear and the item in use */
     u16 tally;
     s16 drainDamage; /* dealt with gear that gives the hero a tenth of it back */
     BattleParams *params;
     const ItemEntry *usedItem; /* the item being used */
 
+    /* Enemy graphics and pausing */
     UnpackJob *partGfx[3];   /* the graphics of up to three kinds of enemies */
     BattleGfxSizes gfxSizes; /* of partGfx */
     CellGrid *cellGrid;      /* uncovers the screen (CellGrid::run) */
@@ -338,6 +356,7 @@ struct World
     u8 dodge;                /* enum DodgeKind of the attack going on (Attack.dodge) */
     u8 filler2FA[0x2FC - 0x2FA];
 
+    /* The command blocks and the bros attack levels */
     Actor *commandBlocks[4]; /* the blocks of the battle menu, on a ring over the hero */
     Actor *takenBlock[1];    /* the one the hero picked, off the ring */
     CommandRing *commandRing;
@@ -371,6 +390,7 @@ struct World
     s8 targetSlot;
     u8 filler353;
 
+    /* Scrolling the battle map */
     s16 scrollStartX;
     s16 scrollStartY;
     s16 scrollDX;
@@ -379,6 +399,7 @@ struct World
     s16 scrollProgress;
     u8 filler360[0x364 - 0x360];
 
+    /* Marks, signs and the level-up screen */
     DrawNode *targetMarks;
     Sprite *nameSign;
     Sprite *levelUpSign;
@@ -387,6 +408,7 @@ struct World
     Actor *ringObj; /* level-up screen: twelve sprites on a growing circle */
     Actor *lakitu;  /* level-up screen: he brings the cursor for the bonus */
 
+    /* Results and the hint texts */
     ResultCount *resultCounts[6];
     void *hintTexts[3]; /* the texts about the active hero the voice window shows in turn (hint_texts_set) */
     u8 hintTextIndex;

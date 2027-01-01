@@ -157,35 +157,51 @@ public:
 
     TextLayer(u32 regionBase, u32 regionSize, u32 recordCount);
     ~TextLayer();
+
+    /* The background the text is on */
     void set_bg(u8 bg, u8 palette, u16 *tileMap, u8 fontGroup, u16 blankTile, s32 *number, u16 *itemId,
                 s32 *compare);
+    void copy_maps(u8 mask);
+    TileHeap *get_heap();
+
+    /* Opening and closing the boxes */
     void box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX, u16 flags, u8 sound,
                        u8 *text);
+    void box_close(u16 index);
+    void close_boxes();
+    void box_new_page(TextBox *slot);
+
+    /* Running the text */
+    u16 update();
     void box_unpause(u16 k);
+    void sound_update(u16 sound, u16 mode);
+
+    /* Sizes of the texts */
     u32 lang_text_size(u32 texts);
     u32 box_text_size(void *text, u32 mode);
-    u16 update();
-    void close_boxes();
-    void box_close(u16 index);
-    void copy_maps(u8 mask);
+
+    /* Moving the boxes and the cursor */
     void scroll_start(u8 mode, s16 x, s16 y, s16 speed);
     void scroll_step();
     void cursor_draw(TextCursor *cursor);
+
+    /* The pointer and the frames of the boxes */
     void box_draw_pointer(TextBox *box, u16 index);
     void box_draw_speech_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h);
     void box_draw_shout_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h);
     void box_draw_plaque_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h);
     void box_set_pointer(TextBox *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags);
-    void box_new_page(TextBox *slot);
-    TileHeap *get_heap();
+
+    /* Filling the boxes with colour */
     void box_fill_buffer(u8 *tiles, u32 unused2, u32 unused3, u8 cols, u8 rows, u32 pattern);
     void box_clear(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows);
     void box_fill_white(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows);
     void box_fill_white_2(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows);
     void box_fill_blue(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows);
+
+    /* Which tiles go to VRAM */
     void box_mark_dirty(TextBox *slot, s16 left, s16 top, s16 right, s16 bottom);
     void box_map_tiles(TextBox *slot, u16 x, u16 y, u8 width, u8 height);
-    void sound_update(u16 sound, u16 mode);
     u32 tile_number(u8 *addr);
 };
 

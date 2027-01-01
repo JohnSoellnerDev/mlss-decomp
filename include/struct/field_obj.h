@@ -656,88 +656,121 @@ public:
 
     virtual ~FieldObj() {}
 
+    /* The sprite, how it is made and shown */
     virtual void create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *fader);
     virtual void save_sprite();
     virtual void show_sprite();
     virtual void store_previous();          /* copies the pose to prev */
     virtual void refresh_motion(u32 force); /* animation for how it moves */
     virtual void sync_facing(u8 force);     /* animation record for its facing */
+
+    /* Where it is drawn, and its shadow */
     virtual void place_sprite(s16 camX, s16 camY, FieldObj **entries);
     virtual void update_priority();
     virtual OamNode *emit_shadow(OamNode *oam, FieldObj **entries);
+
+    /* Contacts with the bros and the tiles */
     virtual void clear_contacts();
     virtual void resolve_contacts(FieldObj **entries, s32 count, u8 buried);
     virtual u8 stop_at_tiles(); /* returns tileSides */
     virtual void update_depth(FieldObj **entries, u8 cellStep);
     virtual void settle_on_tiles(u8 cellStep);
+
+    /* Blinking and sprites from the tables */
     virtual void start_blink(u32 mode);
     virtual void step_blink();
     virtual void override_table_sprite(u8 tableIdx);
     virtual void set_table_sprite(u8 tableIdx);
+
+    /* Running each frame */
+    void update_action();
+    void step_jump();
+    void step_move(FieldObj **entries);
+
+    /* Jumps */
     void jump_to_height(s32 height, s32 gravity, s32 airSpeed);
     void jump_at_speed(u32 velocity, u32 gravity, s32 airSpeed);
-    void step_jump();
-    void update_action();
-    void load_sprite();
-    void restart_anim(u8 mode, s32 anim, s32 flip);
-    void load_boxes();
-    void set_box_size(u32 box, u8 width, u8 depth, u8 height);
-    void ride_platform(FieldObj **list);
-    MapTile *tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop);
-    void place(s32 x, s32 y, s32 z, u32 forgetPrev, u32 relative);
-    void set_speeds(u16 speed, u32 airSpeed, u32 jumpSpeed, u32 gravity);
-    void reset_jump();
-    u32 move_angle();
-    void set_palette_anim(u16 anim);
-    void start_palette_anim(u8 useSlot);
-    void stop_palette_anim(u8 restorePalette);
-    void pause_palette_anim();
-    void resume_palette_anim();
-    s32 compare_depth(FieldObj *b);
-    bool move_running();
-    void set_jump_gravity(s16 gravity);
     void start_jump(u32 mode, u32 speedOrHeight);
     bool jump_running();
-    bool tween_rotation(u32 mode, u16 angle, s32 turn, u16 stepOrFrames);
-    bool scale_x_tween_running();
-    bool scale_y_tween_running();
-    bool stretch_x_tween_running();
-    bool stretch_y_tween_running();
-    bool rotation_tween_running();
-    void stop_scale_x_tween();
-    void stop_scale_y_tween();
-    void stop_stretch_x_tween();
-    void stop_stretch_y_tween();
-    void stop_rotation_tween();
+    void end_jump();
+    void reset_jump();
+
+    /* Speeds of the moves and the jumps */
+    void set_speeds(u16 speed, u32 airSpeed, u32 jumpSpeed, u32 gravity);
+    void set_jump_gravity(s16 gravity);
     void set_move_speed(s16 speed);
-    void reload_anim();
     void set_anim_speed(s8 speed);
-    void set_dir(u8 dir);
-    void set_priority(u32 low, u32 high);
-    void set_auto_priority();
-    void set_active(u32 on);
-    bool in_low_passage();
+
+    /* Moves to a place */
     bool start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, u16 speedOrFrames);
     bool start_swing_move(u32 kind, u32 relative, s32 pivotX, s32 pivotY, s32 pivotZ, s32 axisX, s32 axisY,
                           s32 axisZ, u16 scaleX, u16 scaleY, u16 scaleZ, u16 angle, u16 speedOrFrames,
                           s32 direction, u32 pivotEntry);
-    void step_move(FieldObj **entries);
     void check_move_end();
+    bool move_running();
     void end_move();
-    void end_jump();
+
+    /* Scaling and stretching */
     bool tween_scale_x(u32 mode, u32 relative, s16 value, u16 speed);
     bool tween_scale_y(u32 mode, u32 relative, s16 value, u16 speed);
     bool tween_stretch_x(u32 mode, u32 relative, u16 value, u16 speed);
     bool tween_stretch_y(u32 mode, u32 relative, u16 value, u16 speed);
     void step_tweens();
+
+    /* Tweens that run */
+    bool scale_x_tween_running();
+    bool scale_y_tween_running();
+    bool stretch_x_tween_running();
+    bool stretch_y_tween_running();
+    bool rotation_tween_running();
+
+    /* Stopping the tweens */
+    void stop_scale_x_tween();
+    void stop_scale_y_tween();
+    void stop_stretch_x_tween();
+    void stop_stretch_y_tween();
+    void stop_rotation_tween();
+
+    /* Turning */
+    bool tween_rotation(u32 mode, u16 angle, s32 turn, u16 stepOrFrames);
+    u32 move_angle();
+    void set_dir(u8 dir);
+
+    /* Palette animations */
+    void set_palette_anim(u16 anim);
+    void start_palette_anim(u8 useSlot);
+    void stop_palette_anim(u8 restorePalette);
+    void pause_palette_anim();
+    void resume_palette_anim();
+    void set_palette_slot(u32 slot);
+
+    /* The sprite and its animation */
+    void load_sprite();
+    void restart_anim(u8 mode, s32 anim, s32 flip);
+    void reload_anim();
     void set_dir_anim(s32 index, u32 loadFlags);
     void save_anim(s32 slot);
-    void set_depth_layer(FieldObj *src, u32 advance);
     void set_state(u8 state);
     void undo_override_0();
     void undo_override_1();
-    void set_palette_slot(u32 slot);
+
+    /* Priority and visibility */
+    void set_priority(u32 low, u32 high);
+    void set_auto_priority();
+    void set_active(u32 on);
     void set_visible(u32 visible);
+
+    /* Depth and position */
+    void place(s32 x, s32 y, s32 z, u32 forgetPrev, u32 relative);
+    s32 compare_depth(FieldObj *b);
+    void set_depth_layer(FieldObj *src, u32 advance);
+
+    /* Boxes and the map */
+    void load_boxes();
+    void set_box_size(u32 box, u8 width, u8 depth, u8 height);
+    MapTile *tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop);
+    void ride_platform(FieldObj **list);
+    bool in_low_passage();
     s32 link_on_floor();
 };
 
@@ -838,49 +871,67 @@ public:
     Bro *partner;            /* 0x388 */
 
     Bro(s32 def, u32 index);
+
+    /* The sprite and the pose */
     virtual void create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *fader);
     virtual void save_sprite();
     virtual void store_previous();
     virtual void sync_facing(u8 force);
     virtual void place_sprite(s16 camX, s16 camY, FieldObj **entries);
+
+    /* Contacts and the tiles */
     virtual void clear_contacts();
     virtual void resolve_contacts(FieldObj **entries, s32 count, u8 buried);
     virtual u8 stop_at_tiles();
     virtual void override_table_sprite(u8 tableIdx);
     virtual void set_table_sprite(u8 tableIdx);
+
+    /* What he does in an action */
     void update_action(bool underwater);
     void update_doing(u32 move);
-    void set_sprite(u16 spriteId);
+    void set_action_set(u32 actionSet);
+    void restore_action_set();
     void swim_up();
+
+    /* Exhaustion */
+    void start_exhausted();
     void end_exhausted();
+
+    /* The hammer and the hand */
     void swing_hammer(bool underwater);
+    void end_hammer();
     void charge_hand();
     void end_hand();
+
+    /* Effects and sprites shown on him */
+    void set_sprite(u16 spriteId);
+    void show_battle_hit(u32 what, u32 anim);
     void attach_glow(u32 place);
     void attach_barrel_debris();
     void attach_bean_sign();
     void attach_sign_unused();
     void attach_hit_star();
-    void show_battle_hit(u32 what, u32 anim);
-    void set_action_set(u32 actionSet);
-    void step_motion(FieldObj **entries);
-    void start_exhausted();
-    void end_hammer();
-    void restore_action_set();
-    void update_slowdown();
+
+    /* Walking on the ground */
     void settle_on_floor(FieldObj **entries, bool cellStep, bool force);
-    void sort_among(FieldObj **list, s32 count);
-    RoomZone *find_zone(RoomZoneTable *table);
-    RoomExit *find_exit(RoomExit *exit, s32 *offsetX, s32 *offsetY, bool grounded, bool useDir);
-    u8 touches_obj(FieldObj *other);
-    bool overlaps_obj(FieldObj *other);
     void land_on_tiles(bool cellStep, bool force);
+    void update_slowdown();
     bool in_mini_passage();
     bool hits_tile();
     s32 slip_around_corner();
+
+    /* What he touches */
+    u8 touches_obj(FieldObj *other);
+    bool overlaps_obj(FieldObj *other);
     bool tool_hits_obj(u32 tool, FieldObj **list, u32 count);
     bool tool_hits_tile(u32 tool);
+    void sort_among(FieldObj **list, s32 count);
     void scan_objs_above(FieldObj **list, s32 count);
+
+    /* Zones, exits and moves */
+    RoomZone *find_zone(RoomZoneTable *table);
+    RoomExit *find_exit(RoomExit *exit, s32 *offsetX, s32 *offsetY, bool grounded, bool useDir);
+    void step_motion(FieldObj **entries);
 };
 
 /* An enemy. Some are made of two objects; the first one passes every call on to its body. */
@@ -912,21 +963,31 @@ public:
 
     Enemy(u32 defId, u32 index);
     virtual ~Enemy();
+
+    /* The sprite */
     virtual void create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *fader);
     virtual void save_sprite();
     virtual void show_sprite();
     virtual void store_previous();
     virtual void refresh_motion(u32 force);
+
+    /* Where it is drawn, and its shadow */
     virtual void place_sprite(s16 camX, s16 camY, FieldObj **entries);
     virtual void update_priority();
     virtual OamNode *emit_shadow(OamNode *oam, FieldObj **entries);
+
+    /* Contacts, tiles and blinking */
     virtual void clear_contacts();
     virtual void resolve_contacts(FieldObj **entries, s32 count, u8 buried);
     virtual u8 stop_at_tiles();
     virtual void update_depth(FieldObj **entries, u8 cellStep);
     virtual void step_blink();
+
+    /* Being thrown up from below */
     void start_toss();
     void step_toss();
+
+    /* Defeat, recovery and blinking */
     void start_defeat();
     void start_recovery();
     void end_blink();

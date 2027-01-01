@@ -85,6 +85,7 @@ struct MbMain
     /* 0810 */ u16 bg2cnt;
     /* 0812 */ u16 bg3cnt;
     /* 0814 */ u16 bldalpha;
+
     /* 0816 */ u16 unused816;
     /* 0818 */ u16 bldy;
     /* 081A */ u16 win0h;
@@ -107,6 +108,7 @@ struct MbMain
     /* 0C51 */ u8 sleepLocked;
     /* 0C52 */ u8 pause;        /* enum MbPause */
     /* 0C53 */ u8 vsyncOff;     /* never set: m4a_sound_vsync would not run in VBlank */
+
     /* 0C54 */ u8 dispatchStep; /* index into the steps of mb_dispatch_stage */
     /* 0C55 */ u8 language;
     /* 0C56 */ u8 vblankMissed; /* the frame took longer: only the sound runs in VBlank */
@@ -117,6 +119,7 @@ struct MbMain
     /* 0C5A */ u8 phase; /* what happens in this part: index into its table */
     /* 0C5B */ u8 frameCounter;
     /* 0C5C */ u8 titleChoice; /* enum MbTitleChoice */
+
     /* 0C5E */ u16 titleFadeTimer;
     /* 0C60 */ u8 random[19];      /* a shift register of 152 bits, moved on every frame */
     /* 0C74 */ u16 idleFrames;     /* no key was held */
@@ -148,6 +151,7 @@ struct MbMain
     /* 459C */ u32 topScore;  /* survives a restart */
     /* 45A0 */ u16 level;     /* 0 to 99 */
     /* 45A2 */ u16 topLevel;
+
     /* 45A4 */ u16 bgPalette[0x100];
     /* 47A4 */ u16 objPalette[0x100];
     /* 49A4 */ u16 titleCursorTimer;
@@ -173,6 +177,7 @@ enum MbGameKind
     GAME_BATTLE = 1   /* only over the link cable */
 };
 
+/* Flags and counts of the program */
 extern u8 gMbGameKind;
 extern u8 gMbPlayerCount;
 extern u8 gMbNoCartridge; /* the program came over the link cable */
@@ -181,8 +186,11 @@ extern const u8 gFigureMaskTable[PLAYER_COUNT]; /* 1 << player */
 
 typedef void MbFn(void);
 
+/* The interrupt handlers */
 extern MbFn *const gIrqHandlers[14];
 extern MbFn *gIrqHandlerTable[14];
+
+/* Tables of the program */
 extern MbFn *const gVblankCallbackTable[];
 extern MbFn *const gMainPhaseTable[];    /* MbMain.mainPhase */
 extern MbFn *const gStageHandlerTable[]; /* MbMain.stage */
@@ -190,6 +198,7 @@ extern MbFn *const gClassicPhaseTable[]; /* MbMain.phase in the classic game: en
 extern MbFn *const gBattlePhaseTable[];  /* MbMain.phase in a battle: enum MbBattlePhase */
 extern MbFn *const gDispatchStepTable[]; /* MbMain.dispatchStep */
 
+/* The main loop and the interrupts */
 void mb_irq_handler(void);
 void mb_irq_handler_no_timers(void);
 void mb_soft_reset(void);
@@ -197,6 +206,7 @@ void mb_main_step(void);
 void mb_sleep_control(void);
 void mb_agb_main(void);
 
+/* Handlers that the hardware calls */
 void mb_io_flush_main(void);
 void mb_io_flush_alt(void);
 void mb_vblank_handler(void);
@@ -204,6 +214,7 @@ void mb_hblank_handler(void);
 void mb_vcount_handler(void);
 void mb_irq_nop(void);
 
+/* Keys, OAM and the screen */
 void mb_update_keys(void);
 void mb_fill_oam_shadow(void);
 void mb_reset_io_shadow(void);

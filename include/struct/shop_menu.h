@@ -91,6 +91,7 @@ enum ShopState
 class ShopMenu : public Task
 {
 public:
+    /* The objects that draw the shop */
     ShopDrawTask *drawTask;
     PaletteFader *fader; /* fades the palettes */
     MenuScript *script;
@@ -114,6 +115,7 @@ public:
     u8 *list;
     u8 *question;
 
+    /* The hand and the saved key settings */
     s32 handX; /* 24.8 fixed point */
     s32 handY;
     s16 handPath[3][2];
@@ -123,6 +125,7 @@ public:
     u8 savedKeyInterval;
     u8 filler92[0x94 - 0x92];
 
+    /* Graphics loaded for the shop */
     s32 gfxSize;        /* size of the unpacked graphics in work */
     const void *packed; /* ROM data being unpacked */
     u8 *unpacked;
@@ -130,6 +133,7 @@ public:
     u16 vramEnd; /* VRAM offset after the graphics loaded so far */
     u16 dispcnt;
 
+    /* Counts and prices */
     u16 count;      /* entries */
     u16 itemCount;  /* items (the first entries) */
     u16 badgeCount; /* gBadgeTable rows (the last entries) */
@@ -139,6 +143,7 @@ public:
     u16 rateClass;  /* index byte of the entry under the cursor */
     u16 wearers;    /* gear: who can wear the entry under the cursor (3: both, also for items) */
 
+    /* The state of the menu */
     u8 redraw; /* enum ShopTextsStep */
     u8 redrawStep;
     u8 greeting;  /* the text box shows the text for entering the shop */
@@ -152,6 +157,7 @@ public:
     u8 amount;    /* to buy or sell */
     u8 amountMax;
 
+    /* The cursor and the bros' picks */
     u8 pick;    /* bits 0-6: entry under the cursor, bit 7: chosen */
     u8 row;     /* screen row of the cursor, 0-5 */
     u8 broPick; /* gear shop: bits 0-6 the bro under the cursor, bit 7 choosing the bro */
@@ -160,15 +166,23 @@ public:
     ShopMenu(u32 prio, const char *tag, u32 buying, u32 shop, s32 neg);
     ~ShopMenu();
     virtual void run();
+
+    /* Input in the three shops */
     u8 sell_input();
     u8 buy_input();
     u8 gear_input();
+
+    /* Drawing the menu */
     void make_sprites();
     u16 *draw(u16 *oam);
     void texts_step();
+
+    /* Prices and the list of what the bros sell */
     u16 get_price(u16 price, u8 rateClass, u8 wearers, u8 selling);
     void sell_rate_update();
     void sell_list_fill();
+
+    /* Fading in and out */
     void fade_in();
     void fade_out();
     bool is_fading();

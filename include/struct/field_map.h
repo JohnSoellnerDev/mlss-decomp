@@ -192,57 +192,77 @@ public:
     FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, PaletteFader *fader);
     ~FieldMap();
     virtual void run();
+
+    /* Scrolling the layers */
     void scroll_layers();
     void drift_layers();
     void place_layers();
-    void load_layouts();
-    void draw_layers();
-    void load_metatiles(u32 mode);
-    void draw_metatile(u16 layer, s16 col, s16 row, u16 tile);
     void scroll_layer(u16 layer, s16 dx, s16 dy);
+    void move_layer(u8 layer, s16 dx, s16 dy);
+    void write_scroll();
+
+    /* The camera on the map */
+    u8 aim_camera(s16 x, s16 y);
+    void jump_to(u16 x, u16 y);
+    void get_layer_scroll(u16 layer, u16 *x, u16 *y);
+    void get_layer_size(u16 layer, u16 *width, u16 *height);
+
+    /* Drawing the layers */
+    void draw_layers();
+    void draw_metatile(u16 layer, s16 col, s16 row, u16 tile);
     void draw_row(u16 layer, s16 col, s16 row);
     void draw_column(u16 layer, s16 col, s16 row);
     void draw_wrapped_row(u16 layer, s16 col, s16 row, s16 dstCol, s16 dstRow);
     void draw_wrapped_column(u16 layer, s16 col, s16 row, s16 dstCol, s16 dstRow);
-    void jump_to(u16 x, u16 y);
     void clear_vram();
-    void get_layer_scroll(u16 layer, u16 *x, u16 *y);
+
+    /* Loading the map */
+    void load_layouts();
+    void load_metatiles(u32 mode);
+    void load_layers();
+    void load_palettes();
+    void load_area(u16 areaIdx);
+    void reload_vram();
+    void load_grid();
+    void load_grid_tiles();
+
+    /* The collision grid */
     u8 tile_number_at(s16 x, s16 y);
     MapTile *tile_at(s16 x, s16 y);
     MapTile *get_grid_tile(u8 index);
-    void get_layer_size(u16 layer, u16 *width, u16 *height);
-    void load_grid_tiles();
-    void load_grid();
-    void load_layers();
-    void load_palettes();
-    void write_scroll();
-    void load_area(u16 areaIdx);
-    void reload_vram();
-    u8 aim_camera(s16 x, s16 y);
-    void move_layer(u8 layer, s16 dx, s16 dy);
+    void put_grid_rect(u8 *rect);
+    MapTile *map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop, bool withSlopesArg,
+                              bool openTopsArg);
+
+    /* Tile animations */
     void step_tile_anims();
     void upload_tiles(u16 vramTile, u8 tileCount, u16 frameIndex);
     void load_tile_anims();
     void start_tile_anim(u16 animId);
+
+    /* Changes to the map */
     void repeat_changes();
     void make_change(u16 index);
-    void put_rect(u16 layer, u16 *rect);
-    void load_blend_anim();
-    void step_blend_anim();
-    void start_palette_anims();
-    void set_metatiles(u16 first, u16 count, u16 *src);
     void make_changes_by_id(u16 id);
     void make_change_group(u16 group);
-    void put_grid_rect(u8 *rect);
+    void set_metatiles(u16 first, u16 count, u16 *src);
+    void put_rect(u16 layer, u16 *rect);
+
+    /* Blend animations */
+    void load_blend_anim();
+    void step_blend_anim();
+
+    /* Palette animations */
+    void start_palette_anims();
     void start_palette_anim(u8 slot);
     void stop_palette_anim(u8 slot, u8 restore);
+
+    /* Waves */
     void start_waves();
     void start_growing_waves();
     void start_full_waves();
     void step_waves();
     void stop_waves();
-    MapTile *map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop, bool withSlopesArg,
-                              bool openTopsArg);
 };
 
 /* FieldMap.layerFlags */

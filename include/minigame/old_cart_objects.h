@@ -25,11 +25,15 @@ public:
     OldCartHero(const CartSpawn *spawn, u16 flags);
     virtual ~OldCartHero();
     virtual u32 update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg);
+
+    /* Walking over the ground */
     void clamp_y(s32 limit);
     u32 move(TileRing *ground, s16 gravity, Vec2 *scroll);
     void move_by_speed(TileRing *unused, s32 extraY);
     void keep_above_ground(TileRing *ground);
     void put_on_ground(TileRing *ground);
+
+    /* Running and starting over */
     void start_run();
     void reset();
 };

@@ -127,15 +127,19 @@ public:
     PaletteFader(u8 prio, const char *tag, u8 entryCount);
     ~PaletteFader();
     virtual void run();
+
+    /* Palette animations in the slots */
+    u16 anim_find(u16 spriteId);
     u8 anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unused5);
     bool anim_stop(u8 slotIndex, u8 restorePalette);
     void anim_pause(u8 index);
     void anim_resume(u8 index);
+
+    /* Fading the colours and drawing the blended rows */
     void fade_start(u8 mode, u16 colour, u16 frames, u16 bgMask, u16 objMask, u16 *extraSrc, u16 *extraDst);
     u8 fade_state();
     void fade_hold();
     void fade_resume(u32 fade);
-    u16 anim_find(u16 spriteId);
     void blend_rows(u16 *src, u16 *dst, u16 level, u16 rows, u16 colour, u8 fill);
 };
 

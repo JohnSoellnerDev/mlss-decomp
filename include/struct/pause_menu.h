@@ -273,40 +273,56 @@ public:
     PauseMenu(u32 prio, const char *tag, u32 mode, s32 b, u32 flag);
     ~PauseMenu();
     virtual void run();
+
+    /* Input */
     u8 input();
     u8 overview_input();
     u8 items_input();
     u8 gear_input();
     u32 status_input();
     s32 map_input();
-    void create_sprites();
+
+    /* Drawing the pages */
     u16 *overview_draw(u16 *oam);
     u16 *items_draw(u16 *oam);
     u16 *items_draw_labels(u16 *oam);
     u16 *gear_draw(u16 *oam);
     u16 *status_draw(u16 *oam);
     u16 *map_draw_labels(u16 *oam);
+    u16 *draw_bro_levels(u16 *oam);
+
+    /* Sliding the pages */
     u32 slider_step();
     u32 layer_step(BgLayer *layer, u8 bg);
     void transition_step();
-    u16 *draw_bro_levels(u16 *oam);
+
+    /* Texts and the title */
     void texts_redraw();
     u32 title_wave_step();
+
+    /* The cursor and the sprites */
+    void create_sprites();
+    void cursor_show();
+    void cursor_hide();
+
+    /* Tweens: the sprites that move */
     void tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s16 speed);
     u8 tween_step(u8 index);
     void tween_save_sprite_state();
-    void fade_in();
-    void fade_out();
-    bool fade_busy();
     void tween_create_sprite(u8 index, s32 spriteId);
     void tween_set_sprite(u8 index, s32 spriteId);
     void tween_set_anim(u8 index, u32 anim, s32 frame);
-    u8 return_0();
+
+    /* Fades */
+    void fade_in();
+    void fade_out();
+    bool fade_busy();
+
+    /* Windows, tilemaps and helpers */
     void window_v_follow(s16 value, u8 index);
     u32 vram_addr_to_tile_num(u32 addr);
     void tilemap_fill_block(u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode);
-    void cursor_show();
-    void cursor_hide();
+    u8 return_0();
 };
 
 /* BgLayer.state of the slider */

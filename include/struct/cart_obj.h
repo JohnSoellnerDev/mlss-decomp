@@ -137,6 +137,7 @@ enum CartHeroState
 class CartObj
 {
 public:
+    /* Its sprite and where it is */
     Sprite *sprite;
 
     Vec2 pos;
@@ -192,8 +193,15 @@ public:
     virtual void update_speed();
     virtual void show_sprite();
     virtual void hide_sprite();
-    void create_sprite(u32 unused);
 
+    /* Its sprite and position */
+    void create_sprite(u32 unused);
+    void free_sprite();
+    Sprite *get_sprite();
+    void set_anim(s16 kind);
+    void set_pos(Vec2 *pos);
+
+    /* Its flags */
     u32 is_near()
     {
         return flags & CART_OBJ_NEAR_SCREEN;
@@ -224,11 +232,6 @@ public:
     {
         flags &= 0xFD;
     }
-
-    void free_sprite();
-    void set_anim(s16 kind);
-    Sprite *get_sprite();
-    void set_pos(Vec2 *pos);
 };
 
 #define CART_LIGHT_FULL_SCALE 0x10000
@@ -246,9 +249,12 @@ enum CartLightFlags
 class CartLight
 {
 public:
+    /* The rows the interrupt reads, and where the light is */
     u16 *rows;   /* REG_WIN0H for each scanline */
     Vec2 scroll; /* minus the centre */
     Vec2 offset; /* the centre, from the hero */
+
+    /* The wobble */
     s16 wobbleX; /* added to the offset each frame of the wobble */
     u8 filler16[2];
     s16 wobbleY;
@@ -260,10 +266,12 @@ public:
     s16 unused;
     u8 filler26[2];
 
+    /* Whether it is on */
     Sprite *sprite;
     s16 flags; /* enum CartLightFlags */
     u8 filler2E[2];
 
+    /* Its size */
     s32 radius; /* pixels */
     s32 scale;  /* 16.16: the part of the radius that counts as lit (CartLight::hits) */
     s32 targetScale;
@@ -272,21 +280,27 @@ public:
 
     CartLight();
     ~CartLight();
+
+    /* Where the light is */
     void move_by_keys();
-    void update(u32 unused);
     void follow_mario(Vec2 *mario);
-    void build_rows(Vec2 *mario);
     Vec2 *get_offset();
     void set(Vec2 *centre, Vec2 *mario, s32 radius);
     u32 hits(Vec2 *point, Vec2 *mario);
-    void start_wobble(s32 speedY);
-    void turn_on();
-    void turn_off();
+
+    /* Its rows and its size */
+    void build_rows(Vec2 *mario);
     void build_rows_at_origin();
     void grow_to(s32 scale);
     s32 get_scale();
     void set_radius(s32 radius);
+
+    /* Turning it on and off, and wobbling */
+    void turn_on();
+    void turn_off();
+    void start_wobble(s32 speedY);
     void allow_change(s32 on);
+    void update(u32 unused);
 };
 
 /* An object of a level; CartObj() copies it into the CartObj. */

@@ -37,13 +37,17 @@ struct Surface
 class TileRing
 {
 public:
+    /* The ring tilemap and where the next tile goes */
     u16 ring[0x400];
-
     RingCursor cursor;
+
+    /* The map it scrolls over, and its ground */
     u16 *mapBuf; /* the unpacked map (TileRing::init_packed) */
     u16 *srcMap;
     Surface *surfaces; /* of each map column (TileRing::scan_surfaces) */
-    u32 vramDest;      /* where TileRing::copy_to_vram copies the ring to */
+
+    /* Where it is */
+    u32 vramDest; /* where TileRing::copy_to_vram copies the ring to */
     s32 lastX;
 
     s32 lastY;
@@ -54,22 +58,30 @@ public:
 
     TileRing();
     ~TileRing();
+
+    /* Setting it up */
     void init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32 y, s32 vramDest,
                      Surface *surfaces);
     void init(u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest, Surface *surfaces);
+    void free_buffers();
+
+    /* Scrolling and copying to VRAM */
     void scroll(u32 x, u32 y);
-    Surface tile_surface(u16 tile, s32 row);
+    void copy_to_vram();
+
+    /* Finding the ground of the map */
+    void scan_surfaces();
     Surface scan_column(u32 col);
+    Surface tile_surface(u16 tile, s32 row);
+
+    /* The ground at a point */
+    Surface column_surface(u32 x);
+    Surface surface_above(u32 x, u32 y);
+    Surface surface_below(u32 x, u32 y);
     s16 ground_y(s32 pos);
     s16 ground_y_below(s32 xpos, s32 ypos);
     s32 slope_step(s32 pos);
     s32 ground_angle(s32 x, s32 y);
-    void scan_surfaces();
-    Surface surface_above(u32 x, u32 y);
-    Surface surface_below(u32 x, u32 y);
-    Surface column_surface(u32 x);
-    void copy_to_vram();
-    void free_buffers();
 };
 
 #endif /* GUARD_MINIGAME_TILE_RING_H */

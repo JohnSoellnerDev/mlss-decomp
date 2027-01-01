@@ -142,17 +142,21 @@ public:
 
     Canvas(u16 tilesVram, u16 mapVram, u8 palette);
     ~Canvas();
+
+    /* Clipping, lines and shapes */
     bool clip_line(s16 *x0, s16 *y0, s16 *x1, s16 *y1);
     void draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color);
     void draw_line(s16 x0, s16 y0, s16 x1, s16 y1, u8 color);
     void draw_edge(s16 x0, s16 y0, s16 x1, s16 y1);
-    void fill_spans(u8 color);
-    void upload_tiles();
-    void upload_map();
     void draw_triangle(s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color, bool cull);
     void draw_quad(s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color, bool cull);
-    void make_tiles();
+
+    /* Filling and the tiles */
+    void fill_spans(u8 color);
     void fill(u32 value);
+    void make_tiles();
+    void upload_tiles();
+    void upload_map();
 };
 
 extern u8 canvas_clear_spans_arm[];

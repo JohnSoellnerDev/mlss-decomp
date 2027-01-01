@@ -67,6 +67,7 @@ public:
 class BorderJump : public Task
 {
 public:
+    /* The objects, the rope and the drawing */
     MiniObjList *objs;
     BorderBro *bros[2];  /* Mario jumps with A, Luigi with B */
     MiniObj *turners[2]; /* hold the ends of the rope */
@@ -80,6 +81,7 @@ public:
     BorderDrawTask *drawTask;
     Timer wait; /* of the fades */
 
+    /* The phase, the level and the score */
     u32 phase;      /* enum BorderJumpPhase */
     u32 step;       /* within the phase: enum BorderMenuStep, BorderPracticeStep, BorderPlayStep */
     s32 openLevels; /* 1 to 5: one more each time a level is cleared */
@@ -91,13 +93,19 @@ public:
     BorderJump(u8 prio, const char *tag);
     virtual ~BorderJump();
     virtual void run();
-    void step_objs();
+
+    /* Starting the brothers and the turners */
     void start_bros(const void *marioScript, const void *luigiScript);
     void start_turners(const void *script0, const void *script1);
+    void step_objs();
+
+    /* The phases of the try */
     void menu();
     void tutorial();
     void play();
     void paused();
+
+    /* The rope and the brothers' faces */
     void move_rope();
     void face(MiniObj *obj, s32 x, s32 z);
     void draw_rope();
@@ -277,6 +285,7 @@ extern u8 *const gTextBorderLetYouPass[];
 extern u8 *const gTextBorderCantLetYouIn[];
 extern u8 *const gTextBorderRules[]; /* "Just jump to avoid touching the royal Border Line!" */
 
+/* Practice and the first jumps */
 extern u8 *const gTextBorderRulesFlag[]; /* "until that flag reaches the top of the flagpole" */
 extern u8 *const gTextBorderPracticeFirst[];
 extern u8 *const gTextBorderMarioJump[]; /* "OK, Mario, you go first." */
@@ -285,6 +294,7 @@ extern u8 *const gTextBorderNotYourTurn[];
 extern u8 *const gTextBorderLuigiJump[];  /* "Next it's your turn" */
 extern u8 *const gTextBorderTakeABreak[]; /* to Mario */
 
+/* The rope and the jumps */
 extern u8 *const gTextBorderMarioRope[]; /* "try to jump the royal Border Line" */
 extern u8 *const gTextBorderLuigiRope[];
 extern u8 *const gTextBorderIncredible[];
@@ -293,6 +303,7 @@ extern u8 *const gTextBorderBothRope[];
 extern u8 *const gTextBorderPracticeOver[];
 extern u8 *const gTextBorderLater[];
 
+/* The questions about the levels */
 extern u8 *const gTextBorderAskLevel1[]; /* "Want to do the Border Jump?" */
 extern u8 *const gTextBorderAskLevel2[]; /* "Border Jump 2" */
 extern u8 *const gTextBorderAskLevel3[]; /* "Super Border Jump" */
@@ -300,6 +311,7 @@ extern u8 *const gTextBorderAskLevel4[]; /* "Super Border Jump Sunshine" */
 extern u8 *const gTextBorderAskWhich[];  /* "Want to play?" */
 extern u8 *const gTextBorderAskLevel5[]; /* "Complete Border Jump" */
 
+/* Answers after a try */
 extern u8 *const gTextBorderTryAgain[];  /* "You'll have to try again!" */
 extern u8 *const gTextBorderCool[];      /* "Man! Very cool!" */
 extern u8 *const gTextBorderBeCareful[]; /* "Just beyond here is Beanbean Kingdom." */

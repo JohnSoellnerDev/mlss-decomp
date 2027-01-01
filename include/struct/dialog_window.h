@@ -31,20 +31,30 @@ public:
 
     TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 heap, bool hasSpans);
     ~TileCanvas();
+
+    /* Scrolling and uploading it */
     void scroll(s32 scrollX, s32 scrollY);
     void upload();
+
+    /* Clearing it */
     void clear();
-    void fill_rect(const s32 *rect, u16 color);
+    void clear_spans();
+
+    /* Dots and lines */
     void draw_dot3(u32 x, u32 y, u16 color);
     void draw_pixel(u32 x, u32 y, u16 color);
     void draw_dot2(u32 x, u32 y, u16 color);
     void draw_thick_line(const Vec2 *line, u16 color);
     void draw_line(const Vec2 *line, u16 color);
-    void ramp_palette(u16 red, u16 green, u16 blue);
-    void set_color(u32 index, u16 red, u16 green, u16 blue);
-    void clear_spans();
+
+    /* Filled shapes */
+    void fill_rect(const s32 *rect, u16 color);
     void add_triangle(const Vec2 *corners);
     void fill_spans(u16 color);
+
+    /* Colours */
+    void ramp_palette(u16 red, u16 green, u16 blue);
+    void set_color(u32 index, u16 red, u16 green, u16 blue);
 };
 
 struct Sprite;
@@ -147,17 +157,24 @@ public:
         soundId = id;
     }
 
+    /* Its tiles */
     void build_frame_tiles(u32 (*gfx)[8]);
+    void upload_tiles();
+
+    /* Opening and closing the window */
     void open_plain(u8 *text, s32 x, s32 y);
     void open(u8 *text, s32 x, s32 y);
     void say(u8 *text, s32 x, s32 y, u32 flags);
-    u32 step();
-    s32 text_width(u8 *text);
-    s32 text_height(u8 *text);
-    void upload_tiles();
     void close(u8 flush);
     void clear();
+
+    /* Printing the text and the answers */
+    u32 step();
     s32 update();
+    s32 text_width(u8 *text);
+    s32 text_height(u8 *text);
+
+    /* Sliding it to another place */
     void slide_to(s32 x, s32 y, s32 frames);
     bool slide_step();
 };

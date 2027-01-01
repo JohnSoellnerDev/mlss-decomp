@@ -60,18 +60,26 @@ public:
     Bro *owner; /* 0x48: the bro who spat it */
 
     WaterShot(u32 slot);
-    void create_sprite();
+
+    /* Starting and ending its flight */
     void start(u32 kind, Bro *bro, s32 frame);
+    void end();
+
+    /* Moving it */
     void step(FieldObj **list, u32 count);
-    void update_priority();
-    RoomZone *find_zone(RoomZoneTable *table);
+    void store_previous();
     void resolve_contacts(FieldObj **list, s32 count);
     u8 stop_at_tiles();
     void settle_on_tiles();
-    void store_previous();
-    void end();
-    void place_sprite(s16 camX, s16 camY);
+
+    /* The map and the zones it meets */
     MapTile *tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop);
+    RoomZone *find_zone(RoomZoneTable *table);
+
+    /* Its sprite */
+    void create_sprite();
+    void update_priority();
+    void place_sprite(s16 camX, s16 camY);
 };
 
 #endif /* GUARD_STRUCT_WATER_SHOT_H */

@@ -110,6 +110,7 @@ public:
 class BarrelBoard
 {
 public:
+    /* Bink and the pieces on the board */
     MiniObj *bink;         /* throws in the barrels; the texts show above him */
     MiniObj *cheeringBink; /* comes in after three or four lines at once */
     MiniObj *pieces[BARREL_BOARD_SIZE][BARREL_BOARD_SIZE];
@@ -118,32 +119,46 @@ public:
     /* Frames until the next step of each moving row and column. While the board is dealt the first three
        of the columns are the time, the row and the column of the next piece. */
     s32 timers[2][BARREL_BOARD_SIZE];
+
+    /* The score and the lines */
     s32 score;
     s32 bestScore;
     s32 linesCleared;
     s32 linesDealt;
+
+    /* What the board is doing, and its values */
     u16 flags;                                       /* BARREL_BOARD_* */
     u16 soundOn;                                     /* the sliding sound is playing */
     u8 values[BARREL_BOARD_SIZE][BARREL_BOARD_SIZE]; /* 1..5, 0: empty */
 
     BarrelBoard(MiniObjList *list);
     ~BarrelBoard();
+
+    /* Dealing and filling the board */
     void deal(const u8 *src, u8 shuffle, u8 throwIn);
     void empty();
-    s32 level();
     void refill_row(s32 row);
     void refill_column(s32 col);
-    void step(MiniObjList *list);
+
+    /* Sliding a row or a column */
     void slide_left(s32 row);
     void slide_right(s32 row);
     void slide_up(s32 col);
     void slide_down(s32 col);
-    void draw_scores();
+
+    /* Moving the pieces */
+    void step(MiniObjList *list);
     bool is_moving();
     void set_color(MiniObj *piece, u32 value);
+    s32 level();
+
+    /* The score on the board */
+    void draw_scores();
     void show_scores();
     void hide_scores();
     void reset_score();
+
+    /* The sliding sound */
     void start_sound();
     void stop_sound();
 };

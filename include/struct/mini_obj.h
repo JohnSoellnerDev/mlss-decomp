@@ -102,14 +102,17 @@ public:
 class MiniObj : public MiniObjBase
 {
 public:
+    /* Its sprites */
     Sprite *sprite;
     Sprite *shadow;
 
+    /* Where it is and where it goes */
     Vec3 pos;
     Vec3 target; /* of the move, or the center of the circle */
     Vec3 start;  /* where the move began, relative to the center for the circle */
     s32 jumpY;   /* height offset, negative is up */
 
+    /* Its script */
     u32 state;         /* enum MiniObjState */
     const s16 *script; /* what MiniObj::run_script runs, NULL: nothing */
     u16 scriptPos;     /* the next word of it */
@@ -118,6 +121,7 @@ public:
     s16 angle; /* the arc of the circle */
     u16 depth;
 
+    /* Its animation and jump */
     u16 frame; /* step of the animation */
     u16 prevFrame;
     u16 anim;
@@ -168,29 +172,38 @@ public:
         return pos.y + jumpY + pos.z;
     } /* the line of the screen at which it is drawn */
 
+    /* Its sprites */
     void set_records(const u8 *records);
     void create_sprite(u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
     void create_shadow(u32 bank, u32 spriteIndex, u32 withSize, u32 recordId, u32 prio);
-    void keep_frame();
-    void set_pos(s32 x, s32 y, s32 z);
     void show();
     void hide();
-    bool is_done();
+
+    /* Drawing it each frame */
+    void keep_frame();
+    void update_shadow();
+    void update_frame();
+    void place_sprites(u32 camX, u32 camY);
+
+    /* Running its script */
     void start_script(const void *script);
     bool run_new_script(const void *script);
     void set_script(const void *script);
-    void place_sprites(u32 camX, u32 camY);
-    void update_shadow();
-    void update_frame();
     bool run_script();
+    bool is_done();
+
+    /* Moving and jumping */
+    void set_pos(s32 x, s32 y, s32 z);
+    void set_move(u32 x, u32 y, u32 z, bool eased);
+    void move_to(u32 x, u32 y, u32 z, u32 frames, bool eased);
     void start_jump(s32 height, s32 length, u8 oneWay);
     void jump_step();
-    void wait(u32 frames);
     void jump(u32 height, u32 frames, u8 oneWay);
-    void move_to(u32 x, u32 y, u32 z, u32 frames, bool eased);
     void jump_to(u32 x, u32 y, u32 z, u32 height, u32 frames, bool eased, bool oneWay);
+
+    /* Waiting and changing state */
+    void wait(u32 frames);
     void set_state(u32 state, u32 frames);
-    void set_move(u32 x, u32 y, u32 z, bool eased);
 };
 
 /* The three miss marks of each brother in "Border Jump" */

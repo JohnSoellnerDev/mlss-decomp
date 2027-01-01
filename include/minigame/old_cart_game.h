@@ -67,10 +67,14 @@ struct OldCartLine
 class OldCartLight
 {
 public:
+    /* The rows the interrupt reads */
     OldCartLine lines[0xA0];
+
+    /* Where the light is */
     Vec2 scroll; /* minus the centre */
     Vec2 offset; /* the centre, seen from Mario; the D-pad moves it */
 
+    /* The wobble */
     s16 wobbleX; /* added to the offset each frame of the wobble */
     u8 filler512[2];
     s16 wobbleY;
@@ -83,9 +87,11 @@ public:
     u8 filler522[2];
     Sprite *sprite;
 
+    /* Whether it is on */
     s16 flags; /* OLD_CART_LIGHT_* */
     u8 filler52E[2];
 
+    /* Its size */
     s32 radius; /* pixels */
     s32 scale;  /* 16.16 */
     s32 targetScale;
@@ -94,18 +100,24 @@ public:
 
     OldCartLight();
     ~OldCartLight();
+
+    /* Where the light is */
     void move_by_keys();
-    void update(u8 enable);
     void follow_mario(Vec2 *target);
-    void build_rows(Vec2 *pos);
     void set(Vec2 *target, Vec2 *anchor, s32 zoom);
     s32 hits(Vec2 *target, Vec2 *origin);
-    void start_wobble(s32 step);
-    void turn_on();
-    void turn_off();
+
+    /* Its rows and its size */
+    void build_rows(Vec2 *pos);
     void build_rows_at_origin();
     void grow_to(s32 scale);
     void set_radius(s32 radius);
+
+    /* Turning it on and off, and wobbling */
+    void turn_on();
+    void turn_off();
+    void start_wobble(s32 step);
+    void update(u8 enable);
 };
 
 /* The title at the start of a level: five letters that slide in from the left, wait and leave on the right */
@@ -137,6 +149,7 @@ public:
 class OldCartGame : public Task
 {
 public:
+    /* The three background layers and the camera */
     TileRing marioGround; /* BG1 */
     TileRing luigiGround; /* BG3 */
     TileRing back;        /* BG0 */
@@ -145,6 +158,7 @@ public:
     s32 bg3OffsetX; /* BG0 scrolls at a quarter of it */
     s32 bg3OffsetY;
 
+    /* The objects and the heroes */
     CartObj *objects[256];
     OldCartHero *mario; /* the first two objects again */
     OldCartHero *luigi;
@@ -157,21 +171,26 @@ public:
     u8 unused3;
     u16 flags; /* CART_FLAG_JUMP_KEYS: Mario's light moves */
     u8 filler1CB6[2];
+
+    /* The counter and the light */
     OldCartCounter *counter;
     OldCartLight *light;
     u16 unused4;
 
+    /* The water */
     s16 waterLine;          /* scanline; 0: no water */
     u16 waterPalette[0x40]; /* used below the water line: the level's palette at half brightness */
     u16 waveOffsets[0xA0];  /* added to BG1's horizontal scroll, per scanline */
     u16 wavePhase;          /* +2 each frame */
     u8 filler1E86[2];
 
+    /* The banners, the text window and the step */
     OldCartTitle *title;
     OldCartEndBanner *endBanner;
     DialogWindow *window;
     OldCartStep *step; /* the step running now */
 
+    /* How the heroes move and the level */
     u16 heroSpeed;     /* the level's walkSpeed */
     u16 heroSlowSpeed; /* the same less 100 */
     u16 startGravity;
@@ -184,16 +203,22 @@ public:
     OldCartGame(u8 prio, const char *tag);
     ~OldCartGame();
     virtual void run();
+
+    /* Loading the level */
     void load_level();
     void free_level();
-    s32 update_objects();
-    void center_camera();
+    void next_level();
+
+    /* The objects */
     s32 find_free_slot();
+    CartObj *create_obj(const CartSpawn *spawn);
     CartObj *spawn(const CartSpawn *spawn);
     CartObj *find_obj(s32 kind);
+    s32 update_objects();
+
+    /* The camera and the step it is in */
+    void center_camera();
     void set_step(OldCartStep *step);
-    void next_level();
-    CartObj *create_obj(const CartSpawn *spawn);
 };
 
 extern OldCartGame *gOldCartGame;

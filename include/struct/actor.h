@@ -242,6 +242,7 @@ void hero_crouch_and_jump(Actor *obj);
 /* A battle object (0xD0 bytes): positions are 8.8 fixed point, Z is the height. */
 struct Actor
 {
+    /* Its place in the lists and its sprite */
     Actor *next;    /* next entry when listed in World.nodes */
     DrawNode *node; /* its entry in the draw list */
     Sprite *sprite;
@@ -268,6 +269,7 @@ struct Actor
         OamNode *oamStart;
     };
 
+    /* Where it is and its box */
     s32 baseX;
     s32 baseY;
     s32 baseZ;  /* height the current jump arc started from */
@@ -278,6 +280,8 @@ struct Actor
     s8 boxMinY;
     s8 boxMaxY;
     u8 filler4A[0x4C - 0x4A];
+
+    /* Its states */
     void (*state)(Actor *);
     void (*savedState)(Actor *);
     void (*onHit)(Actor *); /* its next state when an attack with ATTACK_RUNS_ON_HIT has hit */
@@ -291,6 +295,7 @@ struct Actor
     u16 returnSprite;
     u16 returnAction;
 
+    /* Its side, and how it is drawn */
     s8 drawGroup;
     s8 drawDepth;     /* within the group */
     u8 savedFlip : 1; /* the sprite's flip while a script turns it */
@@ -309,6 +314,7 @@ struct Actor
     u8 hitOnce  : 1; /* hits each hero only once (hitMario, hitLuigi) */
     u8 noDamage : 1; /* hits don't lower its HP */
 
+    /* Number popups and poses */
     u8 noPopup     : 1; /* no number popup for the next hit; */
     u8 noPopupNext : 1; /* and the value noPopup gets after it */
     u8 noPose      : 1; /* the same for the pose it is hit in */
@@ -316,6 +322,7 @@ struct Actor
     u8 paused      : 1; /* its state does not run (BattleScript::cmd_pause_active) */
     u8 shadow      : 3; /* which of World.shadows is drawn under it */
 
+    /* Its shadow and its depth */
     u8 noShadow   : 1;
     u8 flatShadow : 1; /* the shadow doesn't shrink with the height */
     u8 ownDepth   : 1; /* the depth of its sprite isn't worked out from its position */
@@ -327,6 +334,7 @@ struct Actor
     u8 arrived : 1;
     u8 unused6 : 2;
 
+    /* Its motion to its target */
     s16 motionStart; /* start_motion: frames of the move, or 0 to work them out from motionSpeed */
     s16 motionSpeed; /* start_motion: speed when motionStart is 0 */
     s16 progress;    /* how much of motionLeft one frame of motion_step covers */
@@ -336,6 +344,7 @@ struct Actor
     s32 targetY;
     s32 targetZ;
 
+    /* Its speed and jump arc */
     u16 baseSpeed; /* what a script starts its moves with */
     s16 arcHeight; /* height of a jump arc set up by path_set_end / path_set_jump_speed */
     s32 dhStep;    /* vertical velocity, added to dh every step */
@@ -348,6 +357,7 @@ struct Actor
     s32 work[4]; /* see enum ArgsWork and the ones behind it */
     s16 timer;   /* frames in the current state; path_step keeps the progress before its last step here */
 
+    /* Its timing */
     union
     {
         s16 dx;         /* arc flight: start x, y, z in whole units; else often a speed */
@@ -355,6 +365,7 @@ struct Actor
         u16 timing;     /* hero moves: frames or repeats in bits 0-11, the result of the timing above */
     } __attribute__((packed));
 
+    /* Its height and the hit it takes */
     s16 dy;
     s16 dh;          /* height offset above baseZ; negative once the arc is falling */
     Actor *attacker; /* 0xB4: object that last hit this actor */
@@ -362,6 +373,7 @@ struct Actor
     u16 damage;      /* 0xBA: hit/popup value */
     s16 popupX;      /* where its number popup starts, in pixels */
 
+    /* Its number popup */
     union
     {
         s16 popupY;
@@ -370,6 +382,8 @@ struct Actor
 
     s16 popupZ;
     u8 popupKind;
+
+    /* Where others aim at it */
     s8 ofsX; /* offset (pixels) of the point others aim at */
     s8 ofsY;
     s8 ofsZ;       /* height of its top above posZ: number popups and markers are raised by it */
@@ -384,6 +398,7 @@ struct Actor
     u8 keepStatus : 1; /* set by the script: the next attack doesn't clear hitStatus */
     u8 fillerCD[0xD0 - 0xCD];
 
+    /* Damage and jumps over others */
     s32 counter_damage(Actor *target, s32 mult);
     void jump_over(Actor *target, s32 rise);
     void set_end_on_screen(s32 x, s32 y, s32 z);
