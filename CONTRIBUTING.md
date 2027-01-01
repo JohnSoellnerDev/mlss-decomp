@@ -55,8 +55,8 @@ And:
   (`obj->u.bro`, `actor->work`). Flags are bit fields in their struct.
 - **Names**: functions `module_verb_object` in snake_case, states of a state machine by what happens in them
   (`splash_bros_low_drop`), types `CamelCase` (in the C++ files without `struct` or `enum` in front: `Actor *obj`),
-  fields `camelCase`, globals `gCamelCase`, macros and enum constants `UPPER_CASE`. A field whose meaning nobody knows is `unkXX` with its offset; that is better than a
-  wrong name.
+  fields `camelCase`, globals `gCamelCase`, macros and enum constants `UPPER_CASE`. A field whose meaning nobody knows
+  is `unkXX` with its offset; that is better than a wrong name.
 - **Constants** for ids, states, flags and sizes: an enum or `#define` in the header of the thing they belong
   to, once.
 - **Truth values** are `bool` with `true` and `false`.
