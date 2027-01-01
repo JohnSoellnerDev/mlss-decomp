@@ -68,12 +68,6 @@ extern const s16 gDownShakeSteps[];
 
 #define POPUP_PAL_SPECIAL 14 /* OBJ_PALETTE(14), loaded before use */
 
-/* The bits of `mask` that are set in a byte-sized flag set. */
-static u8 flags_test(u8 flags, u8 mask)
-{
-    return flags & mask;
-}
-
 static void sprite_release_palettes(struct Sprite *rec);
 static void number_popup_fly_right(struct TaskNode *task);
 static void number_popup_rest_right(struct TaskNode *task);
@@ -3551,45 +3545,56 @@ u16 bros_move_count_perfect(void)
         switch (gWorld->lastPick[LIST_BROS][PARTY_MARIO])
         {
         case MARIO_SPLASH_BROS:
+            if (indices[BROS_SPLASH] == 0)
+                break;
+            if (gParty->bros[PARTY_MARIO].hintJump & 1)
+                break;
+            if (gParty->bros[PARTY_MARIO].advancedJump & 1)
+                break;
+            if (thresholds[BROS_SPLASH] > count)
+                break;
 
-            if (indices[BROS_SPLASH] != 0 && (gParty->bros[PARTY_MARIO].hintJump & 1) == 0 &&
-                (gParty->bros[PARTY_MARIO].advancedJump & 1) == 0 && thresholds[BROS_SPLASH] <= count)
-            {
-                gParty->bros[PARTY_MARIO].hintJump |= 1;
-                return indices[BROS_SPLASH];
-            }
+            gParty->bros[PARTY_MARIO].hintJump |= 1;
+            return indices[BROS_SPLASH];
 
-            break;
         case MARIO_SWING_BROS:
+            if (indices[BROS_SWING] == 0)
+                break;
+            if (gParty->bros[PARTY_MARIO].hintJump & 2)
+                break;
+            if (gParty->bros[PARTY_MARIO].advancedJump & 2)
+                break;
+            if (thresholds[BROS_SWING] > count)
+                break;
 
-            if (indices[BROS_SWING] != 0 && !(gParty->bros[PARTY_MARIO].hintJump & 2) &&
-                !(gParty->bros[PARTY_MARIO].advancedJump & 2) && thresholds[BROS_SWING] <= count)
-            {
-                gParty->bros[PARTY_MARIO].hintJump |= 2;
-                return indices[BROS_SWING];
-            }
+            gParty->bros[PARTY_MARIO].hintJump |= 2;
+            return indices[BROS_SWING];
 
-            break;
         case MARIO_CHOPPER_BROS:
+            if (indices[BROS_CHOPPER] == 0)
+                break;
+            if (gParty->bros[PARTY_MARIO].hintHammer & 1)
+                break;
+            if (gParty->bros[PARTY_MARIO].advancedHammer & 1)
+                break;
+            if (thresholds[BROS_CHOPPER] > count)
+                break;
 
-            if (indices[BROS_CHOPPER] != 0 && (gParty->bros[PARTY_MARIO].hintHammer & 1) == 0 &&
-                !flags_test(gParty->bros[PARTY_MARIO].advancedHammer, 1) && thresholds[BROS_CHOPPER] <= count)
-            {
-                gParty->bros[PARTY_MARIO].hintHammer |= 1;
-                return indices[BROS_CHOPPER];
-            }
+            gParty->bros[PARTY_MARIO].hintHammer |= 1;
+            return indices[BROS_CHOPPER];
 
-            break;
         case MARIO_FIRE_BROS:
+            if (indices[BROS_FIRE] == 0)
+                break;
+            if (gParty->bros[PARTY_MARIO].hintHand & 1)
+                break;
+            if (gParty->bros[PARTY_MARIO].advancedHand & 1)
+                break;
+            if (thresholds[BROS_FIRE] > count)
+                break;
 
-            if (indices[BROS_FIRE] != 0 && (gParty->bros[PARTY_MARIO].hintHand & 1) == 0 &&
-                !flags_test(gParty->bros[PARTY_MARIO].advancedHand, 1) && thresholds[BROS_FIRE] <= count)
-            {
-                gParty->bros[PARTY_MARIO].hintHand |= 1;
-                return indices[BROS_FIRE];
-            }
-
-            break;
+            gParty->bros[PARTY_MARIO].hintHand |= 1;
+            return indices[BROS_FIRE];
         }
     }
     else
@@ -3597,49 +3602,58 @@ u16 bros_move_count_perfect(void)
         switch (gWorld->lastPick[LIST_BROS][PARTY_LUIGI])
         {
         case LUIGI_BOUNCE_BROS:
+            if (indices[BROS_BOUNCE] == 0)
+                break;
+            if (gParty->bros[PARTY_LUIGI].hintJump & 1)
+                break;
+            if (gParty->bros[PARTY_LUIGI].advancedJump & 1)
+                break;
+            if (thresholds[BROS_BOUNCE] > count)
+                break;
 
-            if (indices[BROS_BOUNCE] != 0 && (gParty->bros[PARTY_LUIGI].hintJump & 1) == 0 &&
-                (gParty->bros[PARTY_LUIGI].advancedJump & 1) == 0 && thresholds[BROS_BOUNCE] <= count)
-            {
-                gParty->bros[PARTY_LUIGI].hintJump |= 1;
-                return indices[BROS_BOUNCE];
-            }
+            gParty->bros[PARTY_LUIGI].hintJump |= 1;
+            return indices[BROS_BOUNCE];
 
-            break;
         case LUIGI_KNOCKBACK_BROS:
+            if (indices[BROS_KNOCKBACK] == 0)
+                break;
+            if (gParty->bros[PARTY_LUIGI].hintHammer & 1)
+                break;
+            if (gParty->bros[PARTY_LUIGI].advancedHammer & 1)
+                break;
+            if (thresholds[BROS_KNOCKBACK] > count)
+                break;
 
-            if (indices[BROS_KNOCKBACK] != 0 && (gParty->bros[PARTY_LUIGI].hintHammer & 1) == 0 &&
-                !flags_test(gParty->bros[PARTY_LUIGI].advancedHammer, 1) &&
-                thresholds[BROS_KNOCKBACK] <= count)
-            {
-                gParty->bros[PARTY_LUIGI].hintHammer |= 1;
-                return indices[BROS_KNOCKBACK];
-            }
+            gParty->bros[PARTY_LUIGI].hintHammer |= 1;
+            return indices[BROS_KNOCKBACK];
 
-            break;
         case LUIGI_CYCLONE_BROS:
+            if (indices[BROS_CYCLONE] == 0)
+                break;
+            if (gParty->bros[PARTY_LUIGI].hintHammer & 2)
+                break;
+            if (gParty->bros[PARTY_LUIGI].advancedHammer & 2)
+                break;
+            if (thresholds[BROS_CYCLONE] > count)
+                break;
 
-            if (indices[BROS_CYCLONE] != 0 && !(gParty->bros[PARTY_LUIGI].hintHammer & 2) &&
-                !flags_test(gParty->bros[PARTY_LUIGI].advancedHammer, 2) && thresholds[BROS_CYCLONE] <= count)
-            {
-                gParty->bros[PARTY_LUIGI].hintHammer |= 2;
-                return indices[BROS_CYCLONE];
-            }
+            gParty->bros[PARTY_LUIGI].hintHammer |= 2;
+            return indices[BROS_CYCLONE];
 
-            break;
         case LUIGI_THUNDER_BROS:
+            if (indices[BROS_THUNDER] == 0)
+                break;
+            if (gParty->bros[PARTY_LUIGI].hintHand & 1)
+                break;
+            if (gParty->bros[PARTY_LUIGI].advancedHand & 1)
+                break;
+            if (thresholds[BROS_THUNDER] > count)
+                break;
 
-            if (indices[BROS_THUNDER] != 0 && (gParty->bros[PARTY_LUIGI].hintHand & 1) == 0 &&
-                !flags_test(gParty->bros[PARTY_LUIGI].advancedHand, 1) && thresholds[BROS_THUNDER] <= count)
-            {
-                gParty->bros[PARTY_LUIGI].hintHand |= 1;
-                return indices[BROS_THUNDER];
-            }
-
-            break;
+            gParty->bros[PARTY_LUIGI].hintHand |= 1;
+            return indices[BROS_THUNDER];
         }
     }
-
     return 0;
 }
 
