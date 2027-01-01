@@ -129,7 +129,7 @@ static void thunder_bros_line_up(Actor *self)
         else
             sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+        mario->turn_to_path_end();
         mario->sprite->endMode = ANIM_LOOP;
     }
 
@@ -148,7 +148,7 @@ static void thunder_bros_line_up(Actor *self)
         else
             sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+        luigi->turn_to_path_end();
         luigi->sprite->endMode = ANIM_LOOP;
     }
 
@@ -449,7 +449,7 @@ static void thunder_bros_missed_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -470,7 +470,7 @@ static void thunder_bros_missed_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -935,7 +935,7 @@ static void thunder_bros_weak_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -956,7 +956,7 @@ static void thunder_bros_weak_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1233,7 +1233,7 @@ static void thunder_bros_fizzled_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1254,7 +1254,7 @@ static void thunder_bros_fizzled_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1398,7 +1398,7 @@ static void thunder_bros_strike_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1419,7 +1419,7 @@ static void thunder_bros_strike_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1446,7 +1446,7 @@ static void thunder_adv_start(Actor *self)
         else
             sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+        mario->turn_to_path_end();
         mario->sprite->endMode = ANIM_LOOP;
     }
 
@@ -1721,7 +1721,7 @@ static void thunder_adv_weak_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1742,7 +1742,7 @@ static void thunder_adv_weak_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -2059,7 +2059,7 @@ static void thunder_adv_toss_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -2080,7 +2080,7 @@ static void thunder_adv_toss_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -2275,7 +2275,7 @@ static void thunder_adv_blast_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -2296,7 +2296,7 @@ static void thunder_adv_blast_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 

@@ -407,6 +407,8 @@ struct Actor
         return baseZ / ONE_PIXEL + ofsZ;
     }
 
+    void turn_to_path_end();
+
     /* How high (pixels) the jump along its path goes: for path_set_jump_speed */
     void set_peak(s32 peak)
     {

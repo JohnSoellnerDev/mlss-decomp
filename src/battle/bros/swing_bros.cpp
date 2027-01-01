@@ -154,7 +154,7 @@ static void swing_bros_line_up(Actor *self)
         else
             sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+        luigi->turn_to_path_end();
         luigi->sprite->endMode = ANIM_LOOP;
     }
 
@@ -173,7 +173,7 @@ static void swing_bros_line_up(Actor *self)
         else
             sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+        mario->turn_to_path_end();
         mario->sprite->endMode = ANIM_LOOP;
     }
 
@@ -558,7 +558,7 @@ static void swing_bros_missed_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -579,7 +579,7 @@ static void swing_bros_missed_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1087,7 +1087,7 @@ static void swing_bros_slip_hit(Actor *self)
         else
             sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+        luigi->turn_to_path_end();
         luigi->sprite->endMode = ANIM_LOOP;
     }
 
@@ -1107,7 +1107,7 @@ static void swing_bros_slip_hit(Actor *self)
         else
             sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+        mario->turn_to_path_end();
         mario->sprite->endMode = ANIM_LOOP;
     }
 
@@ -1797,7 +1797,7 @@ static void swing_bros_weak_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1818,7 +1818,7 @@ static void swing_bros_weak_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -2027,7 +2027,7 @@ static void swing_adv_grab(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -2048,7 +2048,7 @@ static void swing_adv_grab(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -2470,7 +2470,7 @@ static void swing_adv_weak_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -2491,7 +2491,7 @@ static void swing_adv_weak_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -2753,7 +2753,7 @@ static void swing_adv_good_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -2774,7 +2774,7 @@ static void swing_adv_good_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 

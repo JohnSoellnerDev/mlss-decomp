@@ -123,7 +123,7 @@ static void bounce_bros_line_up(Actor *self)
         else
             sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+        mario->turn_to_path_end();
         mario->sprite->endMode = ANIM_LOOP;
     }
 
@@ -146,7 +146,7 @@ static void bounce_bros_line_up(Actor *self)
         else
             sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+        luigi->turn_to_path_end();
         luigi->sprite->endMode = ANIM_LOOP;
     }
 
@@ -684,7 +684,7 @@ static void bounce_bros_low_fly(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -840,7 +840,7 @@ static void bounce_bros_high_rise(Actor *self)
                 else
                     sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-                mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+                mario->turn_to_path_end();
                 mario->sprite->endMode = ANIM_LOOP;
             }
 
@@ -1123,7 +1123,7 @@ static void bounce_bros_high_fall(Actor *self)
         else
             sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+        mario->turn_to_path_end();
         mario->sprite->endMode = ANIM_LOOP;
     }
 
@@ -2012,7 +2012,7 @@ static void bounce_adv_luigi_drop(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
 
             luigi->sprite->endMode = ANIM_LOOP;
         }
@@ -2297,7 +2297,7 @@ static void bounce_adv_mario_drop(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 

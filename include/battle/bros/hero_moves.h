@@ -11,6 +11,12 @@
 #include "struct/world.h"
 #include "system/ram_routines.h"
 
+/* Turns its sprite to where its path ends. */
+inline void Actor::turn_to_path_end()
+{
+    sprite->flipX = (s16)targetX >= (targetX >> 16);
+}
+
 /* The peak of a jump onto the target: `rise` pixels above a target without any height, and the less above
  * it the higher the target is */
 inline void Actor::jump_over(Actor *target, s32 rise)

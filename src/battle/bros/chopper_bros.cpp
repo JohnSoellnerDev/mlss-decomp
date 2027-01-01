@@ -174,7 +174,7 @@ static void chopper_bros_line_up(Actor *self)
         else
             sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+        luigi->turn_to_path_end();
         luigi->sprite->endMode = ANIM_LOOP;
     }
 
@@ -197,7 +197,7 @@ static void chopper_bros_line_up(Actor *self)
         else
             sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+        mario->turn_to_path_end();
         mario->sprite->endMode = ANIM_LOOP;
     }
 
@@ -531,7 +531,7 @@ static void chopper_bros_missed_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -552,7 +552,7 @@ static void chopper_bros_missed_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -914,7 +914,7 @@ static void chopper_bros_weak_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -992,7 +992,7 @@ static void chopper_bros_luigi_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1230,7 +1230,7 @@ static void chopper_bros_short_return(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1251,7 +1251,7 @@ static void chopper_bros_short_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1593,7 +1593,7 @@ static void chopper_adv_weak_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1638,7 +1638,7 @@ static void chopper_adv_luigi_leave(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1670,7 +1670,7 @@ static void chopper_adv_luigi_come_home(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1806,7 +1806,7 @@ static void chopper_bros_whirl(Actor *self)
         else
             sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+        luigi->turn_to_path_end();
         luigi->sprite->endMode = ANIM_LOOP;
     }
 
@@ -1829,7 +1829,7 @@ static void chopper_bros_whirl(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -1900,7 +1900,7 @@ static void chopper_bros_whirl_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -2201,7 +2201,7 @@ static void chopper_adv_stop_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -2335,7 +2335,7 @@ static void chopper_adv_luigi_walk_off(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -3032,7 +3032,7 @@ static void chopper_adv_mario_return(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -3066,7 +3066,7 @@ static void chopper_adv_finish(Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
+            luigi->turn_to_path_end();
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -3087,7 +3087,7 @@ static void chopper_adv_finish(Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
+            mario->turn_to_path_end();
             mario->sprite->endMode = ANIM_LOOP;
         }
 
