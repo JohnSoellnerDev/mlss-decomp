@@ -393,7 +393,7 @@ void ScriptTask::update_objects()
                  (actor->type == FIELD_OBJ_ENEMY && actor->body != NULL && actor->body->active)) &&
                 (actor->type != FIELD_OBJ_ENEMY || (actor->behaves && actor->afterBattle == 0)))
             {
-                actor->ai.state((Room *)parent, actor);
+                actor->ai.state(ROOM, actor);
             }
         }
         else if (thread->flags & SCRIPT_WAIT_SCROLL)
@@ -4730,7 +4730,7 @@ s8 ScriptTask::cmd_branch_if_condition(FieldObj *obj, ScriptThread *thread, s32 
 
     if (obj != NULL)
         watch->obj = obj;
-    if (gScriptConditions[args[0]]((Room *)parent, watch) == args[1])
+    if (gScriptConditions[args[0]](ROOM, watch) == args[1])
         thread->pc = args[2];
     return 1;
 }
@@ -5067,7 +5067,7 @@ void FieldScript::update_waits()
                 {
                     watch->delay--;
                 }
-                else if (gScriptConditions[watch->kind]((Room *)parent, next) == watch->expect &&
+                else if (gScriptConditions[watch->kind](ROOM, next) == watch->expect &&
                          (obj == NULL || (!obj->ai.busy && obj->active)))
                 {
                     start_on_free(obj, watch->mode, watch->script);

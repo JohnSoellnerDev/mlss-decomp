@@ -1957,7 +1957,7 @@ static void fx_picture_load_map(TaskNode *task)
 {
     s32 i;
     u32 picture = gWorld->shownPicture;
-    u32 *src = (u32 *)(ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[picture + 1]));
+    u32 *src = (u32 *)ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[picture + 1]);
     u32 *map = BG_MAP(30);
 
     for (i = 0; i < BG_MAP_SIZE / 4; i++)

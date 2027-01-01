@@ -3468,27 +3468,17 @@ static void result_bros_walk_up(TaskNode *owner)
     if (gWorld->heroes[1] != NULL)
     {
         if (gWorld->heroes[0]->body.side == SIDE_HERO)
-            gWorld->tileWindow->copy_rect(
-                1, 7, 5, 7, 6, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])),
-                LABEL_DIM);
+            gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, RESULT_LABELS, LABEL_DIM);
         if (gWorld->heroes[1]->body.side == SIDE_HERO)
-            gWorld->tileWindow->copy_rect(
-                1, 7, 11, 7, 6,
-                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 6 * 32,
-                LABEL_DIM);
+            gWorld->tileWindow->copy_rect(1, 7, 11, 7, 6, RESULT_LABELS + 6 * 32, LABEL_DIM);
     }
     else
     {
         anim = gWorld->heroes[0]->id;
         if (anim == -1)
-            gWorld->tileWindow->copy_rect(
-                1, 7, 5, 7, 6, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])),
-                LABEL_DIM);
+            gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, RESULT_LABELS, LABEL_DIM);
         else if (anim == -2)
-            gWorld->tileWindow->copy_rect(
-                1, 7, 5, 7, 6,
-                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 6 * 32,
-                LABEL_DIM);
+            gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, RESULT_LABELS + 6 * 32, LABEL_DIM);
     }
 
     /* the frame around the list of rewards, n tile rows high */
@@ -3496,26 +3486,12 @@ static void result_bros_walk_up(TaskNode *owner)
     if (gWorld->iconCount != 0)
         n = (gWorld->iconCount * 11 + 1) / 8 + 2;
 
-    gWorld->tileWindow->copy_rect(1, 14, 5, 16, n - 1,
-                                  (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) +
-                                      6 + 1,
-                                  TILEMAP_PALETTE(8));
-    gWorld->tileWindow->copy_rect(1, 14, n + 4, 16, 1,
-                                  (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) +
-                                      6 * 32 + 7,
-                                  TILEMAP_PALETTE(8));
-    gWorld->tileWindow->copy_rect(1, 14, n + 5, 16, 1,
-                                  (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) +
-                                      7 * 32 + 7,
-                                  TILEMAP_PALETTE(8));
-    gWorld->tileWindow->copy_rect(1, 14, 13, 7, 4,
-                                  (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) +
-                                      8 * 32 + 7,
-                                  TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(1, 14, 5, 16, n - 1, RESULT_LABELS + 6 + 1, TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(1, 14, n + 4, 16, 1, RESULT_LABELS + 6 * 32 + 7, TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(1, 14, n + 5, 16, 1, RESULT_LABELS + 7 * 32 + 7, TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(1, 14, 13, 7, 4, RESULT_LABELS + 8 * 32 + 7, TILEMAP_PALETTE(8));
 
-    gWorld->tileWindow->copy_rect(
-        1, 21, 13, 7, 4,
-        (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 8 * 32 + 14, LABEL_DIM);
+    gWorld->tileWindow->copy_rect(1, 21, 13, 7, 4, RESULT_LABELS + 8 * 32 + 14, LABEL_DIM);
     gWorld->tileWindow->slot_set(2, 0, 15, 6, 15, 11);
     gWorld->tileWindow->slot_fill(2, 0x90);
 
@@ -3854,25 +3830,17 @@ static void result_count_up(TaskNode *owner)
         {
             play_sound(SE_COUNT, -1);
             result_bro_pose(gWorld->heroes[0]);
-            gWorld->tileWindow->copy_rect(
-                1, 7, 5, 7, 6, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])),
-                LABEL_LIT);
+            gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, RESULT_LABELS, LABEL_LIT);
         }
 
         if (gWorld->heroes[1]->body.side == SIDE_HERO && owner->timer == 90)
         {
             result_bro_pose(gWorld->heroes[1]);
-            gWorld->tileWindow->copy_rect(
-                1, 7, 11, 7, 6,
-                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 6 * 32,
-                LABEL_LIT);
+            gWorld->tileWindow->copy_rect(1, 7, 11, 7, 6, RESULT_LABELS + 6 * 32, LABEL_LIT);
         }
 
         if (owner->timer == 90)
-            gWorld->tileWindow->copy_rect(
-                1, 21, 13, 7, 4,
-                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 8 * 32 + 14,
-                LABEL_LIT);
+            gWorld->tileWindow->copy_rect(1, 21, 13, 7, 4, RESULT_LABELS + 8 * 32 + 14, LABEL_LIT);
     }
     else
     {
@@ -3882,19 +3850,15 @@ static void result_count_up(TaskNode *owner)
 
             result_bro_pose(gWorld->heroes[0]);
             if (gWorld->heroes[0]->id == PART_ID_MARIO)
-                banner_tiles = (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE]));
+                banner_tiles = RESULT_LABELS;
             else
-                banner_tiles =
-                    (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 6 * 32;
+                banner_tiles = RESULT_LABELS + 6 * 32;
 
             gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, banner_tiles, TILEMAP_PALETTE(8));
         }
 
         if (owner->timer == 60)
-            gWorld->tileWindow->copy_rect(
-                1, 21, 13, 7, 4,
-                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 8 * 32 + 14,
-                LABEL_LIT);
+            gWorld->tileWindow->copy_rect(1, 21, 13, 7, 4, RESULT_LABELS + 8 * 32 + 14, LABEL_LIT);
     }
 
     if (owner->timer <= 109)
@@ -3906,27 +3870,17 @@ static void result_count_up(TaskNode *owner)
                 if (gWorld->heroes[0]->body.side == SIDE_HERO && owner->timer <= 89)
                 {
                     result_bro_pose(gWorld->heroes[0]);
-                    gWorld->tileWindow->copy_rect(
-                        1, 7, 5, 7, 6,
-                        (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])),
-                        LABEL_LIT);
+                    gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, RESULT_LABELS, LABEL_LIT);
                 }
 
                 if (gWorld->heroes[1]->body.side == SIDE_HERO && owner->timer <= 89)
                 {
                     result_bro_pose(gWorld->heroes[1]);
-                    gWorld->tileWindow->copy_rect(
-                        1, 7, 11, 7, 6,
-                        (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 6 * 32,
-                        LABEL_LIT);
+                    gWorld->tileWindow->copy_rect(1, 7, 11, 7, 6, RESULT_LABELS + 6 * 32, LABEL_LIT);
                 }
 
                 if (owner->timer <= 89)
-                    gWorld->tileWindow->copy_rect(
-                        1, 21, 13, 7, 4,
-                        (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 8 * 32 +
-                            14,
-                        LABEL_LIT);
+                    gWorld->tileWindow->copy_rect(1, 21, 13, 7, 4, RESULT_LABELS + 8 * 32 + 14, LABEL_LIT);
             }
             else
             {
@@ -3934,22 +3888,15 @@ static void result_count_up(TaskNode *owner)
                 {
                     result_bro_pose(gWorld->heroes[0]);
                     if (gWorld->heroes[0]->id == PART_ID_MARIO)
-                        banner_tiles =
-                            (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE]));
+                        banner_tiles = RESULT_LABELS;
                     else
-                        banner_tiles =
-                            (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) +
-                            6 * 32;
+                        banner_tiles = RESULT_LABELS + 6 * 32;
 
                     gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, banner_tiles, TILEMAP_PALETTE(8));
                 }
 
                 if (owner->timer <= 59)
-                    gWorld->tileWindow->copy_rect(
-                        1, 21, 13, 7, 4,
-                        (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 8 * 32 +
-                            14,
-                        LABEL_LIT);
+                    gWorld->tileWindow->copy_rect(1, 21, 13, 7, 4, RESULT_LABELS + 8 * 32 + 14, LABEL_LIT);
             }
 
             owner->timer = 110;
@@ -4486,15 +4433,15 @@ static void level_up_slide_left(TaskNode *owner)
 
     if (bro->id == PART_ID_MARIO)
     {
-        gWorld->tileWindow->copy_rect(
-            1, 3, 4, 14, 13, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_MARIO])),
-            TILEMAP_PALETTE(8));
+        gWorld->tileWindow->copy_rect(1, 3, 4, 14, 13,
+                                      (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_MARIO]),
+                                      TILEMAP_PALETTE(8));
     }
     else
     {
-        gWorld->tileWindow->copy_rect(
-            1, 3, 4, 14, 13, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_LUIGI])),
-            TILEMAP_PALETTE(8));
+        gWorld->tileWindow->copy_rect(1, 3, 4, 14, 13,
+                                      (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_LUIGI]),
+                                      TILEMAP_PALETTE(8));
     }
 
     width = 168;
@@ -4524,9 +4471,9 @@ static void level_up_slide_left(TaskNode *owner)
 static void level_up_show_stats(TaskNode *owner)
 {
     REG_BUF_BG3HOFS = 0;
-    gWorld->tileWindow->copy_rect(
-        0, 12, 5, 6, 12, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_STAT_BARS])),
-        TILEMAP_PALETTE(9) | 512);
+    gWorld->tileWindow->copy_rect(0, 12, 5, 6, 12,
+                                  (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_STAT_BARS]),
+                                  TILEMAP_PALETTE(9) | 512);
     gWorld->levelUpBorder = task_list_add(&gWorld->lateTasks, level_up_border_start);
     owner->fn = level_up_count_stats;
     play_sound(SE_STATS_COUNT, -1);
@@ -4579,7 +4526,7 @@ static void level_up_count_stats(TaskNode *owner)
         if (gWorld->resultCounts[i]->gain->until == owner->timer + 1)
             gWorld->tileWindow->copy_rect(
                 0, 12, 5 + i * 2, 6, 2,
-                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_STAT_BARS])) + i * 64,
+                (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_STAT_BARS]) + i * 64,
                 TILEMAP_PALETTE(8) | 512);
     }
 
@@ -4592,8 +4539,7 @@ static void level_up_count_stats(TaskNode *owner)
             owner->timer = 92;
 
             gWorld->tileWindow->copy_rect(
-                0, 12, 5, 6, 12,
-                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_STAT_BARS])),
+                0, 12, 5, 6, 12, (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_STAT_BARS]),
                 TILEMAP_PALETTE(8) | 512);
         }
     }
@@ -5238,10 +5184,10 @@ static void level_up_wait_key(TaskNode *owner)
 static void level_up_border_start(TaskNode *owner)
 {
     gWorld->tileWindow->copy_rect(1, 0, 0, 30, 2,
-                                  (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_BORDER])),
+                                  (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_BORDER]),
                                   TILEMAP_PALETTE(8));
     gWorld->tileWindow->copy_rect(1, 0, 18, 30, 2,
-                                  (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_BORDER])),
+                                  (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_BORDER]),
                                   TILEMAP_PALETTE(8));
     owner->x = 0; /* border frame */
     owner->timer = 0;
@@ -5259,11 +5205,11 @@ static void level_up_border_anim(TaskNode *owner)
         owner->x ^= 1;
         gWorld->tileWindow->copy_rect(
             1, 0, 0, 30, 2,
-            (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_BORDER])) + owner->x * 2,
+            (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_BORDER]) + owner->x * 2,
             TILEMAP_PALETTE(8));
         gWorld->tileWindow->copy_rect(
             1, 0, 18, 30, 2,
-            (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_BORDER])) + owner->x * 2,
+            (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_BORDER]) + owner->x * 2,
             TILEMAP_PALETTE(8));
     }
 }
@@ -5357,15 +5303,15 @@ static void level_up_ring_start(TaskNode *owner)
     bro = owner->data;
     if (bro->id == PART_ID_MARIO)
     {
-        gWorld->tileWindow->copy_rect(
-            1, 8, 4, 14, 13, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_MARIO])),
-            TILEMAP_PALETTE(8));
+        gWorld->tileWindow->copy_rect(1, 8, 4, 14, 13,
+                                      (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_MARIO]),
+                                      TILEMAP_PALETTE(8));
     }
     else
     {
-        gWorld->tileWindow->copy_rect(
-            1, 8, 4, 14, 13, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_LUIGI])),
-            TILEMAP_PALETTE(8));
+        gWorld->tileWindow->copy_rect(1, 8, 4, 14, 13,
+                                      (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_LUIGI]),
+                                      TILEMAP_PALETTE(8));
     }
 
     x = gWorld->battleMap->camera_x() + 120;

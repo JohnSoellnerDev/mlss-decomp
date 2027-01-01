@@ -31,11 +31,12 @@ enum BattlePicture
     PICTURE_BORDER = 0x27 /* two frames, 2 cells apart */
 };
 
-/* The labels of the result screen in the language of the game */
-#define LABELS_PICTURE                                    \
-    (gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN  \
-     : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN \
-     : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH \
-                                 : PICTURE_LABELS)
+/* The tilemap with the labels of the result screen, in the language of the game */
+#define RESULT_LABELS                                                                            \
+    ((u16 *)ARCHIVE_ENTRY(gBattlePictures,                                                       \
+                          gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN  \
+                                            : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN \
+                                            : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH \
+                                                                        : PICTURE_LABELS]))
 
 #endif /* GUARD_GFX_ARCHIVE_H */
