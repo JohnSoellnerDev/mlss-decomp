@@ -122,13 +122,6 @@ static void magikoopa_cast_end_wait(struct Actor *obj);
 static void ring_place_halves(struct Actor *obj, s32 x, s32 y, s32 h, s32 radius);
 static void ring_half_follow(struct Actor *obj);
 
-/* The place a ring flies to, ofs in front of the hero */
-static void ring_aim(s32 *pos, struct ActorPart *hero, s32 ofs)
-{
-    *pos++ = hero->homeX + ofs;
-    *pos = hero->homeY;
-}
-
 /* Makes the ring: 12 flames (the head and its nodes) turn around the middle, the last one on top of the
  * first. Its shadow follows it. What hits are two halves without a picture (ring_place_halves). */
 static void magikoopa_cast_release(struct Actor *obj)
@@ -190,7 +183,8 @@ static void magikoopa_cast_release(struct Actor *obj)
             head->targetY = head->dy * ONE_PIXEL;
             head->targetZ = head->dh * ONE_PIXEL;
 
-            ring_aim(&head->work[RING_SWEEP_X], obj->target->part, 48 * ONE_PIXEL);
+            head->work[RING_SWEEP_X] = obj->target->part->homeX + 48 * ONE_PIXEL;
+            head->work[RING_SWEEP_Y] = obj->target->part->homeY;
 
             head->work[RING_SWEEP_TILT] = 12;
             head->work[RING_SWEEP_SPEED] = 0x180;
@@ -209,7 +203,8 @@ static void magikoopa_cast_release(struct Actor *obj)
             head->targetY = head->dy * ONE_PIXEL;
             head->targetZ = head->dh * ONE_PIXEL;
 
-            ring_aim(&head->work[RING_LOOP_X], obj->target->part, 40 * ONE_PIXEL);
+            head->work[RING_LOOP_X] = obj->target->part->homeX + 40 * ONE_PIXEL;
+            head->work[RING_LOOP_Y] = obj->target->part->homeY;
 
             head->work[RING_LOOP_TILT] = 0x1000;
             head->work[RING_LOOP_TURN] = 352;

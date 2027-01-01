@@ -2116,7 +2116,7 @@ static void hint_window_slide_out(struct RasterNode *line)
     REG_BG3VOFS = REG_BUF_BG3VOFS - line->slide;
 
     vu32 *winV = &REG_WINV; /* window 0 for the text and window 1 for its frame */
-    *winV = hint_window_edges(line) | hint_window_edges(line) << 16;
+    *winV = WIN_BOTH(hint_window_edges(line));
 }
 
 void info_line_open(void)
@@ -2155,7 +2155,7 @@ static void hint_window_slide_in(struct RasterNode *line)
         REG_BG3VOFS = REG_BUF_BG3VOFS - line->slide;
 
         vu32 *winV = &REG_WINV;
-        *winV = hint_window_edges(line) | hint_window_edges(line) << 16;
+        *winV = WIN_BOTH(hint_window_edges(line));
     }
 }
 
