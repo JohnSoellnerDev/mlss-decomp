@@ -1752,10 +1752,7 @@ u8 Emotes::show(u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
             emote->lifetime = lifetime;
             emote->inUse = 1;
 
-            sprite->prio3 = 1;
-            sprite->prio2 = 1;
-            sprite->prio1 = 1;
-            sprite->prio0 = 1;
+            sprite->prio0 = sprite->prio1 = sprite->prio2 = sprite->prio3 = 1;
 
             sprite->depth = 0;
             sprite_turn_on(sprite);

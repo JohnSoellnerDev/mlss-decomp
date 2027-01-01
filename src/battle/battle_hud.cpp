@@ -1269,10 +1269,7 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
             sprite_show(cursor->sprite);
 
         sprite = cursor->sprite;
-        sprite->prio3 = 2;
-        sprite->prio2 = 2;
-        sprite->prio1 = 2;
-        sprite->prio0 = 2;
+        sprite->prio0 = sprite->prio1 = sprite->prio2 = sprite->prio3 = 2;
 
         if (cursor->sprite->anim != action)
             sprite_set_action(cursor, action, SAME_SPRITE, 0);
@@ -2742,10 +2739,7 @@ static void dodge_sign_update(u32 index)
     sprite_set_anim(sprite, frame, -1, NULL, 0);
     sprite->x = bro->homeX / ONE_PIXEL - 14;
     sprite->y = (bro->homeY - bro->homeZ) / ONE_PIXEL - 52;
-    sprite->prio3 = 1;
-    sprite->prio2 = 1;
-    sprite->prio1 = 1;
-    sprite->prio0 = 1;
+    sprite->prio0 = sprite->prio1 = sprite->prio2 = sprite->prio3 = 1;
 
     if ((bro->status & STATUS_NO_TURN) != 0)
         sprite->objMode = OBJ_MODE_BLEND;

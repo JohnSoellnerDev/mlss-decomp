@@ -1652,11 +1652,8 @@ static void turn_choose_solo_attack(struct TaskNode *owner)
                                  !((gWorld->active->status >> STATUS_SEALED_SHIFT) >> gWorld->soloAttack & 1),
                                  0);
 
-            struct Sprite *sprite2 = gWorld->cursor->sprite;
-            sprite2->prio3 = 0;
-            sprite2->prio2 = 0;
-            sprite2->prio1 = 0;
-            sprite2->prio0 = 0;
+            gWorld->cursor->sprite->prio0 = gWorld->cursor->sprite->prio1 = gWorld->cursor->sprite->prio2 =
+                gWorld->cursor->sprite->prio3 = 0;
         }
 
         if (command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY) > 0)
@@ -1791,11 +1788,8 @@ static void turn_choose_bros_attack(struct TaskNode *owner)
         cursor_place_in_list(cursor, LIST_BROS,
                              !((gWorld->active->status >> STATUS_SEALED_SHIFT) & (1 << kind)), cursorAnim);
 
-        struct Sprite *sprite2 = gWorld->cursor->sprite;
-        sprite2->prio3 = 0;
-        sprite2->prio2 = 0;
-        sprite2->prio1 = 0;
-        sprite2->prio0 = 0;
+        gWorld->cursor->sprite->prio0 = gWorld->cursor->sprite->prio1 = gWorld->cursor->sprite->prio2 =
+            gWorld->cursor->sprite->prio3 = 0;
 
         info_line_show(row->text[gSys.lang][1]);
         bros_level_icon_show(level);
@@ -1966,11 +1960,8 @@ static void turn_choose_item(struct TaskNode *owner)
         gWorld->itemCursor = cursor;
         cursor_place_in_list(cursor, LIST_ITEMS, 1, 0);
 
-        struct Sprite *sprite2 = gWorld->cursor->sprite;
-        sprite2->prio3 = 0;
-        sprite2->prio2 = 0;
-        sprite2->prio1 = 0;
-        sprite2->prio0 = 0;
+        gWorld->cursor->sprite->prio0 = gWorld->cursor->sprite->prio1 = gWorld->cursor->sprite->prio2 =
+            gWorld->cursor->sprite->prio3 = 0;
 
         info_line_show(gItemTable[item].names[gSys.lang][1]);
     }

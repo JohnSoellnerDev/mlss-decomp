@@ -182,12 +182,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
 
         broSprites[i]->hold = 1;
 
-        struct Sprite *s = broSprites[i];
-
-        s->prio3 = 3;
-        s->prio2 = 3;
-        s->prio1 = 3;
-        s->prio0 = 3;
+        broSprites[i]->prio0 = broSprites[i]->prio1 = broSprites[i]->prio2 = broSprites[i]->prio3 = 3;
 
         otherFaces[i] = party->sprites[i & 1].otherFace;
     }

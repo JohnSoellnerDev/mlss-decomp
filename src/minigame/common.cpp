@@ -288,11 +288,7 @@ void MiniObj::create_sprite(u32 bank, u32 index, u32 withSize, u32 anim, u32 pri
     sprite_set_anim(sprite, anim, -1, NULL, 0);
     sprite_turn_on(sprite);
 
-    struct Sprite *sprite2 = sprite;
-    sprite2->prio3 = prio;
-    sprite2->prio2 = prio;
-    sprite2->prio1 = prio;
-    sprite2->prio0 = prio;
+    sprite->prio0 = sprite->prio1 = sprite->prio2 = sprite->prio3 = prio;
 
     sprite->depth = 0;
     shadow = NULL;
