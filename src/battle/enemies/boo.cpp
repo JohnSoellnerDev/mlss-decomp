@@ -373,10 +373,10 @@ static s32 boo_swoop_on_bro(Actor *obj, Actor *partner, s32 face)
 
 /* The Boo flies up to the middle of the screen, hovers and swoops down on the bro along a parabola; it can be
  * jumped on. A hit can seal one of the bro's attacks or his items, and then the Boo flies home with it. */
-u32 boo_swoop_start(Actor *obj)
+bool boo_swoop_start(Actor *obj)
 {
     obj->state = boo_swoop_prepare;
-    return 1;
+    return true;
 }
 
 static void boo_swoop_prepare(Actor *obj)
@@ -388,10 +388,10 @@ static void boo_swoop_prepare(Actor *obj)
 }
 
 /* The Boo vanishes, appears behind the bro and rams him from there; it can be hit with the hammer. */
-u32 boo_ambush_start(Actor *obj)
+bool boo_ambush_start(Actor *obj)
 {
     obj->state = boo_ambush_vanish;
-    return 1;
+    return true;
 }
 
 static void boo_swoop_end(Actor *obj)

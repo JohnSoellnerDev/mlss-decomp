@@ -17,7 +17,9 @@
 #include "system/unpack.h"
 
 /* pairs of sprite and animation, by Block.look */
-extern const u16 gSpriteSelectAnimTable[];
+u16 gSpriteSelectAnimTable[] = {
+#include "data/field/hit_block/gSpriteSelectAnimTable.inc"
+};
 
 /* The sprite all blocks share, and its animation of a used up block */
 #define SPRITE_BLOCKS 0x8000
@@ -27,8 +29,13 @@ extern const u16 gSpriteSelectAnimTable[];
 /* How long there is for each of the hits a block takes, in frames */
 #define FRAMES_PER_HIT 17
 
-extern const u8 gObjAnimOffsetTable[];
-extern u8 gBlockBumpOffsets[];
+u8 gObjAnimOffsetTable[] = {
+#include "data/field/hit_block/gObjAnimOffsetTable.inc"
+};
+
+u8 gBlockBumpOffsets[] = {
+#include "data/field/hit_block/gBlockBumpOffsets.inc"
+};
 
 /* Constructor of a block that a script puts into the room. */
 Block::Block(u32 def, u32 index) : FieldObj(def, index)

@@ -159,31 +159,36 @@ enum LightningPattern
 };
 
 /* where each bolt ends (8.8); [PARTY_*] */
-extern s32 gLightningTargetX[];
-
-extern s32 gLightningTargetY[];
-extern s32 gLightningTargetH[];
-
-/* what the heroes and the actors they carry (16 at most) did when they were stopped */
-extern void *gFrozenMarioState;
-
-extern void *gFrozenLuigiState;
-extern void *gFrozenMarioChildStates[];
-extern void *gFrozenLuigiChildStates[];
-extern u8 gFrozenMarioChildCount;
-extern u8 gFrozenLuigiChildCount;
+s32 gLightningTargetX[2];
+s32 gLightningTargetY[2];
+s32 gLightningTargetH[2];
 
 /* the direction of each bolt, as OAM affine parameters */
-extern s16 gLightningCos[];
+s16 gLightningCos[2];
+s16 gLightningSin[2];
 
-extern s16 gLightningSin[];
-extern u8 gSoulHelperTurns;
-extern u32 gSoulHelperSpot;
-extern u8 gPhantomHammerHero;
-extern Actor *gPhantomTarget;
-extern Actor *gPhantomHitter;
-extern s32 gPhantomTargetDx[];
-extern s32 gPhantomTargetDh[];
+u8 gSoulHelperTurns;
+
+/* what the heroes and the actors they carry (16 at most) did when they were stopped */
+void *gFrozenMarioState;
+void *gFrozenLuigiState;
+void *gFrozenMarioChildStates[16];
+void *gFrozenLuigiChildStates[16];
+u8 gFrozenMarioChildCount;
+u8 gFrozenLuigiChildCount;
+
+Actor *gPhantomTarget;
+Actor *gPhantomHitter;
+u8 gPhantomHammerHero;
+u32 gSoulHelperSpot;
+
+s32 gPhantomTargetDx[] = {
+#include "data/battle/enemies/cackletta_soul/gPhantomTargetDx.inc"
+};
+
+s32 gPhantomTargetDh[] = {
+#include "data/battle/enemies/cackletta_soul/gPhantomTargetDh.inc"
+};
 
 /* Actor.dh of the phantoms and of their trails */
 #define PHANTOM_BODY 0x1111
@@ -840,10 +845,10 @@ static void soul_dark_ball_throw(Actor *obj)
     }
 }
 
-u32 soul_lightning(Actor *obj)
+bool soul_lightning(Actor *obj)
 {
     obj->state = soul_lightning_show;
-    return 1;
+    return true;
 }
 
 /* The pose tells which bolts will fly over their hero, who then must not jump. */
@@ -874,41 +879,41 @@ static void soul_lightning_show(Actor *obj)
     play_sound(SE_SOUL_SIGNALS, -1);
 }
 
-u32 soul_helper_call(Actor *obj)
+bool soul_helper_call(Actor *obj)
 {
     obj->state = soul_helper_call_charge;
-    return 1;
+    return true;
 }
 
 /* The argument is the number of fans he shoots; he changes his spot in between. */
-u32 soul_helper_shoot(Actor *obj)
+bool soul_helper_shoot(Actor *obj)
 {
     obj->state = soul_helper_shoot_order;
-    return 1;
+    return true;
 }
 
-u32 soul_helper_dismiss(Actor *obj)
+bool soul_helper_dismiss(Actor *obj)
 {
     obj->state = soul_helper_remove;
-    return 1;
+    return true;
 }
 
-u32 soul_helper_strike(Actor *obj)
+bool soul_helper_strike(Actor *obj)
 {
     obj->state = soul_helper_strike_order;
-    return 1;
+    return true;
 }
 
-u32 soul_dark_ball(Actor *obj)
+bool soul_dark_ball(Actor *obj)
 {
     obj->state = soul_dark_ball_charge;
-    return 1;
+    return true;
 }
 
-u32 soul_phantoms(Actor *obj)
+bool soul_phantoms(Actor *obj)
 {
     obj->state = soul_phantoms_charge;
-    return 1;
+    return true;
 }
 
 static void hero_frozen(Actor *obj) {}

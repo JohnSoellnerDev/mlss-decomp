@@ -24,7 +24,129 @@
 #include "system/sound.h"
 #include "system/task.h"
 
-extern const s16 gBarrelLabelRows[];
+const u8 gBarrelBoardMap[] = {
+#include "data/minigame/barrel_game/gBarrelBoardMap.inc"
+};
+
+const u8 gBarrelHudMap[] = {
+#include "data/minigame/barrel_game/gBarrelHudMap.inc"
+};
+
+const u8 gBarrelTiles[] = {
+#include "data/minigame/barrel_game/gBarrelTiles.inc"
+};
+
+const u8 gBarrelPalettes[] = {
+#include "data/minigame/barrel_game/gBarrelPalettes.inc"
+};
+
+const u8 gBarrelPalettesBright[] = {
+#include "data/minigame/barrel_game/gBarrelPalettesBright.inc"
+};
+
+const u8 gBarrelCellTiles[] = {
+#include "data/minigame/barrel_game/gBarrelCellTiles.inc"
+};
+
+const u8 gBarrelCellPalette[] = {
+#include "data/minigame/barrel_game/gBarrelCellPalette.inc"
+};
+
+const u8 gBarrelCellPaletteBright[] = {
+#include "data/minigame/barrel_game/gBarrelCellPaletteBright.inc"
+};
+
+const u8 gSpriteFrameBaseByMode[] = {
+#include "data/minigame/barrel_game/gSpriteFrameBaseByMode.inc"
+};
+
+const s16 gBarrelLabelRows[] = {
+#include "data/minigame/barrel_game/gBarrelLabelRows.inc"
+};
+
+const s16 gBarrelMarioToBoardScript[] = {
+#include "data/minigame/barrel_game/gBarrelMarioToBoardScript.inc"
+};
+
+const s16 gBarrelLuigiToBoardScript[] = {
+#include "data/minigame/barrel_game/gBarrelLuigiToBoardScript.inc"
+};
+
+const s16 gBarrelMarioNoScript[] = {
+#include "data/minigame/barrel_game/gBarrelMarioNoScript.inc"
+};
+
+const s16 gBarrelLuigiNoScript[] = {
+#include "data/minigame/barrel_game/gBarrelLuigiNoScript.inc"
+};
+
+const s16 gBarrelMarioPracticeScript[] = {
+#include "data/minigame/barrel_game/gBarrelMarioPracticeScript.inc"
+};
+
+const s16 gBarrelLuigiPracticeScript[] = {
+#include "data/minigame/barrel_game/gBarrelLuigiPracticeScript.inc"
+};
+
+const s16 gBarrelMarioTurnScript[] = {
+#include "data/minigame/barrel_game/gBarrelMarioTurnScript.inc"
+};
+
+const s16 gBarrelLuigiTurnScript[] = {
+#include "data/minigame/barrel_game/gBarrelLuigiTurnScript.inc"
+};
+
+const s16 gBarrelMarioPushUpScript[] = {
+#include "data/minigame/barrel_game/gBarrelMarioPushUpScript.inc"
+};
+
+const s16 gBarrelMarioPushDownScript[] = {
+#include "data/minigame/barrel_game/gBarrelMarioPushDownScript.inc"
+};
+
+const s16 gBarrelLuigiPushLeftScript[] = {
+#include "data/minigame/barrel_game/gBarrelLuigiPushLeftScript.inc"
+};
+
+const s16 gBarrelLuigiPushRightScript[] = {
+#include "data/minigame/barrel_game/gBarrelLuigiPushRightScript.inc"
+};
+
+const s16 gBarrelBinkRestScript[] = {
+#include "data/minigame/barrel_game/gBarrelBinkRestScript.inc"
+};
+
+const u8 gBarrelDeal[] = {
+#include "data/minigame/barrel_game/gBarrelDeal.inc"
+};
+
+const u8 gBarrelTutorialDeal1[] = {
+#include "data/minigame/barrel_game/gBarrelTutorialDeal1.inc"
+};
+
+const u8 gBarrelTutorialDeal2[] = {
+#include "data/minigame/barrel_game/gBarrelTutorialDeal2.inc"
+};
+
+const u8 gBarrelRefillEasy[] = {
+#include "data/minigame/barrel_game/gBarrelRefillEasy.inc"
+};
+
+const u8 gBarrelRefillMedium[] = {
+#include "data/minigame/barrel_game/gBarrelRefillMedium.inc"
+};
+
+const u8 gBarrelRefillHard[] = {
+#include "data/minigame/barrel_game/gBarrelRefillHard.inc"
+};
+
+const s16 gBarrelThreeLinesScript[] = {
+#include "data/minigame/barrel_game/gBarrelThreeLinesScript.inc"
+};
+
+const s16 gBarrelFourLinesScript[] = {
+#include "data/minigame/barrel_game/gBarrelFourLinesScript.inc"
+};
 
 /* ==========================================================================
  * Drawing the HUD digits and the labels
@@ -40,10 +162,6 @@ static void draw_hud_digit(s32 digit, s32 x, s32 y)
     dst[0] = src[0];
     dst[32] = src[32];
 }
-
-extern const u8 gBarrelRefillEasy[];
-extern const u8 gBarrelRefillMedium[];
-extern const u8 gBarrelRefillHard[];
 
 /* A value placed in the grid, with the random key it is shuffled by. */
 struct BarrelDraw
@@ -80,35 +198,10 @@ static void grid_draw_cells(s32 mx, s32 my, s32 w, s32 h, s32 tile)
     }
 }
 
-extern const u8 gBarrelThreeLinesScript[];
-extern const u8 gBarrelFourLinesScript[];
-extern const u8 gBarrelMarioPushUpScript[];
-extern const u8 gBarrelMarioPushDownScript[];
-extern const u8 gBarrelLuigiPushLeftScript[];
-extern const u8 gBarrelLuigiPushRightScript[];
-
 /* These gates are closed while a brother pushes his line. */
 #define BARREL_GATE_MARIO 1
 
 #define BARREL_GATE_LUIGI 2
-
-extern const u8 gBarrelTiles[];
-extern const u8 gBarrelHudMap[];
-extern const u8 gBarrelBoardMap[];
-extern const u8 gBarrelCellTiles[];
-extern const u8 gBarrelPalettesBright[];
-extern const u8 gBarrelPalettes[];
-extern const u8 gBarrelCellPalette[];
-extern const u8 gBarrelCellPaletteBright[];
-
-extern const u8 gBarrelLuigiTurnScript[];
-extern const u8 gBarrelMarioTurnScript[];
-extern const u8 gBarrelTutorialDeal1[];
-extern const u8 gBarrelTutorialDeal2[];
-extern const u8 gBarrelMarioPracticeScript[];
-extern const u8 gBarrelLuigiPracticeScript[];
-extern const u8 gBarrelDeal[];
-extern const u8 gBarrelBinkRestScript[];
 
 /* Copies a label of 4x2 tiles within the BG map; the labels in each language lie where the screen does not
  * show them. */

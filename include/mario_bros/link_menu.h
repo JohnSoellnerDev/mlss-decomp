@@ -75,14 +75,6 @@ extern struct MultiBootParam gMbMultiBoot;
 extern const u8 *gMbBootProgram;
 extern u32 gMbBootProgramSize;
 
-extern MbLinkPhaseFn *const gLinkPhaseTable[]; /* enum MbLinkPhase */
-extern const u16 gLevelTitleTiles[2 * 8];
-extern const u16 gFireballTitleTiles[2 * 10];
-extern const u16 gHandicapTitleTiles[2 * 10];
-extern const u16 gLevelNameTiles[3 * 6];
-extern const u16 gFireballNameTiles[2 * 3];
-extern const u16 gHandicapMapOffsets[LINK_PLAYERS_MAX]; /* bytes */
-
 extern const u8 gBootProgram[];
 extern const u8 gBattleProgram[];
 extern const u8 gBattleObjTiles1[];

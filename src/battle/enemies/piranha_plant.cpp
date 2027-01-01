@@ -325,7 +325,7 @@ static void piranha_seed_fly(Actor *obj)
 
 /* The red Piranha Plant spits a fireball at the hero, the blue one (piranha_plant_spark) a ball of
  * lightning. */
-s32 piranha_plant_fire(Actor *obj)
+bool piranha_plant_fire(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[AIM_HERO] = PARTY_MARIO;
@@ -334,18 +334,18 @@ s32 piranha_plant_fire(Actor *obj)
 
     obj->work[AIM_VARIANT] = PIRANHA_FIRE;
     obj->state = piranha_plant_spit_start;
-    return 1;
+    return true;
 }
 
 /* Spits a seed that grows into another Piranha Plant. */
-s32 piranha_plant_sow(Actor *obj)
+bool piranha_plant_sow(Actor *obj)
 {
     obj->state = piranha_plant_sow_start;
-    return 1;
+    return true;
 }
 
 /* Spits past the heroes: attack parameter 0 to 2 is the row. */
-s32 piranha_plant_fire_at_row(Actor *obj)
+bool piranha_plant_fire_at_row(Actor *obj)
 {
     if (obj->work[AIM_HERO] < 0 || obj->work[AIM_HERO] > 2)
         obj->work[AIM_HERO] = PIRANHA_AT_UPPER_ROW;
@@ -354,17 +354,17 @@ s32 piranha_plant_fire_at_row(Actor *obj)
 
     obj->work[AIM_VARIANT] = PIRANHA_FIRE;
     obj->state = piranha_plant_spit_start;
-    return 1;
+    return true;
 }
 
 /* Lets the sprout wither. */
-s32 piranha_plant_clear_sprout(Actor *obj)
+bool piranha_plant_clear_sprout(Actor *obj)
 {
     obj->state = piranha_plant_clear_sprout_now;
-    return 1;
+    return true;
 }
 
-s32 piranha_plant_spark(Actor *obj)
+bool piranha_plant_spark(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[AIM_HERO] = PARTY_MARIO;
@@ -373,10 +373,10 @@ s32 piranha_plant_spark(Actor *obj)
 
     obj->work[AIM_VARIANT] = PIRANHA_SPARK;
     obj->state = piranha_plant_spit_start;
-    return 1;
+    return true;
 }
 
-s32 piranha_plant_spark_at_row(Actor *obj)
+bool piranha_plant_spark_at_row(Actor *obj)
 {
     if (obj->work[AIM_HERO] < 0 || obj->work[AIM_HERO] > 2)
         obj->work[AIM_HERO] = PIRANHA_AT_UPPER_ROW;
@@ -385,7 +385,7 @@ s32 piranha_plant_spark_at_row(Actor *obj)
 
     obj->work[AIM_VARIANT] = PIRANHA_SPARK;
     obj->state = piranha_plant_spit_start;
-    return 1;
+    return true;
 }
 
 static void piranha_plant_spit_start(Actor *obj)

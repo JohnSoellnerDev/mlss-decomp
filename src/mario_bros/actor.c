@@ -2,6 +2,38 @@
 
 #include "mario_bros/actor.h"
 #include "mario_bros/main.h"
+#include "mario_bros/bowser.h"
+#include "mario_bros/bumped_floor.h"
+#include "mario_bros/coin.h"
+#include "mario_bros/egg.h"
+#include "mario_bros/fighter_fly.h"
+#include "mario_bros/fireball.h"
+#include "mario_bros/fish_bone.h"
+#include "mario_bros/freezie.h"
+#include "mario_bros/heart.h"
+#include "mario_bros/icicle.h"
+#include "mario_bros/koopa.h"
+#include "mario_bros/pipe.h"
+#include "mario_bros/pow_block.h"
+#include "mario_bros/shell.h"
+#include "mario_bros/sidestepper.h"
+#include "mario_bros/spiny.h"
+#include "mario_bros/star.h"
+#include "mario_bros/trash_can.h"
+
+const struct MbActor gActorTemplate = {
+#include "data/mario_bros/actor/gActorTemplate.inc"
+};
+
+/* enum MbActorKind - 1 */
+MbActorFn *const gActorUpdateTable[19] = {
+#include "data/mario_bros/actor/gActorUpdateTable.inc"
+};
+
+/* matrices of the sprites: steps of 45 degrees */
+const s16 gSpriteRotations[8][4] = {
+#include "data/mario_bros/actor/gSpriteRotations.inc"
+};
 
 void mb_init_actors(void)
 {

@@ -816,7 +816,7 @@ void hero_start_return(Actor *obj)
 }
 
 /* Spawns an invisible object that does the attack's damage where obj's current action has its weapon. The row
- * of gLightShapePoints gives its box and its offset from obj for every picture of the action. */
+ * of gEffectScriptTable gives its box and its offset from obj for every picture of the action. */
 Actor *actor_spawn_hitbox(Actor *obj, u32 row)
 {
     Actor *follower;
@@ -825,7 +825,7 @@ Actor *actor_spawn_hitbox(Actor *obj, u32 row)
 
     follower = actor_spawn(obj->part, 0, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                            obj->baseZ / ONE_PIXEL, 0, 1);
-    header = &gLightShapePoints[row];
+    header = &gEffectScriptTable[row + 2];
 
     follower->noContact = 1;
     follower->boxMinX = header[0];
@@ -890,7 +890,7 @@ void hitbox_follow(Actor *obj)
     }
 
     /* the row starts with a 6-halfword header, then (x, y, z) per frame */
-    const s16 *row = &gLightShapePoints[obj->motionStart];
+    const s16 *row = &gEffectScriptTable[obj->motionStart + 2];
     const s16 *offset = &row[6 + pose->frame * 3];
     s32 anchorX = obj->targetX;
 
@@ -1619,10 +1619,10 @@ static void heroes_in_front_end(TaskNode *task)
 }
 
 /* Routine of an attack that does nothing. */
-s32 attack_routine_none(Actor *obj)
+bool attack_routine_none(Actor *obj)
 {
     obj->state = NULL;
-    return 1;
+    return true;
 }
 
 /* Draws the heroes in front of an enemy they touch. Only an enemy of several sprites needs the task that

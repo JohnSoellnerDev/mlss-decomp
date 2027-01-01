@@ -17,6 +17,44 @@
  * Speed, hits and bouncing off floors
  * ========================================================================== */
 
+const u8 gFireballVanishFrames[FIREBALL_FRAMES] = {
+#include "data/mario_bros/fireball/gFireballVanishFrames.inc"
+};
+
+/* by enum MbFireballKind; to the left and to the right */
+const s32 gFireballStartX[2][2] = {
+#include "data/mario_bros/fireball/gFireballStartX.inc"
+};
+
+const s32 gGreenFireballVx[2] = {
+#include "data/mario_bros/fireball/gGreenFireballVx.inc"
+};
+
+/* slow and fast */
+const s32 gRedFireballVx[2][2] = {
+#include "data/mario_bros/fireball/gRedFireballVx.inc"
+};
+
+const s32 gRedFireballVy[2] = {
+#include "data/mario_bros/fireball/gRedFireballVy.inc"
+};
+
+const u16 gFireballTiles[FIREBALL_FRAMES] = {
+#include "data/mario_bros/fireball/gFireballTiles.inc"
+};
+
+const u16 gFireballFlips[8] = {
+#include "data/mario_bros/fireball/gFireballFlips.inc"
+};
+
+MbActorFn *const gFireballStateTable[6] = {
+#include "data/mario_bros/fireball/gFireballStateTable.inc"
+};
+
+MbActorFn *const gFireballAnimateTable[6] = {
+#include "data/mario_bros/fireball/gFireballAnimateTable.inc"
+};
+
 void mb_fireball_set_speed(struct MbActor *actor)
 {
     u8 goesRight = actor->goesRight;

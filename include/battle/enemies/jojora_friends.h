@@ -4,13 +4,14 @@
 #include "global.h"
 
 struct Actor;
+struct ActorPart;
 
 u32 jojora_taunt(Actor *obj);
-u32 jojora_freeze(Actor *obj);
-u32 sister_roll(Actor *obj);
-u32 sister_hug(Actor *obj);
+bool jojora_freeze(Actor *obj);
+bool sister_roll(Actor *obj);
+bool sister_hug(Actor *obj);
 
-void sister_init_look_1(Actor *obj);
-void sister_init_look_0(Actor *obj);
+void sister_init_look_1(ActorPart *part);
+void sister_init_look_0(ActorPart *part);
 
 #endif /* GUARD_BATTLE_ENEMIES_JOJORA_FRIENDS_H */

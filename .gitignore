@@ -7,6 +7,9 @@
 /asm/*
 !/asm/macros.inc
 
+# The data of the game is generated from the ROM by configure.py: never commit it
+/data/
+
 # Build output and generated files
 build/
 build.ninja

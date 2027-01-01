@@ -33,31 +33,98 @@
 #include "system/unpack.h"
 #include "text/text_printer.h"
 
+u8 gOptionsBgTiles[] = {
+#include "data/menu/options_menu/gOptionsBgTiles.inc"
+};
+
+u8 gOptionsMenuTilemap[] = {
+#include "data/menu/options_menu/gOptionsMenuTilemap.inc"
+};
+
+u8 gOptionsBgPalette[] = {
+#include "data/menu/options_menu/gOptionsBgPalette.inc"
+};
+
+u8 gOptionsBgPaletteGbPlayer[] = {
+#include "data/menu/options_menu/gOptionsBgPaletteGbPlayer.inc"
+};
+
+u8 gOptionsObjTiles[] = {
+#include "data/menu/options_menu/gOptionsObjTiles.inc"
+};
+
+u8 gOptionsObjPalette[] = {
+#include "data/menu/options_menu/gOptionsObjPalette.inc"
+};
+
+u8 gOptionsObjPaletteGbPlayer[] = {
+#include "data/menu/options_menu/gOptionsObjPaletteGbPlayer.inc"
+};
+
+u16 gOptionPageSizes[] = {
+#include "data/menu/options_menu/gOptionPageSizes.inc"
+};
+
+u16 gOptionPageTextY[] = {
+#include "data/menu/options_menu/gOptionPageTextY.inc"
+};
+
+u16 gOptionsSaveErrorSizes[] = {
+#include "data/menu/options_menu/gOptionsSaveErrorSizes.inc"
+};
+
+/* x and y for each language */
+u16 gOptionsSaveErrorTextPos[] = {
+#include "data/menu/options_menu/gOptionsSaveErrorTextPos.inc"
+};
+
+#include "data/menu/options_menu/gOptionItemTexts_refs.inc"
+
 /* The options menu */
-extern u8 **gOptionItemTexts[];
+u8 **gOptionItemTexts[] = {
+#include "data/menu/options_menu/gOptionItemTexts.inc"
+};
 
-extern u8 **gOptionPageTexts[];
-extern u16 gOptionPageTextY[];
-extern u16 gOptionPageSizes[];
+#include "data/menu/options_menu/gOptionPageTexts_refs.inc"
 
-extern const u8 gOptionsObjTiles[];
-extern const u8 gOptionsMenuTilemap[];
-extern const u8 gOptionsObjPalette[];
-extern const u8 gOptionsObjPaletteGbPlayer[];
-extern const u16 gOptionsSaveErrorSizes[];
-extern const u16 gOptionsSaveErrorTextPos[]; /* x and y for each language */
-extern const u8 gOptionsLanguageX[];
-extern const u16 gOptionsOnOffTiles[];
-extern const u16 gOptionsTitleTiles[];
+u8 **gOptionPageTexts[] = {
+#include "data/menu/options_menu/gOptionPageTexts.inc"
+};
+
+u8 gOptionsLanguageX[] = {
+#include "data/menu/options_menu/gOptionsLanguageX.inc"
+};
+
+u16 gOptionsOnOffTiles[] = {
+#include "data/menu/options_menu/gOptionsOnOffTiles.inc"
+};
+
+u16 gOptionsTitleTiles[] = {
+#include "data/menu/options_menu/gOptionsTitleTiles.inc"
+};
 
 extern u8 *const gTextOptionsSaveError[]; /* "Settings Save Error" */
 
 /* The format screen */
 
-extern u16 gFormatCursorX[];
-extern u16 gFormatTextY[];
-extern u16 gFormatPageSizes[];
-extern u8 **gFormatPageTexts[]; /* of a page: one text per language */
+u16 gFormatCursorX[] = {
+#include "data/menu/options_menu/gFormatCursorX.inc"
+};
+
+u16 gFormatPageSizes[] = {
+#include "data/menu/options_menu/gFormatPageSizes.inc"
+};
+
+u16 gFormatTextY[] = {
+#include "data/menu/options_menu/gFormatTextY.inc"
+};
+
+#include "data/menu/options_menu/gFormatPageTexts_refs.inc"
+
+/* of a page: one text per language */
+u8 **gFormatPageTexts[] = {
+#include "data/menu/options_menu/gFormatPageTexts.inc"
+};
 
 #define FORMAT_TEXT_SIZE 256
 
@@ -66,7 +133,9 @@ extern u8 *const gTextSaveError[]; /* "Failed to save MARIO BROS. data" */
 
 /* The save error screen */
 
-extern const u16 gSaveErrorScreenSizes[];
+u16 gSaveErrorScreenSizes[] = {
+#include "data/menu/options_menu/gSaveErrorScreenSizes.inc"
+};
 
 #define KEY_LEFT_RIGHT 0x30
 #define SAVE_INDEX_END 0x400

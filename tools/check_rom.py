@@ -14,8 +14,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from symbols import binutil, load_programs  # noqa: E402
 
-ROM_START = 0x08000000
-
 
 def main(path):
     data = open(path, "rb").read()
@@ -50,8 +48,8 @@ def main(path):
         print(f"  size 0x{len(data):X}, original 0x{len(orig):X}")
     n = min(len(data), len(orig))
     first = next((i for i in range(n) if data[i] != orig[i]), n)
-    addr = ROM_START + first
-    program = [p for p in programs if p.start <= addr < p.end][-1]
+    program = [p for p in programs if p.rom_range()[0] <= first < p.rom_range()[1]][-1]
+    addr = program.base + first
     unit = next((u[2] for u in program.units + program.unit_data if u[0] <= addr < u[1]), "data")
     funcs = sorted(a for a, s in program.syms.items() if s.is_func)
     i = bisect.bisect_right(funcs, addr) - 1

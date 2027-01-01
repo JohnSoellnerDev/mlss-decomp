@@ -4,6 +4,9 @@
 #include "agb/libagbsyscall.h"
 #include "system/ram_routines.h"
 
+void (*gMemFill)(u32 value, void *dst, u32 size);
+s32 (*gSqrt)(s32 x);
+
 /* mem_routines_init for square root, division and remainder (math/math_routines.s) */
 u8 *math_routines_init(u8 *buf)
 {

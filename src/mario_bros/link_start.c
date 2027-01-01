@@ -7,7 +7,13 @@
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
 #include "mario_bros/screen_util.h"
+#include "mario_bros/scroll.h"
 #include "struct/sio_multi_cnt.h"
+
+/* gMb.phase */
+MbFn *const gLinkStartPhaseTable[4] = {
+#include "data/mario_bros/link_start/gLinkStartPhaseTable.inc"
+};
 
 void mb_link_start_sound(void)
 {

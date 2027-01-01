@@ -153,7 +153,7 @@ static void thrown_chomp_fly(Actor *obj)
     }
 }
 
-u32 chomp_bro_throw(Actor *obj)
+bool chomp_bro_throw(Actor *obj)
 {
     obj->part->enemyState = 0;
 
@@ -163,7 +163,7 @@ u32 chomp_bro_throw(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = chomp_bro_throw_start;
-    return 1;
+    return true;
 }
 
 static void chomp_bro_throw_start(Actor *obj)

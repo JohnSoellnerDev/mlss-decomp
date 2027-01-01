@@ -28,15 +28,39 @@
 #include "text/text_routines.h"
 #include "text/text_system.h"
 
+TextCursor *gTextCursor;
+TextInsert *gTextInsert;
+
 /* What the text cursor looks like (TextCursor.kind) */
 #define TEXT_CURSOR_ARROW 0 /* there is more text */
 
 #define TEXT_CURSOR_END  1
 #define TEXT_CURSOR_HAND 2 /* at a choice */
 
-extern u8 gTextFrameTiles[];
-extern u8 *gTextMarkSelected;
-extern u8 *gTextMarkOther;
+u8 gTextPalettes[] = {
+#include "data/text/text_system/gTextPalettes.inc"
+};
+
+u8 gTextFrameTiles[] = {
+#include "data/text/text_system/gTextFrameTiles.inc"
+};
+
+/* The signs that show whether an entry of a list is the chosen one */
+u8 *gTextMarkOther = (u8 *)"\xFF-\xFF\n";
+
+u8 *gTextMarkSelected = (u8 *)"\xFF)\xFF\n";
+
+u8 gEmoteDurations[] = {
+#include "data/text/text_system/gEmoteDurations.inc"
+};
+
+u16 gTextSounds[] = {
+#include "data/text/text_system/gTextSounds.inc"
+};
+
+u8 gTextBoxTopGaps[] = {
+#include "data/text/text_system/gTextBoxTopGaps.inc"
+};
 
 /* What text_print_char returns: a character, or 0xFF00 | the command (enum TextCode). */
 #define TEXT_LINE_END 0xFF00
@@ -67,7 +91,9 @@ typedef void (*TileRepeatRoutine)(u8 *tiles, const u8 *src, u16 x, u16 y, u8 str
 /* A routine in the copy. Like DIV and MOD a macro: as a function none of the frames matches. */
 #define TILE_ROUTINE(type, routine) ((type)(gTileDrawRoutines + (routine - tile_draw)))
 
-extern u32 gDecPowers[6];
+u32 gDecPowers[6] = {
+#include "data/text/text_system/gDecPowers.inc"
+};
 
 static void *format_decimal(void *dst, u16 width, s32 value);
 static u8 *copy_item_name(u8 *dst, u16 idx);

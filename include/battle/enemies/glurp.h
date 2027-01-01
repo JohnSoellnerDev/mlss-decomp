@@ -6,7 +6,7 @@
 struct Actor;
 
 s32 glurp_cover(Actor *obj);
-s32 glurp_spit(Actor *obj);
-s32 glurp_strike(Actor *obj);
+bool glurp_spit(Actor *obj);
+bool glurp_strike(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_GLURP_H */

@@ -85,9 +85,17 @@ enum FawfulLaserState
 
 #define ANGLE_REACHED FULL_SPIN /* in place of the goal; no goal is that big */
 
-extern s8 gLaserBeamAngles;
-extern const s8 gLaserBeamWaits[];
-extern const s16 gLaserBeamSpeeds[];
+s16 gLaserBeamSpeeds[] = {
+#include "data/battle/enemies/fawful_laser/gLaserBeamSpeeds.inc"
+};
+
+s8 gLaserBeamAngles[] = {
+#include "data/battle/enemies/fawful_laser/gLaserBeamAngles.inc"
+};
+
+s8 gLaserBeamWaits[] = {
+#include "data/battle/enemies/fawful_laser/gLaserBeamWaits.inc"
+};
 
 static void fawful_laser_add_clock(Actor *obj);
 static void fawful_laser_count_down(Actor *obj);
@@ -370,7 +378,7 @@ static s32 laser_block_touch(Actor *obj, Actor *hitter, s32 face)
 static void sweep_laser_grow(Actor *obj)
 {
     obj->dh = 0;
-    obj->work[SWEEP_LASER_ANGLE] = gLaserBeamAngles * 0x100;
+    obj->work[SWEEP_LASER_ANGLE] = gLaserBeamAngles[0] * 0x100;
     sweep_laser_stretch(obj);
 
     if (obj->child->sprite->animDone)
@@ -392,9 +400,7 @@ static void sweep_laser_grow(Actor *obj)
 static void sweep_laser_sweep(Actor *obj)
 {
     s32 step = gLaserBeamSpeeds[obj->dh];
-    s8 *angles = &gLaserBeamAngles;
-    s32 next = obj->dh + 1;
-    s32 goal = angles[next] * 0x100;
+    s32 goal = gLaserBeamAngles[obj->dh + 1] * 0x100;
     s32 angle = obj->work[SWEEP_LASER_ANGLE] + step;
     s32 distance; /* of the hero from the line, in 1/8 pixels */
 
@@ -497,10 +503,10 @@ static void sweep_laser_stretch(Actor *obj)
  * ========================================================================== */
 
 /* The argument: how often a block has to be hit until it is gone. */
-s32 fawful_laser(Actor *obj)
+bool fawful_laser(Actor *obj)
 {
     obj->state = fawful_laser_add_blocks;
-    return 1;
+    return true;
 }
 
 static void fawful_laser_watch(Actor *obj)

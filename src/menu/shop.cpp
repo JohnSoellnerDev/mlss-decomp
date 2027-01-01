@@ -47,10 +47,10 @@
 
 /* The goods of the four kinds of shops. An entry < 0 starts the goods of the next stage of the story; in a
  * gear shop bit 7 marks a badge. */
-extern const s16 gShopGoods0[];
-extern const s16 gShopGoods1[];
-extern const s16 gShopGoods2[];
-extern const s16 gShopGoods3[];
+extern s16 gShopGoods0[];
+extern s16 gShopGoods1[];
+extern s16 gShopGoods2[];
+extern s16 gShopGoods3[];
 
 /* ShopTexts.texts */
 enum ShopText
@@ -74,19 +74,40 @@ enum ShopText
     SHOP_TEXT_MARIO,
     SHOP_TEXT_LUIGI,
     SHOP_TEXT_PANTS,
-    SHOP_TEXT_BADGES
+    SHOP_TEXT_BADGES,
+    SHOP_TEXT_LOOKS_GOOD, /* not used */
+    SHOP_TEXT_COUNT
 };
 
 /* What a shop says, in one language */
 struct ShopTexts
 {
-    u8 *texts[17];
+    u8 *texts[SHOP_TEXT_COUNT];
 };
 
-extern ShopTexts *gCastleItemShopTexts[];
-extern ShopTexts *gCastleGearShopTexts[];
-extern ShopTexts *gFungitownItemShopTexts[];
-extern ShopTexts *gFungitownGearShopTexts[];
+#include "data/menu/shop/gShopTextLists_refs.inc"
+
+/* per language: the shops for items and for gear in the castle town, then those in Fungitown */
+ShopTexts gShopTextLists[] = {
+#include "data/menu/shop/gShopTextLists.inc"
+};
+
+ShopTexts *gCastleItemShopTexts[] = {
+#include "data/menu/shop/gCastleItemShopTexts.inc"
+};
+
+ShopTexts *gFungitownItemShopTexts[] = {
+#include "data/menu/shop/gFungitownItemShopTexts.inc"
+};
+
+ShopTexts *gCastleGearShopTexts[] = {
+#include "data/menu/shop/gCastleGearShopTexts.inc"
+};
+
+ShopTexts *gFungitownGearShopTexts[] = {
+#include "data/menu/shop/gFungitownGearShopTexts.inc"
+};
+
 extern u8 gPriceRateStache[];
 extern u8 gPriceRateStart[];
 extern s32 gPriceRateLimits[][5];
@@ -446,7 +467,11 @@ void ShopMenu::run()
 
     case SHOP_LOAD_MAPS:
     {
-        u8 ids[9] = { 52, 53, 54, 55, 56, 57, 58, 59, 60 };
+        u8 ids[9] = { MENU_GFX_SHOP_MAPS + SHOP_MAP_BACKGROUND, MENU_GFX_SHOP_MAPS + SHOP_MAP_BUY_ITEMS,
+                      MENU_GFX_SHOP_MAPS + SHOP_MAP_GEAR,       MENU_GFX_SHOP_MAPS + SHOP_MAP_GEAR_LIST,
+                      MENU_GFX_SHOP_MAPS + SHOP_MAP_LIST_STATS, MENU_GFX_SHOP_MAPS + SHOP_MAP_LIST_STATS + 1,
+                      MENU_GFX_SHOP_MAPS + SHOP_MAP_STATS,      MENU_GFX_SHOP_MAPS + SHOP_MAP_STATS + 1,
+                      MENU_GFX_SHOP_MAPS + SHOP_MAP_SELL };
 
         /* the nine maps of the shop, one after another in VRAM */
         for (s32 i = 0; i < 9; i++)

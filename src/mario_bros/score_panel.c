@@ -8,6 +8,31 @@
 #define TILE_TIMES       0x175
 #define TILE_PLAYER_ICON 0x7160 /* two tiles for each player */
 
+/* of the score of every player, as offset in the tilemap of BG0 */
+const u16 gPanelPlaces[4] = {
+#include "data/mario_bros/score_panel/gPanelPlaces.inc"
+};
+
+const u16 gDigitTiles[10] = {
+#include "data/mario_bros/score_panel/gDigitTiles.inc"
+};
+
+/* Every player starts with three lives and no points. */
+void mb_reset_players(void)
+{
+    u8 i;
+
+    for (i = 0; i < PLAYER_COUNT; i++)
+    {
+        gMb.game->scores[i] = 0;
+        gMb.game->lives[i] = 3;
+        gMb.game->continueQueue[i] = 0;
+    }
+
+    gMb.game->redrawPanel = false;
+    gMb.game->playersOver = 0;
+}
+
 /* The six digits of number */
 void mb_number_to_tiles(u32 number, u16 *tiles)
 {

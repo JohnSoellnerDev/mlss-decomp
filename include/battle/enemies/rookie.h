@@ -26,10 +26,10 @@ enum RookieAction
     ROOKIE_SLAM_REACHES_OUT = 22 /* for Popple, both */
 };
 
-u32 rookie_jump_hammer(Actor *obj);
-u32 rookie_hammer(Actor *obj);
-u32 rookie_jump_fire(Actor *obj);
-u32 rookie_fire(Actor *obj);
+bool rookie_jump_hammer(Actor *obj);
+bool rookie_hammer(Actor *obj);
+bool rookie_jump_fire(Actor *obj);
+bool rookie_fire(Actor *obj);
 u32 rookie_random(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_ROOKIE_H */

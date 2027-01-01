@@ -9,6 +9,8 @@
 #include "system/main.h"
 #include "system/multi_link.h"
 
+LinkState *gMultiLink;
+
 struct LinkState;
 
 /* LinkState.phase */
@@ -74,7 +76,7 @@ struct LinkBuf
     u8 filler52[2];
 };
 
-extern LinkBuf *gMultiLinkBuf;
+static LinkBuf *gMultiLinkBuf;
 
 /* The routines that run in RAM (system/multi_link_irq.s) */
 extern u8 multi_link_take_packets[];

@@ -44,18 +44,22 @@
 #include "system/unpack.h"
 #include "text/text_printer.h"
 
-/* One choice of a Game Over screen (gGameOverChoices[style]). */
-struct GameOverChoice
-{
-    RoomExit exit; /* where it goes on */
-    u8 **text;     /* one per language */
+u8 gGameOverTextEnEs[] = {
+#include "data/menu/game_over_screen/gGameOverTextEnEs.inc"
 };
 
-extern GameOverChoice *gGameOverChoices[];
-extern const u8 gGameOverTextEnEs[];
-extern const s16 gGameOverSignPositions[][2]; /* x and y of GameOver.signs */
-extern const u8 gGameOverObjPaletteGbPlayer[];
-extern const u8 gGameOverObjPalette[];
+u8 gGameOverObjPalette[] = {
+#include "data/menu/game_over_screen/gGameOverObjPalette.inc"
+};
+
+u8 gGameOverObjPaletteGbPlayer[] = {
+#include "data/menu/game_over_screen/gGameOverObjPaletteGbPlayer.inc"
+};
+
+/* x and y of GameOver.signs */
+s16 gGameOverSignPositions[][2] = {
+#include "data/menu/game_over_screen/gGameOverSignPositions.inc"
+};
 
 extern u8 *const gTextLastSave[]; /* "Continue from last saved area" */
 

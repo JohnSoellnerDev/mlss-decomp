@@ -10,6 +10,8 @@
 #include "struct/unpack_job.h"
 #include "system/unpack.h"
 
+struct MapTile;
+struct RoomExit;
 struct UnpackJob;
 
 #define NO_LAYOUT 0xFFFF
@@ -47,23 +49,50 @@ struct MapPaletteAnim
     u8 filler2[2];
 };
 
+/* The waves of a map whose screen lines move (AreaEntry.lineScroll) */
+struct MapWave
+{
+    u16 layer : 2;
+    u16 mode  : 1; /* WAVE_HORIZONTAL or WAVE_VERTICAL */
+    u16 speed : 4;
+    u16 amp   : 4;
+    u16 freq  : 5;
+    u8 top; /* the lines that wave */
+    u8 bottom;
+} __attribute__((packed, aligned(2)));
+
+/* The alpha-blend animation of a map (AreaEntry.blendAnim) */
+struct MapBlendEntry
+{
+    u16 target1 : 6; /* BLDCNT first-target layers */
+    u16 target2 : 6; /* BLDCNT second-target layers */
+    u16 mode    : 4; /* a BLEND_ANIM_* mode */
+    u16 filler2;
+    BlendKeyframe *keys; /* NULL: the map has none */
+};
+
+/* The tables of map_tables.cpp */
+extern u8 gMapTilesetParts[]; /* 4 bytes for each tileset: its three parts in gMapTilesets, or NO_TILE_PART */
+extern MetatilePair gMapMetatilePairs[];
+extern u8 gMapPaletteNumbers[];
+extern MapTile *gMapGridTiles[];
 extern MapLayoutSet gMapLayoutSets[];
+extern RoomExit *gRoomExits[];
+extern MapAnimEntry *gMapTileAnims[];
+extern MapBlendEntry gMapBlendAnims[];
+extern MapPaletteAnim *gMapPaletteAnims[];
+extern u16 gMapGradientLineTable[]; /* 3 lines for each map: where the gradient has its 3 colours */
+extern MapWave gMapWaves[];
+
 extern s16 gDriftX[];
 extern s16 gDriftY[];
-extern const MetatilePair gMapMetatilePairs[];
 extern const u32 gMapMetatileSets[];
 extern const u32 gMapLayouts[];
 extern const u32 gMapTilesets[];
-
-/* 4 bytes for each tileset: its three parts in gMapTilesets, or NO_TILE_PART */
-extern const u8 gMapTilesetParts[];
 extern UnpackJob gTileUnpackJob;
 extern const u32 gMapPalettes[];
-extern const u32 gMapPalettesGbp[];
-extern const u8 gMapPaletteNumbers[];
+extern const u32 gMapPalettesBright[];
 extern const u32 gMapAnimTiles[];
-extern const MapPaletteAnim *const gMapPaletteAnims[];
-extern const MapAnimEntry *const gMapTileAnims[];
 
 #define NO_TILE_PART 0xFF
 

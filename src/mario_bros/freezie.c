@@ -21,6 +21,30 @@
  * Hits, landing and speed
  * ========================================================================== */
 
+const struct MbFreezieSpeed gFreezieSpeed = {
+#include "data/mario_bros/freezie/gFreezieSpeed.inc"
+};
+
+/* for every picture from the third one on */
+const u8 gFreezieBurstFrames[6] = {
+#include "data/mario_bros/freezie/gFreezieBurstFrames.inc"
+};
+
+#include "data/mario_bros/freezie/gFreeziePartLists_refs.inc"
+
+/* by MbActor.frame */
+const struct MbFreeziePart *const gFreeziePartLists[9] = {
+#include "data/mario_bros/freezie/gFreeziePartLists.inc"
+};
+
+MbActorFn *const gFreezieStateTable[10] = {
+#include "data/mario_bros/freezie/gFreezieStateTable.inc"
+};
+
+MbActorFn *const gFreezieAnimateTable[10] = {
+#include "data/mario_bros/freezie/gFreezieAnimateTable.inc"
+};
+
 void mb_freezie_set_speed(struct MbActor *actor)
 {
     u8 goesRight = actor->goesRight;

@@ -95,10 +95,10 @@ static void troopea_charge_run(Actor *obj)
 }
 
 /* The arguments: shortest wait, how much longer it can be, and the distance from the hero in pixels. */
-u32 troopea_charge(Actor *obj)
+bool troopea_charge(Actor *obj)
 {
     obj->state = troopea_charge_start;
-    return 1;
+    return true;
 }
 
 static void troopea_charge_start(Actor *obj)
@@ -225,10 +225,10 @@ static s32 troopea_hit_by_jump(Actor *obj, Actor *partner, s32 face)
     return enemy_hit_by_jump(obj, partner, face);
 }
 
-u32 paratroopea_dive(Actor *obj)
+bool paratroopea_dive(Actor *obj)
 {
     obj->state = paratroopea_dive_start;
-    return 1;
+    return true;
 }
 
 static void paratroopea_dive_start(Actor *obj)

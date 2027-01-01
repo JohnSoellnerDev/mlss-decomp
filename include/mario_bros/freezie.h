@@ -40,12 +40,6 @@ struct MbFreezieSpeed
     s32 vx[2]; /* to the left and to the right */
 };
 
-extern const struct MbFreezieSpeed gFreezieSpeed;
-extern const u8 gFreezieBurstFrames[6];                        /* for every picture from the third one on */
-extern const struct MbFreeziePart *const gFreeziePartLists[9]; /* by MbActor.frame */
-extern MbActorFn *const gFreezieStateTable[10];
-extern MbActorFn *const gFreezieAnimateTable[10];
-
 void mb_freezie_set_speed(struct MbActor *actor);
 void mb_freezie_shatter(struct MbActor *actor);
 void mb_freezie_on_bump(struct MbActor *actor);

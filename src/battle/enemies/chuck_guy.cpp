@@ -44,7 +44,7 @@ enum ChuckGuyAttack
 /* Dust behind it */
 #define EFFECT_CHUCK_GUY_RUN 0x1C81
 
-/* Row of gLightShapePoints (actor_spawn_hitbox): the spear in CHUCK_GUY_STABS */
+/* Row of gEffectScriptTable (actor_spawn_hitbox): the spear in CHUCK_GUY_STABS */
 #define HITBOX_CHUCK_GUY_SPEAR 0x1608
 
 static void chuck_guy_ram_return(Actor *obj);
@@ -136,25 +136,25 @@ static void chuck_guy_ram_return(Actor *obj)
     }
 }
 
-u32 chuck_guy_ram(Actor *obj)
+bool chuck_guy_ram(Actor *obj)
 {
     obj->work[CHARGE_VARIANT] = CHUCK_GUY_ATTACK_RAM;
     if (obj->work[CHARGE_DELAY] == 0)
         obj->work[CHARGE_DELAY] = mt19937_next() % 30 + 48;
 
     obj->state = chuck_guy_attack_start;
-    return 1;
+    return true;
 }
 
 /* The arguments: frames until it attacks (0: 48 to 77 by chance) and the speed. */
-u32 chuck_guy_stab(Actor *obj)
+bool chuck_guy_stab(Actor *obj)
 {
     obj->work[CHARGE_VARIANT] = CHUCK_GUY_ATTACK_STAB;
     if (obj->work[CHARGE_DELAY] == 0)
         obj->work[CHARGE_DELAY] = mt19937_next() % 30 + 48;
 
     obj->state = chuck_guy_attack_start;
-    return 1;
+    return true;
 }
 
 static void chuck_guy_attack_start(Actor *obj)

@@ -199,8 +199,6 @@ struct MbActor
 };
 
 extern const struct MbActor gActorTemplate;
-extern MbActorFn *const gActorUpdateTable[19]; /* enum MbActorKind - 1 */
-extern const s16 gSpriteRotations[8][4];       /* matrices of the sprites: steps of 45 degrees */
 
 void mb_init_actors(void);
 void mb_reset_actor(struct MbActor *actor);

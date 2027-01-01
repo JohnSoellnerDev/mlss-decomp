@@ -89,35 +89,53 @@
 #include "system/unpack.h"
 #include "text/text_system.h"
 
-extern void *gRoom;
-extern void *gRoomScript;
-extern const u8 gRoom1C1Tiles[];
-extern const u8 gRoom1C1TileMap[];
+static void *gRoomScript;
+static void *gRoom;
+
+/* nothing uses it */
+u16 gUnusedRoomTable[] = {
+#include "data/field/room/gUnusedRoomTable.inc"
+};
+
+u8 gRoom1C1Tiles[] = {
+#include "data/field/room/gRoom1C1Tiles.inc"
+};
+
+u8 gRoom1C1TileMap[] = {
+#include "data/field/room/gRoom1C1TileMap.inc"
+};
+
+s16 gTileCodeOffsets[] = {
+#include "data/field/room/gTileCodeOffsets.inc"
+};
+
+s16 gDirectionStepVectors[] = {
+#include "data/field/room/gDirectionStepVectors.inc"
+};
+
+s16 gDirVectors[] = {
+#include "data/field/room/gDirVectors.inc"
+};
+
 extern const u8 gRoomDefaultScript[];
 
 #define ROOM_WITH_PICTURE 0x1C1 /* BG0 shows a picture there instead of text */
 
 #define KONAMI_CODE_LENGTH 10
 
-extern const u16 gKonamiCodeKeys[KONAMI_CODE_LENGTH];
-extern u8 gPopupSounds[];
+u16 gKonamiCodeKeys[KONAMI_CODE_LENGTH] = {
+#include "data/field/room/gKonamiCodeKeys.inc"
+};
+
+u8 gPopupSounds[] = {
+#include "data/field/room/gPopupSounds.inc"
+};
 
 static void reset_vblank_handlers(void);
 static void run_vblank_handlers(void);
 static void room_circle_wipe_done(void *shape);
 
-extern const u16 gBattleStartSounds[];
-
-#define ACTIONS_ENDED_BY_EXIT 8
-
-extern const u16 gActionsEndedByExit[ACTIONS_ENDED_BY_EXIT];
-
-/* The sprites that every room uses: popups, shadows, the pictures of the buttons */
-#define SHARED_SPRITES 11
-
-extern void (*gVBlankHandlers[2])(void);
-extern const u16 gSharedTileSprites[SHARED_SPRITES];
-extern const u16 gSharedTileMapSprites[SHARED_SPRITES];
+static void (*gVBlankHandlers[2])(void);
 
 /* ==========================================================================
  * Making a room and its state
@@ -890,7 +908,7 @@ void Room::run()
         if (!tornDown)
         {
             FieldScript *runner = this->script;
-            u32 script;
+            ScriptAddr script;
 
             /* the entry script is the one set for the entry, else the zone's own */
             if (runsEnterScript)
@@ -3131,6 +3149,28 @@ void Room::hide_popups()
 /* ==========================================================================
  * Battles: start and setup
  * ========================================================================== */
+
+/* The sprites that every room uses: popups, shadows, the pictures of the buttons */
+#define SHARED_SPRITES 11
+
+u16 gSharedTileSprites[SHARED_SPRITES] = {
+#include "data/field/room/gSharedTileSprites.inc"
+};
+
+u16 gSharedTileMapSprites[SHARED_SPRITES] = {
+#include "data/field/room/gSharedTileMapSprites.inc"
+};
+
+/* by what kind of start a battle has, and which brother leads */
+u16 gBattleStartSounds[] = {
+#include "data/field/room/gBattleStartSounds.inc"
+};
+
+#define ACTIONS_ENDED_BY_EXIT 8
+
+u16 gActionsEndedByExit[ACTIONS_ENDED_BY_EXIT] = {
+#include "data/field/room/gActionsEndedByExit.inc"
+};
 
 /* A battle begins because `lead` met the enemy `other` (mode: enum BattleStart): stops the enemy and the
  * bros, plays the sound for it and starts the transition. scrolls: the camera first moves to the bros. */

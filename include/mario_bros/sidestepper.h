@@ -25,27 +25,6 @@ enum MbSidestepperState
 
 #define SIDESTEPPER_ANGER_MAX 2
 
-/* by anger, one more after the first hit; to the left and to the right */
-extern const s32 gSidestepperSpeed[4][2];
-extern const u8 gSidestepperPalettes[]; /* by anger */
-
-/* A turn has four pictures. */
-extern const u16 gSidestepperTurnTiles[4];
-extern const u8 gSidestepperTurnFlip[4];
-extern const u16 gSidestepperTurnTiles2[4]; /* the same again, not used */
-extern const u8 gSidestepperTurnFlip2[4];
-
-/* By MbSidestepperWork.angry */
-extern const u16 gSidestepperStandTiles[2];
-extern const u16 gSidestepperLaughTiles[2];
-extern const u16 gSidestepperStandTiles2[2];
-extern const u16 gSidestepperWalkTiles[2][3];
-
-extern const u8 gSidestepperWalkFrames[3]; /* by anger */
-extern const u8 gSidestepperKickFrames[];  /* on its back it kicks faster and faster */
-extern MbActorFn *const gSidestepperStateTable[13];
-extern MbActorFn *const gSidestepperAnimateTable[13];
-
 void mb_sidestepper_set_speed(struct MbActor *actor);
 void mb_sidestepper_set_palette(struct MbActor *actor);
 void mb_sidestepper_bump(struct MbActor *actor, u8 cell);

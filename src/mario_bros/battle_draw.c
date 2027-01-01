@@ -10,6 +10,20 @@
 #define BATTLE_LEVELS_2 7
 #define BATTLE_LEVELS_3 11
 
+/* offsets in VRAM; the second half of a coin is two pictures ahead */
+const u16 gCoinAnimTiles[7] = {
+#include "data/mario_bros/battle_draw/gCoinAnimTiles.inc"
+};
+
+const u16 gPlayerNumberTiles[4] = {
+#include "data/mario_bros/battle_draw/gPlayerNumberTiles.inc"
+};
+
+/* pixels */
+const u8 gPlayerSignLift[8] = {
+#include "data/mario_bros/battle_draw/gPlayerSignLift.inc"
+};
+
 /* The coins on the field turn: five pictures, six frames each. */
 void mb_anim_coins(void)
 {

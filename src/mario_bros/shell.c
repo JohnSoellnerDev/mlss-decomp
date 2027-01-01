@@ -20,6 +20,28 @@
 #define SHELL_MAX_FALL  0x400
 #define SHELL_MIN_SPEED 0x111 /* it slows down to this */
 
+const u16 gShellTiles[SHELL_FRAMES] = {
+#include "data/mario_bros/shell/gShellTiles.inc"
+};
+
+const u8 gShellFlips[SHELL_FRAMES] = {
+#include "data/mario_bros/shell/gShellFlips.inc"
+};
+
+/* the speed to the left and to the right */
+const s32 gShellBumpSpeed[2] = {
+#include "data/mario_bros/shell/gShellBumpSpeed.inc"
+};
+
+/* enum MbShellState */
+const u8 gShellFrameTimes[6] = {
+#include "data/mario_bros/shell/gShellFrameTimes.inc"
+};
+
+MbActorFn *const gShellStateTable[6] = {
+#include "data/mario_bros/shell/gShellStateTable.inc"
+};
+
 /* Prepares a shell as an actor: its box, its colours and its sliding state, and clears its work. */
 void mb_shell_init(struct MbActor *actor)
 {

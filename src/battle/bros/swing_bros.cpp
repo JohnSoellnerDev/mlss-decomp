@@ -106,7 +106,7 @@ static void swing_item_jump(Actor *self);
 static void swing_item_fly(Actor *self);
 static void swing_item_end(Actor *self);
 
-u32 swing_bros_start(Actor *self)
+bool swing_bros_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
 
@@ -130,7 +130,7 @@ u32 swing_bros_start(Actor *self)
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-    return 1;
+    return true;
 }
 
 /* ==========================================================================

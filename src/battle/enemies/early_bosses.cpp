@@ -250,10 +250,10 @@ static void bowser_fire_go_home(Actor *obj)
     }
 }
 
-s32 bowser_fire(Actor *obj)
+bool bowser_fire(Actor *obj)
 {
     obj->state = bowser_fire_approach;
-    return 1;
+    return true;
 }
 
 static void bowser_fire_approach(Actor *obj)
@@ -433,10 +433,10 @@ static void fawful_shoot_luigi_fire(Actor *obj)
     }
 }
 
-s32 fawful_shoot_mario(Actor *obj)
+bool fawful_shoot_mario(Actor *obj)
 {
     obj->state = fawful_shoot_mario_turn;
-    return 1;
+    return true;
 }
 
 static void fawful_shoot_mario_turn(Actor *obj)
@@ -469,10 +469,10 @@ static void fawful_shoot_mario_end(Actor *obj)
         actor_end_attack(obj);
 }
 
-s32 fawful_shoot_luigi(Actor *obj)
+bool fawful_shoot_luigi(Actor *obj)
 {
     obj->state = fawful_shoot_luigi_turn;
-    return 1;
+    return true;
 }
 
 static void fawful_shoot_luigi_turn(Actor *obj)
@@ -528,11 +528,11 @@ static void fawful_ram_back_off(Actor *obj)
     }
 }
 
-s32 fawful_ram(Actor *obj)
+bool fawful_ram(Actor *obj)
 {
     obj->state = fawful_ram_approach;
     obj->onHit = fawful_ram_stop;
-    return 1;
+    return true;
 }
 
 static void fawful_ram_approach(Actor *obj)
@@ -675,10 +675,10 @@ static void dragohoho_spit_luigi_fire(Actor *obj)
     }
 }
 
-s32 dragohoho_spit_mario(Actor *obj)
+bool dragohoho_spit_mario(Actor *obj)
 {
     obj->state = dragohoho_spit_mario_turn;
-    return 1;
+    return true;
 }
 
 static void dragohoho_spit_mario_turn(Actor *obj)
@@ -711,10 +711,10 @@ static void dragohoho_spit_mario_end(Actor *obj)
         actor_end_attack(obj);
 }
 
-s32 dragohoho_spit_luigi(Actor *obj)
+bool dragohoho_spit_luigi(Actor *obj)
 {
     obj->state = dragohoho_spit_luigi_turn;
-    return 1;
+    return true;
 }
 
 static void dragohoho_spit_luigi_turn(Actor *obj)
@@ -777,10 +777,10 @@ static void dragohoho_stone_mario_fire(Actor *obj)
 }
 
 /* The arguments: where the stone lands, in pixels from the hero. The Hoho Stones use this too. */
-s32 dragohoho_stone_mario(Actor *obj)
+bool dragohoho_stone_mario(Actor *obj)
 {
     obj->state = dragohoho_stone_mario_turn;
-    return 1;
+    return true;
 }
 
 static void dragohoho_stone_mario_turn(Actor *obj)
@@ -840,10 +840,10 @@ static void dragohoho_stone_luigi_fire(Actor *obj)
     }
 }
 
-s32 dragohoho_stone_luigi(Actor *obj)
+bool dragohoho_stone_luigi(Actor *obj)
 {
     obj->state = dragohoho_stone_luigi_turn;
-    return 1;
+    return true;
 }
 
 static void dragohoho_stone_luigi_turn(Actor *obj)
@@ -1116,10 +1116,10 @@ static void pillar_beam_fade(Actor *obj)
     }
 }
 
-s32 pillar_beam(Actor *obj)
+bool pillar_beam(Actor *obj)
 {
     obj->state = pillar_beam_charge;
-    return 1;
+    return true;
 }
 
 static void pillar_beam_charge(Actor *obj)
@@ -1563,10 +1563,10 @@ static void spike_ball_second_hop(Actor *obj)
     }
 }
 
-s32 hoohooros_beam(Actor *obj)
+bool hoohooros_beam(Actor *obj)
 {
     obj->state = hoohooros_beam_charge;
-    return 1;
+    return true;
 }
 
 static void hoohooros_beam_charge(Actor *obj)
@@ -1618,35 +1618,36 @@ static void sweep_beam_move_on(Actor *obj)
     obj->pos.z += obj->dh;
 }
 
-s32 tolstar_throw_low_mario(Actor *obj)
+bool tolstar_throw_low_mario(Actor *obj)
 {
     obj->state = tolstar_throw_turn;
+    bool started = true;
     obj->ground = THROW_LOW_MARIO;
-    return 1;
+    return started;
 }
 
-s32 tolstar_throw_low_luigi(Actor *obj)
+bool tolstar_throw_low_luigi(Actor *obj)
 {
-    s32 kind;
-
     obj->state = tolstar_throw_turn;
-    kind = THROW_LOW_LUIGI; /* also the 1 that every attack returns */
-    obj->ground = kind;
-    return kind;
+    bool started = true;
+    obj->ground = THROW_LOW_LUIGI;
+    return started;
 }
 
-s32 tolstar_throw_high_mario(Actor *obj)
+bool tolstar_throw_high_mario(Actor *obj)
 {
     obj->state = tolstar_throw_turn;
+    bool started = true;
     obj->ground = THROW_HIGH_MARIO;
-    return 1;
+    return started;
 }
 
-s32 tolstar_throw_high_luigi(Actor *obj)
+bool tolstar_throw_high_luigi(Actor *obj)
 {
     obj->state = tolstar_throw_turn;
+    bool started = true;
     obj->ground = THROW_HIGH_LUIGI;
-    return 1;
+    return started;
 }
 
 /* How long Tolstar takes to turn to the target with the ball. */

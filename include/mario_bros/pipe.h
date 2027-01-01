@@ -9,10 +9,6 @@ struct MbActor;
 #define PIPE_COLUMNS 4
 #define PIPE_ROWS    3
 
-extern const u16 *const gUpperPipeImages[4]; /* MbActor.frame */
-extern const u16 *const gLowerPipeImages[4];
-extern void (*const gPipeStateTable[3])(struct MbActor *pipe); /* MbActor.state */
-
 void mb_pipe_draw_upper(struct MbActor *pipe);
 void mb_pipe_draw_lower(struct MbActor *pipe);
 u8 mb_pipe_open_upper(struct MbActor *actor);

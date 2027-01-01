@@ -89,7 +89,7 @@ static void gritty_goomba_charge_dust(Actor *obj)
 }
 
 /* The Gritty Goomba's attack: walks to the middle, shows who it is after and runs into that hero. */
-u32 gritty_goomba_charge(Actor *obj)
+bool gritty_goomba_charge(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[AIM_HERO] = PARTY_MARIO;
@@ -97,7 +97,7 @@ u32 gritty_goomba_charge(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = gritty_goomba_charge_start;
-    return 1;
+    return true;
 }
 
 static void gritty_goomba_charge_start(Actor *obj)

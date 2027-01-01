@@ -30,6 +30,36 @@
 #define COIN_FRAMES        11 /* until the next coin appears */
 #define BONUS_LEAVE_FRAMES 300
 
+/* 24.8 */
+const s32 gBonusPlayerY[4][4] = {
+#include "data/mario_bros/bonus_result/gBonusPlayerY.inc"
+};
+
+const u16 gPerfectTiles[8] = {
+#include "data/mario_bros/bonus_result/gPerfectTiles.inc"
+};
+
+const u16 gNoBonusTiles[8] = {
+#include "data/mario_bros/bonus_result/gNoBonusTiles.inc"
+};
+
+const u16 gPerfectPlaces[4] = {
+#include "data/mario_bros/bonus_result/gPerfectPlaces.inc"
+};
+
+const u16 gNoBonusPlaces[4] = {
+#include "data/mario_bros/bonus_result/gNoBonusPlaces.inc"
+};
+
+/* "ALL 3000PTS.", a single player does not get the "ALL" */
+const u16 gPerfect3000Tiles[8] = {
+#include "data/mario_bros/bonus_result/gPerfect3000Tiles.inc"
+};
+
+const u16 gPerfect5000Tiles[8] = {
+#include "data/mario_bros/bonus_result/gPerfect5000Tiles.inc"
+};
+
 /* The time is over or all coins are collected. */
 void mb_bonus_time_up(void)
 {

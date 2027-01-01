@@ -14,9 +14,9 @@
 
 /* Shared by the options menu, the format screen and the save error screen */
 
-extern const u8 gOptionsBgTiles[];
-extern const u8 gOptionsBgPalette[];
-extern const u8 gOptionsBgPaletteGbPlayer[];
+extern u8 gOptionsBgTiles[];
+extern u8 gOptionsBgPalette[];
+extern u8 gOptionsBgPaletteGbPlayer[];
 
 #define POPUP_STEPS 8 /* an opening or closing popup window has this many sizes */
 

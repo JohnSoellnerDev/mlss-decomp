@@ -23,6 +23,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+Actor *gEffectFollower; /* of the enemies whose attack has a hitbox of its own */
+
 enum BeamWork
 {
     BEAM_HERO, /* PARTY_* of the hero it attacks */
@@ -364,7 +366,7 @@ static void anuboo_beam_series_ready(Actor *obj)
     }
 }
 
-u32 anuboo_beam(Actor *obj)
+bool anuboo_beam(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[BEAM_HERO] = PARTY_MARIO;
@@ -373,7 +375,7 @@ u32 anuboo_beam(Actor *obj)
 
     obj->work[BEAM_SHOTS] = 1;
     obj->state = anuboo_beam_start;
-    return 1;
+    return true;
 }
 
 static void anuboo_beam_start(Actor *obj)

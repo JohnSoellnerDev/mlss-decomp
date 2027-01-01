@@ -8,6 +8,6 @@
 /* Tests one kind of condition for a watch */
 typedef u8 (*ScriptCondition)(Room *room, ScriptWatch *watch);
 
-extern const ScriptCondition gScriptConditions[];
+extern ScriptCondition gScriptConditions[];
 
 #endif /* GUARD_SCRIPT_FIELD_SCRIPT_H */

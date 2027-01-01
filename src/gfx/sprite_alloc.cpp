@@ -16,12 +16,48 @@
 #include "system/ram_routines.h"
 #include "system/unpack.h"
 
-extern BlockRec gFirstSpriteBlock;
+ObjListHead *gActiveObjList;
+
+/* It has a fixed place in EWRAM, in front of gObjLists. */
+#define gFirstSpriteBlock (*(BlockRec *)(EWRAM_END - 0x58))
 
 #define SPRITE_HEAP_SIZE 0x3FFB8 /* all of EWRAM below gObjLists */
 
-extern u8 *const *const gAnimSets[];
-extern u8 *gSpritePaletteCounts[];
+#include "data/gfx/sprite_alloc/gSpriteTables_refs.inc"
+
+const SpriteEntry *gSpriteTables[] = {
+#include "data/gfx/sprite_alloc/gSpriteTables.inc"
+};
+
+#include "data/gfx/sprite_alloc/gAnimSets_refs.inc"
+
+u8 *const *gAnimSets[] = {
+#include "data/gfx/sprite_alloc/gAnimSets.inc"
+};
+
+#include "data/gfx/sprite_alloc/gTileArchives_refs.inc"
+
+const TileArchive *gTileArchives[] = {
+#include "data/gfx/sprite_alloc/gTileArchives.inc"
+};
+
+#include "data/gfx/sprite_alloc/gSpritePalettes_refs.inc"
+
+u16 **gSpritePalettes[] = {
+#include "data/gfx/sprite_alloc/gSpritePalettes.inc"
+};
+
+#include "data/gfx/sprite_alloc/gSpritePalettesBright_refs.inc"
+
+u16 **gSpritePalettesBright[] = {
+#include "data/gfx/sprite_alloc/gSpritePalettesBright.inc"
+};
+
+#include "data/gfx/sprite_alloc/gSpritePaletteCounts_refs.inc"
+
+u8 *gSpritePaletteCounts[] = {
+#include "data/gfx/sprite_alloc/gSpritePaletteCounts.inc"
+};
 
 static Sprite *sprite_find_sharer(Sprite *obj, u32 mode);
 static void *sprite_block_find(u32 kind, u8 sub, u16 id);

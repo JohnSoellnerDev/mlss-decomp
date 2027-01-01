@@ -174,22 +174,22 @@ static void soul_hands_start(Actor *obj, s32 hands)
     heart->body.state = soul_hands_raise;
 }
 
-u32 soul_hands_start_both(Actor *obj)
+bool soul_hands_start_both(Actor *obj)
 {
     soul_hands_start(obj, SOUL_HANDS_BOTH);
-    return 1;
+    return true;
 }
 
-u32 soul_hands_start_right(Actor *obj)
+bool soul_hands_start_right(Actor *obj)
 {
     soul_hands_start(obj, SOUL_HAND_RIGHT);
-    return 1;
+    return true;
 }
 
-u32 soul_hands_start_left(Actor *obj)
+bool soul_hands_start_left(Actor *obj)
 {
     soul_hands_start(obj, SOUL_HAND_LEFT);
-    return 1;
+    return true;
 }
 
 static void soul_hands_raise(Actor *obj)
@@ -201,10 +201,10 @@ static void soul_hands_raise(Actor *obj)
     obj->state = soul_hands_appear;
 }
 
-u32 soul_ball_start(Actor *obj)
+bool soul_ball_start(Actor *obj)
 {
     obj->state = soul_ball_charge;
-    return 1;
+    return true;
 }
 
 /* The hands wait for each other after every step (savedState is the next one). When both have nothing left

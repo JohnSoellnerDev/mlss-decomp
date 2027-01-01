@@ -38,7 +38,31 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct);
 #define AREA_NAME_HEIGHT 3
 #define AREA_NAME_SIZE   (AREA_NAME_WIDTH * AREA_NAME_HEIGHT * 32)
 
-/* The save menu's texts, per language */
+#define MENU_TEXT_COUNT 14
+
+/* The texts of a menu, in one language */
+struct MenuTexts
+{
+    u8 *text[MENU_TEXT_COUNT];
+};
+
+/* The file select screen's texts */
+enum FileSelectText
+{
+    SAVE_TEXT_ROWS, /* the slot's menu, a text for each FileSelectRow */
+    SAVE_TEXT_COPY_TO = 6,
+    SAVE_TEXT_COPYING,
+    SAVE_TEXT_NO_FREE_SLOT,
+    SAVE_TEXT_ERASE,
+    SAVE_TEXT_ERASE_AGAIN,
+    SAVE_TEXT_ERASING,
+    SAVE_TEXT_YES,
+    SAVE_TEXT_NO
+};
+
+extern MenuTexts *gFileSelectTexts[]; /* per language */
+
+/* The save menu's texts */
 enum SaveMenuText
 {
     SAVE_MENU_TEXT_ROWS,          /* a text for each SaveMenuRow */
@@ -48,16 +72,10 @@ enum SaveMenuText
     SAVE_MENU_TEXT_FAILED,
     SAVE_MENU_TEXT_YES,
     SAVE_MENU_TEXT_NO,
-    SAVE_MENU_TEXT_NO_SAVE, /* in place of the area's name */
-    SAVE_MENU_TEXT_COUNT
+    SAVE_MENU_TEXT_NO_SAVE /* in place of the area's name */
 };
 
-struct SaveMenuTexts
-{
-    u8 *text[SAVE_MENU_TEXT_COUNT];
-};
-
-extern SaveMenuTexts *gSaveMenuTexts[];
+extern MenuTexts *gSaveMenuTexts[]; /* per language */
 
 void save_slot_get_info(SaveSlotInfo *info, u8 slotIndex);
 void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);
@@ -76,18 +94,36 @@ enum MenuGfx
     MENU_GFX_PAUSE_BG_LANG,
     MENU_GFX_PAUSE_PALETTES = 0x13,
     MENU_GFX_PAUSE_PALETTES_GBPLAYER,
+    MENU_GFX_SUITCASE_MAP, /* the background of the pause menu */
+    MENU_GFX_PASSPORTS_MAP,
+    MENU_GFX_EMPTY_MAP,
+    MENU_GFX_ITEMS_MARIO_MAP, /* the pages of the pause menu */
+    MENU_GFX_ITEMS_LUIGI_MAP,
+    MENU_GFX_ITEMS_LIST_MAP,
+    MENU_GFX_GEAR_MARIO_MAP,
+    MENU_GFX_GEAR_LUIGI_MAP,
+    MENU_GFX_GEAR_LIST_MAP,
+    MENU_GFX_GEAR_SLOT_MAP,        /* pants */
+    MENU_GFX_GEAR_TWO_SLOTS_MAP,   /* and a badge */
+    MENU_GFX_GEAR_THREE_SLOTS_MAP, /* and an accessory */
+    MENU_GFX_STATUS_MARIO_MAP,
+    MENU_GFX_STATUS_MARIO_STATS_MAP,
+    MENU_GFX_STATUS_LUIGI_MAP,
+    MENU_GFX_STATUS_LUIGI_STATS_MAP,
 
-    MENU_GFX_SAVE_BG = 0x25,
+    MENU_GFX_SAVE_BG,
     MENU_GFX_SAVE_BG_LANG,
     MENU_GFX_SAVE_PALETTES = 0x2B,
     MENU_GFX_SAVE_PALETTES_GBPLAYER,
     MENU_GFX_GAME_OVER_MAP, /* of the background, which is that of the save menu */
     MENU_GFX_SAVE_SLOT_MAP, /* the box of a slot without bros */
-    MENU_GFX_SAVE_FRAME_MAP,
+    MENU_GFX_FILE_SELECT_MAP,
+    MENU_GFX_SAVE_MAP,
 
-    MENU_GFX_SHOP_BG = 0x31,
+    MENU_GFX_SHOP_BG,
     MENU_GFX_SHOP_PALETTES,
-    MENU_GFX_SHOP_PALETTES_GBPLAYER
+    MENU_GFX_SHOP_PALETTES_GBPLAYER,
+    MENU_GFX_SHOP_MAPS /* enum ShopMap */
 };
 
 #endif /* GUARD_MENU_FILE_SELECT_H */

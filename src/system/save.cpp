@@ -18,6 +18,9 @@
 #include "system/session.h"
 #include "system/sound.h"
 
+SaveFile *gSaveFile;
+static u32 sUnused; /* nothing uses it */
+
 /* The checksum of the options and of the record is their last byte. */
 #define CHECKED_BYTES 7
 
@@ -31,12 +34,12 @@ struct EepromBlock
     u16 data[EEPROM_BLOCK_SIZE / 2];
 };
 
-extern const u8 *gSaveMagic;
+const u8 *gSaveMagic = (const u8 *)"MALRPG";
 
 #define NO_STOP 0xFF
 
-extern u8 gEepromClearPlayers; /* song slots playing (bit 0, bit 1) when an EEPROM erase started */
-extern u8 gEepromClearSongs[]; /* both slots' song ids, saved when an EEPROM erase started */
+static u8 gEepromClearPlayers;  /* song slots playing (bit 0, bit 1) when an EEPROM erase started */
+static u8 gEepromClearSongs[2]; /* both slots' song ids, saved when an EEPROM erase started */
 
 /* Save checksum: the sum of the len bytes at data. The save files keep only its low byte. */
 u32 byte_sum(const void *data, u16 len)

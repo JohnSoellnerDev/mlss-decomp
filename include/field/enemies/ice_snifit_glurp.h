@@ -10,7 +10,7 @@ class Room;
 
 void glurp_start(Room *room, Enemy *enemy);
 
-void enemy_mode_42_noop(void);
+void enemy_mode_42_noop(Room *room, Enemy *enemy);
 
 void ice_snifit_start_standing(Room *room, Enemy *enemy);
 void ice_snifit_start(Room *room, Enemy *enemy);

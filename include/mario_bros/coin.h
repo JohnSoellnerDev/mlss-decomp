@@ -37,12 +37,6 @@ struct MbCoinSpeeds
     s32 vx[2]; /* to the left, to the right */
 };
 
-extern const struct MbCoinSpeeds gCoinSpeed;
-extern const u8 gCoinTakenFrames[6]; /* how long the pictures from COIN_PICTURE_TAKEN stay */
-extern const struct MbCoinPicture gCoinPictures[15];
-extern MbActorFn *const gCoinStateTable[7];
-extern MbActorFn *const gCoinAnimationTable[7]; /* also for every MbCoinState */
-
 void mb_coin_set_speed(struct MbActor *actor);
 void mb_coin_call_freezie(void);
 void mb_coin_on_bump(struct MbActor *actor);

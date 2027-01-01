@@ -81,16 +81,8 @@ struct MbTitle
 
 typedef void MbTitlePhaseFn(void);
 
-extern MbTitlePhaseFn *const gTitlePhaseTable[]; /* gMb.phase */
-
 /* the texts, then the frames of the cursor for every choice */
-extern const struct MbOam *const gTitleMenuSprites[];
 extern const struct MbOam *const gTitleSigns[]; /* enum MbTitleSign */
-extern const u16 gTitleCursorDurations[];
-extern const u16 gTitleLetterTiles[];
-extern const u8 gTitleLetterDurations[];
-extern const u8 gTitlePaletteOffsets[];
-extern const u16 gPressStartLetters[][2]; /* x and tile */
 
 extern const u16 gTitleBgPalette[0x100];
 extern const u16 gTitleObjPalette[0x100];

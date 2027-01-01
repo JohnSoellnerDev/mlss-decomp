@@ -19,15 +19,6 @@ enum MbKoopaState
 
 #define KOOPA_ANGER_MAX 3
 
-/* By MbActor.anger */
-extern const s32 gKoopaSpeed[KOOPA_ANGER_MAX + 1][2]; /* to the left and to the right */
-extern const u8 gKoopaPalettes[KOOPA_ANGER_MAX + 1];
-extern const u8 gKoopaWalkFrames[];
-
-extern const u16 gKoopaWalkTiles[3];
-extern MbActorFn *const gKoopaStateTable[8];
-extern MbActorFn *const gKoopaAnimateTable[8];
-
 void mb_koopa_stop(struct MbActor *actor);
 void mb_koopa_set_speed(struct MbActor *actor);
 void mb_koopa_set_palette(struct MbActor *actor);

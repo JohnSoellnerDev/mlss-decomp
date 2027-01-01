@@ -25,6 +25,32 @@
  * Falling and catching
  * ========================================================================== */
 
+#include "data/mario_bros/trash_can/gTrashCanPictures_refs.inc"
+
+/* sprite lists: enum MbCanPicture */
+const struct MbOam *const gTrashCanPictures[6] = {
+#include "data/mario_bros/trash_can/gTrashCanPictures.inc"
+};
+
+/* enum MbCanPicture */
+const u16 gTrashCanWobbles[3][4] = {
+#include "data/mario_bros/trash_can/gTrashCanWobbles.inc"
+};
+
+/* enum MbCanItem: for a small and a super player; when he has more coins than the other one, as many or
+ * fewer; chosen by the frame counter */
+const u8 gTrashCanItems[2][3][10] = {
+#include "data/mario_bros/trash_can/gTrashCanItems.inc"
+};
+
+MbCanGiveFn *const gTrashCanGiveTable[7] = {
+#include "data/mario_bros/trash_can/gTrashCanGiveTable.inc"
+};
+
+MbActorFn *const gTrashCanStateTable[5] = {
+#include "data/mario_bros/trash_can/gTrashCanStateTable.inc"
+};
+
 /* The POW block or a hit from below throws it up. */
 void mb_trash_can_bounce(struct MbActor *actor)
 {

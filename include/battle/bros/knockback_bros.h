@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 knockback_bros_start(Actor *self);
+bool knockback_bros_start(Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_KNOCKBACK_BROS_H */

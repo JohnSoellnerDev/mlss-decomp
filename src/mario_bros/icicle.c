@@ -11,6 +11,23 @@
 
 #define ICICLE_LIST_END 7
 
+/* how long the pictures of ICICLE_GROW stay */
+const u8 gIcicleGrowFrames[6] = {
+#include "data/mario_bros/icicle/gIcicleGrowFrames.inc"
+};
+
+#include "data/mario_bros/icicle/gIcicleSprites_refs.inc"
+
+/* enum MbIciclePicture */
+const struct MbIcicleSprite *const gIcicleSprites[9] = {
+#include "data/mario_bros/icicle/gIcicleSprites.inc"
+};
+
+/* enum MbIcicleState */
+MbActorFn *const gIcicleHandlers[6] = {
+#include "data/mario_bros/icicle/gIcicleHandlers.inc"
+};
+
 /* The place is free for a time that depends on the last icicle; then the next one grows. */
 void mb_icicle_rest(struct MbActor *actor)
 {

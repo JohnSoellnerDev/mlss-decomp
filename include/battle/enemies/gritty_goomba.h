@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 gritty_goomba_charge(Actor *obj);
+bool gritty_goomba_charge(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_GRITTY_GOOMBA_H */

@@ -275,7 +275,33 @@ public:
     s32 step(MiniObjList *list, StacheBar *bar, StacheMouth *left, StacheMouth *right);
 };
 
-extern const s8 gStacheStarPoints[];
+const u8 gStacheMap[] = {
+#include "data/minigame/stache_smash/gStacheMap.inc"
+};
+
+const u8 gStacheTiles[] = {
+#include "data/minigame/stache_smash/gStacheTiles.inc"
+};
+
+const u8 gStachePalettes[] = {
+#include "data/minigame/stache_smash/gStachePalettes.inc"
+};
+
+const u8 gStachePalettesBright[] = {
+#include "data/minigame/stache_smash/gStachePalettesBright.inc"
+};
+
+const u16 gStacheLabelPlaces[][6] = {
+#include "data/minigame/stache_smash/gStacheLabelPlaces.inc"
+};
+
+const s8 gStacheStarPoints[] = {
+#include "data/minigame/stache_smash/gStacheStarPoints.inc"
+};
+
+const s8 gStacheStarRadii[] = {
+#include "data/minigame/stache_smash/gStacheStarRadii.inc"
+};
 
 #define HOST_IN_X  (252 * ONE_PIXEL)
 #define HOST_OUT_X (288 * ONE_PIXEL) /* off the screen */
@@ -283,13 +309,6 @@ extern const s8 gStacheStarPoints[];
 
 /* How far the right mouth opens for the host */
 #define DOOR_FULL_GAP (36 * ONE_PIXEL)
-
-extern const s8 gStacheStarRadii[];
-extern const u8 gStacheTiles[];
-extern const u8 gStacheMap[];
-extern const u8 gStachePalettesBright[];
-extern const u8 gStachePalettes[];
-extern const u16 gStacheLabelPlaces[][6];
 
 /* The BG map with the scenery; off screen it has the labels in each language. */
 #define STACHE_MAP ((u16 *)BG_MAP(13))

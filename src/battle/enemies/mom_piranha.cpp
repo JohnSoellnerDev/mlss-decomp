@@ -142,10 +142,10 @@ static void mom_piranha_fireball_spit(Actor *obj)
  * Mom Piranha's fireball
  * ========================================================================== */
 
-u32 mom_piranha_fireball(Actor *obj)
+bool mom_piranha_fireball(Actor *obj)
 {
     obj->state = mom_piranha_fireball_start;
-    return 1;
+    return true;
 }
 
 static void mom_piranha_fireball_start(Actor *obj)
@@ -167,19 +167,19 @@ static void mom_piranha_fireball_inhale(Actor *obj)
 }
 
 /* turn.time, the argument, is how often it lashes there and back. */
-u32 mom_piranha_lash(Actor *obj)
+bool mom_piranha_lash(Actor *obj)
 {
     obj->work[TURN_SIDE] = LASH_FROM_ABOVE;
     obj->state = mom_piranha_lash_approach;
-    return 1;
+    return true;
 }
 
 /* The same with the vine from below. */
-u32 mom_piranha_lash_other_hand(Actor *obj)
+bool mom_piranha_lash_other_hand(Actor *obj)
 {
     obj->work[TURN_SIDE] = LASH_FROM_BELOW;
     obj->state = mom_piranha_lash_approach;
-    return 1;
+    return true;
 }
 
 static void mom_piranha_lash_approach(Actor *obj)

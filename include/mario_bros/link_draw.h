@@ -36,16 +36,12 @@ struct MbBadgeSprite
     /* 4 */ u16 tile;
 };
 
-extern const struct MbLinkLetter *const gLinkMessages[]; /* enum MbLinkMessage */
-extern const u8 gClassicTilesTop[GAME_KIND_TILES];
-extern const u8 gClassicTilesBottom[GAME_KIND_TILES];
-extern const u8 gBattleTilesTop[6];
-extern const u8 gBattleTilesBottom[6];
-extern const struct MbBadgeSprite gBadgeSprites[BADGE_SPRITE_COUNT];
-extern const u8 gBadgeX[LINK_PLAYERS_MAX];
-extern const u8 gBadgeBlinkFrames[2]; /* MbTitle.badgeDimmed */
-extern const u8 gLinkBroPalettes[LINK_PLAYERS_MAX];
-extern const u16 gLinkBroX[LINK_PLAYERS_MAX]; /* 8.8 */
+extern const u16 gLevelTitleTiles[2 * 8];
+extern const u16 gFireballTitleTiles[2 * 10];
+extern const u16 gHandicapTitleTiles[2 * 10];
+extern const u16 gLevelNameTiles[3 * 6];
+extern const u16 gFireballNameTiles[2 * 3];
+extern const u16 gHandicapMapOffsets[LINK_PLAYERS_MAX]; /* bytes */
 
 void mb_link_draw_message(u8 message, u8 y);
 void mb_link_blink_message(u8 message, u8 y);

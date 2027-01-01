@@ -95,39 +95,143 @@ enum CreditsCommand
 
 #define CREDITS_BANK_SIZE (256 * TILE_SIZE_4BPP)
 
-extern CreditsBands *gCreditsBands;
-extern u8 *gCreditsEndTiles[];
-extern const u8 gCreditsBank0Gfx[];
-extern const u8 gCreditsBank1Gfx[];
-extern const u8 gCreditsBank2Gfx[];
-extern u8 *gCreditsEndMaps[];
-extern u16 gCreditsEndMapSizes[];
+static CreditsBands *gCreditsBands;
 
-extern u16 gCreditsTitleSprites[];
-extern u16 gCreditsTileSprites[];
-extern u16 gCreditsPaletteSprites[];
-extern const u16 gCreditsSprites[]; /* CREDITS_SPRITES times CREDITS_DEF_SIZE */
-extern u16 gCreditsTextScroll;
-extern const u16 gCreditsScript[];
-extern const s16 gCreditsSpriteStarts[]; /* x and y of each */
-extern u16 gCreditsTextStopped;
+static u16 gCreditsTextScroll;
+static u16 gCreditsTextStopped;
 
-extern const u8 gCreditsCueSizes[];
-extern const s16 gCreditsFlight1[][2];
-extern const s16 gCreditsFlight2[][2];
-extern const u16 gCreditsBgSetups[];
-extern const u16 gCreditsBankTargets[];
-extern const u16 gCreditsEndPalette[];
-extern const u16 gCreditsEndPaletteBright[];
-extern u16 *gCreditsFadePalettes[];
-extern u16 *gCreditsFadePalettesBright[];
-extern u8 *gCreditsNames[];
-extern const u8 gCreditsFireworkBursts[]; /* the step of each animation in which it bursts */
+/* the step of each animation in which it bursts */
+u8 gCreditsFireworkBursts[] = {
+#include "data/menu/credits/gCreditsFireworkBursts.inc"
+};
+
+#include "data/menu/credits/gCreditsNames_refs.inc"
+
+u8 *gCreditsNames[] = {
+#include "data/menu/credits/gCreditsNames.inc"
+};
+
+u16 gCreditsTileSprites[] = {
+#include "data/menu/credits/gCreditsTileSprites.inc"
+};
+
+u16 gCreditsPaletteSprites[] = {
+#include "data/menu/credits/gCreditsPaletteSprites.inc"
+};
+
+/* CREDITS_SPRITES times CREDITS_DEF_SIZE */
+u16 gCreditsSprites[] = {
+#include "data/menu/credits/gCreditsSprites.inc"
+};
+
+u16 gCreditsTitleSprites[] = {
+#include "data/menu/credits/gCreditsTitleSprites.inc"
+};
+
+/* x and y of each */
+s16 gCreditsSpriteStarts[] = {
+#include "data/menu/credits/gCreditsSpriteStarts.inc"
+};
+
+s16 gCreditsFlight1[][2] = {
+#include "data/menu/credits/gCreditsFlight1.inc"
+};
+
+s16 gCreditsFlight2[][2] = {
+#include "data/menu/credits/gCreditsFlight2.inc"
+};
+
+/* nothing uses them */
+s16 gUnusedCreditsPoints[][2] = {
+#include "data/menu/credits/gUnusedCreditsPoints.inc"
+};
+
+u16 gCreditsBgSetups[] = {
+#include "data/menu/credits/gCreditsBgSetups.inc"
+};
+
+u16 gCreditsScript[] = {
+#include "data/menu/credits/gCreditsScript.inc"
+};
+
+u8 gCreditsBank2Gfx[] = {
+#include "data/menu/credits/gCreditsBank2Gfx.inc"
+};
+
+u8 gCreditsBank1Gfx[] = {
+#include "data/menu/credits/gCreditsBank1Gfx.inc"
+};
+
+u8 gCreditsBank0Gfx[] = {
+#include "data/menu/credits/gCreditsBank0Gfx.inc"
+};
+
+u8 gEndingTextEnThankYouForPlaying[] = {
+#include "data/menu/credits/gEndingTextEnThankYouForPlaying.inc"
+};
+
+u8 gEndingTextFrMerciDavoirJoue[] = {
+#include "data/menu/credits/gEndingTextFrMerciDavoirJoue.inc"
+};
+
+u8 gEndingTextDeEnde[] = {
+#include "data/menu/credits/gEndingTextDeEnde.inc"
+};
+
+u8 gEndingTextItGraziePerAverGiocato[] = {
+#include "data/menu/credits/gEndingTextItGraziePerAverGiocato.inc"
+};
+
+u8 gEndingTextEsGraciasPorJugar[] = {
+#include "data/menu/credits/gEndingTextEsGraciasPorJugar.inc"
+};
+
+u8 gStatusLangTiles[] = {
+#include "data/menu/credits/gStatusLangTiles.inc"
+};
+
+u16 gCreditsEndPalette[] = {
+#include "data/menu/credits/gCreditsEndPalette.inc"
+};
+
+u16 gCreditsEndPaletteBright[] = {
+#include "data/menu/credits/gCreditsEndPaletteBright.inc"
+};
+
+u16 *gCreditsFadePalettes[] = {
+#include "data/menu/credits/gCreditsFadePalettes.inc"
+};
+
+u16 *gCreditsFadePalettesBright[] = {
+#include "data/menu/credits/gCreditsFadePalettesBright.inc"
+};
+
+u8 *gCreditsEndTiles[] = {
+#include "data/menu/credits/gCreditsEndTiles.inc"
+};
+
+u8 *gCreditsEndMaps[] = {
+#include "data/menu/credits/gCreditsEndMaps.inc"
+};
+
+u16 gCreditsEndMapSizes[] = {
+#include "data/menu/credits/gCreditsEndMapSizes.inc"
+};
+
+u16 gCreditsBankTargets[] = {
+#include "data/menu/credits/gCreditsBankTargets.inc"
+};
+
+u8 gCreditsCueSizes[] = {
+#include "data/menu/credits/gCreditsCueSizes.inc"
+};
 
 #define SE_FIREWORK_RISE  0xC6
 #define SE_FIREWORK_BURST 0xC7
 
-extern u8 gCreditsBandEnds[];
+u8 gCreditsBandEnds[] = {
+#include "data/menu/credits/gCreditsBandEnds.inc"
+};
 
 static void credits_vblank_irq(void);
 

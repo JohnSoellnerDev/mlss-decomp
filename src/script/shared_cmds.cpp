@@ -1609,14 +1609,14 @@ bool ScriptCommands::thread_wait_for_anim(ScriptThread *thread, Sprite *sprite, 
 
 /* Starts a script in the thread in place of what it does. A script runs from pc to end; end is 0 when its
  * last command ends it. */
-void ScriptCommands::thread_start_script(ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
+void ScriptCommands::thread_start_script(ScriptThread *thread, ScriptAddr pc, u32 end, u16 flags, u8 caller)
 {
     thread_clear_queued(thread, (ScriptThread *)pc);
     thread_set_script(thread, pc, end, flags, caller);
 }
 
 /* Starts a script in the thread when the one it runs is over. */
-void ScriptCommands::thread_queue_script(ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
+void ScriptCommands::thread_queue_script(ScriptThread *thread, ScriptAddr pc, u32 end, u16 flags, u8 caller)
 {
     thread_clear_queued(thread, (ScriptThread *)pc);
     thread_set_queued(thread, pc, end, flags, caller);
@@ -1635,7 +1635,7 @@ void ScriptCommands::thread_clear_queued(ScriptThread *thread, ScriptThread *cal
     thread->nextFlags = 0;
 }
 
-void ScriptCommands::thread_set_script(ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
+void ScriptCommands::thread_set_script(ScriptThread *thread, ScriptAddr pc, u32 end, u16 flags, u8 caller)
 {
     thread->pc = pc;
     thread->end = end;
@@ -1644,7 +1644,7 @@ void ScriptCommands::thread_set_script(ScriptThread *thread, u32 pc, u32 end, u1
     thread->caller = caller;
 }
 
-void ScriptCommands::thread_set_queued(ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
+void ScriptCommands::thread_set_queued(ScriptThread *thread, ScriptAddr pc, u32 end, u16 flags, u8 caller)
 {
     thread->nextPc = pc;
     thread->nextEnd = end;

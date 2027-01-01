@@ -51,7 +51,7 @@ static void koopaling_spin_round_field(Actor *obj);
 
 /* The arguments: the speed (0: everything at random), the path (SHELL_*) and whether it goes the other way
  * round. */
-u32 koopaling_spin(Actor *obj)
+bool koopaling_spin(Actor *obj)
 {
     if (obj->work[SHELL_SPIN_SPEED] == 0)
     {
@@ -110,7 +110,7 @@ u32 koopaling_spin(Actor *obj)
         break;
     }
 
-    return 1;
+    return true;
 }
 
 /* Dust on the side he spins to */

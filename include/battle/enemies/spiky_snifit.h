@@ -5,7 +5,7 @@
 
 struct Actor;
 
-u32 spiky_snifit_throw_straight(Actor *obj);
-u32 spiky_snifit_throw_hop(Actor *obj);
+bool spiky_snifit_throw_straight(Actor *obj);
+bool spiky_snifit_throw_hop(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_SPIKY_SNIFIT_H */

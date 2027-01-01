@@ -190,15 +190,8 @@ typedef void MbFn(void);
 extern MbFn *const gIrqHandlers[14];
 extern MbFn *gIrqHandlerTable[14];
 
-/* Tables of the program */
-extern MbFn *const gVblankCallbackTable[];
-extern MbFn *const gMainPhaseTable[];    /* MbMain.mainPhase */
-extern MbFn *const gStageHandlerTable[]; /* MbMain.stage */
-extern MbFn *const gClassicPhaseTable[]; /* MbMain.phase in the classic game: enum MbClassicPhase */
-extern MbFn *const gBattlePhaseTable[];  /* MbMain.phase in a battle: enum MbBattlePhase */
-extern MbFn *const gDispatchStepTable[]; /* MbMain.dispatchStep */
-
 /* The main loop and the interrupts */
+void mb_crt0_start(void);
 void mb_irq_handler(void);
 void mb_irq_handler_no_timers(void);
 void mb_soft_reset(void);

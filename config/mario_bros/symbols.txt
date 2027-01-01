@@ -1,18 +1,21 @@
-# Symbols of Mario Bros., the program at 08F50000: ADDR NAME KIND [size=N]
+# Symbols of Mario Bros., the program at 08F50000: ADDR NAME KIND [size=N] [as=FORM]
 # KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable,
 # label = a place inside a function that other code refers to,
 # number = not an address: a number the linker gives (the C takes the address of the symbol)
 # The flag fixed: the source gives the address as a number
+# as=: what the data is that no source declares (tools/extract.py)
 00000000 gMaxLines number
 00000020 gNumMusicPlayers number
-03000000 gMultiBootRequiredData ram
+03000000 sRequiredData ram
 03000B48 gSoundMainRam ram
 03000F50 gMb ram size=49A4
 03005900 gIrqHandlerTable ram
 03005940 gMbLink ram size=D8
+03005A18 gMbLinkUnused1 ram
 03005A20 gMbBootProgram ram
 03005A24 gMbBootProgramSize ram
 03005A30 gMbMultiBoot ram size=50
+03005A7C gMbLinkUnused2 ram
 03005A80 gMbLinkWordOut ram
 03005A84 gMbLinkState ram
 03005A88 gMbLinkResult ram
@@ -24,9 +27,27 @@
 03005AB0 gSoundInfo ram
 03006A60 gMPlayJumpTable ram size=90
 03006AF0 gCgbChannels ram size=100
+03006BF0 gMPlayEffect13 ram size=40
+03006C30 gMPlayEffect5 ram size=40
 03006C70 gMPlayMusic ram size=40
+03006CB0 gMPlayEffect16 ram size=40
+03006CF0 gMPlayEffect9 ram size=40
+03006D30 gMPlayEffect6 ram size=40
+03006D70 gMPlayEffect0 ram size=40
+03006DB0 gMPlayEffect14 ram size=40
+03006DF0 gMPlayJingle ram size=40
+03006E30 gMPlayEffect7 ram size=40
+03006E70 gMPlayEffect1 ram size=40
+03006EB0 gMPlayEffect2 ram size=40
+03006EF0 gMPlayEffect10 ram size=40
+03006F30 gMPlayEffect15 ram size=40
+03006F70 gMPlayEffect12 ram size=40
+03006FB0 gMPlayEffect4 ram size=40
 03006FF0 gMPlayMemAccArea ram
-08F50000 mb_rom_entry data
+03007000 gMPlayEffect8 ram size=40
+03007040 gMPlayEffect3 ram size=40
+03007080 gMPlayEffect11 ram size=40
+08F50000 gRomHeader data size=C0 as=start:x32,logo:x8[156],title:a12,code:a4,maker:a2,fixed:x8,console:x8,device:x8,pad:x8[7],version:x8,checksum:x8,pad2:x8[2]
 08F500C0 mb_crt0_start arm
 08F500FC mb_irq_handler arm
 08F501CC mb_irq_handler_no_timers arm
@@ -746,41 +767,11 @@
 08F6F430 __udivsi3 thumb
 08F6F4A8 __umodsi3 thumb
 08F6F568 memcpy thumb
-08F6F5C8 gBootProgram data size=C0
-08F6F688 gMbUnk_08F6F688 data size=50E0
-08F74768 gBattleBgTiles data size=2800
-08F76F68 gBattleObjTiles2 data size=7300
-08F7E268 gBattleProgram data
-08F7E2A4 mb_irq_dispatch_mb data
-08F7E358 mb_dma3_copy_block data
-08F7E388 mb_irq_vblank_blend_ack data
-08F7E40C mb_keypad_poll_edges data
-08F7E444 mb_stub_nop data
-08F7E448 mb_scene_init_vars data
-08F7E6C8 mb_fill_pair_table_63 data
-08F7E6F8 mb_ewram_flags_reset data
-08F7E724 mb_shadow_oam_update5 data
-08F7E7D4 gMbUnk_08F7E7D4 data size=B4
-08F7E888 mb_gfx_display_setup data
-08F7E91C gMbUnk_08F7E91C data size=678
-08F7EF94 mb_scene_hw_init data
-08F7F0BC gMbUnk_08F7F0BC data size=108
-08F7F1C4 mb_panel_timer_tick data
-08F7F230 mb_call_table_d7d4_by_c5a data
-08F7F24A gMbUnk_08F7F24A data size=682
-08F7F8CC mb_call_table_d7e4_by_c5a data
-08F7F8F4 mb_byte_to_bcd_08F7F8F4 data
-08F7F93A gMbUnk_08F7F93A data size=2C2
-08F7FBFC mb_panel_build_tilemap data
-08F7FD58 gMbUnk_08F7FD58 data size=47E
-08F801D6 mb_scene_frame_draw data
-08F80FE8 mb_scene_frame_draw_tail data
-08F81101 gMbUnk_08F81101 data size=6
-08F81107 gMbUnk_08F81107 data size=5D
-08F81164 gMbUnk_08F81164 data size=9B4
-08F81B18 gMbUnk_08F81B18 data size=E4
-08F81BFC mb_code_08f81bfc data
-08F9DE6C gBattleObjTiles1 data size=D00
+08F6F5C8 gBootProgram data size=51A0
+08F74768 gBattleBgTiles data size=2800 as=tiles
+08F76F68 gBattleObjTiles2 data size=7300 as=tiles
+08F7E268 gBattleProgram data size=1FC04
+08F9DE6C gBattleObjTiles1 data size=D00 as=tiles
 08F9EB6C gIrqHandlers data size=38
 08F9EBA4 gStageHandlerTable data size=10
 08F9EBB4 gMainPhaseTable data size=C
@@ -790,13 +781,10 @@
 08F9EBD8 gLinkGameCode data size=4
 08F9EBDC gPanelPlaces data size=8
 08F9EBE4 gDigitTiles data size=14
-08F9EBF8 gSpriteTemplateList data size=1B8
 08F9EDB0 gTitleMenuSprites data size=1C
 08F9EDCC gTitleCursorDurations data size=6
 08F9EDD2 gTitleLetterTiles data size=3C
 08F9EE0E gUnusedTitleLetterY data size=A
-08F9EE18 gSpriteTemplateTitle data size=48
-08F9EE60 gSpriteTemplateMenu data size=38
 08F9EE98 gTitleSigns data size=8
 08F9EEA0 gTitlePaletteOffsets data size=6
 08F9EEA6 gPressStartLetters data size=28
@@ -877,7 +865,6 @@
 08F9F6D0 gCoinAnimTiles data size=E
 08F9F6DE gPlayerNumberTiles data size=8
 08F9F6E6 gPlayerSignLift data size=8
-08F9F6F0 gLinkMessageLetters data size=D8
 08F9F7C8 gLinkMessages data size=14
 08F9F7DC gClassicTilesTop data size=7
 08F9F7E3 gClassicTilesBottom data size=7
@@ -893,38 +880,38 @@
 08F9F88A gHandicapTitleTiles data size=28
 08F9F8B2 gLevelNameTiles data size=24
 08F9F8D6 gFireballNameTiles data size=C
-08F9F8E2 gHandicapMapOffsets data size=A
+08F9F8E2 gHandicapMapOffsets data size=8
 08F9F8EC gLinkPhaseTable data size=60
 08F9F94C gLinkGameIrqHandlers data size=38
 08F9F984 gLinkClassicStageTable data size=C
 08F9F990 gLinkErrorTilesUpper data size=60
 08F9F9F0 gLinkErrorTilesLower data size=60
-08F9FA50 gLinkErrorLetters data size=8
+08F9FA50 gLinkErrorLetters data size=5
 08F9FA58 gLinkBattleStageTable data size=C
 08F9FA64 gLinkStartPhaseTable data size=10
 08F9FA74 gActorTemplate data size=3C
 08F9FAB0 gActorUpdateTable data size=4C
 08F9FAFC gSpriteRotations data size=40
 08F9FB3C gBumpedFloorTiles data size=90
-08F9FBCC gTrashCanSprites data size=E8
 08F9FCB4 gTrashCanPictures data size=18
 08F9FCCC gTrashCanWobbles data size=18
 08F9FCE4 gTrashCanItems data size=3C
 08F9FD20 gTrashCanGiveTable data size=1C
 08F9FD3C gTrashCanStateTable data size=14
 08F9FD50 gCoinSpeed data size=8
-08F9FD58 gCoinTakenFrames data size=8
+08F9FD58 gCoinTakenFrames data size=6
 08F9FD60 gCoinPictures data size=78
 08F9FDD8 gCoinStateTable data size=1C
 08F9FDF4 gCoinAnimationTable data size=1C
 08F9FE10 gScorePointsTable data size=28
 08F9FE38 gEffectTemplate data size=24
 08F9FE5C gEffectHandlerTable data size=1C
+08F9FE78 gUnusedEggTiles data size=20
 08F9FE98 gEggStateTable data size=C
 08F9FEA4 gFlyGravity data size=C
 08F9FEB0 gFlySpeed data size=18
 08F9FEC8 gFlyJumpSpeed data size=18
-08F9FEE0 gFlyPalettes data size=4
+08F9FEE0 gFlyPalettes data size=3
 08F9FEE4 gFlyRestFrames data size=6
 08F9FEEA gFlyWingTiles data size=8
 08F9FEF2 gFlyWingFrames data size=3
@@ -932,7 +919,7 @@
 08F9FF04 gFlyStateTable data size=34
 08F9FF38 gFlyAnimateTable data size=34
 08F9FF6C gSidestepperSpeed data size=20
-08F9FF8C gSidestepperPalettes data size=4
+08F9FF8C gSidestepperPalettes data size=3
 08F9FF90 gSidestepperTurnTiles data size=8
 08F9FF98 gSidestepperTurnFlip data size=4
 08F9FF9C gSidestepperStandTiles data size=4
@@ -942,7 +929,7 @@
 08F9FFB4 gSidestepperWalkFrames data size=3
 08F9FFB7 gSidestepperKickFrames data size=F
 08F9FFC6 gSidestepperTurnTiles2 data size=8
-08F9FFCE gSidestepperTurnFlip2 data size=6
+08F9FFCE gSidestepperTurnFlip2 data size=4
 08F9FFD4 gSidestepperStateTable data size=34
 08FA0008 gSidestepperAnimateTable data size=34
 08FA003C gPipeStartX data size=8
@@ -983,8 +970,7 @@
 08FA02B4 gFireballAnimateTable data size=18
 08FA02CC gFishBoneStateTable data size=8
 08FA02D4 gFreezieSpeed data size=8
-08FA02DC gFreezieBurstFrames data size=8
-08FA02E4 gFreezieParts data size=B8
+08FA02DC gFreezieBurstFrames data size=6
 08FA039C gFreeziePartLists data size=24
 08FA03C0 gFreezieStateTable data size=28
 08FA03E8 gFreezieAnimateTable data size=28
@@ -995,20 +981,16 @@
 08FA042C gShellStateTable data size=18
 08FA0444 gBowserVx data size=8
 08FA044C gBowserStepTimes data size=8
-08FA0454 gBowserSpriteParts data size=298
 08FA06EC gBowserFrames data size=2C
 08FA0718 gBowserStateTable data size=18
 08FA0730 gBowserAnimTable data size=18
-08FA0748 gFlameSpriteParts data size=668
 08FA0DB0 gFlameFrames data size=74
 08FA0E24 gFlameBoxes data size=74
 08FA0E98 gFlameStateTable data size=8
 08FA0EA0 gStarSparkleTimes data size=5
 08FA0EA6 gStarSparkleTiles data size=A
 08FA0EB0 gStarSparkleRates data size=C
-08FA0EBC gUpperPipeTiles data size=60
 08FA0F1C gUpperPipeImages data size=10
-08FA0F2C gLowerPipeTiles data size=60
 08FA0F8C gLowerPipeImages data size=10
 08FA0F9C gPipeStateTable data size=C
 08FA0FA8 gPlayerInit data size=64
@@ -1021,13 +1003,10 @@
 08FA1128 gLostPoses data size=6
 08FA112E gWalkPoses data size=3
 08FA1131 gCarriedPoses data size=3
-08FA1134 gCarryPoses data size=4
+08FA1134 gCarryPoses data size=3
 08FA1138 gStepSongs data size=10
-08FA1148 gPosePalettes data size=100
 08FA1248 gPlayerFlashPalettes data size=40
-08FA1288 gFigurePalettes data size=60
 08FA12E8 gPlayerPalettes data size=40
-08FA1328 gPoseExtraColors data size=12
 08FA133C gStarSparkleColors data size=10
 08FA134C gBurntPalette data size=20
 08FA136C gFrozenPalette data size=20
@@ -1040,70 +1019,116 @@
 08FA140E gSafeBlinkMasks data size=10
 08FA141E gKickPoints data size=A
 08FA1428 gKickSongs data size=A
-08FA1432 gSignNumberX data size=A
+08FA1432 gSignNumberX data size=8
 08FA143C gCloseSprites data size=3C
 08FA1478 gPlayerStartFacesRight data size=4
-08FA147C gGrowPoses data size=8
+08FA147C gGrowPoses data size=6
 08FA1484 gPlayerStateHandlers data size=68
 08FA14EC gClearTiles data size=E
 08FA14FA gClearX data size=E
 08FA1508 gPointsTiles data size=14
-08FA151C gPointsFrames data size=C
+08FA151C gPointsFrames data size=A
 08FA1528 gPointsHandlers data size=8
 08FA1530 gPowCells data size=C
 08FA153C gPowHandlers data size=10
 08FA154C gCloseMessageNumbers data size=8
 08FA1554 gCloseMessageY data size=8
-08FA155C gDustTiles data size=C
+08FA155C gDustTiles data size=A
 08FA1568 gBurstVelocity data size=80
-08FA15E8 gBurstFlashTiles data size=8
+08FA15E8 gBurstFlashTiles data size=6
 08FA15F0 gBurstHandlers data size=8
-08FA15F8 gSplashSpriteLists data size=A0
 08FA1698 gSplashSprites data size=28
 08FA16C0 gSplashFrames data size=A
 08FA16CC gSplashHandlers data size=8
-08FA16D4 gIcicleGrowFrames data size=8
-08FA16DC gIcicleSpriteLists data size=B8
+08FA16D4 gIcicleGrowFrames data size=6
 08FA1794 gIcicleSprites data size=24
 08FA17B8 gIcicleHandlers data size=18
-08FA17D0 gPowDustSpriteLists data size=90
 08FA1860 gPowDustSprites data size=C
 08FA186C gPowDustHandlers data size=8
 08FA1874 gCellTiles data size=18E
-08FA1A02 gMbUnk_08FA1A02 data size=64A
 08FA204C gBattleLayouts data size=30
-08FA207C gMbUnk_08FA207C data size=190
-08FA220C gPhaseSceneRecords data size=F0
 08FA22FC gBattleSceneRecords data size=30
-08FA232C gMbUnk_08FA232C data size=648
-08FA2974 gSceneLayouts data size=200
-08FA2B74 gSceneRecordData data size=1E0
+08FA2974 gSceneLayouts data size=60
 08FA2D54 gSceneRecords data size=60
-08FA2DB4 gBattleBgPalette data size=200
-08FA2FB4 gResultObjPalettes data size=200
-08FA31B4 gFieldBgPalette data size=200
-08FA33B4 gFieldObjPalette data size=200
-08FA35B4 gFieldPipesMap data size=53C
-08FA3AF0 gFieldLavaMap data size=5A4
-08FA4094 gFieldCastleMap data size=560
-08FA45F4 gFieldSnowMap data size=4CC
-08FA4AC0 gFieldAnimTiles data size=1C00
-08FA66C0 gBattleObjPalette data size=200
-08FA68C0 gMbUnk_08FA68C0 data size=5C8
-08FA6E88 gTitleBgPalette data size=200
-08FA7088 gTitleWallMap data size=310
-08FA7398 gTitleFrameMap data size=138
-08FA74D0 gTitleCopyrightMap data size=128
-08FA75F8 gTitleObjPalette data size=200
-08FA77F8 gBonusResultMap1 data size=1BC
-08FA79B4 gBonusResultMap2 data size=1E8
-08FA7B9C gBonusResultMap3 data size=214
-08FA7DB0 gBonusResultMap4 data size=23C
-08FA7FEC gFieldBgTiles data size=41C0
-08FAC1AC gFieldObjTiles data size=545C
-08FB1608 gTitleBgTiles data size=1628
-08FB2C30 gTitleObjTiles data size=1DE4
-08FB4A14 gMbUnk_08FB4A14 data size=14
+08FA2DB4 gBattleBgPalette data size=200 as=palette
+08FA2FB4 gResultObjPalettes data size=200 as=palette
+08FA31B4 gFieldBgPalette data size=200 as=palette
+08FA33B4 gFieldObjPalette data size=200 as=palette
+08FA35B4 gFieldPipesMap data size=53C as=tilemap.packed
+08FA3AF0 gFieldLavaMap data size=5A4 as=tilemap.packed
+08FA4094 gFieldCastleMap data size=560 as=tilemap.packed
+08FA45F4 gFieldSnowMap data size=4CC as=tilemap.packed
+08FA4AC0 gFieldAnimTiles data size=1C00 as=tiles
+08FA66C0 gBattleObjPalette data size=200 as=palette
+08FA68C0 gPoseWalk1 data size=18
+08FA68D8 gPoseWalk2 data size=18
+08FA68F0 gPoseStand data size=18
+08FA6908 gPoseCarry1 data size=18
+08FA6920 gPoseCarry2 data size=18
+08FA6938 gPoseCarryStand data size=18
+08FA6950 gPoseLift data size=18
+08FA6968 gPoseCarryCrouch data size=10
+08FA6978 gPoseThrow data size=18
+08FA6990 gPoseCrouch data size=10
+08FA69A0 gPoseDrop data size=18
+08FA69B8 gPoseSkid data size=18
+08FA69D0 gPoseJump data size=18
+08FA69E8 gPoseUnused15 data size=18
+08FA6A00 gPoseHit data size=18
+08FA6A18 gPoseGrowSmall data size=18
+08FA6A30 gPoseGrowBig data size=18
+08FA6A48 gPoseSquashed data size=18
+08FA6A60 gPoseSpin1 data size=28
+08FA6A88 gPoseSpin2 data size=30
+08FA6AB8 gPoseSpin3 data size=20
+08FA6AD8 gPoseSpin4 data size=28
+08FA6B00 gPoseWin data size=28
+08FA6B28 gPoseCarried1 data size=18
+08FA6B40 gPoseCarried2 data size=18
+08FA6B58 gPoseCarried3 data size=30
+08FA6B88 gPoseFront data size=28
+08FA6BB0 gSmallPoseWalk1 data size=18
+08FA6BC8 gSmallPoseWalk2 data size=18
+08FA6BE0 gSmallPoseStand data size=18
+08FA6BF8 gSmallPoseCarry1 data size=18
+08FA6C10 gSmallPoseCarry2 data size=18
+08FA6C28 gSmallPoseCarryStand data size=18
+08FA6C40 gSmallPoseAngel data size=18
+08FA6C58 gSmallPoseLift data size=18
+08FA6C70 gSmallPoseCarryCrouch data size=10
+08FA6C80 gSmallPoseThrow data size=18
+08FA6C98 gSmallPoseCrouch data size=10
+08FA6CA8 gSmallPoseDrop data size=18
+08FA6CC0 gSmallPoseSkid data size=18
+08FA6CD8 gSmallPoseJump data size=18
+08FA6CF0 gSmallPoseUnused15 data size=18
+08FA6D08 gSmallPoseHit data size=18
+08FA6D20 gSmallPoseGrowSmall data size=18
+08FA6D38 gSmallPoseSquashed data size=18
+08FA6D50 gSmallPoseSpin1 data size=28
+08FA6D78 gSmallPoseSpin2 data size=30
+08FA6DA8 gSmallPoseSpin3 data size=18
+08FA6DC0 gSmallPoseSpin4 data size=28
+08FA6DE8 gSmallPoseWin data size=18
+08FA6E00 gSmallPoseCarried1 data size=18
+08FA6E18 gSmallPoseCarried2 data size=18
+08FA6E30 gSmallPoseCarried3 data size=18
+08FA6E48 gSmallPoseUnused28 data size=28
+08FA6E70 gSmallPoseFront data size=18
+08FA6E88 gTitleBgPalette data size=200 as=palette
+08FA7088 gTitleWallMap data size=310 as=tilemap.packed
+08FA7398 gTitleFrameMap data size=138 as=tilemap.packed
+08FA74D0 gTitleCopyrightMap data size=128 as=tilemap.packed
+08FA75F8 gTitleObjPalette data size=200 as=palette
+08FA77F8 gBonusResultMap1 data size=1BC as=tilemap.packed
+08FA79B4 gBonusResultMap2 data size=1E8 as=tilemap.packed
+08FA7B9C gBonusResultMap3 data size=214 as=tilemap.packed
+08FA7DB0 gBonusResultMap4 data size=23C as=tilemap.packed
+08FA7FEC gFieldBgTiles data size=41C0 as=tiles.packed
+08FAC1AC gFieldObjTiles data size=545C as=tiles.packed
+08FB1608 gTitleBgTiles data size=1628 as=tiles.packed
+08FB2C30 gTitleObjTiles data size=1DE4 as=tiles.packed
+08FB4A14 gBuildDate data size=14
 08FB4A28 gMPlayJumpTableTemplate data size=90
 08FB4AB8 gScaleTable data size=B4
 08FB4B6C gFreqTable data size=30
@@ -1118,114 +1143,114 @@
 08FB5BC4 gWaveRamPatterns data size=60
 08FB5C24 gMPlayTable data size=180
 08FB5DA4 gSongTable data size=A18
-08FB67C0 gMbcSample00Voice92 data size=708
-08FB6ECC gMbcSample01Voice96 data size=764
-08FB7630 gMbcSample02Voice102 data size=468
-08FB7A98 gMbcSample03Voice106 data size=6CC
-08FB8164 gMbcSample04Voice107 data size=19C
-08FB8300 gMbUnk_08FB8300 data size=4
-08FB8304 gMbcSample05Voice108 data size=1EC
-08FB84F0 gMbcSample06Voice113 data size=7C4
-08FB8CB8 gMbcSample07Voice118 data size=78
-08FB8D30 gMbcSample08Voice124 data size=6FC
-08FB9430 gMbcSample09Voice128 data size=2F8
-08FB9728 gMbcSample10Voice129 data size=44C
-08FB9B74 gMbcSample11Voice131 data size=1D8
-08FB9D4C gMbcSample12Voice132 data size=5650
-08FBF39C gMbcSample13Voice136 data size=44BC
-08FC385C gMbcSample14Voice140 data size=3908
-08FC7168 gMbcSample15Voice147 data size=2760
-08FC98CC gMbcSample16Voice148 data size=20D0
-08FCB9A0 gMbcSample17Voice153 data size=6E48
-08FD27E8 gMbcSample18Voice155 data size=2084
-08FD486C gMbcSample19Voice163 data size=1578
-08FD5DE8 gMbcSample20Voice199 data size=28FC
-08FD86E8 gMbcSample21Voice200 data size=2808
-08FDAEF4 gMbcSample22Voice314 data size=1AC0
-08FDC9B4 gMbcSong000 data size=324
-08FDCCD8 gMbcSong001 data size=74
-08FDCD4C gMbcSong002 data size=4C
-08FDCD98 gMbcSong003 data size=F0
-08FDCE88 gMbcSong004 data size=A4
-08FDCF2C gMbcSong005 data size=1C
-08FDCF48 gMbcSong006 data size=1C
-08FDCF64 gMbcSong007 data size=40
-08FDCFA4 gMbcSong008 data size=EC
-08FDD090 gMbcSong009 data size=2C
-08FDD0BC gMbcSong010 data size=B0
-08FDD16C gMbcSong011 data size=40
-08FDD1AC gMbcSong012 data size=20
-08FDD1CC gMbcSong013 data size=1C
-08FDD1E8 gMbcSong014 data size=1C
-08FDD204 gMbcSong015 data size=1C
-08FDD220 gMbcSong016 data size=34
-08FDD254 gMbcSong017 data size=3C
-08FDD290 gMbcSong018 data size=64
-08FDD2F4 gMbcSong019 data size=40
-08FDD334 gMbcSong020 data size=2C
-08FDD360 gMbcSong021 data size=1C
-08FDD37C gMbcSong022 data size=3C
-08FDD3B8 gMbcSong023 data size=6C
-08FDD424 gMbcSong024 data size=50
-08FDD474 gMbcSong025 data size=40
-08FDD4B4 gMbcSong026 data size=5C
-08FDD510 gMbcSong027 data size=20
-08FDD530 gMbcSong028 data size=48
-08FDD578 gMbcSong029 data size=54
-08FDD5CC gMbcSong030 data size=70
-08FDD63C gMbcSong031 data size=38
-08FDD674 gMbcSong032 data size=114
-08FDD788 gMbcSong033 data size=EC
-08FDD874 gMbcSong034 data size=13C
-08FDD9B0 gMbcSong035 data size=68
-08FDDA18 gMbcSong036 data size=A4
-08FDDABC gMbcSong037 data size=DC
-08FDDB98 gMbcSong038 data size=D4
-08FDDC6C gMbcSong039 data size=A8
-08FDDD14 gMbcSong041 data size=290
-08FDDFA4 gMbcSong042 data size=15C
-08FDE100 gMbcSong043 data size=80
-08FDE180 gMbcSong044 data size=28
-08FDE1A8 gMbcSong045 data size=1C
-08FDE1C4 gMbcSong046 data size=3C
-08FDE200 gMbcSong047 data size=24
-08FDE224 gMbcSong048 data size=28
-08FDE24C gMbcSong049 data size=60
-08FDE2AC gMbcSong050 data size=78
-08FDE324 gMbcSong051 data size=38
-08FDE35C gMbcSong052 data size=30
-08FDE38C gMbcSong053 data size=20
-08FDE3AC gMbcSong054 data size=50
-08FDE3FC gMbcSong055 data size=B8
-08FDE4B4 gMbcSong056 data size=2C
-08FDE4E0 gMbcSong057 data size=80
-08FDE560 gMbcSong058 data size=F4
-08FDE654 gMbcSong059 data size=2C
-08FDE680 gMbcSong060 data size=5C
-08FDE6DC gMbcSong061 data size=D0
-08FDE7AC gMbcSong062 data size=1C
-08FDE7C8 gMbcSong063 data size=1C
-08FDE7E4 gMbcSong064 data size=1C
-08FDE800 gMbcSong065 data size=1C
-08FDE81C gMbcSong066 data size=2C
-08FDE848 gMbcSong067 data size=24
-08FDE86C gMbcSong068 data size=84
-08FDE8F0 gMbcSong069 data size=1C
-08FDE90C gMbcSong070 data size=24
-08FDE930 gMbcSong120 data size=4AC
-08FDEDDC gMbcSong121 data size=328
-08FDF104 gMbcSong122 data size=3B8
-08FDF4BC gMbcSong123 data size=DC
-08FDF598 gMbcSong124 data size=1C
-08FDF5B4 gMbcSong186 data size=28
-08FDF5DC gMbcSong205 data size=24
-08FDF600 gMbcSong232 data size=1C
-08FDF61C gMbcSong274 data size=20
-08FDF63C gMbcSong279 data size=20
-08FDF65C gMbcSong280 data size=20
-08FDF67C gMbcSong284 data size=20
-08FDF69C gMbcSong286 data size=20
-08FDF6BC gMbcSong293 data size=20
-08FDF6DC gMbcSong299 data size=20
-08FDF6FC gMbcSong321 data size=20
-08FDF71C gMbcSong322 data size=20
+08FB67BC gMbcSongNone data size=4 as=x8[4]
+08FB67C0 gMbcSample00Voice92 data size=708 as=sample
+08FB6ECC gMbcSample01Voice96 data size=764 as=sample
+08FB7630 gMbcSample02Voice102 data size=468 as=sample
+08FB7A98 gMbcSample03Voice106 data size=6CC as=sample
+08FB8164 gMbcSample04Voice107 data size=19C as=sample
+08FB8304 gMbcSample05Voice108 data size=1EC as=sample
+08FB84F0 gMbcSample06Voice113 data size=7C4 as=sample
+08FB8CB8 gMbcSample07Voice118 data size=78 as=sample
+08FB8D30 gMbcSample08Voice124 data size=6FC as=sample
+08FB9430 gMbcSample09Voice128 data size=2F8 as=sample
+08FB9728 gMbcSample10Voice129 data size=44C as=sample
+08FB9B74 gMbcSample11Voice131 data size=1D8 as=sample
+08FB9D4C gMbcSample12Voice132 data size=5650 as=sample
+08FBF39C gMbcSample13Voice136 data size=44BC as=sample
+08FC385C gMbcSample14Voice140 data size=3908 as=sample
+08FC7168 gMbcSample15Voice147 data size=2760 as=sample
+08FC98CC gMbcSample16Voice148 data size=20D0 as=sample
+08FCB9A0 gMbcSample17Voice153 data size=6E48 as=sample
+08FD27E8 gMbcSample18Voice155 data size=2084 as=sample
+08FD486C gMbcSample19Voice163 data size=1578 as=sample
+08FD5DE8 gMbcSample20Voice199 data size=28FC as=sample
+08FD86E8 gMbcSample21Voice200 data size=2808 as=sample
+08FDAEF4 gMbcSample22Voice314 data size=1AC0 as=sample
+08FDC9B4 gMbcSong000 data size=324 as=song.m4a
+08FDCCD8 gMbcSong001 data size=74 as=song.m4a
+08FDCD4C gMbcSong002 data size=4C as=song.m4a
+08FDCD98 gMbcSong003 data size=F0 as=song.m4a
+08FDCE88 gMbcSong004 data size=A4 as=song.m4a
+08FDCF2C gMbcSong005 data size=1C as=song.m4a
+08FDCF48 gMbcSong006 data size=1C as=song.m4a
+08FDCF64 gMbcSong007 data size=40 as=song.m4a
+08FDCFA4 gMbcSong008 data size=EC as=song.m4a
+08FDD090 gMbcSong009 data size=2C as=song.m4a
+08FDD0BC gMbcSong010 data size=B0 as=song.m4a
+08FDD16C gMbcSong011 data size=40 as=song.m4a
+08FDD1AC gMbcSong012 data size=20 as=song.m4a
+08FDD1CC gMbcSong013 data size=1C as=song.m4a
+08FDD1E8 gMbcSong014 data size=1C as=song.m4a
+08FDD204 gMbcSong015 data size=1C as=song.m4a
+08FDD220 gMbcSong016 data size=34 as=song.m4a
+08FDD254 gMbcSong017 data size=3C as=song.m4a
+08FDD290 gMbcSong018 data size=64 as=song.m4a
+08FDD2F4 gMbcSong019 data size=40 as=song.m4a
+08FDD334 gMbcSong020 data size=2C as=song.m4a
+08FDD360 gMbcSong021 data size=1C as=song.m4a
+08FDD37C gMbcSong022 data size=3C as=song.m4a
+08FDD3B8 gMbcSong023 data size=6C as=song.m4a
+08FDD424 gMbcSong024 data size=50 as=song.m4a
+08FDD474 gMbcSong025 data size=40 as=song.m4a
+08FDD4B4 gMbcSong026 data size=5C as=song.m4a
+08FDD510 gMbcSong027 data size=20 as=song.m4a
+08FDD530 gMbcSong028 data size=48 as=song.m4a
+08FDD578 gMbcSong029 data size=54 as=song.m4a
+08FDD5CC gMbcSong030 data size=70 as=song.m4a
+08FDD63C gMbcSong031 data size=38 as=song.m4a
+08FDD674 gMbcSong032 data size=114 as=song.m4a
+08FDD788 gMbcSong033 data size=EC as=song.m4a
+08FDD874 gMbcSong034 data size=13C as=song.m4a
+08FDD9B0 gMbcSong035 data size=68 as=song.m4a
+08FDDA18 gMbcSong036 data size=A4 as=song.m4a
+08FDDABC gMbcSong037 data size=DC as=song.m4a
+08FDDB98 gMbcSong038 data size=D4 as=song.m4a
+08FDDC6C gMbcSong039 data size=A8 as=song.m4a
+08FDDD14 gMbcSong041 data size=290 as=song.m4a
+08FDDFA4 gMbcSong042 data size=15C as=song.m4a
+08FDE100 gMbcSong043 data size=80 as=song.m4a
+08FDE180 gMbcSong044 data size=28 as=song.m4a
+08FDE1A8 gMbcSong045 data size=1C as=song.m4a
+08FDE1C4 gMbcSong046 data size=3C as=song.m4a
+08FDE200 gMbcSong047 data size=24 as=song.m4a
+08FDE224 gMbcSong048 data size=28 as=song.m4a
+08FDE24C gMbcSong049 data size=60 as=song.m4a
+08FDE2AC gMbcSong050 data size=78 as=song.m4a
+08FDE324 gMbcSong051 data size=38 as=song.m4a
+08FDE35C gMbcSong052 data size=30 as=song.m4a
+08FDE38C gMbcSong053 data size=20 as=song.m4a
+08FDE3AC gMbcSong054 data size=50 as=song.m4a
+08FDE3FC gMbcSong055 data size=B8 as=song.m4a
+08FDE4B4 gMbcSong056 data size=2C as=song.m4a
+08FDE4E0 gMbcSong057 data size=80 as=song.m4a
+08FDE560 gMbcSong058 data size=F4 as=song.m4a
+08FDE654 gMbcSong059 data size=2C as=song.m4a
+08FDE680 gMbcSong060 data size=5C as=song.m4a
+08FDE6DC gMbcSong061 data size=D0 as=song.m4a
+08FDE7AC gMbcSong062 data size=1C as=song.m4a
+08FDE7C8 gMbcSong063 data size=1C as=song.m4a
+08FDE7E4 gMbcSong064 data size=1C as=song.m4a
+08FDE800 gMbcSong065 data size=1C as=song.m4a
+08FDE81C gMbcSong066 data size=2C as=song.m4a
+08FDE848 gMbcSong067 data size=24 as=song.m4a
+08FDE86C gMbcSong068 data size=84 as=song.m4a
+08FDE8F0 gMbcSong069 data size=1C as=song.m4a
+08FDE90C gMbcSong070 data size=24 as=song.m4a
+08FDE930 gMbcSong120 data size=4AC as=song.m4a
+08FDEDDC gMbcSong121 data size=328 as=song.m4a
+08FDF104 gMbcSong122 data size=3B8 as=song.m4a
+08FDF4BC gMbcSong123 data size=DC as=song.m4a
+08FDF598 gMbcSong124 data size=1C as=song.m4a
+08FDF5B4 gMbcSong186 data size=28 as=song.m4a
+08FDF5DC gMbcSong205 data size=24 as=song.m4a
+08FDF600 gMbcSong232 data size=1C as=song.m4a
+08FDF61C gMbcSong274 data size=20 as=song.m4a
+08FDF63C gMbcSong279 data size=20 as=song.m4a
+08FDF65C gMbcSong280 data size=20 as=song.m4a
+08FDF67C gMbcSong284 data size=20 as=song.m4a
+08FDF69C gMbcSong286 data size=20 as=song.m4a
+08FDF6BC gMbcSong293 data size=20 as=song.m4a
+08FDF6DC gMbcSong299 data size=20 as=song.m4a
+08FDF6FC gMbcSong321 data size=20 as=song.m4a
+08FDF71C gMbcSong322 data size=20 as=song.m4a

@@ -5,10 +5,10 @@
 
 struct Actor;
 
-s32 flaret_fireball(Actor *obj);
-s32 bowletta_meteors(Actor *obj);
-s32 bowletta_clear(Actor *obj);
-s32 bowletta_spit(Actor *obj);
-s32 bowletta_countdown(Actor *obj);
+bool flaret_fireball(Actor *obj);
+bool bowletta_meteors(Actor *obj);
+bool bowletta_clear(Actor *obj);
+bool bowletta_spit(Actor *obj);
+bool bowletta_countdown(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_BOWLETTA_H */

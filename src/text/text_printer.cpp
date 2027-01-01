@@ -8,12 +8,11 @@
 #include "struct/text_printer.h"
 #include "text/text_printer.h"
 
-extern void (*gTextControlHandler)(TextPrinter *printer, u32 measuring);
-extern u32 **const *gTextFonts;
-
 /* The routines that draw a glyph: for the widths of 8, 12 and 16 pixels each a plain, a tall, a wide and a
  * big one */
-extern u8 *gTextRoutines[];
+static u8 *gTextRoutines[12];
+static u32 **const *gTextFonts;
+static void (*gTextControlHandler)(TextPrinter *printer, u32 measuring);
 
 typedef void (*GlyphRoutine)(u32 *dst, u32 height, u32 color, u32 shift, u32 nextRow, u32 *bitmap, u32 mask);
 

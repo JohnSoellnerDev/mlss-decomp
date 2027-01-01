@@ -19,6 +19,9 @@
 #include "system/sound.h"
 #include "text/text_system.h"
 
+u16 gKeySoundMask;
+SaveSlotCtl gSaveSlotCtl;
+
 #define FIRST_ROOM  0x73 /* where a new game starts */
 #define SAVED_ROOM  -1
 #define KEYS_FORMAT (A_BUTTON | B_BUTTON | SELECT_BUTTON | R_BUTTON | L_BUTTON)

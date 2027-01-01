@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 swing_bros_start(Actor *self);
+bool swing_bros_start(Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_SWING_BROS_H */

@@ -98,17 +98,17 @@ u32 sworm_random(Actor *obj)
 }
 
 /* It comes up in front of the hero and bites. */
-u32 sworm_bite(Actor *obj)
+bool sworm_bite(Actor *obj)
 {
     obj->state = sworm_bite_dig;
-    return 1;
+    return true;
 }
 
 /* It digs itself in and shoots out of the ground under the hero. */
-u32 sworm_ambush(Actor *obj)
+bool sworm_ambush(Actor *obj)
 {
     obj->state = sworm_ambush_dig;
-    return 1;
+    return true;
 }
 
 static s32 sworm_hit_by_jump(Actor *obj, Actor *partner, s32 face)

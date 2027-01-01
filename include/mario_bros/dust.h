@@ -6,8 +6,6 @@
 
 #define DUST_PICTURES 5
 
-extern const u16 gDustTiles[DUST_PICTURES];
-
 void mb_dust_update(struct MbEffect *effect);
 
 #endif /* GUARD_MARIO_BROS_DUST_H */

@@ -18,6 +18,7 @@ enum IrqSlot
     IRQ_SLOT_VBLANK,
     IRQ_SLOT_VCOUNT,
     IRQ_SLOT_HBLANK,
+    IRQ_SLOT_COUNT = 14
 };
 
 void set_irq_callback(u32 slot, void *handler);

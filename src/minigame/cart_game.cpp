@@ -43,7 +43,14 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-extern const CartLevel gCartLevels[];
+CartGame *gCartGame;
+
+#include "data/minigame/cart_game/gCartLevels_refs.inc"
+
+CartLevel gCartLevels[] = {
+#include "data/minigame/cart_game/gCartLevels.inc"
+};
+
 extern const u8 gCartPaletteBright[];
 
 class TileRing;

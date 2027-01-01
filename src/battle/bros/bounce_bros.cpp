@@ -73,7 +73,7 @@ static void bounce_adv_mario_drop(Actor *self);
  * ========================================================================== */
 
 /* The first state of the attack */
-u32 bounce_bros_start(Actor *self)
+bool bounce_bros_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
 
@@ -97,7 +97,7 @@ u32 bounce_bros_start(Actor *self)
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-    return 1;
+    return true;
 }
 
 static void bounce_bros_line_up(Actor *self)

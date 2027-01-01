@@ -27,27 +27,82 @@
 
 #define MINI_OBJ_ANIM_JUMP_DOWN 3
 
-extern u8 gMiniObjDefaultFrames[];
-extern const s16 *const gNumberLabelPlaceScripts[4];
-extern const s16 *const gMissMarkPlaceScripts[2][3];
-extern const s16 gMissMarkShowScript[];
-extern s16 gNumberLabelTextRecords[];
-extern s16 gNumberLabelOtherTextRecords[];
-extern const s16 gNumberLabelShowScript[];
-extern s16 gScriptGates;
+const s16 gMiniObjEndScript[] = {
+#include "data/minigame/common/gMiniObjEndScript.inc"
+};
 
-extern s16 gBannerLevelNameRecords[];
-extern s16 gBannerLevelNumberRecords[];
-extern const s16 gBannerLevelNameScript[];
-extern const s16 gBannerLevelNumberScript[];
-extern const s16 gMiniObjEndScript[];
-extern const s16 gMissMarkTakeScript[];
+const u8 gMiniObjDefaultFrames[] = {
+#include "data/minigame/common/gMiniObjDefaultFrames.inc"
+};
 
-extern const void *gNumberLabelFlashScripts[];
-extern const s16 gBannerClearScript[];
-extern const s16 gNumberLabelHideScript[];
-extern const s16 gBannerClearRecords[];
-extern u32 gLerpRandSeed;
+const s16 gBannerLevelNameScript[] = {
+#include "data/minigame/common/gBannerLevelNameScript.inc"
+};
+
+const s16 gBannerClearScript[] = {
+#include "data/minigame/common/gBannerClearScript.inc"
+};
+
+const s16 gBannerLevelNumberScript[] = {
+#include "data/minigame/common/gBannerLevelNumberScript.inc"
+};
+
+const s16 gBannerLevelNameRecords[] = {
+#include "data/minigame/common/gBannerLevelNameRecords.inc"
+};
+
+const s16 gBannerClearRecords[] = {
+#include "data/minigame/common/gBannerClearRecords.inc"
+};
+
+const s16 gBannerLevelNumberRecords[] = {
+#include "data/minigame/common/gBannerLevelNumberRecords.inc"
+};
+
+const s16 gObjGroup5001ClassRecs[] = {
+#include "data/minigame/common/gObjGroup5001ClassRecs.inc"
+};
+
+const s16 gMissMarkShowScript[] = {
+#include "data/minigame/common/gMissMarkShowScript.inc"
+};
+
+const s16 gMissMarkTakeScript[] = {
+#include "data/minigame/common/gMissMarkTakeScript.inc"
+};
+
+const s16 gNumberLabelTextRecords[] = {
+#include "data/minigame/common/gNumberLabelTextRecords.inc"
+};
+
+const s16 gNumberLabelOtherTextRecords[] = {
+#include "data/minigame/common/gNumberLabelOtherTextRecords.inc"
+};
+
+#include "data/minigame/common/gNumberLabelShowScript_refs.inc"
+
+const s16 gNumberLabelShowScript[] = {
+#include "data/minigame/common/gNumberLabelShowScript.inc"
+};
+
+const s16 gNumberLabelHideScript[] = {
+#include "data/minigame/common/gNumberLabelHideScript.inc"
+};
+
+const s16 *gMissMarkPlaceScripts[2][3] = {
+#include "data/minigame/common/gMissMarkPlaceScripts.inc"
+};
+
+static u32 gLerpRandSeed;
+static s16 gScriptGates;
+
+const s16 *gNumberLabelFlashScripts[] = {
+#include "data/minigame/common/gNumberLabelFlashScripts.inc"
+};
+
+const s16 *gNumberLabelPlaceScripts[4] = {
+#include "data/minigame/common/gNumberLabelPlaceScripts.inc"
+};
 
 /* ==========================================================================
  * Small helpers: vectors, random numbers and VRAM
@@ -352,20 +407,20 @@ bool MiniObj::is_done()
 }
 
 /* Lets an object play a script from its start. */
-void MiniObj::start_script(const void *script)
+void MiniObj::start_script(const s16 *script)
 {
     this->script = script;
     scriptPos = 0;
     state = MINI_OBJ_NEXT_COMMAND;
 }
 
-bool MiniObj::run_new_script(const void *script)
+bool MiniObj::run_new_script(const s16 *script)
 {
     start_script(script);
     return run_script();
 }
 
-void MiniObj::set_script(const void *script)
+void MiniObj::set_script(const s16 *script)
 {
     this->script = script;
     scriptPos = 0;

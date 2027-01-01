@@ -23,17 +23,27 @@
 #include "battle/battle_draw.h"
 
 /* Mario's kicks, for PICK_NEXT_WINDOW */
-extern const s8 gKnockbackKickFirst[];
+s8 gKnockbackKickFirst[] = {
+#include "data/battle/bros/knockback_bros/gKnockbackKickFirst.inc"
+};
 
-extern const s8 gKnockbackKickRange[];
-
-/* The most rounds of the advanced form at each Bros. level (0: no limit) */
-extern const u8 gKnockbackMaxRounds[];
+s8 gKnockbackKickRange[] = {
+#include "data/battle/bros/knockback_bros/gKnockbackKickRange.inc"
+};
 
 /* Luigi's blows, for PICK_NEXT_WINDOW */
-extern const s8 gKnockbackBatFirst[];
+s8 gKnockbackBatFirst[] = {
+#include "data/battle/bros/knockback_bros/gKnockbackBatFirst.inc"
+};
 
-extern const s8 gKnockbackBatRange[];
+s8 gKnockbackBatRange[] = {
+#include "data/battle/bros/knockback_bros/gKnockbackBatRange.inc"
+};
+
+/* The most rounds of the advanced form at each Bros. level (0: no limit) */
+u8 gKnockbackMaxRounds[] = {
+#include "data/battle/bros/knockback_bros/gKnockbackMaxRounds.inc"
+};
 
 static void knockback_bros_line_up(Actor *self);
 static void knockback_bros_luigi_arrive(Actor *self);
@@ -101,7 +111,7 @@ static void knockback_adv_finish_return(Actor *self);
  * ========================================================================== */
 
 /* The first state of Knockback Bros. */
-u32 knockback_bros_start(Actor *self)
+bool knockback_bros_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
 
@@ -125,7 +135,7 @@ u32 knockback_bros_start(Actor *self)
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-    return 1;
+    return true;
 }
 
 static void knockback_bros_line_up(Actor *self)

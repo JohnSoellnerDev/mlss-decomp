@@ -8,6 +8,10 @@
 #include "mario_bros/player.h"
 #include "mario_bros/sprite_list.h"
 
+MbActorFn *const gFishBoneStateTable[2] = {
+#include "data/mario_bros/fish_bone/gFishBoneStateTable.inc"
+};
+
 /* Returns the index of the actor or NO_ACTOR. */
 u16 mb_fish_bone_spawn(struct MbPlayer *player)
 {

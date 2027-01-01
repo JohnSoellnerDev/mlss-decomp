@@ -84,7 +84,7 @@ struct ActorPart
     s32 homeY;
     s32 homeZ;
     PartSetup *setup;
-    u32 turnScript; /* enemies: PartTemplate.turnScript */
+    ScriptAddr turnScript; /* enemies: PartTemplate.turnScript */
 
     s16 id; /* PART_ID_MARIO, PART_ID_LUIGI or an index in gPartTemplates */
     u8 fillerEE[0xF0 - 0xEE];
@@ -118,7 +118,7 @@ struct ActorPart
     u8 locked       : 1; /* taking part in a Bros action */
     u8 tossed       : 1; /* the hit it gets now throws it into the air */
     u8 unused4      : 4;
-    u8 shakeFrame; /* frames into gDownShakeSteps, the shaking of STATUS_DOWN */
+    u8 shakeFrame; /* frames into DOWN_SHAKE_STEPS, the shaking of STATUS_DOWN */
 
     /* a byte for the routines of the enemy: a phase or a count its objects share, or what it stole
      * (popple_steal_touch: 0x80 | item, 0xFF nothing) */

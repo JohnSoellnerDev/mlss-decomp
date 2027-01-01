@@ -19,7 +19,7 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-extern RingTest *gRingTest;
+static RingTest *gRingTest;
 
 static void ring_test_copy_tilemaps(void);
 

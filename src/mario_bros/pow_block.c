@@ -19,6 +19,16 @@
 
 #define SHOCK_FRAMES 48
 
+/* enum MbCell: the block after the first, the second and the third hit */
+const u8 gPowCells[3][4] = {
+#include "data/mario_bros/pow_block/gPowCells.inc"
+};
+
+/* enum MbPowState */
+MbActorFn *const gPowHandlers[4] = {
+#include "data/mario_bros/pow_block/gPowHandlers.inc"
+};
+
 /* The other players who stand on something are thrown up. */
 void mb_players_pow(u8 id)
 {

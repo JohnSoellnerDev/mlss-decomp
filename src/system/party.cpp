@@ -21,11 +21,121 @@
 #include "system/session.h"
 #include "system/sound.h"
 
-extern const BroStats gBrosStartStats[];
+Party *gParty;
+PartySpriteRec *gPartySpriteRecs;
 
 #define NEVER_HAD 0xFF
 
-extern u8 **const *const gAreaNames[]; /* per area and language */
+LevelExp gLevelExpTable[2][99] = {
+#include "data/system/party/gLevelExpTable.inc"
+};
+
+#include "data/system/party/gItemTextPtrs_refs.inc"
+
+u8 *gItemTextPtrs[] = {
+#include "data/system/party/gItemTextPtrs.inc"
+};
+
+ItemEntry gItemTable[] = {
+#include "data/system/party/gItemTable.inc"
+};
+
+#include "data/system/party/gKeyItemTextPtrs_refs.inc"
+
+u8 *gKeyItemTextPtrs[] = {
+#include "data/system/party/gKeyItemTextPtrs.inc"
+};
+
+#include "data/system/party/gKeyItemTable_refs.inc"
+
+KeyItemEntry gKeyItemTable[] = {
+#include "data/system/party/gKeyItemTable.inc"
+};
+
+#include "data/system/party/gBeanTable_refs.inc"
+
+KeyItemEntry gBeanTable[] = {
+#include "data/system/party/gBeanTable.inc"
+};
+
+GearRow gBadgeTable[] = {
+#include "data/system/party/gBadgeTable.inc"
+};
+
+#include "data/system/party/gGearTextPtrs_refs.inc"
+
+u8 *gGearTextPtrs[] = {
+#include "data/system/party/gGearTextPtrs.inc"
+};
+
+GearRow gPantsTable[] = {
+#include "data/system/party/gPantsTable.inc"
+};
+
+#include "data/system/party/gBadgeTextPtrs_refs.inc"
+
+u8 *gBadgeTextPtrs[] = {
+#include "data/system/party/gBadgeTextPtrs.inc"
+};
+
+#include "data/system/party/gAccessoryTable_refs.inc"
+
+AccessoryRow gAccessoryTable[] = {
+#include "data/system/party/gAccessoryTable.inc"
+};
+
+#include "data/system/party/gGearEffectTexts_refs.inc"
+
+GearEffectText gGearEffectTexts[] = {
+#include "data/system/party/gGearEffectTexts.inc"
+};
+
+#include "data/system/party/gPlaceTextPtrs_refs.inc"
+
+u8 *gPlaceTextPtrs[] = {
+#include "data/system/party/gPlaceTextPtrs.inc"
+};
+
+/* per area and language */
+u8 **const *gAreaNames[] = {
+#include "data/system/party/gAreaNames.inc"
+};
+
+BroStats gBrosStartStats[] = {
+#include "data/system/party/gBrosStartStats.inc"
+};
+
+s16 gShopGoods0[] = {
+#include "data/system/party/gShopGoods0.inc"
+};
+
+s16 gShopGoods1[] = {
+#include "data/system/party/gShopGoods1.inc"
+};
+
+s16 gShopGoods2[] = {
+#include "data/system/party/gShopGoods2.inc"
+};
+
+s16 gShopGoods3[] = {
+#include "data/system/party/gShopGoods3.inc"
+};
+
+u8 gPriceRateStache[] = {
+#include "data/system/party/gPriceRateStache.inc"
+};
+
+u8 gPriceRateStart[] = {
+#include "data/system/party/gPriceRateStart.inc"
+};
+
+s32 gPriceRateSteps[][5] = {
+#include "data/system/party/gPriceRateSteps.inc"
+};
+
+s32 gPriceRateLimits[][5] = {
+#include "data/system/party/gPriceRateLimits.inc"
+};
 
 /* A new game: the stats and pants the bros start with, and nothing else. */
 void party_init(void)

@@ -14,8 +14,10 @@ struct BrosAttack
     u8 filler12[0x18 - 0x12];
 };
 
-extern const u16 gHeroPoseSprites[2][6][3];
-extern const Attack gMarioSoloAttacks[];
-extern const Attack gLuigiSoloAttacks[];
+extern u16 gHeroPoseSprites[2][6][3];
+extern Attack gMarioSoloAttacks[];
+extern Attack gLuigiSoloAttacks[];
+extern BrosAttack gMarioBrosAttacks[];
+extern BrosAttack gLuigiBrosAttacks[];
 
 #endif /* GUARD_STRUCT_BROS_ATTACK_H */

@@ -15,13 +15,9 @@
 #include "system/ram_routines.h"
 #include "text/get_font.h"
 
-/* RAM copy of tile_rect_fill, copied by tile_shape_routines_load */
-extern void *gTileRectFill;
-
-/* RAM copy of tile_shape_routines */
-extern void *gTileShapeRoutines;
-
-extern s8 gObjPaletteOwners[];
+s8 gObjPaletteOwners[16];
+void *gTileShapeRoutines; /* the RAM copy of tile_shape_routines */
+void *gTileRectFill;      /* tile_rect_fill in it */
 
 #define RLE_ROW_END 0xFF
 

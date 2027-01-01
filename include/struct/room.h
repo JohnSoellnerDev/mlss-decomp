@@ -50,7 +50,7 @@ struct RoomZone
     u8 z;       /* bits 0-6; bit 7: always */
     u8 height;  /* bits 0-6, 0x7F: no upper end; bit 7: ends the action */
     u8 trigger; /* bits 0-1, enum ZoneTrigger */
-    u8 script[4];
+    UnalignedScriptAddr script;
 } __attribute__((packed));
 
 #define ZONE_SIZE_MASK 0x7F
@@ -66,7 +66,7 @@ enum ZoneTrigger
 /* What Room.zoneTable points at; the zones lie before it. */
 struct RoomZoneTable
 {
-    u8 enterScript[4]; /* runs when the bros come in */
+    UnalignedScriptAddr enterScript; /* runs when the bros come in */
     u8 count;
     u8 offset[2]; /* back to the first zone */
 };

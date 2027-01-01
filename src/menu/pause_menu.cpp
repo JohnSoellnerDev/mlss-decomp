@@ -52,19 +52,55 @@
 #include "system/unpack.h"
 #include "text/get_font.h"
 
+u16 *gCircleWindowNext;
+
 /* gPauseMenuScripts: 0x10 bytes each */
 struct PauseMenuScript
 {
-    u32 before; /* 0: none */
-    u32 script;
+    ScriptAddr before; /* 0: none */
+    ScriptAddr script;
     u8 filler8[0xC - 0x8];
     u8 page;
     u8 fillerD[0x10 - 0xD];
 };
 
-extern u16 *gCircleWindowLines;
-extern const PauseMenuScript gPauseMenuScripts[];
-extern const MapPlace gMapPlaces[];
+static u16 *gCircleWindowLines;
+static u32 sUnused1; /* nothing uses these two */
+static u32 sUnused2;
+
+#include "data/menu/pause_menu/gPauseMenuScripts_refs.inc"
+
+PauseMenuScript gPauseMenuScripts[] = {
+#include "data/menu/pause_menu/gPauseMenuScripts.inc"
+};
+
+#include "data/menu/pause_menu/gMenuTextLists_refs.inc"
+
+/* per language: the texts of the pause menu, the file select screen and the save menu */
+MenuTexts gMenuTextLists[] = {
+#include "data/menu/pause_menu/gMenuTextLists.inc"
+};
+
+MenuTexts *gPauseMenuTexts[] = {
+#include "data/menu/pause_menu/gPauseMenuTexts.inc"
+};
+
+MenuTexts *gFileSelectTexts[] = {
+#include "data/menu/pause_menu/gFileSelectTexts.inc"
+};
+
+MenuTexts *gSaveMenuTexts[] = {
+#include "data/menu/pause_menu/gSaveMenuTexts.inc"
+};
+
+MapPlace gMapPlaces[] = {
+#include "data/menu/pause_menu/gMapPlaces.inc"
+};
+
+/* Nothing reads it */
+u32 gUnusedOffsets[] = {
+#include "data/menu/pause_menu/gUnusedOffsets.inc"
+};
 
 /* Lists a bag, also the items that are of no use here. */
 static u8 menu_items(u8 bag, u8 *out)
@@ -82,14 +118,6 @@ static u8 menu_items(u8 bag, u8 *out)
 
 /* Where the slider rests on the overview */
 #define SLIDER_REST 0x60
-
-/* The 42 page titles of one language. */
-struct PauseMenuTexts
-{
-    u8 *text[42];
-};
-
-extern PauseMenuTexts *gPauseMenuTexts[];
 
 static void pause_circle_window_vblank(void);
 
@@ -556,7 +584,14 @@ void PauseMenu::run()
         s32 i;
 
         /* the first three maps are the backgrounds, the others are the pages */
-        u8 ids[16] = { 21, 22, 23, 24, 25, 26, 33, 34, 35, 36, 27, 28, 29, 30, 31, 32 };
+        u8 ids[16] = { MENU_GFX_SUITCASE_MAP,       MENU_GFX_PASSPORTS_MAP,
+                       MENU_GFX_EMPTY_MAP,          MENU_GFX_ITEMS_MARIO_MAP,
+                       MENU_GFX_ITEMS_LUIGI_MAP,    MENU_GFX_ITEMS_LIST_MAP,
+                       MENU_GFX_STATUS_MARIO_MAP,   MENU_GFX_STATUS_MARIO_STATS_MAP,
+                       MENU_GFX_STATUS_LUIGI_MAP,   MENU_GFX_STATUS_LUIGI_STATS_MAP,
+                       MENU_GFX_GEAR_MARIO_MAP,     MENU_GFX_GEAR_LUIGI_MAP,
+                       MENU_GFX_GEAR_LIST_MAP,      MENU_GFX_GEAR_SLOT_MAP,
+                       MENU_GFX_GEAR_TWO_SLOTS_MAP, MENU_GFX_GEAR_THREE_SLOTS_MAP };
         s32 k = 0;
 
         /* the three backgrounds go into VRAM, one after the other */
@@ -3672,7 +3707,7 @@ void PauseMenu::texts_redraw()
         if (redraw == PAUSE_REDRAW_TEXTS)
         {
             /* the text of the row that is chosen, in the language of the game */
-            PauseMenuTexts *texts = gPauseMenuTexts[gSys.lang];
+            MenuTexts *texts = gPauseMenuTexts[gSys.lang];
 
             /* the description is cleared and written again */
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);

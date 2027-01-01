@@ -294,9 +294,9 @@ static void slow_quake_dust_spread(Actor *obj)
         actor_release(obj);
 }
 
-void clumph_init(Actor *obj)
+void clumph_init(ActorPart *part)
 {
-    obj->onHit = clumph_add_club;
+    part->body.state = clumph_add_club;
 }
 
 static void clumph_add_club(Actor *obj)
@@ -310,10 +310,10 @@ static void clumph_add_club(Actor *obj)
     obj->state = NULL;
 }
 
-s32 clumph_quake(Actor *obj)
+bool clumph_quake(Actor *obj)
 {
     obj->state = clumph_quake_start;
-    return 1;
+    return true;
 }
 
 static void clumph_quake_start(Actor *obj)
@@ -358,10 +358,10 @@ static void clumph_quake_end(Actor *obj)
         actor_end_attack(obj);
 }
 
-s32 clumph_slow_quake(Actor *obj)
+bool clumph_slow_quake(Actor *obj)
 {
     obj->state = clumph_slow_quake_start;
-    return 1;
+    return true;
 }
 
 static void clumph_slow_quake_start(Actor *obj)

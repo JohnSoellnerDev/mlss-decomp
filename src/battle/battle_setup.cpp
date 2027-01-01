@@ -50,8 +50,6 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-extern const BattleGfxSizes gBattleGfxSizes[];
-extern u16 gItemSpriteList[];
 struct SpriteNode;
 
 /* Ends the single ids of a preload list. */
@@ -368,11 +366,12 @@ static void battle_setup_init_parts(TaskNode *task)
     gWorld->firstTiles = sprite_load_tiles(0, SPRITE_SHADOW, -1, 1);
     task->fn = battle_setup_make_shadows;
     task->timer = 0;
-    queue_tile_upload(2, ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[54]), OBJ_TILES(832),
-                      16 * TILE_SIZE_4BPP, NULL, 0);
+    queue_tile_upload(2, ARCHIVE_ENTRY(gEffectPictures, gEffectPictureIds[EFFECT_PICTURE_BEAN]),
+                      OBJ_TILES(832), 16 * TILE_SIZE_4BPP, NULL, 0);
 
-    MEM_COPY(ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[55 + (gSys.gbPlayer != 0)]), OBJ_PALETTE(10),
-             PALETTE_SIZE);
+    MEM_COPY(
+        ARCHIVE_ENTRY(gEffectPictures, gEffectPictureIds[EFFECT_PICTURE_BEAN_PALETTE + (gSys.gbPlayer != 0)]),
+        OBJ_PALETTE(10), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 10;
     task->fn = battle_setup_make_shadows;
 }

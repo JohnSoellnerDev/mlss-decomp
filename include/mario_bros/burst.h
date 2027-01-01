@@ -11,11 +11,6 @@ struct MbVelocity
     s32 y;
 };
 
-/* four speeds in the direction of every star */
-extern const struct MbVelocity gBurstVelocity[BURST_STARS][4];
-extern const u16 gBurstFlashTiles[3];
-extern MbEffectFn *const gBurstHandlers[2]; /* MbEffect.phase */
-
 void mb_burst_spawn(s32 x, s32 y, s32 otherX, s32 otherY);
 void mb_burst_flash(struct MbEffect *effect);
 void mb_burst_draw_star(s32 x, s32 y);

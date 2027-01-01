@@ -4,8 +4,6 @@
 #include "global.h"
 #include "mario_bros/main.h"
 
-extern MbFn *const gLinkStartPhaseTable[4]; /* gMb.phase */
-
 void mb_link_start_sound(void);
 void mb_link_start_init(void);
 void mb_link_start_wait(void);

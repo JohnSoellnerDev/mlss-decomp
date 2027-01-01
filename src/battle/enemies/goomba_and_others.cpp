@@ -187,10 +187,10 @@ static void attack_ram_return(Actor *obj)
 }
 
 /* Routine of an attack that only hurts who touches the enemy. */
-s32 attack_touch(Actor *obj)
+bool attack_touch(Actor *obj)
 {
     obj->state = attack_touch_start;
-    return 1;
+    return true;
 }
 
 static void attack_touch_start(Actor *obj)
@@ -211,10 +211,10 @@ s32 attack_wait(Actor *obj)
 static void attack_wait_state(Actor *obj) {}
 
 /* Routine of an attack that is over at once. */
-s32 attack_end(Actor *obj)
+bool attack_end(Actor *obj)
 {
     obj->state = attack_end_state;
-    return 1;
+    return true;
 }
 
 static void attack_end_state(Actor *obj)
@@ -290,10 +290,10 @@ static void goomba_charge_back_off(Actor *obj)
 }
 
 /* The Goomba's attack: walks up to the hero, winds up and runs into it. */
-s32 goomba_charge(Actor *obj)
+bool goomba_charge(Actor *obj)
 {
     obj->state = goomba_charge_approach;
-    return 1;
+    return true;
 }
 
 static void goomba_charge_approach(Actor *obj)
@@ -362,12 +362,12 @@ static void bill_blaster_fire_shoot(Actor *obj)
 }
 
 /* The Bill Blaster's attack. */
-s32 bill_blaster_fire(Actor *obj)
+bool bill_blaster_fire(Actor *obj)
 {
     obj->timer = 16;
     actor_play_timed(obj, BILL_BLASTER_SWELLS, 0);
     obj->savedState = bill_blaster_fire_shoot;
-    return 1;
+    return true;
 }
 
 static void bill_blaster_fire_end(Actor *obj)
@@ -491,10 +491,10 @@ static void beanie_rush_back_off(Actor *obj)
 }
 
 /* The Beanie's first attack: runs at the hero. */
-s32 beanie_rush(Actor *obj)
+bool beanie_rush(Actor *obj)
 {
     obj->state = beanie_rush_approach;
-    return 1;
+    return true;
 }
 
 static void beanie_rush_approach(Actor *obj)
@@ -589,10 +589,10 @@ static void beanie_feint_back_off(Actor *obj)
 }
 
 /* The Beanie's second attack: runs at the hero, hops back and runs again. */
-s32 beanie_feint(Actor *obj)
+bool beanie_feint(Actor *obj)
 {
     obj->state = beanie_feint_approach;
-    return 1;
+    return true;
 }
 
 static void beanie_feint_approach(Actor *obj)
@@ -877,10 +877,10 @@ static void dry_bones_head_fly_back(Actor *obj)
 }
 
 /* The Dry Bones' attack: throws its head, which comes back like a boomerang. */
-s32 dry_bones_throw_head(Actor *obj)
+bool dry_bones_throw_head(Actor *obj)
 {
     obj->state = dry_bones_throw_approach;
-    return 1;
+    return true;
 }
 
 /* The action tells who it throws at. */
@@ -999,10 +999,10 @@ static void rex_charge_back_off(Actor *obj)
 }
 
 /* The Rex's attack: walks up to the hero and charges. */
-s32 rex_charge(Actor *obj)
+bool rex_charge(Actor *obj)
 {
     obj->state = rex_charge_approach;
-    return 1;
+    return true;
 }
 
 static void rex_charge_approach(Actor *obj)
@@ -1160,10 +1160,10 @@ static void fighter_fly_hop_at_hero_fly(Actor *obj)
 }
 
 /* The Fighter Fly's attack: hops towards the hero and at last onto it. */
-s32 fighter_fly_hop(Actor *obj)
+bool fighter_fly_hop(Actor *obj)
 {
     obj->state = fighter_fly_hop_approach;
-    return 1;
+    return true;
 }
 
 static void fighter_fly_hop_approach(Actor *obj)

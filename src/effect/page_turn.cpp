@@ -44,7 +44,7 @@ struct OamEntry
 #define PAGE_MAP_WORDS (21 * 32 / 2)
 
 extern u8 gPaletteGrayPink[];
-extern const u32 gTileBlock5x2Table[];
+extern u32 gTileBlock5x2Table[];
 
 #define SCROLL_LINE_SIZE 0x10
 #define NO_LINE          0x1000

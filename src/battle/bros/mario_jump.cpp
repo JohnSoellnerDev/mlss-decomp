@@ -42,7 +42,7 @@ static void mario_jump_target_hit(Actor *self);
 static void mario_jump_target_sink(Actor *self);
 static void mario_jump_target_return(Actor *self);
 
-u32 mario_jump_start(Actor *self)
+bool mario_jump_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
 
@@ -66,7 +66,7 @@ u32 mario_jump_start(Actor *self)
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-    return 1;
+    return true;
 }
 
 static void mario_jump_step_forward(Actor *self)

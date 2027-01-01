@@ -18,9 +18,9 @@ enum TroopeaAction
     TROOPEA_SHELL_SPINS = 10
 };
 
-u32 paratroopea_dive(Actor *obj);
+bool paratroopea_dive(Actor *obj);
 
 u32 attack_skip(void);
-u32 troopea_charge(Actor *obj);
+bool troopea_charge(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_TROOPEA_H */

@@ -7,6 +7,15 @@
 #include "mario_bros/main.h"
 #include "struct/sio_multi_cnt.h"
 
+struct MbLink gMbLink;
+u8 gMbLinkState;
+u16 gMbPartnerWords[LINK_PLAYERS_MAX];
+
+/* "AMAE" */
+const u16 gLinkGameCode[2] = {
+#include "data/mario_bros/link/gLinkGameCode.inc"
+};
+
 /* Prepares the link cable for the game: the serial port is set up, and all buffers and flags start empty. */
 void mb_link_init(void)
 {

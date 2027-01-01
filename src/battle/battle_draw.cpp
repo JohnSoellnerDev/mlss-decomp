@@ -5,6 +5,7 @@
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
 #include "battle/battle_sprites.h"
+#include "effect/battle_effects.h"
 #include "gba/oam.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
@@ -21,17 +22,8 @@
 #include "text/get_font.h"
 #include "text/text_printer.h"
 
-extern const u8 gObjWidths[];
-extern const u8 gObjHeights[];
-
-/* The boxes: for each sprite rows of 9 bytes, which are the frame (-1 ends the sprite's rows), the box, an
- * unused byte and whether this is the frame's last box. The offsets say where the rows of a sprite start, -1:
- * none. */
-extern const s16 gBroBoxOffsets[];
-
-extern const s8 gBroBoxes[];
-extern const s16 gEnemyBoxOffsets[];
-extern const s8 gEnemyBoxes[];
+extern u8 gObjWidths[];
+extern u8 gObjHeights[];
 
 /* ==========================================================================
  * Starting a sprite's action
@@ -1041,7 +1033,7 @@ s32 part_reaction_to(ActorPart *part, s32 kind)
     return -1;
 }
 
-/* Copies tiles within a sprite's graphics, as the three numbers at gLightShapePoints[row] say: count,
+/* Copies tiles within a sprite's graphics, as three numbers in gEffectScriptTable say: count,
  * source, destination. A negative source clears the destination instead. */
 void sprite_move_tiles(Sprite *sprite, u32 row)
 {
@@ -1052,7 +1044,7 @@ void sprite_move_tiles(Sprite *sprite, u32 row)
     if (tiles == NULL)
         return;
 
-    const s16 *entry = &gLightShapePoints[row];
+    const s16 *entry = &gEffectScriptTable[row + 2];
     s32 size = entry[0] * 32;
     s32 srcOfs = entry[1] * 32;
     s32 dstOfs = entry[2] * 32;

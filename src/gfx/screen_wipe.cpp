@@ -14,7 +14,10 @@
 typedef s16 *WipePointsFn(s32 frame);
 
 typedef u8 WipeCountFn(s32 frame);
-extern s16 gWipeStarPoints[];
+
+s16 gWipeStarPoints[] = {
+#include "data/gfx/screen_wipe/gWipeStarPoints.inc"
+};
 
 /* More than half of the screen's diagonal (144 pixels): an ellipse of this radius covers the screen. */
 #define WIPE_FULL_RADIUS 150

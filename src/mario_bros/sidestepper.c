@@ -14,6 +14,69 @@
  * Hits, landing and speed
  * ========================================================================== */
 
+/* by anger, one more after the first hit; to the left and to the right */
+const s32 gSidestepperSpeed[4][2] = {
+#include "data/mario_bros/sidestepper/gSidestepperSpeed.inc"
+};
+
+/* by anger */
+const u8 gSidestepperPalettes[] = {
+#include "data/mario_bros/sidestepper/gSidestepperPalettes.inc"
+};
+
+/* A turn has four pictures. */
+const u16 gSidestepperTurnTiles[4] = {
+#include "data/mario_bros/sidestepper/gSidestepperTurnTiles.inc"
+};
+
+const u8 gSidestepperTurnFlip[4] = {
+#include "data/mario_bros/sidestepper/gSidestepperTurnFlip.inc"
+};
+
+/* By MbSidestepperWork.angry */
+const u16 gSidestepperStandTiles[2] = {
+#include "data/mario_bros/sidestepper/gSidestepperStandTiles.inc"
+};
+
+const u16 gSidestepperLaughTiles[2] = {
+#include "data/mario_bros/sidestepper/gSidestepperLaughTiles.inc"
+};
+
+const u16 gSidestepperStandTiles2[2] = {
+#include "data/mario_bros/sidestepper/gSidestepperStandTiles2.inc"
+};
+
+const u16 gSidestepperWalkTiles[2][3] = {
+#include "data/mario_bros/sidestepper/gSidestepperWalkTiles.inc"
+};
+
+/* by anger */
+const u8 gSidestepperWalkFrames[3] = {
+#include "data/mario_bros/sidestepper/gSidestepperWalkFrames.inc"
+};
+
+/* on its back it kicks faster and faster */
+const u8 gSidestepperKickFrames[] = {
+#include "data/mario_bros/sidestepper/gSidestepperKickFrames.inc"
+};
+
+/* the same again, not used */
+const u16 gSidestepperTurnTiles2[4] = {
+#include "data/mario_bros/sidestepper/gSidestepperTurnTiles2.inc"
+};
+
+const u8 gSidestepperTurnFlip2[4] = {
+#include "data/mario_bros/sidestepper/gSidestepperTurnFlip2.inc"
+};
+
+MbActorFn *const gSidestepperStateTable[13] = {
+#include "data/mario_bros/sidestepper/gSidestepperStateTable.inc"
+};
+
+MbActorFn *const gSidestepperAnimateTable[13] = {
+#include "data/mario_bros/sidestepper/gSidestepperAnimateTable.inc"
+};
+
 void mb_sidestepper_set_speed(struct MbActor *actor)
 {
     u8 anger = actor->anger;

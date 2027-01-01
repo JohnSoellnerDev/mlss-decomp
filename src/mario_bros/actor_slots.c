@@ -8,9 +8,29 @@
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
 #include "mario_bros/song.h"
+#include "mario_bros/burst.h"
+#include "mario_bros/close_message.h"
+#include "mario_bros/dust.h"
+#include "mario_bros/points_effect.h"
+#include "mario_bros/pow_dust.h"
+#include "mario_bros/splash.h"
+#include "mario_bros/star_sparkle.h"
 
 #define SCORE_MAX 999990
 #define LIVES_MAX 99
+
+/* enum MbPoints */
+const u32 gScorePointsTable[10] = {
+#include "data/mario_bros/actor_slots/gScorePointsTable.inc"
+};
+
+const struct MbEffect gEffectTemplate = {
+#include "data/mario_bros/actor_slots/gEffectTemplate.inc"
+};
+
+MbEffectFn *const gEffectHandlerTable[7] = {
+#include "data/mario_bros/actor_slots/gEffectHandlerTable.inc"
+};
 
 /* A new actor. Returns its index in gMb.actors, NO_ACTOR_U16 when there is no room. */
 u16 mb_actor_spawn(u16 kind, s32 x, s32 y)

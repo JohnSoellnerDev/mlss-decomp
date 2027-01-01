@@ -6,7 +6,8 @@ assembly, line by line.
     tools/asmdiff.py CLASS::METHOD     # CLASS::CLASS and CLASS::~CLASS as well
 
 Prints MATCH when code and relocations are identical, otherwise a unified diff (- original,
-+ yours). Offsets are relative to the function start. Builds in a private temporary
++ yours), for every program the function is built into (Mario Bros. and its battle share
+sources). Offsets are relative to the function start. Builds in a private temporary
 directory, so it can run while others build.
 """
 import difflib
@@ -22,9 +23,13 @@ from symbols import binutil  # noqa: E402
 from unitbuild import Project  # noqa: E402
 
 
-def disasm(obj, func, symbols={}):
-    """The lines of a function. symbols: {name: address}, to give a place inside a table the name it has in config/."""
+def disasm(obj, func, symbols={}, sections={}):
+    """The lines of a function. symbols: {name: address}, to give a place inside a table the name it has in config/.
+    sections: {name: address} of the data of the unit."""
     names = {a: n for n, a in symbols.items()}
+    table = subprocess.run([binutil("objdump"), "-t", obj], cwd=ROOT, capture_output=True, text=True).stdout
+    local = [(section, int(value, 16), name) for value, section, name in
+             re.findall(r"^([0-9a-f]{8}) l .{5} (\.\w+)\t[0-9a-f]{8} (\w+)$", table, re.M) if name in symbols]
     out = subprocess.run([binutil("objdump"), "-d", "-r", "-z", "--disassemble=" + func, obj],
                          cwd=ROOT, capture_output=True, text=True).stdout
     lines, start = [], None
@@ -48,7 +53,7 @@ def disasm(obj, func, symbols={}):
         lines.append(f"{off - start:5x}: {body}")
     # a call with a relocation: the encoded offset is a placeholder, the relocation says where
     for i in range(len(lines) - 1):
-        if "R_ARM_" in lines[i + 1] and lines[i + 1].split(":")[0] == lines[i].split(":")[0]:
+        if lines[i] and "R_ARM_" in lines[i + 1] and lines[i + 1].split(":")[0] == lines[i].split(":")[0]:
             lines[i] = re.sub(r" \+0x-?[0-9a-f]+$", "", lines[i])
             # a word relative to the section (local label, jump table): the addend sits in the
             # word itself and depends on where the function is in the object
@@ -56,13 +61,23 @@ def disasm(obj, func, symbols={}):
                 lines[i] = re.sub(r"[0-9a-f]{8} \.word 0x([0-9a-f]+)$",
                                   lambda w: f".word <func+0x{int(w.group(1), 16) - start:x}>", lines[i])
             # the address of a symbol, with or without an offset
-            m = re.search(r"R_ARM_ABS32\s+(\w+)$", lines[i + 1])
+            m = re.search(r"R_ARM_ABS32\s+(\.?\w+)$", lines[i + 1])
             w = re.match(r"(.*): [0-9a-f]{8} \.word 0x([0-9a-f]+)$", lines[i])
+            # a static variable or table: given as its place in the section
+            before = [(value, name) for section, value, name in local if m and w and section == m.group(1) and value <= int(w.group(2), 16)]
+            if before:
+                value, name = max(before)
+                addr = symbols[name] + int(w.group(2), 16) - value
+                lines[i] = f"{w.group(1)}: .word"
+                lines[i + 1] = f"{w.group(1)}: R_ARM_ABS32 " + names.get(addr, f"0x{addr:08X}")
+            elif m and w and m.group(1) in sections:  # a string or a table of a function
+                addr = sections[m.group(1)] + int(w.group(2), 16)
+                lines[i], lines[i + 1] = f"{w.group(1)}: {addr:08x} .word 0x{addr:08x}", None
             if m and w and m.group(1) in symbols:
                 addr = symbols[m.group(1)] + int(w.group(2), 16)
                 lines[i] = f"{w.group(1)}: .word"
                 lines[i + 1] = f"{w.group(1)}: R_ARM_ABS32 " + names.get(addr, f"0x{addr:08X}")
-    return lines
+    return [line for line in lines if line]
 
 
 def method_symbol(p, name):
@@ -79,19 +94,25 @@ def main(func):
     p = Project()
     if "::" in func:
         func = method_symbol(p, func)
-    sym = p.func(func)
-    unit = p.unit_of(sym.addr)
+    units = p.units_of_func(func)
+    return max([compare(p, unit, func, f" in {unit[2]}" if len(units) > 1 else "") for unit in units])
+
+
+def compare(p, unit, func, where):
+    """Prints how the function of one unit compares; 0 when it is identical."""
     with tempfile.TemporaryDirectory(prefix="asmdiff-") as tmp:
         exp = p.build_expected(unit, tmp)
         mine = p.build_src(unit, tmp)
-        symbols = {s.name: s.addr for s in p.program_of(unit).syms.values()}
-        a, b = disasm(exp, func, symbols), disasm(mine, func, symbols)
+        syms = p.program_of(unit).syms.values()
+        symbols = {name: s.addr for s in syms for name in s.names("dup") + s.names("end")} | {s.name: s.addr for s in syms}
+        sections = {section: start for start, _, _, section in reversed(p.program_of(unit).data_of(unit[2]))}
+        a, b = disasm(exp, func, symbols, sections), disasm(mine, func, symbols, sections)
     if not b:
         sys.exit(f"{func} is not in src/{unit[2]}")
     if a == b:
-        print(f"MATCH {func} ({len(a)} lines)")
+        print(f"MATCH {func}{where} ({len(a)} lines)")
         return 0
-    sys.stdout.writelines(l + "\n" for l in difflib.unified_diff(a, b, "original", "yours", lineterm="", n=3))
+    sys.stdout.writelines(l + "\n" for l in difflib.unified_diff(a, b, "original", "yours" + where, lineterm="", n=3))
     return 1
 
 

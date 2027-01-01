@@ -23,6 +23,8 @@
 #include "system/heap.h"
 #include "system/task.h"
 
+AreaEntry gAreaLayerCfg;
+
 extern const u32 gMapChangeMetatileSets[];
 
 enum AreaField
@@ -46,12 +48,21 @@ enum AreaField
     AREA_FIELD_LAYOUT,
 };
 
-extern AreaEntry gCurAreaEntry;
-struct MapTile;
-extern RoomExit *const gRoomExits[];
-extern MapTile gMapTileOutside[];
+static AreaEntry gCurAreaEntry;
+
+MapTile gMapTileOutside[] = {
+#include "data/field/field_map_load/gMapTileOutside.inc"
+};
+
+s16 gDriftX[] = {
+#include "data/field/field_map_load/gDriftX.inc"
+};
+
+s16 gDriftY[] = {
+#include "data/field/field_map_load/gDriftY.inc"
+};
+
 extern const u32 gCollisionGrids[];
-extern const MapTile *const gMapGridTiles[];
 
 #define AREA_TABLE_END 0xFF
 
@@ -1221,8 +1232,8 @@ void FieldMap::load_palettes()
 
     if (gSys.gbPlayer == 1)
     {
-        palettes = gMapPalettesGbp;
-        offsets = gMapPalettesGbp;
+        palettes = gMapPalettesBright;
+        offsets = gMapPalettesBright;
     }
     else
     {
@@ -1315,8 +1326,8 @@ void MapPicture::load_palettes()
 
     if (gSys.gbPlayer == 1)
     {
-        palettes = gMapPalettesGbp;
-        offsets = gMapPalettesGbp;
+        palettes = gMapPalettesBright;
+        offsets = gMapPalettesBright;
     }
     else
     {

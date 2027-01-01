@@ -186,9 +186,9 @@ public:
     void place_sprites(u32 camX, u32 camY);
 
     /* Running its script */
-    void start_script(const void *script);
-    bool run_new_script(const void *script);
-    void set_script(const void *script);
+    void start_script(const s16 *script);
+    bool run_new_script(const s16 *script);
+    void set_script(const s16 *script);
     bool run_script();
     bool is_done();
 

@@ -39,10 +39,10 @@ enum QueenBeanAction
     QUEEN_BEAN_WALKS = 25
 };
 
-u32 queen_bean_slow_start(Actor *self);
+bool queen_bean_slow_start(Actor *self);
 
-u32 queen_bean_wave_b_start(Actor *self);
+bool queen_bean_wave_b_start(Actor *self);
 
-u32 queen_bean_wave_a_start(Actor *self);
+bool queen_bean_wave_a_start(Actor *self);
 
 #endif /* GUARD_BATTLE_ENEMIES_QUEEN_BEAN_H */

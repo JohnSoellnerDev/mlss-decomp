@@ -1070,6 +1070,6 @@ enum ShadowPicture
 
 /* [dirMode][allDirsDrawn][direction]: the frame within the group (bits 0-6) and whether it is drawn flipped
  * (bit 7). dirMode 0: the frames face one direction, 1: four, 2 and 3: eight. */
-extern const u8 gFrameAttrTable[];
+extern u8 gFrameAttrTable[];
 
 #endif /* GUARD_STRUCT_FIELD_OBJ_H */

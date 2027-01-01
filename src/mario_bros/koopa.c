@@ -11,6 +11,31 @@
 #include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
+/* By MbActor.anger; to the left and to the right */
+const s32 gKoopaSpeed[KOOPA_ANGER_MAX + 1][2] = {
+#include "data/mario_bros/koopa/gKoopaSpeed.inc"
+};
+
+const u8 gKoopaPalettes[KOOPA_ANGER_MAX + 1] = {
+#include "data/mario_bros/koopa/gKoopaPalettes.inc"
+};
+
+const u16 gKoopaWalkTiles[3] = {
+#include "data/mario_bros/koopa/gKoopaWalkTiles.inc"
+};
+
+const u8 gKoopaWalkFrames[] = {
+#include "data/mario_bros/koopa/gKoopaWalkFrames.inc"
+};
+
+MbActorFn *const gKoopaStateTable[8] = {
+#include "data/mario_bros/koopa/gKoopaStateTable.inc"
+};
+
+MbActorFn *const gKoopaAnimateTable[8] = {
+#include "data/mario_bros/koopa/gKoopaAnimateTable.inc"
+};
+
 /* Not used, and its pictures are not those of a Koopa. */
 void mb_koopa_stop(struct MbActor *actor)
 {

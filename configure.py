@@ -4,11 +4,15 @@
     python3 configure.py && ninja            # mlss.gba, checked against config/rom.sha1
     ninja report                             # build/report.json (progress)
 
-Layout of the ROM (config/units.txt): code units in ROM order, data in between. A code unit
-is built from src/UNIT.cpp, src/UNIT.c or src/UNIT.s. The data that a unit's source gives itself (strings,
-tables of a function) is linked at its place, all other data comes from baserom.gba (.incbin).
+Layout of the ROM (config/units.txt): the code of the units in ROM order, then their strings and tables in ROM order.
+A unit is built from src/UNIT.cpp, src/UNIT.c or src/UNIT.s, and includes the rows of its tables from data/UNIT/. Data that
+belongs to no source is a unit of its own, data/UNIT. data/ is not in the repository: tools/extract.py writes it from
+baserom.gba whenever config/, a structure or the list of the tables in the sources changed.
 Mario Bros. (config/mario_bros/) is a program of its own with other variables at the same RAM addresses: it is
-linked first (build/mario_bros.bin) and lies in the ROM of the game like a piece of data.
+linked first (build/mario_bros.bin) and lies in the ROM of the game like a piece of data. In the same way the two programs
+for consoles without a cartridge lie in Mario Bros. (config/mario_bros_boot/, config/mario_bros_battle/); they run in RAM.
+The battle is built from the sources of Mario Bros., with BATTLE_PROGRAM defined: src/mario_bros_battle/ only has the files
+that are different.
 
 asm/ is not in the repository: it is disassembled from baserom.gba here whenever
 config/symbols.txt, config/units.txt or tools/disasm.py changed (tools/unitbuild.py).
@@ -23,27 +27,18 @@ as well: the source is the original form, and the ROM check proves its bytes.
 import json
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from symbols import binutil, load_programs  # noqa: E402
-from unitbuild import ASM_INPUTS, expected_source, generate_asm, unit_source  # noqa: E402
+from unitbuild import ASM_INPUTS, DATA_INPUTS, expected_source, generate_asm, generate_data, data_tool, unit_source  # noqa: E402
 
-ROM_START = 0x08000000
-# Data sections of units built from library sources, at their original addresses (NOLOAD: the
-# bytes, where there are any, come with the ROM data around them)
-FIXED_SECTIONS = {
-    "agb/eeprom": [(".rodata", 0x0821ECA4)],      # EEPROM library (-O1): its unused constant words
-    "libgcc/dp-bit": [(".bss", 0x03001A20)],     # dp-bit.c: static NaN
-    "libgcc/fp-bit": [(".bss", 0x03001A38)],     # fp-bit.c: static NaN
-    "libc/mallocr": [(".data", 0x08CDD004)],      # mallocr.c: __malloc_av_ and the malloc state
-    "libc/sbrkr": [("COMMON", 0x03001BD4)],        # sbrkr.c: errno
-    "libc/syscalls": [(".bss", 0x03001A68), (".rodata", 0x0821ECC0)],  # syscalls.c
-}
 # Code that lies packed inside a unit and runs in IWRAM: src/FILE.s, and the unit that includes build/packed/FILE.lz
 PACKED_CODE = {"sound/mixer_iwram": "sound/mixer"}
 CATEGORIES = [("game", "Game"), ("sound", "Sound engine"), ("lib", "Library"), ("mario_bros", "Mario Bros.")]
-FOLDER_CATEGORIES = {"sound": "sound", "agb": "lib", "libgcc": "lib", "libc": "lib", "mario_bros": "mario_bros"}
+FOLDER_CATEGORIES = {"sound": "sound", "agb": "lib", "libgcc": "lib", "libc": "lib", "mario_bros": "mario_bros", "mario_bros_boot": "mario_bros",
+                     "mario_bros_battle": "mario_bros"}
 
 
 def category(unit):
@@ -66,7 +61,7 @@ def segments(program, programs):
     parts += [(start, end, "unitdata", f"{name}.o({section})") for start, end, name, section in program.unit_data]
     order = sorted(program.syms)
     parts += [(a, a + s.size if s.size else order[order.index(a) + 1], "once", s.name) for a, s in program.syms.items() if once_section(s)]
-    parts += [(p.start, p.end, "program", p.name) for p in programs if p is not program and program.start < p.start]
+    parts += [(*(program.base + place for place in p.rom_range()), "program", p.name) for p in program.parts(programs)]
     segs, pos = [], program.start
     for start, end, kind, name in sorted(parts) + [(program.end, program.end, None, None)]:
         if start < pos:
@@ -83,7 +78,9 @@ def main():
     programs = load_programs()
     units = [u for p in programs for u in p.units if p.owns(u[2])]
     os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
-    generate_asm()
+    with ThreadPoolExecutor() as pool:
+        for job in [pool.submit(generate_asm), pool.submit(generate_data)]:
+            job.result()
 
     gen = lambda *p: os.path.join(ROOT, "build", *p)
     write_if_changed = _write_if_changed
@@ -92,40 +89,51 @@ def main():
     for p in programs:
         for unit in p.units:
             if p.owns(unit[2]):
-                write_if_changed(gen("expected", unit[2] + ".s"), expected_source(unit[2], p.funcs(unit), p.data_of(unit[2])))
+                write_if_changed(gen("expected", unit[2] + ".s"), expected_source(p, unit[2]))
+        for name in p.data_units:
+            write_if_changed(gen("expected", name + ".s"), expected_source(p, name))
 
-    # linker script: every segment at its original address; symbols that no object defines
-    # (RAM, data inside incbin blobs, functions inside data) are given as absolute addresses
-    def link_script(program, objs):
+    # linker script: the segments one after the other. In our build every symbol comes from an object and its variables are
+    # laid out like in any program, unit after unit; the original assembly gets the addresses of data and variables
+    # from config/symbols.txt.
+    def link_script(program, objs, build):
         out = ["OUTPUT_ARCH(arm)", "SECTIONS", "{", f"\t. = 0x{program.start:08X};", "\t.rom :", "\t{"]
         for o in objs:
             if o.startswith(".gnu.linkonce."):  # from whichever unit has it
                 out.append(f"\t\t*({o})")
                 continue
-            if o.endswith(")"):
+            if o.endswith((")", ";")):
                 out.append(f"\t\t{o}")
                 continue
             unit = o.split("/", 2)[2][:-2]  # build/{src,expected,data}/UNIT.o
-            fixed = {s for s, _ in FIXED_SECTIONS.get(unit, [])} | {d[3] for d in program.data_of(unit)}
-            out.append(f"\t\t{o}(" + " ".join(s for s in (".text", ".text.*", ".rodata", ".rodata.*", ".data")
-                                            if s not in fixed) + ")")
+            own = {d[3] for d in program.data_of(unit)}
+            out.append(f"\t\t{o}(" + " ".join(s for s in (".text", ".text.*", ".rodata", ".rodata.*", ".data") if s not in own) + ")")
         out.append("\t}")
-        for o in objs:  # static variables of library sources, at their original addresses
-            if o.startswith(".gnu.linkonce.") or o.endswith(")"):
-                continue
-            unit = o.split("/", 2)[2][:-2]
-            for sec, addr in FIXED_SECTIONS.get(unit, []):
-                out.append(f"\t{sec.lower()}.{unit.replace('/', '_')} 0x{addr:08X} (NOLOAD) : {{ {o}({sec}) }}")
         for a, s in sorted(program.syms.items()):  # check_unit.py links one unit of ours with the expected ones
             if once_section(s) and once_section(s) not in objs:
                 out.append(f"\t.{s.name} 0x{a:08X} (NOLOAD) : {{ *({once_section(s)}) }}")
+        in_bss = lambda a: any(start <= a < end for start, end, _, _ in program.unit_ram)
+        own_ram = build == "src"
+        if own_ram and program.unit_ram:
+            out += [f"\t.bss 0x{program.unit_ram[0][0]:08X} (NOLOAD) :", "\t{"]
+            out += [f"\t\tbuild/src/{unit}.o({section})" for _, _, unit, section in program.unit_ram]
+            out += ["\t\t*(.bss)", f"\t\tINCLUDE build/{program.name}_common.ld", "\t\t. = ALIGN(4);", "\t\tend = .;", "\t}"]
+        else:  # for check_unit.py, which puts one unit of ours in here
+            out += [f"\t{section.lower()}.{unit.replace('/', '_')} 0x{start:08X} (NOLOAD) : {{ build/{build}/{unit}.o({section}) }}"
+                    for start, _, unit, section in program.unit_ram]
         out += ["\t/DISCARD/ : { *(.comment) *(.note.*) }", "}", ""]
+        in_data_file = lambda a: any(start <= a < end and name.startswith("data/") for start, end, name, _ in program.unit_data)
         in_code = lambda a: any(start <= a < end for start, end, _ in program.units)
         for a, s in sorted(program.syms.items()):
             if s.is_func and (in_code(a) or s.kind == "thumb"):
                 continue
+            if own_ram and (s.kind == "ram" or s.kind == "data" and in_data_file(a)):
+                continue
             value = a | 1 if s.kind == "thumb" else a
-            out.append(f"PROVIDE({s.name} = 0x{value:08X});")
+            common = s.kind == "ram" and program.unit_ram and not in_bss(a)  # or the linker places it
+            out.append(f"{s.name} = 0x{value:08X};" if common else f"PROVIDE({s.name} = 0x{value:08X});")
+        if not own_ram and program.data_units:
+            out.append(f"INCLUDE data/{program.name}.ld")
         for a, s in sorted(program.syms.items()):
             for name in s.names("dup") + s.names("end"):
                 out.append(f"PROVIDE({name} = 0x{(a | 1 if s.kind == 'thumb' else a):08X});")
@@ -133,6 +141,8 @@ def main():
 
     # data: bytes from baserom.gba, or a program linked before
     segs = {p.name: segments(p, programs) for p in programs}
+    with open(os.path.join(ROOT, "baserom.gba"), "rb") as f:
+        rom = f.read()
     objects = {}  # (program, "src" or "expected") -> its objects in ROM order
     for p in programs:
         for kind, start, end, name in segs[p.name]:
@@ -141,13 +151,20 @@ def main():
                 name = f"once_{start:08X}"
             if kind in ("data", "once"):
                 write_if_changed(gen("data", name + ".s"),
-                                 f'\t.section .rodata\n\t.incbin "baserom.gba", 0x{start - ROM_START:X}, 0x{end - start:X}\n')
+                                 f'\t.section .rodata\n\t.incbin "baserom.gba", 0x{start - p.base:X}, 0x{end - start:X}\n')
             for build in ("src", "expected"):
                 if kind == "program":
-                    write_if_changed(gen("data", f"{name}_{build}.s"), f'\t.section .rodata\n\t.incbin "build/{name}_{build}.bin"\n')
+                    label = f"\t.global {p.syms[start].name}\n{p.syms[start].name}:\n" if start in p.syms else ""
+                    write_if_changed(gen("data", f"{name}_{build}.s"), f'\t.section .rodata\n{label}\t.incbin "build/{name}_{build}.bin"\n')
                 obj = {"data": f"build/data/{name}.o", "once": f"build/data/{name}.o" if build == "expected" else section,
                        "program": f"build/data/{name}_{build}.o",
                        "code": f"build/{build}/{name}.o", "unitdata": f"build/{build}/{name}"}[kind]
+                if build == "src" and kind == "data" and not any(rom[start - p.base:end - p.base]):
+                    if end - start < 4:  # the next piece is aligned
+                        continue
+                    obj = ". = ALIGN(32);" if end - start < 32 and end % 32 == 0 else f". = 0x{end - p.start:X};"
+                if build == "src" and kind == "unitdata" and start % 4 == 0 and start > p.start:
+                    objects[p.name, build].append(". = ALIGN(4);")
                 objects.setdefault((p.name, build), []).append(obj)
         # Thumb functions that no unit has yet: the linker has to know that they are Thumb code
         outside = [s for a, s in sorted(p.syms.items())
@@ -157,8 +174,8 @@ def main():
                 f"\t.weak {s.name}\n\t.type {s.name}, %function\n\t.thumb_set {s.name}, 0x{s.addr | 1:08X}\n" for s in outside))
             for build in ("src", "expected"):
                 objects[p.name, build].append(f"build/data/{p.name}_functions.o")
-        write_if_changed(gen(f"{p.name}_src.ld"), link_script(p, objects[p.name, "src"]))
-        write_if_changed(gen(f"{p.name}_expected.ld"), link_script(p, objects[p.name, "expected"]))
+        write_if_changed(gen(f"{p.name}_src.ld"), link_script(p, objects[p.name, "src"], "src"))
+        write_if_changed(gen(f"{p.name}_expected.ld"), link_script(p, objects[p.name, "expected"], "expected"))
 
     # ninja
     n = []
@@ -167,20 +184,23 @@ def main():
           "PYTHON = python3", "",
           "rule configure", "  command = $PYTHON configure.py", "  generator = 1",
           "  description = configure", "",
-          "rule as", "  command = $AS -mcpu=arm7tdmi -I . --MD $out.d -o $out $in",
+          "rule as", "  command = $AS -mcpu=arm7tdmi -I . $define --MD $out.d -o $out $in",
           "  depfile = $out.d", "  deps = gcc", "  description = as $in", "",
           "rule pack", "  command = $AS -mcpu=arm7tdmi -I . -o $out.o $in && $OBJCOPY -O binary $out.o $out.bin && "
           "$PYTHON tools/lz77.py $out.bin $out",
           "  description = pack $in", "",
-          "rule cc", "  command = $PYTHON tools/agbcc.py -o $out $in",
+          "rule texts", "  command = $PYTHON tools/texts.py $section $in $out", "  description = texts $in", "",
+          "rule scripts", "  command = $PYTHON tools/scripts.py $language $section $in $out", "  description = scripts $in", "",
+          "rule cc", "  command = $PYTHON tools/agbcc.py $define -o $out $in",
           "  depfile = $out.d", "  deps = gcc", "  description = cc $in", "",
           "rule link", "  command = $LD --no-check-sections -T $script -Map $map -o $out", "  description = link $out", "",
+          "rule commons", "  command = $PYTHON tools/commons.py -o $out $symbols $in", "  description = variables of $out", "",
           "rule objcopy", "  command = $OBJCOPY -O binary $in $out", "  description = objcopy $out", "",
           "rule check", "  command = $PYTHON tools/check_rom.py $in && touch $out",
           "  description = check $in", "",
           "rule report", "  command = tools/objdiff-cli report generate -o $out",
           "  description = objdiff report", ""]
-    config_files = sorted(set(ASM_INPUTS) | {"configure.py", "tools/unitbuild.py"})
+    config_files = sorted({*ASM_INPUTS, *DATA_INPUTS} | {"configure.py", "tools/unitbuild.py"})
     src_dirs = sorted({os.path.dirname(os.path.join("src", u[2])) for u in units})
     n += [f"build build.ninja: configure | {' '.join(config_files)} " + " ".join(d for d in src_dirs if os.path.isdir(os.path.join(ROOT, d))), ""]
 
@@ -188,11 +208,20 @@ def main():
     for file, unit in PACKED_CODE.items():
         n.append(f"build build/packed/{file}.lz: pack src/{file}.s | tools/lz77.py")
         packed.setdefault(unit, []).append(f"build/packed/{file}.lz")
-    for start, end, name in units:
+    section_of = {d[2]: d[3] for p in programs for d in p.unit_data}
+    for p, name in [(p, name) for p in programs for name in [u[2] for u in p.units if p.owns(u[2])] + p.data_units]:
         n.append(f"build build/expected/{name}.o: as build/expected/{name}.s")
-        src = unit_source(name)
+        src = unit_source(name, p)
+        tool_for = data_tool(src)
+        if tool_for:
+            n.append(f"build build/src/{name}.s: {tool_for} {src} | tools/{tool_for}.py")
+            n.append(f"  section = {section_of[name]}")
+            n += [f"  language = {src.split('.')[1]}"] if tool_for == "scripts" else []
+            src = f"build/src/{name}.s"
         n.append(f"build build/src/{name}.o: {'as' if src.endswith('.s') else 'cc'} {src}"
                  + "".join(f" | {p}" for p in packed.get(name, [])))
+        if p.define and not name.startswith("data/"):
+            n.append(f"  define = {f'--defsym {p.define}=1' if src.endswith('.s') else f'-D{p.define}'}")
     for p in programs:
         if f"build/data/{p.name}_functions.o" in objects[p.name, "src"]:
             n.append(f"build build/data/{p.name}_functions.o: as build/data/{p.name}_functions.s")
@@ -206,8 +235,15 @@ def main():
                     n.append(f"build build/data/{name}_{build}.o: as build/data/{name}_{build}.s | build/{name}_{build}.bin")
         for build, elf in (("src", f"build/{p.name}.elf"), ("expected", f"build/{p.name}_expected.elf")):
             script = f"build/{p.name}_{build}.ld"
-            n += [f"build {elf}: link | {script} " + " ".join(o for o in objects[p.name, build] if not o.startswith(".gnu.linkonce.") and not o.endswith(")")),
-                  f"  script = {script}", f"  map = {elf[:-4]}.map"]
+            objs = [o for o in objects[p.name, build] if o.endswith(".o")]
+            objs += [f"build/{build}/{name}.o" for name in p.data_units]
+            common = ""
+            if build == "src":
+                common = f"build/{p.name}_common.ld"
+                symbols = os.path.relpath(p.symbols_path, ROOT)
+                n += [f"build {common}: commons {' '.join(o for o in objs if o.startswith('build/src/'))} | {symbols} tools/commons.py",
+                      f"  symbols = {symbols}"]
+            n += [f"build {elf}: link {' '.join(objs)} | {script} {common}", f"  script = {script}", f"  map = {elf[:-4]}.map"]
             if p.name != "mlss":
                 n.append(f"build build/{p.name}_{build}.bin: objcopy {elf}")
     unit_objs = [f"build/{build}/{u[2]}.o" for build in ("expected", "src") for u in units]
@@ -235,8 +271,8 @@ def main():
         "units": [],
         "progress_categories": [{"id": i, "name": t} for i, t in CATEGORIES],
     }
-    for start, end, name in units:
-        src = unit_source(name)
+    for p, name in [(p, u[2]) for p in programs for u in p.units if p.owns(u[2])]:
+        src = unit_source(name, p)
         base = f"build/src/{name}.o"
         cfg["units"].append({
             "name": name,

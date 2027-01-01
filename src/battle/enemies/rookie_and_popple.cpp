@@ -649,10 +649,10 @@ static void rookie_slam_jump_home(Actor *obj)
  * Rookie's attacks: approach, meet and wind-up
  * ========================================================================== */
 
-s32 rookie_throw(Actor *obj)
+bool rookie_throw(Actor *obj)
 {
     obj->state = rookie_throw_call_popple;
-    return 1;
+    return true;
 }
 
 static void rookie_throw_call_popple(Actor *obj)
@@ -718,10 +718,10 @@ static void rookie_throw_loaded(Actor *obj)
     }
 }
 
-s32 rookie_slam(Actor *obj)
+bool rookie_slam(Actor *obj)
 {
     obj->state = rookie_slam_call_popple;
-    return 1;
+    return true;
 }
 
 static void rookie_slam_call_popple(Actor *obj)

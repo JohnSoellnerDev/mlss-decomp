@@ -41,10 +41,7 @@ struct MbIcicleSprite
     /* 04 */ u16 tile;
 };
 
-extern const u8 gIcicleGrowFrames[6];                        /* how long the pictures of ICICLE_GROW stay */
-extern const struct MbIcicleSprite *const gIcicleSprites[9]; /* enum MbIciclePicture */
-extern MbActorFn *const gIcicleHandlers[6];                  /* enum MbIcicleState */
-extern const u8 gIcicleX[8];                                 /* the places below the upper pipes, pixels */
+extern const u8 gIcicleX[8]; /* the places below the upper pipes, pixels */
 extern const u16 gIcicleY[8];
 extern const u8 gIciclePlaces[32]; /* in which order they are used */
 

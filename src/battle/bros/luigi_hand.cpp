@@ -38,7 +38,7 @@ static void luigi_hand_good_rest(Actor *self);
 static void luigi_hand_good_end(Actor *self);
 static void luigi_hand_good_return(Actor *self);
 
-s32 luigi_hand_start(Actor *self)
+bool luigi_hand_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
 
@@ -62,7 +62,7 @@ s32 luigi_hand_start(Actor *self)
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-    return 1;
+    return true;
 }
 
 static void luigi_hand_walk(Actor *self)

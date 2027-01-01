@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 laser_snifit_beam(Actor *obj);
+bool laser_snifit_beam(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_LASER_SNIFIT_H */

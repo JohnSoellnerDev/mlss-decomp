@@ -8,6 +8,21 @@
 #define WIDE_POINTS_TILE 0x2AC
 #define ZEROS_TILE       0x208
 
+/* enum MbPoints */
+const u16 gPointsTiles[10] = {
+#include "data/mario_bros/points_effect/gPointsTiles.inc"
+};
+
+/* how long they stay */
+const u8 gPointsFrames[10] = {
+#include "data/mario_bros/points_effect/gPointsFrames.inc"
+};
+
+/* MbEffect.phase */
+MbEffectFn *const gPointsHandlers[2] = {
+#include "data/mario_bros/points_effect/gPointsHandlers.inc"
+};
+
 /* The tile of the effect is the number (enum MbPoints) until here. */
 void mb_points_start(struct MbEffect *effect)
 {

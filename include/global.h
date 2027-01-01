@@ -21,6 +21,11 @@ typedef enum
 #define S32_MIN (-0x80000000)
 #define U32_MAX 0xFFFFFFFF
 
+/* Where a script is. The scripts are read byte by byte and their commands hold addresses as numbers, so the script system
+ * handles them as numbers too. */
+typedef u32 ScriptAddr;
+typedef u8 UnalignedScriptAddr[4]; /* in records that were put together from bytes */
+
 #ifdef __cplusplus
 /* The compiler has both built in. */
 extern "C" int abs(int number);

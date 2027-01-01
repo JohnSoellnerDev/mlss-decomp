@@ -10,7 +10,11 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-extern const u8 gScreenTimerGlyphs[];
+ScreenTimer *gScreenTimer;
+
+const u8 gScreenTimerGlyphs[] = {
+#include "data/system/screen_timer/gScreenTimerGlyphs.inc"
+};
 
 /* Counts the timer and draws it as mm:ss:hh. A digit is two tiles of the font, one above the other; the
  * colons sit a pixel higher. */

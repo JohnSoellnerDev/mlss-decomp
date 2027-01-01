@@ -145,10 +145,10 @@ static void laser_beam_grow(Actor *obj)
 }
 
 /* The Laser Snifit's attack: stands in front of the hero, charges and shoots a beam at work[LASER_HEIGHT]. */
-u32 laser_snifit_beam(Actor *obj)
+bool laser_snifit_beam(Actor *obj)
 {
     obj->state = laser_snifit_beam_approach;
-    return 1;
+    return true;
 }
 
 static void laser_snifit_beam_approach(Actor *obj)

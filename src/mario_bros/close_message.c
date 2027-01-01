@@ -10,6 +10,16 @@
 #define MESSAGE_WIDTH 112
 #define BLINK_FRAMES  10
 
+/* tiles: "1" to "4" */
+const u16 gCloseMessageNumbers[4] = {
+#include "data/mario_bros/close_message/gCloseMessageNumbers.inc"
+};
+
+/* 24.8, every player has a line of his own */
+const u16 gCloseMessageY[4] = {
+#include "data/mario_bros/close_message/gCloseMessageY.inc"
+};
+
 void mb_close_message_spawn(struct MbPlayer *player)
 {
     u16 index = mb_effect_spawn(EFFECT_CLOSE_MESSAGE, 256 << 8, 80 << 8);

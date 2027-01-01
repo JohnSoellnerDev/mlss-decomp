@@ -6,6 +6,19 @@
 #include "mario_bros/player.h"
 #include "mario_bros/screen_util.h"
 
+const u8 gStarSparkleTimes[SPARKLE_PICTURES] = {
+#include "data/mario_bros/star_sparkle/gStarSparkleTimes.inc"
+};
+
+const u16 gStarSparkleTiles[SPARKLE_PICTURES] = {
+#include "data/mario_bros/star_sparkle/gStarSparkleTiles.inc"
+};
+
+/* One comes in every frame in which none of these bits of the frame counter is set. */
+const u16 gStarSparkleRates[SPARKLE_RATES] = {
+#include "data/mario_bros/star_sparkle/gStarSparkleRates.inc"
+};
+
 /* Called on every frame while he has the star. The longer it still lasts, the more often one comes. */
 void mb_star_sparkle_spawn(struct MbPlayer *player)
 {

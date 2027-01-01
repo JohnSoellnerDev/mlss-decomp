@@ -75,7 +75,7 @@ struct SpinMesh
     MeshVertex verts[0];
 };
 
-extern LightCtx *gLightShadeCtx;
+static LightCtx *gLightShadeCtx;
 
 /* Adds v to the list of distinct vertices (n of them so far) unless it is in it already; returns the
    new count. */

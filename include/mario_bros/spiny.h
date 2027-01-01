@@ -25,17 +25,6 @@ enum MbSpinyState
 
 #define SPINY_ANGER_MAX 3
 
-/* By MbActor.anger */
-extern const s32 gSpinySpeed[SPINY_ANGER_MAX + 1][2]; /* to the left and to the right */
-extern const u8 gSpinyPalettes[SPINY_ANGER_MAX + 1];
-extern const u8 gSpinyWalkFrames[SPINY_ANGER_MAX + 1];
-
-extern const u16 gSpinyWalkTiles[3];
-extern const u8 gSpinyKickFrames[]; /* on its back it kicks faster and faster */
-extern const u16 gSpinyTurnTiles[4];
-extern MbActorFn *const gSpinyStateTable[13];
-extern MbActorFn *const gSpinyAnimateTable[13];
-
 void mb_spiny_set_speed(struct MbActor *actor);
 void mb_spiny_set_palette(struct MbActor *actor);
 void mb_spiny_bump(struct MbActor *actor, u8 cell);

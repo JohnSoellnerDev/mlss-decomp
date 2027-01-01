@@ -14,19 +14,19 @@ enum BeanieAction
     BEANIE_SOMERSAULTS = 5 /* backwards */
 };
 
-s32 fighter_fly_hop(Actor *obj);
-s32 rex_charge(Actor *obj);
-s32 dry_bones_throw_head(Actor *obj);
+bool fighter_fly_hop(Actor *obj);
+bool rex_charge(Actor *obj);
+bool dry_bones_throw_head(Actor *obj);
 
-s32 beanie_feint(Actor *obj);
-s32 beanie_rush(Actor *obj);
+bool beanie_feint(Actor *obj);
+bool beanie_rush(Actor *obj);
 s32 bullet_bill_hit_by_hammer(Actor *obj, Actor *other, s32 face);
 s32 bullet_bill_hit_by_jump(Actor *obj, Actor *other, s32 face);
-s32 bill_blaster_fire(Actor *obj);
-s32 goomba_charge(Actor *obj);
+bool bill_blaster_fire(Actor *obj);
+bool goomba_charge(Actor *obj);
 s32 attack_ram(Actor *obj);
-s32 attack_end(Actor *obj);
+bool attack_end(Actor *obj);
 s32 attack_wait(Actor *obj);
-s32 attack_touch(Actor *obj);
+bool attack_touch(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_GOOMBA_AND_OTHERS_H */

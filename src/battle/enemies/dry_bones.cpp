@@ -230,10 +230,10 @@ static void thrown_head_wait(Actor *obj)
 }
 
 /* The arguments: speed of the head, frames before the throw, and how far away it stands. */
-s32 dry_bones_toss_head(Actor *obj)
+bool dry_bones_toss_head(Actor *obj)
 {
     obj->state = dry_bones_toss_head_approach;
-    return 1;
+    return true;
 }
 
 static void dry_bones_toss_head_aim(Actor *obj)

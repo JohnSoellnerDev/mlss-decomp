@@ -13,7 +13,9 @@
 #include "system/ram_routines.h"
 #include "system/task.h"
 
-extern const u8 gMovingSpriteGlyph[];
+extern const u8 gMovingSpriteGlyph[] = {
+#include "data/math/spline_path/gMovingSpriteGlyph.inc"
+};
 
 /* Makes a glyph with two colours into a tile and shows it as a sprite that moves to the right. Not used. */
 MovingSprite::MovingSprite(u8 prio, const char *tag, u16 y, u16 tileOffset, u8 colour, u8 priority)

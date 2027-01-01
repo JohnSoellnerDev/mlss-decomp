@@ -189,7 +189,7 @@ void SaveMenu::run()
     case SAVE_MENU_INIT:
     {
         s32 i;
-        SaveMenuTexts *texts = gSaveMenuTexts[gSys.lang];
+        MenuTexts *texts = gSaveMenuTexts[gSys.lang];
 
         /* the save file in use; nothing is known about the names yet */
         saveFile = gSaveFile;
@@ -212,7 +212,7 @@ void SaveMenu::run()
             /* a broken save is shown like an empty slot */
             if (saveFile->slots[gSaveSlotCtl.bits.slot].index == SAVE_SLOT_BROKEN)
             {
-                SaveMenuTexts *slotTexts = gSaveMenuTexts[gSys.lang];
+                MenuTexts *slotTexts = gSaveMenuTexts[gSys.lang];
 
                 slotFlags = SLOT_EMPTY;
                 gMemFill(0, &slot, sizeof(slot));
@@ -393,13 +393,13 @@ void SaveMenu::run()
 
     case SAVE_MENU_LOAD_MAPS:
     {
-        u8 keys[2] = { 48, 46 };
+        u8 ids[2] = { MENU_GFX_SAVE_MAP, MENU_GFX_SAVE_SLOT_MAP };
         s32 i;
 
         /* the maps are unpacked one after another in VRAM */
         for (i = 0; i < 2; i++)
         {
-            packed = menu_gfx_get(keys[i], NULL);
+            packed = menu_gfx_get(ids[i], NULL);
             maps[i] = vramEnd;
             gMemFill(0, BG_VRAM + vramEnd, BG_MAP_SIZE);
             bgSize = unpack_to(packed, BG_VRAM + vramEnd, 0);
@@ -408,7 +408,7 @@ void SaveMenu::run()
                 vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;
         }
 
-        packed = menu_gfx_get(keys[1], NULL);
+        packed = menu_gfx_get(ids[1], NULL);
         maps[2] = vramEnd;
         gMemFill(0, BG_VRAM + vramEnd, BG_MAP_SIZE);
         bgSize = unpack_to(packed, BG_VRAM + vramEnd, 0);
@@ -1296,7 +1296,7 @@ void SaveMenu::draw_texts()
     if (mode == SAVE_MENU_REDRAW_TEXT)
     {
         u8 *area = NULL;
-        SaveMenuTexts *texts = gSaveMenuTexts[gSys.lang];
+        MenuTexts *texts = gSaveMenuTexts[gSys.lang];
 
         /* the box is drawn unless only the name changed */
         if (redrawPart != REDRAW_NAME)

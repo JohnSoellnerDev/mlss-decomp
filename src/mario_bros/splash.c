@@ -7,6 +7,23 @@
 
 #define SPLASH_COINS_MAX 4 /* in a battle */
 
+#include "data/mario_bros/splash/gSplashSprites_refs.inc"
+
+/* upwards; from the upper edge downwards */
+const struct MbOam *const gSplashSprites[2 * SPLASH_PICTURES] = {
+#include "data/mario_bros/splash/gSplashSprites.inc"
+};
+
+/* how long each picture stays */
+const u8 gSplashFrames[10] = {
+#include "data/mario_bros/splash/gSplashFrames.inc"
+};
+
+/* MbEffect.phase */
+MbEffectFn *const gSplashHandlers[2] = {
+#include "data/mario_bros/splash/gSplashHandlers.inc"
+};
+
 void mb_splash_start(struct MbEffect *effect)
 {
     effect->y = 480 << 8;

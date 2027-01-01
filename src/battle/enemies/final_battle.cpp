@@ -60,9 +60,13 @@ enum SoulFistHeights
 
 /* Swings as pairs of speed (its sign is the direction) and, for the fists, how high they are; 0 ends
  * a row. */
-extern s8 gSoulFistScript[];
+s8 gSoulFistScript[] = {
+#include "data/battle/enemies/final_battle/gSoulFistScript.inc"
+};
 
-extern s8 gSoulFlameScript[];
+s8 gSoulFlameScript[] = {
+#include "data/battle/enemies/final_battle/gSoulFlameScript.inc"
+};
 
 static void soul_fists_rise(Actor *obj);
 static void soul_fists_swing(Actor *obj);
@@ -709,10 +713,10 @@ static void soul_flames_follow(Actor *obj)
  * ========================================================================== */
 
 /* The argument: the row of gSoulFistScript. */
-s32 soul_fists(Actor *obj)
+bool soul_fists(Actor *obj)
 {
     obj->state = soul_fists_charge;
-    return 1;
+    return true;
 }
 
 static void soul_fists_charge(Actor *obj)
@@ -725,10 +729,10 @@ static void soul_fists_charge(Actor *obj)
 }
 
 /* The argument: the row of gSoulFlameScript. */
-s32 soul_flames(Actor *obj)
+bool soul_flames(Actor *obj)
 {
     obj->state = soul_flames_charge;
-    return 1;
+    return true;
 }
 
 static void soul_flames_charge(Actor *obj)

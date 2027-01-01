@@ -9,7 +9,13 @@
 #include "system/ram_routines.h"
 #include "system/unpack.h"
 
-extern u32 gUnpackSp; /* the stack pointer of gUnpackTask while it does not run */
+u8 gUnpackSuspended;
+u32 gUnpackRegs[16];
+u32 gUnpackSp;
+u32 gMainSp;
+u32 gUnpackPc;
+void (*gUnpackTask)(void);
+u8 gUnpackRunning;
 
 void unpack_reset(void)
 {

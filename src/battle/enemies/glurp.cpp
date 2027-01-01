@@ -167,18 +167,18 @@ static void glurp_spit_shoot(Actor *obj)
     }
 }
 
-s32 glurp_strike(Actor *obj)
+bool glurp_strike(Actor *obj)
 {
     obj->work[PICK_VARIANT] = GLURP_ATTACK_STRIKE;
     obj->state = glurp_attack_start;
-    return 1;
+    return true;
 }
 
-s32 glurp_spit(Actor *obj)
+bool glurp_spit(Actor *obj)
 {
     obj->work[PICK_VARIANT] = GLURP_ATTACK_SPIT;
     obj->state = glurp_attack_start;
-    return 1;
+    return true;
 }
 
 /* No Glurp uses this one: it stands over the hero. */

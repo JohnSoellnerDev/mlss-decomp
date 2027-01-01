@@ -16,6 +16,15 @@
 /* Frames in which the player who throws an egg does not touch it */
 #define EGG_THROWER_FRAMES 8
 
+/* nothing uses it */
+const u16 gUnusedEggTiles[] = {
+#include "data/mario_bros/egg/gUnusedEggTiles.inc"
+};
+
+MbActorFn *const gEggStateTable[3] = {
+#include "data/mario_bros/egg/gEggStateTable.inc"
+};
+
 /* A player finds an egg. Returns its index in gMb.actors, NO_ACTOR_U16 when there is no room. */
 u16 mb_egg_spawn(struct MbPlayer *player, u8 content)
 {

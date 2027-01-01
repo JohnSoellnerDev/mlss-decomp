@@ -24,7 +24,7 @@ s32 hammer_contact_check(Actor *obj, Actor *partner, s32 face);
 
 Sprite *enemy_front_sprite(Actor *obj);
 void heroes_draw_in_front(Actor *obj);
-s32 attack_routine_none(Actor *obj);
+bool attack_routine_none(Actor *obj);
 s32 enemy_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 u32 jump_contact_check(Actor *obj, Actor *other, u32 face);
 void hero_jump_in_place(Actor *obj, u32 peak, u32 speed);

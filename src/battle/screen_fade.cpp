@@ -14,7 +14,9 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 
-extern const u16 gScreenFadeBlendModes[];
+const u16 gScreenFadeBlendModes[] = {
+#include "data/battle/screen_fade/gScreenFadeBlendModes.inc"
+};
 
 static s32 lerp_steps(s32 from, s32 to, s32 steps, s32 step);
 

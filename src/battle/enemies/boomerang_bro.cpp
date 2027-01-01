@@ -56,10 +56,13 @@ enum BoomerangBroEffect
     EFFECT_BOOMERANG_BRO_AIMS_AT_LUIGI = 0x128D
 };
 
-extern s16 gBoomerangPathPoints[][2];
-extern const s16 gBoomerangPathOffsets[][2];
-extern s32 gBoomerangPathX;
-extern s32 gBoomerangPathZ;
+static s32 gBoomerangPathX;
+static s32 gBoomerangPathZ;
+static s16 gBoomerangPathPoints[5][2];
+
+s16 gBoomerangPathOffsets[][2] = {
+#include "data/battle/enemies/boomerang_bro/gBoomerangPathOffsets.inc"
+};
 
 static void boomerang_bro_throw_start(Actor *obj);
 static void boomerang_bro_throw_swing(Actor *obj);
@@ -159,7 +162,7 @@ static void boomerang_bro_throw_release(Actor *obj)
     }
 }
 
-u32 boomerang_bro_throw_wide(Actor *obj)
+bool boomerang_bro_throw_wide(Actor *obj)
 {
     obj->work[AIM_VARIANT] = THROW_WIDE;
 
@@ -169,10 +172,10 @@ u32 boomerang_bro_throw_wide(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = boomerang_bro_throw_start;
-    return 1;
+    return true;
 }
 
-u32 boomerang_bro_throw_straight(Actor *obj)
+bool boomerang_bro_throw_straight(Actor *obj)
 {
     obj->work[AIM_VARIANT] = THROW_STRAIGHT;
 
@@ -182,7 +185,7 @@ u32 boomerang_bro_throw_straight(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = boomerang_bro_throw_start;
-    return 1;
+    return true;
 }
 
 static void boomerang_bro_throw_start(Actor *obj)

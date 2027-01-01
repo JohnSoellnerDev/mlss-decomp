@@ -24,16 +24,6 @@ enum MbFireballState
 
 #define FIREBALL_FRAMES 12 /* 1 to 4: burning, the others: smaller and smaller */
 
-extern const u8 gFireballVanishFrames[FIREBALL_FRAMES];
-extern const s32 gFireballStartX[2][2]; /* by enum MbFireballKind; to the left and to the right */
-extern const s32 gGreenFireballVx[2];
-extern const s32 gRedFireballVx[2][2]; /* slow and fast */
-extern const s32 gRedFireballVy[2];
-extern const u16 gFireballTiles[FIREBALL_FRAMES];
-extern const u16 gFireballFlips[8];
-extern MbActorFn *const gFireballStateTable[6];
-extern MbActorFn *const gFireballAnimateTable[6];
-
 void mb_fireball_set_speed(struct MbActor *actor);
 void mb_fireball_on_pow(struct MbActor *actor);
 void mb_fireball_on_bump(struct MbActor *actor);

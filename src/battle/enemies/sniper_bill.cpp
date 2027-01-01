@@ -277,7 +277,7 @@ static void sniper_shot_fly_slow(Actor *obj)
     }
 }
 
-s32 sniper_bill_fire_fast(Actor *obj)
+bool sniper_bill_fire_fast(Actor *obj)
 {
     obj->dx = 0x100;
     obj->targetX = obj->target->part->homeX;
@@ -286,11 +286,11 @@ s32 sniper_bill_fire_fast(Actor *obj)
     obj->work[LINE_HOME_Y] = obj->pos.y;
     obj->dy = SNIPER_SHOT_FAST;
     obj->state = sniper_bill_fire_start;
-    return 1;
+    return true;
 }
 
 /* dy tells the two attacks apart (enum SniperShot). line.home is where the Bill stands. */
-s32 sniper_bill_fire_slow(Actor *obj)
+bool sniper_bill_fire_slow(Actor *obj)
 {
     obj->dx = 0x100;
     obj->targetX = obj->target->part->homeX;
@@ -299,7 +299,7 @@ s32 sniper_bill_fire_slow(Actor *obj)
     obj->work[LINE_HOME_Y] = obj->pos.y;
     obj->dy = SNIPER_SHOT_SLOW;
     obj->state = sniper_bill_fire_start;
-    return 1;
+    return true;
 }
 
 static void sniper_bill_fire_start(Actor *obj)

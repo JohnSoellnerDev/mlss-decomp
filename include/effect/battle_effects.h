@@ -13,6 +13,10 @@ struct SpriteNode;
 struct TaskNode;
 struct TileStrip;
 
+/* All effects. An entry starts with the number of sprites that it uses and their ids; an entry that only holds
+ * numbers for others, like keyframes, points and hitboxes, uses none. */
+extern s16 gEffectScriptTable[];
+
 /* The effects of the bros and some that several enemies share (effect_spawn_at), named after the moments they
  * appear at */
 enum BroEffect
@@ -80,14 +84,14 @@ enum BroEffect
 };
 
 void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(PointModel *), u32 spriteId, u32 anim,
-                       u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state, u32 stateWords);
+                       u32 noPoints, u32 count, u32 mirrored, u32 flipX, const s32 *state, u32 stateWords);
 
 void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner);
 
-u32 particle_starfield_init(SpriteNode *node, s16 *src);
-u32 particle_fountain_init(SpriteNode *node, s16 *src);
-void particle_spiral_step(SpriteNode *node, s16 *params);
-void particle_orbit_step(SpriteNode *node);
+s32 particle_starfield_init(SpriteNode *node, s16 *src, EffectTask *task);
+s32 particle_fountain_init(SpriteNode *node, s16 *src, EffectTask *task);
+void particle_spiral_step(SpriteNode *node, s16 *params, EffectTask *task);
+void particle_orbit_step(SpriteNode *node, s16 *params, EffectTask *task);
 
 void chain_step_and_draw(ChainLink *links, s32 count);
 
@@ -95,9 +99,9 @@ void build_corner_affine_inverse(void);
 
 ChainLink *chain_create(s32 count, s32 x, s32 y, s32 z);
 s32 particle_orbit_init(SpriteNode *node, s16 *params, EffectTask *task);
-s32 particle_spiral_init(SpriteNode *node, s16 *params);
-void particle_fountain_step(SpriteNode *node, s16 *params);
-void particle_starfield_step(SpriteNode *node, s16 *params);
+s32 particle_spiral_init(SpriteNode *node, s16 *params, EffectTask *task);
+void particle_fountain_step(SpriteNode *node, s16 *params, EffectTask *task);
+void particle_starfield_step(SpriteNode *node, s16 *params, EffectTask *task);
 
 const u16 *fx_script_sprites(s32 *count, u32 index);
 

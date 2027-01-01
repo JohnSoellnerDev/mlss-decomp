@@ -11,6 +11,8 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 
+CartLines *gCartLines;
+
 /* Makes the light: full size, 100 pixels above Mario, still off. */
 CartLight::CartLight()
 {

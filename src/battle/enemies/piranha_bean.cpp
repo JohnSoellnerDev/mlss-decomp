@@ -103,10 +103,10 @@ static void piranha_bean_spit_release(Actor *obj)
 }
 
 /* The argument: how long it takes aim, in frames. */
-u32 piranha_bean_spit(Actor *obj)
+bool piranha_bean_spit(Actor *obj)
 {
     obj->state = piranha_bean_spit_start;
-    return 1;
+    return true;
 }
 
 static void piranha_bean_spit_start(Actor *obj)
@@ -260,10 +260,10 @@ static void bean_boomerang_return(Actor *shot)
 }
 
 /* It spits a Beanish who flies all round the screen and lands in its mouth again. */
-u32 piranha_bean_boomerang(Actor *obj)
+bool piranha_bean_boomerang(Actor *obj)
 {
     obj->state = piranha_bean_boomerang_start;
-    return 1;
+    return true;
 }
 
 static void piranha_bean_boomerang_start(Actor *obj)

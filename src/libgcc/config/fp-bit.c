@@ -155,7 +155,6 @@ __fixxfsi (){ abort(); }
 __floatsixf (){ abort(); }
 #else	/* !EXTENDED_FLOAT_STUBS, rest of file */
 
-
 typedef float SFtype __attribute__ ((mode (SF)));
 typedef float DFtype __attribute__ ((mode (DF)));
 
@@ -174,7 +173,6 @@ typedef unsigned int UDItype __attribute__ ((mode (DI)));
 
 #define MAX_SI_INT   ((SItype) ((unsigned) (~0)>>1))
 #define MAX_USI_INT  ((USItype) ~0)
-
 
 #ifdef FLOAT_ONLY
 #define NO_DI_MODE
@@ -288,7 +286,6 @@ typedef unsigned int UDItype __attribute__ ((mode (DI)));
 #	endif
 #endif
 
-
 #ifndef INLINE
 #define INLINE __inline__
 #endif
@@ -302,7 +299,6 @@ typedef unsigned int UDItype __attribute__ ((mode (DI)));
    (double::FRAC_BITS+double::NGARDS-(float::FRAC_BITS-float::NGARDS))
  */
 #define F_D_BITOFF (52+8-(23+7))
-
 
 #define NORMAL_EXPMIN (-(EXPBIAS)+1)
 #define IMPLICIT_1 (1LL<<(FRACBITS+NGARDS))
@@ -376,7 +372,6 @@ typedef union
 #endif
 }
 FLO_union_type;
-
 
 /* end of header */
 

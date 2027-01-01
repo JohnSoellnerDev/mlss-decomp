@@ -187,16 +187,16 @@ u32 hammer_bro_random(Actor *obj)
     return 1;
 }
 
-u32 hammer_bro_throw(Actor *obj)
+bool hammer_bro_throw(Actor *obj)
 {
     obj->state = hammer_bro_throw_wind_up;
-    return 1;
+    return true;
 }
 
-u32 hammer_bro_jump_throw(Actor *obj)
+bool hammer_bro_jump_throw(Actor *obj)
 {
     obj->state = hammer_bro_jump_throw_crouch;
-    return 1;
+    return true;
 }
 
 static s32 hammer_hit_by_hammer(Actor *obj, Actor *partner, s32 face)

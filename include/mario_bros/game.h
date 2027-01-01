@@ -71,13 +71,6 @@ struct MbGame
     /* 68 */ void (*drawPlayer)(struct MbPlayer *player);
 };
 
-extern const u8 gFieldAnimCounts[4];       /* steps of the animation for every MbFieldStyle */
-extern const u8 gFieldAnimDurations[4][6]; /* frames */
-extern const u8 gFieldAnimPictures[4][6];
-extern const u16 gFieldAnimPlaces[11]; /* of every picture in gFieldAnimTiles */
-extern const u16 gFieldAnimSizes[11];  /* bytes */
-extern const u16 gFieldAnimVram[4];    /* where the tiles go, for every MbFieldStyle */
-extern const u16 gLavaAnimPlaces[4];
 extern const u32 gFieldAnimTiles[];
 
 void mb_classic_end(void);

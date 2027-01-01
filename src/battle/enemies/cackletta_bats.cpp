@@ -245,12 +245,12 @@ static void bat_middle_start(Actor *obj)
     obj->state = bat_middle_hover;
 }
 
-u32 cackletta_bats(Actor *obj)
+bool cackletta_bats(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_bats_start;
     obj->motionSpeed = 0x100;
-    return 1;
+    return true;
 }
 
 static void cackletta_bats_start(Actor *obj)

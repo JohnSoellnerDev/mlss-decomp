@@ -20,8 +20,8 @@ void roy_quake_rise(Actor *obj);
 void roy_quake_jump(Actor *obj);
 void roy_quake_crouch(Actor *obj);
 void roy_quake_approach(Actor *obj);
-u32 roy_quake(Actor *obj);
+bool roy_quake(Actor *obj);
 
-u32 koopaling_spin(Actor *obj);
+bool koopaling_spin(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_KOOPALING_SHELL_H */

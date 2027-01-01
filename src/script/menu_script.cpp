@@ -406,7 +406,7 @@ void MenuScript::close_text()
 }
 
 /* Starts the main thread at pc. */
-void MenuScript::start(u32 pc)
+void MenuScript::start(ScriptAddr pc)
 {
     thread_start_script(&state->threads[0], pc, 0, SCRIPT_RUNNING, NO_CALLER);
     state->mode = MENU_SCRIPT_RUNNING;

@@ -17,11 +17,7 @@ enum MbShellState
 
 #define SHELL_FRAMES 4
 
-extern const u16 gShellTiles[SHELL_FRAMES];
-extern const u8 gShellFlips[SHELL_FRAMES];
 extern const s32 gShellBumpSpeed[2]; /* the speed to the left and to the right */
-extern const u8 gShellFrameTimes[6]; /* enum MbShellState */
-extern MbActorFn *const gShellStateTable[6];
 
 void mb_shell_init(struct MbActor *actor);
 u16 mb_shell_spawn_carried(struct MbPlayer *player);

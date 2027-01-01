@@ -140,7 +140,7 @@ static void tanoomba_strike_step_back(Actor *obj)
 }
 
 /* The arguments: how many strikes (0: 1 to 4) and the shortest and longest wait before each. */
-u32 tanoomba_strike(Actor *obj)
+bool tanoomba_strike(Actor *obj)
 {
     if (obj->work[STRIKE_COUNT] == 0)
     {
@@ -150,7 +150,7 @@ u32 tanoomba_strike(Actor *obj)
     }
 
     obj->state = tanoomba_strike_hop_up;
-    return 1;
+    return true;
 }
 
 static void tanoomba_strike_hop_up(Actor *obj)
@@ -606,7 +606,7 @@ static void tanoomba_mimic_fall(Actor *obj)
  * Tanoomba's strike: waiting, running and hitting
  * ========================================================================== */
 
-u32 tanoomba_mimic(Actor *obj)
+bool tanoomba_mimic(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[AIM_HERO] = PARTY_MARIO;
@@ -614,7 +614,7 @@ u32 tanoomba_mimic(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = tanoomba_mimic_start;
-    return 1;
+    return true;
 }
 
 static void tanoomba_strike_choose_wait(Actor *obj)

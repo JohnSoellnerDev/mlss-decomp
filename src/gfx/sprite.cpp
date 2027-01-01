@@ -17,6 +17,12 @@
 #include "system/ram_routines.h"
 #include "system/unpack.h"
 
+void (*gSortOamNodes)(OamNode *first, OamNode *last);
+u16 *(*gWriteOamNodes)(OamNode *list, u16 *oam);
+void (*gClearOamNodes)(OamNode *nodes, u32 count);
+static DrawPartsFn *gDrawPartsRoutines[PART_FORMAT_COUNT];
+static u8 gDrawPartsInRam;
+
 #define NO_MATRIX -1
 
 /* The source of obj_affine_set */
@@ -73,13 +79,20 @@ extern u8 oam_nodes_write_arm_end[];
 extern u8 oam_nodes_clear_arm[];
 extern u8 oam_nodes_clear_arm_end[];
 
-/* the drawing routines in the ROM, by the format they draw */
-extern DrawPartsFn *const gDrawPartsRomRoutines[];
-
-extern u16 gDrawPartsSizes[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst); /* the RAM copy of the decompressor */
-extern const u8 gPartFormatSizes[];
-extern const u8 gOamSizeTable[];
+
+u8 gOamSizeTable[] = {
+#include "data/gfx/sprite/gOamSizeTable.inc"
+};
+
+/* the drawing routines in the ROM, by the format they draw */
+DrawPartsFn *gDrawPartsRomRoutines[] = {
+#include "data/gfx/sprite/gDrawPartsRomRoutines.inc"
+};
+
+u16 gDrawPartsSizes[] = {
+#include "data/gfx/sprite/gDrawPartsSizes.inc"
+};
 
 /* Tiles of a cell that follow each other among the set's tiles */
 struct TileRun
@@ -279,6 +292,11 @@ void sprite_set_anim(Sprite *sprite, u32 id, s32 frame, SpriteCallback callback,
 /* ==========================================================================
  * The tile map of an animation set
  * ========================================================================== */
+
+/* the bytes of a part in each format */
+u8 gPartFormatSizes[] = {
+#include "data/gfx/sprite/gPartFormatSizes.inc"
+};
 
 /* Makes the tile map of an animation set in out: a 1, then for each cell a row with the place of each of
  * its parts' tiles among the tiles that are copied to VRAM for the cell. After the parts a cell lists

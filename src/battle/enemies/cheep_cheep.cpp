@@ -56,7 +56,9 @@ struct CheepLeapParams
     s32 trailWait; /* frames between two pictures of its trail */
 };
 
-extern CheepLeapParams gCheepLeapParams[];
+CheepLeapParams gCheepLeapParams[] = {
+#include "data/battle/enemies/cheep_cheep/gCheepLeapParams.inc"
+};
 
 static void cheep_leap_swim(Actor *obj);
 static void cheep_leap_arrive(Actor *obj);
@@ -153,19 +155,19 @@ static void cheep_leap_jump(Actor *obj)
 }
 
 /* The Cheep Cheep's attack: dives, swims to the hero and leaps up from below. */
-s32 cheep_cheep_leap(Actor *obj)
+bool cheep_cheep_leap(Actor *obj)
 {
     obj->work[PICK_VARIANT] = CHEEP_CHEEP;
     obj->state = cheep_leap_dive;
-    return 1;
+    return true;
 }
 
 /* The Puffer-Cheep does the same with its own numbers. */
-s32 puffer_cheep_leap(Actor *obj)
+bool puffer_cheep_leap(Actor *obj)
 {
     obj->work[PICK_VARIANT] = PUFFER_CHEEP;
     obj->state = cheep_leap_dive;
-    return 1;
+    return true;
 }
 
 static void cheep_leap_arrive(Actor *obj)

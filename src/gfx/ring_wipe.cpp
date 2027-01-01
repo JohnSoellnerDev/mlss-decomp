@@ -17,7 +17,11 @@ struct RingWipeEntry
     u8 filler1[3];
 };
 
-extern const RingWipeEntry gRingWipes[];
+#include "data/gfx/ring_wipe/gRingWipes_refs.inc"
+
+RingWipeEntry gRingWipes[] = {
+#include "data/gfx/ring_wipe/gRingWipes.inc"
+};
 
 #define RING_WIPE_TILES_SIZE 0x200
 #define RING_WIPE_TILES_VRAM BG_TILES(0, 0x1F0)

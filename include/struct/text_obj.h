@@ -270,15 +270,13 @@ class Emotes;
 
 extern TextCursor *gTextCursor;
 extern TextInsert *gTextInsert;
-extern Emotes *gFieldEmotes;
-extern TextLayer *gFieldText;
-extern const u8 gTextPalettes[];
+extern u8 gTextPalettes[];
 
 #define SPRITE_EMOTE 0x8004
 
 extern u8 gEmoteDurations[];
-extern const u16 gTextSounds[];
-extern const u8 gTextBoxTopGaps[];
-extern const u16 gTextBoxHeights[]; /* text box height in tiles, by box size */
+extern u16 gTextSounds[];
+extern u8 gTextBoxTopGaps[];
+extern u16 gTextBoxHeights[]; /* text box height in tiles, by box size */
 
 #endif /* GUARD_STRUCT_TEXT_OBJ_H */

@@ -38,6 +38,9 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
+OldCartLines *gOldCartLines;
+OldCartGame *gOldCartGame;
+
 struct Sprite;
 
 #define SOUND_OLD_CART_BATTERY 0x51
@@ -52,7 +55,15 @@ class TileRing;
 #define SOUND_OLD_CART_LEVEL_END 0x59
 #define OLD_ANIM_DROPPER_SHADOW  0x20
 
-extern const u8 gSlotTable[];
+#include "data/minigame/old_cart_game/gOldCartLevels_refs.inc"
+
+CartLevel gOldCartLevels[] = {
+#include "data/minigame/old_cart_game/gOldCartLevels.inc"
+};
+
+u8 gSlotTable[] = {
+#include "data/minigame/old_cart_game/gSlotTable.inc"
+};
 
 #define OLD_CHEEP_JUMP_SPEED -1000
 #define CHEEP_TRIGGER_DIST   (40 * ONE_PIXEL)

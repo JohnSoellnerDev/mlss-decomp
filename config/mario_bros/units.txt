@@ -7,8 +7,9 @@
 08F51834 08F51EA0 mario_bros/multiboot
 08F51EA0 08F51EB8 mario_bros/multiboot_wait_cycles
 08F51EB8 08F51EF4 mario_bros/multiboot_wait_send_done
-08F51EF4 08F520E0 mario_bros/cell_grid
-08F520E0 08F52468 mario_bros/score_panel
+08F51EF4 08F5201C mario_bros/cell_grid
+08F5201C 08F52080 mario_bros/scroll
+08F52080 08F52468 mario_bros/score_panel
 08F52468 08F5351C mario_bros/title
 08F5351C 08F54680 mario_bros/classic_play
 08F54680 08F5506C mario_bros/bonus_result
@@ -67,3 +68,70 @@
 08F6F430 08F6F4A8 libgcc/_udivsi3
 08F6F4A8 08F6F568 libgcc/_umodsi3
 08F6F568 08F6F5C8 libc/memcpy
+
+# The strings and tables of the source files, and the files that tools/extract.py writes to data/ from the ROM:
+# START END NAME SECTION
+08F50000 08F500C0 data/mario_bros/rom_header .rodata
+08F74768 08F7E268 data/mario_bros/battle_tiles_1 .rodata
+08F9DE6C 08F9EB6C data/mario_bros/battle_tiles_2 .rodata
+08F9EB6C 08F9EBD8 mario_bros/main .rodata
+08F9EBD8 08F9EBDC mario_bros/link .rodata
+08F9EBDC 08F9EBF8 mario_bros/score_panel .rodata
+08F9EBF8 08F9EEF0 mario_bros/title .rodata
+08F9EEF0 08F9EFC4 mario_bros/classic_play .rodata
+08F9EFC4 08F9F054 mario_bros/bonus_result .rodata
+08F9F054 08F9F11C mario_bros/game .rodata
+08F9F11C 08F9F174 mario_bros/battle_play .rodata
+08F9F174 08F9F4E2 mario_bros/battle_tables .rodata
+08F9F4E2 08F9F59C mario_bros/pause .rodata
+08F9F59C 08F9F5A4 mario_bros/field_setup .rodata
+08F9F5A4 08F9F6D0 mario_bros/result_draw .rodata
+08F9F6D0 08F9F6F0 mario_bros/battle_draw .rodata
+08F9F6F0 08F9F8EC mario_bros/link_draw .rodata
+08F9F8EC 08F9F94C mario_bros/link_menu .rodata
+08F9F94C 08F9FA64 mario_bros/link_game .rodata
+08F9FA64 08F9FA74 mario_bros/link_start .rodata
+08F9FA74 08F9FB3C mario_bros/actor .rodata
+08F9FB3C 08F9FBCC mario_bros/bumped_floor .rodata
+08F9FBCC 08F9FD50 mario_bros/trash_can .rodata
+08F9FD50 08F9FE10 mario_bros/coin .rodata
+08F9FE10 08F9FE78 mario_bros/actor_slots .rodata
+08F9FE78 08F9FEA4 mario_bros/egg .rodata
+08F9FEA4 08F9FF6C mario_bros/fighter_fly .rodata
+08F9FF6C 08FA003C mario_bros/sidestepper .rodata
+08FA003C 08FA004C mario_bros/enemy .rodata
+08FA004C 08FA0114 mario_bros/spawn_schedule .rodata
+08FA0114 08FA0184 mario_bros/koopa .rodata
+08FA0184 08FA0238 mario_bros/spiny .rodata
+08FA0238 08FA02CC mario_bros/fireball .rodata
+08FA02CC 08FA02D4 mario_bros/fish_bone .rodata
+08FA02D4 08FA0410 mario_bros/freezie .rodata
+08FA0410 08FA0444 mario_bros/shell .rodata
+08FA0444 08FA0EA0 mario_bros/bowser .rodata
+08FA0EA0 08FA0EBC mario_bros/star_sparkle .rodata
+08FA0EBC 08FA0FA8 mario_bros/pipe .rodata
+08FA0FA8 08FA1508 mario_bros/player_tables .rodata
+08FA1508 08FA1530 mario_bros/points_effect .rodata
+08FA1530 08FA154C mario_bros/pow_block .rodata
+08FA154C 08FA155C mario_bros/close_message .rodata
+08FA155C 08FA1568 mario_bros/dust .rodata
+08FA1568 08FA15F8 mario_bros/burst .rodata
+08FA15F8 08FA16D4 mario_bros/splash .rodata
+08FA16D4 08FA17D0 mario_bros/icicle .rodata
+08FA17D0 08FA1874 mario_bros/pow_dust .rodata
+08FA1874 08FA2DB4 mario_bros/scene_tables .rodata
+08FA2DB4 08FA68C0 data/mario_bros/graphics_1 .rodata
+08FA68C0 08FA6E88 mario_bros/player_sprites .rodata
+08FA6E88 08FB4A14 data/mario_bros/graphics_2 .rodata
+08FB4A14 08FB4A28 mario_bros/build_date .rodata
+08FB4A28 08FB4D00 mario_bros/m4a_tables .rodata
+08FB4D00 08FB5C24 mario_bros/voices .rodata
+08FB5C24 08FB5DA4 mario_bros/music_players .rodata
+08FB5DA4 08FB67BC mario_bros/song_table .rodata
+08FB67BC 08FDC9B4 data/mario_bros/samples .rodata
+08FDC9B4 08FDF73C data/mario_bros/songs .rodata
+
+# The variables of the source files in RAM: START END NAME SECTION
+03000000 03000006 mario_bros/multiboot .bss
+03000008 03000B48 mario_bros/music_players .bss
+03000B48 03000F48 mario_bros/m4a_1 .bss

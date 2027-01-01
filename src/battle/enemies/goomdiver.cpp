@@ -21,6 +21,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+SplinePath *gActorSplinePath;
+
 /* The Goomdiver that hops (sprite 0x40C9) */
 enum GoomdiverHopAction
 {
@@ -56,13 +58,14 @@ enum GoomdiverSound
     SE_GOOMDIVER_STRIKE = 0x11D
 };
 
-extern s16 gGoomdiverPathPoints[][2]; /* 5 points in pixels */
+static s32 gSplinePathX;
+static s32 gSplinePathY;
+static s16 gGoomdiverPathPoints[5][2]; /* 5 points in pixels */
 
 /* four points from the hero, in pixels */
-extern const s16 gGoomdiverPathOffsets[][4][2];
-
-extern s32 gSplinePathX;
-extern s32 gSplinePathY;
+s16 gGoomdiverPathOffsets[][4][2] = {
+#include "data/battle/enemies/goomdiver/gGoomdiverPathOffsets.inc"
+};
 
 static void goomdiver_hop_fly(Actor *obj);
 static void goomdiver_swim_start(Actor *obj);
@@ -133,10 +136,10 @@ static void goomdiver_hop_fly(Actor *obj)
     }
 }
 
-s32 goomdiver_hop(Actor *obj)
+bool goomdiver_hop(Actor *obj)
 {
     obj->state = goomdiver_hop_start;
-    return 1;
+    return true;
 }
 
 /* The path: from the diver through four points around the hero. */
@@ -185,11 +188,11 @@ static void goomdiver_swim_strike(Actor *obj)
     }
 }
 
-s32 goomdiver_swim(Actor *obj)
+bool goomdiver_swim(Actor *obj)
 {
     obj->work[CURVE_PATH] = rand_below(3, mt19937_next());
     obj->state = goomdiver_swim_start;
-    return 1;
+    return true;
 }
 
 /* The routines for a fixed path are left over; the Goomdiver picks one by chance. */

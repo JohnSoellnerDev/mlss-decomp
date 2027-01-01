@@ -11,6 +11,43 @@
 #include "mario_bros/pause.h"
 #include "mario_bros/player_states.h"
 #include "struct/reset_info.h"
+#include "mario_bros/link_menu.h"
+
+struct MbMain gMb;
+MbFn *gIrqHandlerTable[14]; /* the interrupt handlers of crt0.s look here */
+
+u8 gMbGameKind;
+u8 gMbPlayerCount;
+u8 gMbNoCartridge;
+u8 gMbFigureMask;
+
+MbFn *const gIrqHandlers[14] = {
+#include "data/mario_bros/main/gIrqHandlers.inc"
+};
+
+/* MbMain.stage */
+MbFn *const gStageHandlerTable[] = {
+#include "data/mario_bros/main/gStageHandlerTable.inc"
+};
+
+/* MbMain.mainPhase */
+MbFn *const gMainPhaseTable[] = {
+#include "data/mario_bros/main/gMainPhaseTable.inc"
+};
+
+/* Tables of the program */
+MbFn *const gVblankCallbackTable[] = {
+#include "data/mario_bros/main/gVblankCallbackTable.inc"
+};
+
+const struct MbOam gOamEmptyEntry = {
+#include "data/mario_bros/main/gOamEmptyEntry.inc"
+};
+
+/* MbMain.dispatchStep */
+MbFn *const gDispatchStepTable[] = {
+#include "data/mario_bros/main/gDispatchStepTable.inc"
+};
 
 /* Restarts the console, which goes back to the title of the game; passes the record on to it. */
 void mb_soft_reset(void)

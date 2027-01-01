@@ -14,6 +14,12 @@
 #include "mario_bros/title.h"
 #include "struct/sio_multi_cnt.h"
 
+struct MultiBootParam gMbMultiBoot;
+u32 gMbLinkUnused1[2]; /* nothing uses these */
+u32 gMbLinkUnused2;
+const u8 *gMbBootProgram;
+u32 gMbBootProgramSize;
+
 #define CABLE_WAIT_FRAMES 304
 #define MESSAGE_Y         20
 #define SIGN_X            152
@@ -27,6 +33,11 @@
 /* ==========================================================================
  * Set-up and battle options
  * ========================================================================== */
+
+/* enum MbLinkPhase */
+MbLinkPhaseFn *const gLinkPhaseTable[] = {
+#include "data/mario_bros/link_menu/gLinkPhaseTable.inc"
+};
 
 /* Leaves the link menu: back to the title screen */
 void mb_link_to_title(void)

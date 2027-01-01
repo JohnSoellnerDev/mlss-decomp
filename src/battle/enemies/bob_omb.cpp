@@ -226,7 +226,7 @@ static void bob_omb_explode(Actor *obj)
     }
 }
 
-u32 bob_omb_run_and_explode(Actor *obj)
+bool bob_omb_run_and_explode(Actor *obj)
 {
     if (obj->work[DROP_DISTANCE] == 0)
     {
@@ -236,16 +236,16 @@ u32 bob_omb_run_and_explode(Actor *obj)
 
     obj->dx = BOB_OMB;
     obj->state = bob_omb_hop_up;
-    return 1;
+    return true;
 }
 
 /* For the Time Bob-omb the arguments are the place it stops at first, for the Bob-omb the distance from the
  * hero and the speed. */
-u32 time_bob_omb_run_and_explode(Actor *obj)
+bool time_bob_omb_run_and_explode(Actor *obj)
 {
     obj->dx = TIME_BOB_OMB;
     obj->state = bob_omb_hop_up;
-    return 1;
+    return true;
 }
 
 static void bob_omb_hop_up(Actor *obj)

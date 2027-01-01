@@ -323,7 +323,7 @@ static void plain_egg_third_hop(Actor *obj)
 
 /* If there is room for another enemy, a Sharpea hatches where the egg lands; else the egg flies on at the
  * hero. */
-u32 lakipea_throw_egg(Actor *obj)
+bool lakipea_throw_egg(Actor *obj)
 {
     obj->work[EGG_SLOT] = find_enemy_slot(ENEMY_SHARPEA);
 
@@ -332,7 +332,7 @@ u32 lakipea_throw_egg(Actor *obj)
     else
         obj->state = lakipea_throw_plain;
 
-    return 1;
+    return true;
 }
 
 u32 lakipea_throw_hatching_start(Actor *obj)

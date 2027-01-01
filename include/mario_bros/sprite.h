@@ -23,8 +23,6 @@ struct MbOam
     u16 affineParam;
 };
 
-extern const struct MbOam gOamEmptyEntry;
-
 /* What mb_sprite_add_affine and the drawing routines in RAM get: one sprite of any size */
 struct MbSprite
 {

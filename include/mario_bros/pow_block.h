@@ -23,9 +23,6 @@ enum MbPowShake
     SHAKE_FIELD = 2 /* what stands on a floor has been thrown up */
 };
 
-extern const u8 gPowCells[3][4]; /* enum MbCell: the block after the first, the second and the third hit */
-extern MbActorFn *const gPowHandlers[4]; /* enum MbPowState */
-
 void mb_players_pow(u8 id);
 void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell);
 u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell);

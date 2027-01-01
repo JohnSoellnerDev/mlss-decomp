@@ -72,7 +72,7 @@ static void splash_adv_return(Actor *self);
  * Splash Bros: the start and Mario's leap
  * ========================================================================== */
 
-s32 splash_bros_start(Actor *self)
+bool splash_bros_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
 
@@ -96,7 +96,7 @@ s32 splash_bros_start(Actor *self)
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-    return 1;
+    return true;
 }
 
 static void splash_bros_line_up(Actor *self)

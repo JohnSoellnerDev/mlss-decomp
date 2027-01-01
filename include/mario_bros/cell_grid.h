@@ -49,7 +49,5 @@ void mb_free_cell_grid(void);
 u8 mb_cell_get(s16 x, s16 y);
 void mb_cell32_put(u8 kind, u8 x, u8 y);
 void mb_cell_set(u8 kind, s16 x, s16 y);
-void mb_bg_scroll_to_regs(void);
-void mb_reset_players(void);
 
 #endif /* GUARD_MARIO_BROS_CELL_GRID_H */

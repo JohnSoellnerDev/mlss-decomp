@@ -8,12 +8,6 @@
 #define LINK_STAGE_START 0
 #define LINK_STAGE_LOST  2 /* "ERROR": the other consoles do not answer any more */
 
-extern MbFn *const gLinkGameIrqHandlers[14];
-extern MbFn *const gLinkClassicStageTable[3]; /* gMb.stage */
-extern MbFn *const gLinkBattleStageTable[3];
-extern const u8 gLinkErrorTilesUpper[3 * 32]; /* "E", "R" and "O" */
-extern const u8 gLinkErrorTilesLower[3 * 32];
-extern const u8 gLinkErrorLetters[5];
 extern const u16 gBattleObjPalette[0x100];
 
 void mb_link_vblank_handler(void);

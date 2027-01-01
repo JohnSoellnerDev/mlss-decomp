@@ -1,0 +1,22 @@
+# Source files of the program that receives the battle of Mario Bros.: START END NAME
+020000C0 020003DC mario_bros_boot/crt0
+020003DC 02000AE0 mario_bros_boot/main
+02000AE0 02001FD4 mario_bros_boot/receive
+02001FD4 02002E38 mario_bros_boot/mario
+02002E38 02003A64 mario_bros_boot/sky
+02003A64 02003A74 mario_bros_boot/libagbsyscall
+02003A74 02003AB0 libgcc/_call_via_rX
+02003AB0 02003B28 libgcc/_udivsi3
+02003B28 02003B2C libgcc/_dvmd_tls
+
+# The tables of the source files, and the files that tools/extract.py writes to data/ from the ROM:
+# START END NAME SECTION
+02000000 020000C0 data/mario_bros_boot/rom_header .rodata
+02003B2C 02003BC4 mario_bros_boot/main .rodata
+02003BC4 02003D30 mario_bros_boot/receive .rodata
+02003D30 020040A4 mario_bros_boot/mario .rodata
+020040A4 02004584 mario_bros_boot/sky .rodata
+02004584 020051A0 data/mario_bros_boot/graphics .rodata
+
+# The variables of the source files in RAM: START END NAME SECTION
+03000000 0300000C mario_bros_boot/sky .bss

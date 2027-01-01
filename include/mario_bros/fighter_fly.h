@@ -25,19 +25,6 @@ enum MbFlyState
 
 #define FLY_ANGER_MAX 2
 
-/* By MbActor.anger */
-extern const s32 gFlyGravity[3];      /* gravity */
-extern const s32 gFlySpeed[3][2];     /* to the left and to the right */
-extern const s32 gFlyJumpSpeed[2][3]; /* on the floors and at the bottom */
-extern const u8 gFlyPalettes[];
-extern const u16 gFlyRestFrames[3]; /* frames between two jumps */
-extern const u8 gFlyWingFrames[3];
-
-extern const u16 gFlyWingTiles[4];
-extern const u8 gFlyKickFrames[]; /* on its back it kicks faster and faster */
-extern MbActorFn *const gFlyStateTable[13];
-extern MbActorFn *const gFlyAnimateTable[13];
-
 void mb_fly_set_speed(struct MbActor *actor);
 void mb_fly_set_jump_speed(struct MbActor *actor);
 void mb_fly_set_palette(struct MbActor *actor);

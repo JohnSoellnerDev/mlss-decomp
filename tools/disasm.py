@@ -5,7 +5,7 @@
     tools/disasm.py --write [UNIT...]      asm/UNIT/FUNC.s for these units (all without names)
 
 asm/ is not in the repository: configure.py runs `--write` whenever config/ or this file
-changed, so asm/ always follows the lists in config/ and config/mario_bros/ (edits in asm/ get
+changed, so asm/ always follows the lists in config/ and its folders (edits in asm/ get
 overwritten). Files only change when their text does; files of functions that no longer
 exist are removed.
 
@@ -32,7 +32,6 @@ sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pyl
 import capstone
 from capstone import arm as csarm
 
-ROM_BASE = 0x08000000
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 EWRAM = (0x02000000, 0x02040000)
@@ -63,34 +62,34 @@ class Func:
 
 
 class Disassembler:
-    def __init__(self, rom, syms):
-        self.rom, self.syms = rom, syms
+    def __init__(self, rom, program):
+        self.rom, self.syms, self.base, self.end = rom, program.all_syms(), program.base, program.end
         self.thumb_cs = capstone.Cs(capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB)
         self.arm_cs = capstone.Cs(capstone.CS_ARCH_ARM, capstone.CS_MODE_ARM)
         for c in (self.thumb_cs, self.arm_cs):
             c.detail = True
             c.syntax = capstone.CS_OPT_SYNTAX_NOREGNAME  # r9-r12 instead of sb/sl/fp/ip
-        self.order = sorted(syms)
+        self.order = sorted(self.syms)
 
     def u16(self, a):
-        return struct.unpack_from("<H", self.rom, a - ROM_BASE)[0]
+        return struct.unpack_from("<H", self.rom, a - self.base)[0]
 
     def u32(self, a):
-        return struct.unpack_from("<I", self.rom, a - ROM_BASE)[0]
+        return struct.unpack_from("<I", self.rom, a - self.base)[0]
 
     def next_symbol(self, addr):
         import bisect
         i = bisect.bisect_right(self.order, addr)
         while i < len(self.order) and self.syms[self.order[i]].kind in ("ram", "label"):
             i += 1
-        return self.order[i] if i < len(self.order) else ROM_BASE + len(self.rom)
+        return self.order[i] if i < len(self.order) else self.end
 
     def decode(self, f, a):
         c = self.thumb_cs if f.thumb else self.arm_cs
         n = 4 if not f.thumb else (4 if (self.u16(a) & 0xF800) == 0xF000 else 2)
         if a + n > f.limit:
             return None
-        insn = next(c.disasm(self.rom[a - ROM_BASE:a - ROM_BASE + n], a, 1), None)
+        insn = next(c.disasm(self.rom[a - self.base:a - self.base + n], a, 1), None)
         if insn is None or insn.size != n:
             return None
         return insn
@@ -120,7 +119,7 @@ class Disassembler:
         elif f.end < f.limit:
             # bytes up to the next symbol belong to this function, except the zero padding
             # that aligns the next function to 4 bytes
-            gap = self.rom[f.end - ROM_BASE:f.limit - ROM_BASE]
+            gap = self.rom[f.end - self.base:f.limit - self.base]
             if not (len(gap) == 2 and f.limit % 4 == 0 and gap == bytes(2)):
                 f.end = f.limit
                 f.warnings.append(f"{len(gap)} bytes behind the last instruction up to {f.limit:08X}")
@@ -325,6 +324,11 @@ class Disassembler:
             f.unreached.add(a)
             covered.update(range(a, a + insn.size))
             a += insn.size
+        for a in f.unreached:
+            # a jump behind an endless loop, which -O0 leaves in the code
+            insn = f.insns[a]
+            if insn.id == csarm.ARM_INS_B and insn.operands[0].imm in f.insns:
+                f.labels.add(insn.operands[0].imm)
 
 
 # ---------------------------------------------------------------------------- output
@@ -417,7 +421,7 @@ class Writer:
             return f"{mn} {op.split(',')[0]}, {lab(pool)}"
         if insn.id in (csarm.ARM_INS_B, csarm.ARM_INS_BL) and ops and ops[0].type == csarm.ARM_OP_IMM:
             t = ops[0].imm
-            if t in f.labels and (insn.id == csarm.ARM_INS_B or t not in self.syms):
+            if t in f.labels and t != f.addr and (insn.id == csarm.ARM_INS_B or t not in self.syms):
                 return f"{mn} {lab(t)}"
             s = self.syms.get(t)
             if s is not None and s.is_func and (self.in_code(t) or "inline" in s.flags) and (s.kind == "thumb") == f.thumb:
@@ -532,7 +536,7 @@ class Writer:
                 b = a + 1
                 while b < f.end and b not in f.insns and b not in f.pool and b not in f.jt and b not in f.labels:
                     b += 1
-                chunk = dis.rom[a - ROM_BASE:b - ROM_BASE]
+                chunk = dis.rom[a - dis.base:b - dis.base]
                 for i in range(0, len(chunk), 16):
                     out.append("\t.byte " + ", ".join(f"0x{x:02X}" for x in chunk[i:i + 16]))
                 a = b
@@ -543,7 +547,7 @@ def write_some_units(job):
     """The part of write_units one process does: (functions, texts kept raw, files written, all files)."""
     import tempfile
     rom, program, todo, outroot = job
-    dis = Disassembler(rom, program.all_syms())
+    dis = Disassembler(rom, program)
     w = Writer(dis, [(s, e) for s, e, _ in program.units])
     funcs = []
     for u in todo:
@@ -618,7 +622,7 @@ def main():
         if not found:
             sys.exit(f"{name}: no such symbol")
         program, s = found[0]
-        dis = Disassembler(rom, program.all_syms())
+        dis = Disassembler(rom, program)
         w = Writer(dis, [(s, e) for s, e, _ in program.units])
         f = dis.analyze(s)
         print(f"@ {s.name} {s.addr:08X}..{f.end:08X} (limit {f.limit:08X})")

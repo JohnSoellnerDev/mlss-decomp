@@ -74,7 +74,7 @@ struct BattleEntry
     u8 layout;     /* row of gBattleLayouts */
     u8 gfxSizes;   /* entry of gBattleGfxSizes */
     s8 background; /* <= 0: the one of the room (gRoomBattleBackgrounds) */
-    u32 script;
+    ScriptAddr script;
     BattleEnemy enemies[6];
 };
 
@@ -211,7 +211,8 @@ public:
     void screen_to_map(s32 *x, s32 *y);
 };
 
-extern const BattleEntry gBattles[];
-extern const BattlePlace gBattleLayouts[][6];
+extern BattleEntry gBattles[];
+extern BattleGfxSizes gBattleGfxSizes[];
+extern BattlePlace gBattleLayouts[][6];
 
 #endif /* GUARD_STRUCT_BATTLE_PARAMS_H */

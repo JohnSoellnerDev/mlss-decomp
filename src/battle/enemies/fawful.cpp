@@ -120,8 +120,8 @@ enum BeamSweep
     BEAMS_WAIT = 4 /* between the two halves of 3 */
 };
 
-extern u16 gFawfulBeamLinks1[];
-extern u16 gFawfulBeamLinks2[];
+static u16 gFawfulBeamLinks1[12];
+static u16 gFawfulBeamLinks2[12];
 
 /* What flashes at an eye of the headgear */
 static Actor *eye_flash_create(Actor *obj, Actor *prev, s32 left, s32 up)
@@ -306,10 +306,10 @@ static void fawful_ball_fly_back(Actor *obj)
     }
 }
 
-u32 fawful_ball(Actor *obj)
+bool fawful_ball(Actor *obj)
 {
     obj->state = fawful_ball_charge;
-    return 1;
+    return true;
 }
 
 static void fawful_ball_charge(Actor *obj)
@@ -490,13 +490,13 @@ static void fawful_dive_knocked_up(Actor *obj)
 }
 
 /* The argument is the number of rounds (0: 5). */
-u32 fawful_dive(Actor *obj)
+bool fawful_dive(Actor *obj)
 {
     if (obj->work[ROUNDS_LEFT] == 0)
         obj->work[ROUNDS_LEFT] = 5;
 
     obj->state = fawful_dive_crouch;
-    return 1;
+    return true;
 }
 
 /* ==========================================================================
@@ -944,13 +944,13 @@ static void fawful_beams_sweep(Actor *obj)
 }
 
 /* The argument picks how they sweep (enum BeamSweep; 0: by chance). */
-u32 fawful_beams(Actor *obj)
+bool fawful_beams(Actor *obj)
 {
     if (obj->work[BEAMS_WAY] == 0)
         obj->work[BEAMS_WAY] = mt19937_next() & 3;
 
     obj->state = fawful_beams_charge;
-    return 1;
+    return true;
 }
 
 /* ==========================================================================
@@ -1080,10 +1080,10 @@ static void ring_ball_vanish(Actor *obj)
         actor_release(obj);
 }
 
-u32 fawful_ring(Actor *obj)
+bool fawful_ring(Actor *obj)
 {
     obj->state = fawful_ring_charge;
-    return 1;
+    return true;
 }
 
 static void fawful_ball_end(Actor *obj)

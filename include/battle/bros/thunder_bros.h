@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 thunder_bros_start(Actor *self);
+bool thunder_bros_start(Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_THUNDER_BROS_H */

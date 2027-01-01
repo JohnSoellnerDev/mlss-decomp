@@ -39,12 +39,12 @@ enum SoulAction
     SOUL_LOOKS_DOWN = 40
 };
 
-u32 soul_phantoms(Actor *obj);
-u32 soul_dark_ball(Actor *obj);
-u32 soul_helper_strike(Actor *obj);
-u32 soul_helper_dismiss(Actor *obj);
-u32 soul_helper_shoot(Actor *obj);
-u32 soul_helper_call(Actor *obj);
-u32 soul_lightning(Actor *obj);
+bool soul_phantoms(Actor *obj);
+bool soul_dark_ball(Actor *obj);
+bool soul_helper_strike(Actor *obj);
+bool soul_helper_dismiss(Actor *obj);
+bool soul_helper_shoot(Actor *obj);
+bool soul_helper_call(Actor *obj);
+bool soul_lightning(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_CACKLETTA_SOUL_H */

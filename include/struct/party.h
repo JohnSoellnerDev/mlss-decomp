@@ -8,8 +8,8 @@
 struct BroStats
 {
     u32 brosLevels; /* 2 bits per bros attack: the level picked last (World.brosLevels) */
-    u32 exp : 24;
-    u32     : 2;
+    u32 exp     : 24;
+    u32 unused7 : 2; /* Luigi starts with 3 */
 
     /* the bros attacks, 6 bits per kind (jump, hammer, hand): the hero can use it, */
     u32 brosJump   : 6;
@@ -139,6 +139,6 @@ extern Party *gParty; /* the party block: the bros' records, money, items and ge
 
 /* the two sprite records in the party block (gParty->sprites) */
 extern PartySpriteRec *gPartySpriteRecs;
-extern const LevelExp gLevelExpTable[2][99];
+extern LevelExp gLevelExpTable[2][99];
 
 #endif /* GUARD_STRUCT_PARTY_H */

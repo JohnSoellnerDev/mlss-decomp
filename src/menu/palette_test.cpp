@@ -13,9 +13,17 @@
 #include "system/heap.h"
 #include "system/task.h"
 
-extern const u8 gPaletteTestTiles[];
-extern const u8 gPaletteTestMap[];
-extern const u8 gPaletteTestPalette[];
+const u32 gPaletteTestMap[] = {
+#include "data/menu/palette_test/gPaletteTestMap.inc"
+};
+
+const u32 gPaletteTestPalette[] = {
+#include "data/menu/palette_test/gPaletteTestPalette.inc"
+};
+
+const u32 gPaletteTestTiles[] = {
+#include "data/menu/palette_test/gPaletteTestTiles.inc"
+};
 
 PaletteTestView::PaletteTestView(u8 prio, const char *tag) : Task(prio, tag)
 {

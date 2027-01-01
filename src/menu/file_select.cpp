@@ -76,28 +76,6 @@ enum FileSelectState
     FILE_SELECT_CLOSE
 };
 
-/* The file select screen's texts, per language */
-enum FileSelectText
-{
-    SAVE_TEXT_ROWS, /* the slot's menu, a text for each FileSelectRow */
-    SAVE_TEXT_COPY_TO = 6,
-    SAVE_TEXT_COPYING,
-    SAVE_TEXT_NO_FREE_SLOT,
-    SAVE_TEXT_ERASE,
-    SAVE_TEXT_ERASE_AGAIN,
-    SAVE_TEXT_ERASING,
-    SAVE_TEXT_YES,
-    SAVE_TEXT_NO,
-    SAVE_TEXT_COUNT
-};
-
-struct FileSelectTexts
-{
-    u8 *text[SAVE_TEXT_COUNT];
-};
-
-extern FileSelectTexts *gFileSelectTexts[];
-
 /* Opens the file select screen; it fades in from fadeColor. The keys repeat faster while it is open. */
 FileSelect::FileSelect(u8 prio, const char *tag, u16 flags) : Task(prio, tag)
 {
@@ -234,7 +212,7 @@ void FileSelect::run()
 
     /* the maps of the frame and of the slots are unpacked, one after the other */
     case FILE_SELECT_LOAD_MAPS:
-        packed = menu_gfx_get(MENU_GFX_SAVE_FRAME_MAP, NULL);
+        packed = menu_gfx_get(MENU_GFX_FILE_SELECT_MAP, NULL);
         frameMap = vramEnd;
         gMemFill(0, BG_VRAM + vramEnd, BG_MAP_SIZE);
         bgSize = unpack_to(packed, BG_VRAM + vramEnd, 0);
@@ -1195,7 +1173,7 @@ void FileSelect::draw_texts()
     /* the texts are drawn again: the box text and the area name */
     if (mode == SAVE_REDRAW_TEXT)
     {
-        FileSelectTexts *texts = gFileSelectTexts[gSys.lang];
+        MenuTexts *texts = gFileSelectTexts[gSys.lang];
 
         gMemFill(0, boxTiles, TEXT_BOX_SIZE);
 
@@ -1224,7 +1202,7 @@ void FileSelect::draw_texts()
         }
         else if (nextBlock == SAVE_BLOCK_FAILED)
         {
-            SaveMenuTexts *menuTexts = gSaveMenuTexts[gSys.lang];
+            MenuTexts *menuTexts = gSaveMenuTexts[gSys.lang];
             u32 i;
 
             /* the write failed: the failure message is printed */
@@ -1304,7 +1282,7 @@ void FileSelect::draw_texts()
         /* the slot has no area: its text is printed instead */
         if (infos[slot].area == NO_AREA)
         {
-            SaveMenuTexts *menuTexts = gSaveMenuTexts[gSys.lang];
+            MenuTexts *menuTexts = gSaveMenuTexts[gSys.lang];
 
             text_printer_setup(&areaPrinter, areaTiles, AREA_NAME_WIDTH, 0, 0, 0, 0, 2, 11, 4);
             text_set_string(&areaPrinter, 0, 8, menuTexts->text[SAVE_MENU_TEXT_NO_SAVE]);

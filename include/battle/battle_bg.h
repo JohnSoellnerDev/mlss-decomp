@@ -50,4 +50,13 @@ struct MapTileAnimDef
     const MapTileAnimFrameDef *frames;
 };
 
+extern BattleBg gBattleBgs[];
+extern u8 gBattleBgPaletteNumbers[];
+extern TilesetParts gBattleBgTilesetParts[];
+extern u16 gBattleBgMetatilePairs[][2];
+extern u16 gBattleBgLayoutSets[][2];
+
+/* The lists of the rectangle animations, NULL: none */
+extern MapTileAnimDef *gBattleBgRectAnims[];
+
 #endif /* GUARD_BATTLE_BATTLE_BG_H */

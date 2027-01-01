@@ -290,9 +290,9 @@ static void chomp_chain_follow(Actor *obj)
  * Setting up the parts and the launch
  * ========================================================================== */
 
-void mecha_chomp_init(Actor *obj)
+void mecha_chomp_init(ActorPart *part)
 {
-    obj->onHit = mecha_chomp_add_part;
+    part->body.state = mecha_chomp_add_part;
 }
 
 /* Only the broken one has the sparks. */
@@ -307,7 +307,7 @@ static void mecha_chomp_add_part(Actor *obj)
     obj->state = NULL;
 }
 
-s32 mecha_chomp_launch(Actor *obj)
+bool mecha_chomp_launch(Actor *obj)
 {
     obj->work[AIM_VARIANT] = MECHA_CHOMP_INTACT;
 
@@ -317,11 +317,11 @@ s32 mecha_chomp_launch(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = mecha_chomp_launch_start;
-    return 1;
+    return true;
 }
 
 /* The broken one: its lamp shows the other hero than the one it attacks. */
-s32 mecha_chomp_launch_feint(Actor *obj)
+bool mecha_chomp_launch_feint(Actor *obj)
 {
     obj->work[AIM_VARIANT] = MECHA_CHOMP_BROKEN;
 
@@ -331,7 +331,7 @@ s32 mecha_chomp_launch_feint(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = mecha_chomp_launch_start;
-    return 1;
+    return true;
 }
 
 static void mecha_chomp_launch_start(Actor *obj)

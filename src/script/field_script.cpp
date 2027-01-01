@@ -11,6 +11,20 @@
 #include "field/bros/bros_update.h"
 #include "field/bros/bros_walk.h"
 #include "field/bros/bros_water.h"
+#include "field/enemies/anuboo_gritty_goomba.h"
+#include "field/enemies/beanie_dry_bones.h"
+#include "field/enemies/blooper_sand_cheep.h"
+#include "field/enemies/enemy_base.h"
+#include "field/enemies/enemy_modes.h"
+#include "field/enemies/flies.h"
+#include "field/enemies/goomdiver_starkiss.h"
+#include "field/enemies/gunner_guy_boo_magikoopa.h"
+#include "field/enemies/ice_snifit_glurp.h"
+#include "field/enemies/laser_snifit_virus.h"
+#include "field/enemies/pestnut_chuck_guy.h"
+#include "field/enemies/spiny.h"
+#include "field/enemies/sworm.h"
+#include "field/enemies/troopea_and_others.h"
 #include "field/field_map.h"
 #include "field/field_map_anim.h"
 #include "field/field_map_load.h"
@@ -20,6 +34,7 @@
 #include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "field/obj_tween.h"
+#include "field/overlay_obj.h"
 #include "field/room_camera.h"
 #include "field/room_change.h"
 #include "field/room_sprites.h"
@@ -64,6 +79,10 @@
 #include "text/text_box_tiles.h"
 #include "text/text_layer.h"
 #include "text/text_system.h"
+
+Emotes *gFieldEmotes;
+TextLayer *gFieldText;
+FieldScriptState *gFieldScript;
 
 /* The task that owns the scripts of the field is always the room. A macro: with a local or a function for it most
  * of the commands do not match (docs/matching.md). */
@@ -116,7 +135,9 @@ struct ObjPlaySpriteCmd
 
 #define PATH_KEEP_Z 0x8000
 
-extern void *const gFieldBehaviours[];
+EnemyState gFieldBehaviours[] = {
+#include "data/script/field_script/gFieldBehaviours.inc"
+};
 
 #define FIELD_BEHAVIOUR_COUNT 0x34
 
@@ -253,7 +274,7 @@ enum RoomValue
     ROOM_VALUE_TIMER
 };
 
-extern SideScript *gSideScript;
+static SideScript *gSideScript;
 
 /* ScriptTask::cmd_start_thread kind: event thread 1, else 2 */
 #define START_THREAD_1_OR_2 2
@@ -441,7 +462,7 @@ void ScriptTask::count_anim(FieldObj *obj, ScriptThread *thread)
 }
 
 /* Starts a script on a thread that is free (mode: enum ScriptPlace). */
-void ScriptTask::start_on_free(FieldObj *obj, u8 mode, u32 pc)
+void ScriptTask::start_on_free(FieldObj *obj, u8 mode, ScriptAddr pc)
 {
     ScriptThread *thread;
 
@@ -5019,7 +5040,7 @@ void FieldScript::update_sprites()
 
 /* Starts the scripts of a new room: each object's own one, and script `pc` in the room's thread. The
  * watches are held back for 16 frames. */
-void FieldScript::start_room(u32 pc)
+void FieldScript::start_room(ScriptAddr pc)
 {
     gFieldScript->keysSet = 0;
     gFieldScript->keysThread = 0;
@@ -5044,7 +5065,7 @@ void FieldScript::start_room(u32 pc)
 
 /* Starts script `pc` for entry `index` of the room on a free event thread. The object waits meanwhile,
  * and FIELD_VAR_TOUCH tells the script from where it was touched: from `dir`, or from above or below. */
-void FieldScript::start_object_event(u8 index, u32 pc, u8 dir, u8 contact, u8 turns, u16 scriptId)
+void FieldScript::start_object_event(u8 index, ScriptAddr pc, u8 dir, u8 contact, u8 turns, u16 scriptId)
 {
     s32 startArgs[2];
     FieldObj *obj = *(ROOM->entries + index);
@@ -5401,7 +5422,7 @@ void FieldScript::clear_text_box()
 }
 
 /* Starts script `pc` on a free event thread, with `arg` in FIELD_VAR_START_ARG. */
-void FieldScript::start_event(u32 pc, u8 arg, u16 scriptId)
+void FieldScript::start_event(ScriptAddr pc, u8 arg, u16 scriptId)
 {
     s32 startArgs[2];
 
@@ -5421,7 +5442,7 @@ void FieldScript::start_event(u32 pc, u8 arg, u16 scriptId)
 }
 
 /* Ends what entry idx of the room is doing for its script and starts script `pc` in its thread. */
-void FieldScript::restart_object(u8 idx, u32 pc)
+void FieldScript::restart_object(u8 idx, ScriptAddr pc)
 {
     FieldObj *obj = *(ROOM->entries + idx);
     ScriptThread *thread = &obj->ai.thread;

@@ -12,9 +12,6 @@
 /* x wraps around at both ends of the field, 8 pixels beyond the screen */
 #define FIELD_MARGIN 8
 
-extern const s32 gPipeStartX[2];     /* where an actor waits in the left or right pipe */
-extern const s32 gPipeStartXWide[2]; /* a coin and a Freezie */
-
 void mb_enemy_gone(struct MbActor *actor);
 void mb_enemy_set_spawn_pos(struct MbActor *actor);
 void mb_enemy_wait_pipe(struct MbActor *actor);

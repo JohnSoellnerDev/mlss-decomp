@@ -53,19 +53,43 @@
 
 #define ICON_SWAP_FRAMES 9u /* the icons of the buttons change places */
 
+u8 gShadowShapeTiles[] = {
+#include "data/field/room_sprites/gShadowShapeTiles.inc"
+};
+
+u32 gTileBlock5x2Table[] = {
+#include "data/field/room_sprites/gTileBlock5x2Table.inc"
+};
+
+u8 gPaletteGrayPink[] = {
+#include "data/field/room_sprites/gPaletteGrayPink.inc"
+};
+
 /* Where the hammer's head is among the parts of the sprite, for each direction: a hit, one high up, and both
  * for mini Mario */
-extern const u8 gHammerHeadNodes[];
+u8 gHammerHeadNodes[] = {
+#include "data/field/room_sprites/gHammerHeadNodes.inc"
+};
 
-extern const s16 gButtonIconPlaces[]; /* x and y of the front bro's button, of the other one's */
+/* x and y of the front bro's button, of the other one's */
+s16 gButtonIconPlaces[] = {
+#include "data/field/room_sprites/gButtonIconPlaces.inc"
+};
 
 /* the same for each of 8 steps while they change places: x, y and 0 */
-extern const s16 gButtonIconSwapPlaces[];
+s16 gButtonIconSwapPlaces[] = {
+#include "data/field/room_sprites/gButtonIconSwapPlaces.inc"
+};
+
+/* and its shape and size (attributes 0 and 1) */
+u16 gButtonPictureAttrs[] = {
+#include "data/field/room_sprites/gButtonPictureAttrs.inc"
+};
 
 /* x and y of the picture of an action (enum BroButton) in the frame */
-extern const s8 gButtonPictureOffsets[];
-
-extern const u16 gButtonPictureAttrs[]; /* and its shape and size (attributes 0 and 1) */
+s8 gButtonPictureOffsets[] = {
+#include "data/field/room_sprites/gButtonPictureOffsets.inc"
+};
 
 #define BUTTON_PALETTE OAM_PALETTE(14)
 

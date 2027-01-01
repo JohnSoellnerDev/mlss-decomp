@@ -54,9 +54,9 @@ enum CellAffinePart
     AFFINE_SIZE = 6
 };
 
-extern const SpriteEntry *const gSpriteTables[]; /* the banks' tables of sprites */
+extern const SpriteEntry *gSpriteTables[]; /* the banks' tables of sprites */
 
-extern const TileArchive *const gTileArchives[];
+extern const TileArchive *gTileArchives[];
 extern u16 **gSpritePalettes[];
 extern u16 **gSpritePalettesBright[];
 
