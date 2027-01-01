@@ -74,8 +74,8 @@ struct AreaEntry
     u16 objList;     /* the area's record set in gRoomObjLists */
     u16 layerOffset; /* where BG1 and BG2 start (FieldMap()) */
 
-    u32 music    : 8; /* the song of the room */
-    u32 filler15 : 8;
+    u32 music    : 8;  /* the song of the room */
+    u32 filler15 : 8;  /* unknown */
     u32 blocks   : 16; /* Room.blockTable (get_room_blocks) */
 };
 

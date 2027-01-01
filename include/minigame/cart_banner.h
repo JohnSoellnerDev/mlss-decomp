@@ -18,8 +18,8 @@ class CartCounter
 {
 public:
     Sprite *digits[3]; /* hundreds, tens and ones */
-    u8 fillerC[8];
-    s32 x; /* 24.8 (nothing reads it) */
+    u8 fillerC[8];     /* unknown */
+    s32 x;             /* 24.8 (nothing reads it) */
     s32 y;
 
     s32 value;       /* the value shown */
@@ -62,10 +62,8 @@ class CartTitle
 {
 public:
     s16 timer; /* frames it has held */
-    u8 filler02[2];
     Sprite *sprite;
     s16 state; /* enum CartTitleState */
-    u8 filler0A[2];
 
     s32 x;
     s32 y;

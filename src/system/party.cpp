@@ -176,28 +176,28 @@ void party_init(void)
     gParty->coins = 0;
 
     /* the goods start as never had */
-    for (i = 0; i < 32; i++)
+    for (i = 0; i < ITEM_COUNT; i++)
         gParty->items[i] |= NEVER_HAD;
 
     /* no key items yet */
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < KEY_ITEM_BYTES; i++)
         gParty->keyItems[i] = 0;
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < BEAN_COUNT; i++)
         gParty->beans[i] |= NEVER_HAD;
 
-    for (i = 0; i < 56; i++)
+    for (i = 0; i < BADGE_COUNT; i++)
         gParty->badgeCount[i] |= NEVER_HAD;
-    for (i = 0; i < 56; i++)
+    for (i = 0; i < PANTS_COUNT; i++)
         gParty->pantsCount[i] |= NEVER_HAD;
 
-    for (i = 0; i < 16; i++)
+    for (i = 0; i < ACCESSORY_COUNT; i++)
         gParty->accessoryCount[i] |= NEVER_HAD;
-    for (i = 0; i < 56; i++)
+    for (i = 0; i < BADGE_COUNT; i++)
         gParty->badgeOrder[i] |= GEAR_NONE;
 
-    for (i = 0; i < 56; i++)
+    for (i = 0; i < PANTS_COUNT; i++)
         gParty->pantsOrder[i] |= GEAR_NONE;
-    for (i = 0; i < 16; i++)
+    for (i = 0; i < ACCESSORY_COUNT; i++)
         gParty->accessoryOrder[i] |= GEAR_NONE;
 
     /* the two starting pants are owned and put on */

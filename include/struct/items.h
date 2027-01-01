@@ -39,9 +39,9 @@ struct ItemEntry
     u8 shopIcon; /* its icon among the shop's tiles */
     u8 icon;     /* its icon among the bag's tiles */
     u8 rateClass;
-    u8 flags;   /* ITEM_IN_FIELD, ITEM_IN_BATTLE */
-    u8 forBoth; /* both bros get it */
-    u8 filler6[0x8 - 0x6];
+    u8 flags;              /* ITEM_IN_FIELD, ITEM_IN_BATTLE */
+    u8 forBoth;            /* both bros get it */
+    u8 filler6[0x8 - 0x6]; /* unknown */
 
     u16 amount; /* how much it restores or raises, or ITEM_AMOUNT_QUARTER, ... */
     u16 price;
@@ -165,17 +165,14 @@ struct GearRow
     u8 ***names; /* per language: name, description */
     u16 price;
     u8 stat1; /* GEAR_STAT_*: the stat of the first bonus */
-    u8 filler7;
     u16 amount1;
 
     u8 stat2; /* the same of the second bonus, or an enum GearEffect - 1 (a row of gGearEffectTexts) */
-    u8 fillerB;
     u16 amount2;
     u8 rateClass;
-    u8 fillerF[0x11 - 0xF];
+    u8 fillerF[0x11 - 0xF]; /* unknown */
 
     u8 wearers; /* WEARER_MARIO, WEARER_LUIGI (struct/shop_menu.h) */
-    u8 filler12[0x14 - 0x12];
 };
 
 /* A row of gAccessoryTable (8 bytes): an accessory. */
@@ -183,7 +180,6 @@ struct AccessoryRow
 {
     u8 ***names;
     u8 stat; /* enum GearEffect - 1 */
-    u8 filler5[0x8 - 0x5];
 };
 
 /* gKeyItemTable: 0xC bytes per entry kind */
@@ -191,7 +187,7 @@ struct KeyItemEntry
 {
     u8 ***names; /* per language: name, description */
     u16 sprite;
-    u16 filler6;
+    u16 unused6; /* not padding: the ROM has values here */
     u32 anim;
 };
 
@@ -200,7 +196,7 @@ struct GearEffectText
 {
     u8 ***names;
     u8 icon;
-    u8 filler5[0x8 - 0x5];
+    u8 unused5; /* not padding: the ROM has values here */
 };
 
 extern ItemEntry gItemTable[];

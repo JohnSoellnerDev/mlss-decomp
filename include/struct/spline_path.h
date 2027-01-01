@@ -11,7 +11,6 @@ class SplinePath
 public:
     const s16 (*points)[2]; /* x and y of each */
     u16 count;
-    u8 filler6[2];
     s32 speed;
     s32 pos;
 

@@ -202,7 +202,7 @@ struct FieldObjWander
 /* An enemy that circles around a point, or holds a pose for a while. */
 struct FieldObjOrbit
 {
-    u8 filler0[0x36];
+    u8 filler0[0x36];     /* FieldObjWander's speeds, waits and lengths, which these enemies use too */
     u16 holdTimes[4];     /* frames, picked at random */
     s16 radii[4];         /* pixels, picked at random */
     s16 sectorWeights[8]; /* how often each eighth of the circle is picked */
@@ -239,7 +239,7 @@ enum PathMode /* what an enemy does at the last point of its path */
 /* A list of points to visit. */
 struct FieldObjPath
 {
-    u8 filler0[0x30];
+    u8 filler0[0x30]; /* FieldObjWander's speeds and waits, which these enemies use too */
     u8 mode     : 2;
     u8 random   : 1; /* goes to the next or the previous point at random */
     u8 backward : 1;
@@ -251,7 +251,7 @@ struct FieldObjPath
     s16 z[16];
     s8 cur; /* point it is at */
     s8 next;
-    u8 filler94[4];
+    u8 filler94[4]; /* unknown; part of the size of FieldObjAiParams */
 };
 
 union FieldObjAiParams
@@ -310,7 +310,6 @@ struct FieldObjAi
     u16 moveFromX; /* position when the last move started, pixels */
     u16 moveFromY;
     u16 moveFromZ;
-    u8 filler172[2];
 
     s32 moveFrames; /* the frames a move takes; step moves: its length */
     u16 index;      /* which of the four speeds, waits, ... it uses now */
@@ -324,7 +323,7 @@ struct FieldObjAi
     u8 bit3  : 1;
     u8 bit4  : 1;
     u8 bit5  : 1;
-    u8 filler1D7[1];
+    u8 filler1D7[1]; /* unknown */
 
     /* 0x1D8 */
     bool broInReach : 1;
@@ -354,10 +353,9 @@ struct SpriteSave
     u16 hold     : 1;
     u16 unused1  : 6;
 
-    u8 filler2;
+    u8 filler2; /* unknown; only the stray read in enemy_check_move uses it */
     u8 anim;
     u8 frame;
-    u8 filler5;
     u16 frameTime;
     u16 animTime;
     u16 scaleX;
@@ -442,7 +440,7 @@ public:
     s16 prevSpriteY;
     u8 index;         /* its place in Room.entries */
     u8 defaultRecord; /* 0x55 */
-    u8 filler56[2];
+    u8 filler56[2];   /* unknown */
 
     FieldObjAi ai; /* 0x58 */
 
@@ -550,7 +548,6 @@ public:
     s16 savedMoveSpeed; /* moveSpeed before the jump, restored on landing */
     s16 speedX;
     s16 speedY;
-    u8 filler246[2];
 
     s32 gravity;         /* 0x248: taken off speedZ each frame of a jump */
     s32 jumpStartZ;      /* posZ + zOffset when the jump started */
@@ -564,10 +561,9 @@ public:
     s16 defaultJumpSpeed;
     s16 defaultGravity;
     s16 savedGravity; /* defaultGravity to restore (FieldObj::set_jump_gravity) */
-    u8 filler26A[2];
-    u16 paletteAnim; /* 0x26C: the animation of its palette (PaletteFader::anim_find), or NO_PALETTE_ANIM */
-    u8 paletteSlot;  /* where it runs (PaletteFader::anim_start), or NO_PALETTE_SLOT */
-    u8 filler26F;
+    u8 filler26A[2];  /* unknown */
+    u16 paletteAnim;  /* 0x26C: the animation of its palette (PaletteFader::anim_find), or NO_PALETTE_ANIM */
+    u8 paletteSlot;   /* where it runs (PaletteFader::anim_start), or NO_PALETTE_SLOT */
 
     s16 boxOfsY; /* 0x270: collision box with other objects: y offset from posY, sizes */
     u16 boxWidth;
@@ -604,7 +600,6 @@ public:
     u32 moveStopsAtTiles : 1; /* the move ends when a map cell stops it */
     u32 moveLock         : 3; /* the axes that have arrived */
     s32 pivotEntry       : 8; /* the object a swinging move turns around, < 0: none */
-    u8 filler2B9[3];
 
     s32 moveStartX; /* 0x2BC */
     s32 moveStartY;
@@ -618,7 +613,6 @@ public:
     s16 moveStepZ;
     u16 moveTime; /* frames run and to run */
     u16 moveDuration;
-    u8 filler2E2[2];
 
     s32 pivotX; /* 0x2E4: a swinging move turns around it */
     s32 pivotY;
@@ -648,9 +642,8 @@ public:
     u16 stretchXFrames;
     u16 stretchYFrames;
 
-    s16 rotationStart; /* 0x322: the sprite's rotation when the tween started */
-    s16 rotationStep;  /* step per frame */
-    u8 filler326[2];
+    s16 rotationStart;  /* 0x322: the sprite's rotation when the tween started */
+    s16 rotationStep;   /* step per frame */
     s32 rotationTarget; /* 0x328: target offset from the base, 8.8 */
     s32 rotationOffset;
     u16 rotationCount;          /* frames run */
@@ -859,11 +852,10 @@ public:
     u32 waterFilled : 1; /* has drunk water he can spit */
     u32 inBarrel    : 1; /* walks around in a barrel */
     u32             : 1;
-    s32 maxZ; /* 0x35C: he does not rise above it */
-    u8 filler24[0x362 - 0x360];
-    s16 prevSpeedX; /* 0x362 */
+    s32 maxZ;                   /* 0x35C: he does not rise above it */
+    u8 filler24[0x362 - 0x360]; /* unknown */
+    s16 prevSpeedX;             /* 0x362 */
     s16 prevSpeedY;
-    u8 filler2A[2];
 
     BroButtonState *button; /* 0x368 */
     Sprite *attached;       /* 0x36C: a second sprite drawn with him */
@@ -871,7 +863,6 @@ public:
     s8 attachedX; /* its position relative to his */
     s8 attachedY;
     s8 attachedDepth;
-    u8 filler39[0x378 - 0x375];
     SpriteSave attachedSave; /* 0x378 */
     Bro *partner;            /* 0x388 */
 
@@ -963,7 +954,6 @@ public:
     u32                : 3;
     u8 savedHeading; /* 0x33F: from before the spin */
     s8 spinTimer;    /* 0x340 */
-    u8 filler5[3];
     EnemyBody *body; /* 0x344: the second object it is made of */
 
     Enemy(u32 defId, u32 index);
@@ -1007,8 +997,8 @@ public:
     u8 statePending : 1;
     u8 pendingState : 3; /* the same for the body */
     u8              : 3;
-    u8 filler1[7];
-    Enemy *enemy; /* 0x344: the object it belongs to */
+    u8 filler1[7]; /* unknown */
+    Enemy *enemy;  /* 0x344: the object it belongs to */
 
     EnemyBody(u32 def, u32 index, u8 bodyDef, Enemy *enemy);
 };

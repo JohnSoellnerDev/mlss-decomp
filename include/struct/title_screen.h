@@ -22,7 +22,6 @@ public:
 struct TitleZoom
 {
     s16 t; /* speed, then the row of the table */
-    u8 filler2[2];
     s32 y;
     s32 scaleX; /* 0x100: normal */
     s32 scaleY;
@@ -132,7 +131,6 @@ public:
     u8 skipping : 1; /* fades out of the intro */
     u8 canSkip  : 1;
     u8 row      : 2; /* the cursor jumps up to it */
-    u8 filler1E[2];
 
     s32 heroX; /* 24.8, like the others */
     s32 heroY;
@@ -141,23 +139,21 @@ public:
     TitleZoom zooms[3]; /* BG2, TITLE_ZOOM1 and TITLE_ZOOM2 */
 
     s16 promptSpeed;
-    u8 filler5E[2];
     s32 promptY;
     s32 cursorX;
     s32 cursorY;
     s16 cursorSpeedX;
     s16 cursorSpeedY;
-    u8 filler70[0x80 - 0x70];
+    u8 filler70[0x80 - 0x70]; /* unknown */
 
-    s8 parts[TITLE_PARTS]; /* enum TitlePart */
-    u16 frame;             /* since the hero's last step began */
-    u8 filler88[0x94 - 0x88];
+    s8 parts[TITLE_PARTS];    /* enum TitlePart */
+    u16 frame;                /* since the hero's last step began */
+    u8 filler88[0x94 - 0x88]; /* unknown */
 
     BgAffineSrc affSrc; /* BG2 */
     BgAffineDst affDst;
     TitleRecord *record;
     s8 cursor;
-    u8 fillerBD[3];
     Sprite *sprites[9]; /* enum TitleSprite */
 
     TitleScreen(u32 prio, const char *tag, u32 mode);

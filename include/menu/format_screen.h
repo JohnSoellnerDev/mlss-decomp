@@ -24,7 +24,6 @@ class FormatScreen : public Task
 public:
     u8 answerNo : 1;
     u8 timer; /* frames left of the last message */
-    u8 filler1E[0x20 - 0x1E];
 
     u8 *textBuf;
     u8 *pageTiles; /* textBuf, aligned: the text of the five pages, FORMAT_PAGE_TILES each */
@@ -35,7 +34,6 @@ public:
     u16 *windowMap;
 
     u16 nextBlock; /* save block to erase next */
-    u8 filler3E[0x40 - 0x3E];
     PopupWindow window;
     Sprite *cursor;
 
@@ -60,7 +58,6 @@ class SaveErrorScreen : public Task
 {
 public:
     u8 timer; /* frames left until it closes by itself */
-    u8 filler1D[0x20 - 0x1D];
     u8 *textBuf;
     u8 *tiles; /* textBuf, aligned */
     u16 *map;

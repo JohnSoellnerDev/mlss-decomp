@@ -72,7 +72,6 @@ struct ObjListHead
     u8 firstPalette; /* the ones below are not for sprites */
     u8 initialAffine;
     u8 firstAffine; /* the same for affine matrices */
-    u8 filler7;
 
     u16 vramEnd; /* OBJ VRAM from here on is filled anew each frame */
     u16 initialVramEnd;

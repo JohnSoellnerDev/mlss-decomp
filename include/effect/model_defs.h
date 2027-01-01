@@ -18,7 +18,6 @@ struct ModelFace
 {
     const Vec3 *v[3];
     u16 tile;
-    u16 filler;
 };
 
 /* A link of a chain moved by chain_links_step: each link is pulled back to within len of its neighbors.
@@ -27,7 +26,6 @@ struct ChainLink
 {
     s16 len;
     u8 moves; /* bit 0 */
-    u8 filler3;
 
     s32 vx;
     s32 vy;
@@ -36,7 +34,7 @@ struct ChainLink
     s32 x;
     s32 y;
     s32 z;
-    u8 filler1C[0x28 - 0x1C];
+    u8 filler1C[0x28 - 0x1C]; /* unknown */
 };
 
 extern u8 tile_rect_fill[];

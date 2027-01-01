@@ -206,7 +206,6 @@ u8 gButtonIconSizes[] = {
 struct WhirlpoolExit
 {
     u16 room; /* the one the whirlpool is in */
-    u16 filler2;
     RoomExit exit;
 };
 

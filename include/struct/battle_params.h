@@ -60,7 +60,6 @@ struct BattleEnemy
     s8 gfx   : 3; /* which of World.partGfx has its graphics (negative: none) */
     u8 ring  : 2; /* not 0: belongs together with the others that have the same number (ActorPart.link) */
     u8       : 2;
-    u8 filler3;
 };
 
 /* BattleEntry.flags */
@@ -106,9 +105,8 @@ struct MapTileAnim
     u8 frame;
     u8 timer;
     u8 frameCount;
-    u8 filler5;
+    u8 filler5; /* unknown */
     u8 durations[16];
-    u8 filler16[0x18 - 0x16];
 
     u16 *rects0[16]; /* on layer 0 (NULL: none) */
     u16 *rects1[16];
@@ -134,12 +132,11 @@ public:
     s16 scaleY;
 
     /* Drift and the scroll positions */
-    u8 filler2C;
+    u8 filler2C; /* unknown */
     u8 driftPhase;
     u8 driftRate; /* quarter steps a frame */
-    u8 filler2F;
-    u16 backX;   /* scroll of BG0 */
-    s16 groundX; /* scroll of BG1 */
+    u16 backX;    /* scroll of BG0 */
+    s16 groundX;  /* scroll of BG1 */
     u16 backY;
     s16 groundY;
 
@@ -153,7 +150,6 @@ public:
     PaletteFader *fader; /* runs the palette animations */
     u8 paletteAnims[4];  /* their slots in the fader */
     u8 animLock;         /* stops the tile animations */
-    u8 filler771[0x774 - 0x771];
     BattleBackground(u8 prio, const char *tag, u16 selector, s16 x, s16 y, PaletteFader *fader);
     ~BattleBackground();
     virtual void run();

@@ -38,7 +38,6 @@ struct DrawNode
                       * then the layer it got each frame); 0: drawn on the shared rows */
     u8 noShadow : 1;
     u8 rest     : 2;
-    u8 fillerD[0x10 - 0xD];
 };
 
 #endif /* GUARD_STRUCT_SPRITE_NODE_H */

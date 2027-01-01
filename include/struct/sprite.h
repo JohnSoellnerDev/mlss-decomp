@@ -99,7 +99,6 @@ struct Sprite
     s16 animTime;   /* time since the animation started */
     u16 vramOffset; /* of its tiles in OBJ VRAM */
     u16 vramSize;
-    u8 filler32[0x34 - 0x32];
 
     OamNode *oamNodes; /* its first entry in the frame's OAM list */
     u8 *animSet;

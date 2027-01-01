@@ -86,8 +86,7 @@ struct ActorPart
     PartSetup *setup;
     ScriptAddr turnScript; /* enemies: PartTemplate.turnScript */
 
-    s16 id; /* PART_ID_MARIO, PART_ID_LUIGI or an index in gPartTemplates */
-    u8 fillerEE[0xF0 - 0xEE];
+    s16 id;             /* PART_ID_MARIO, PART_ID_LUIGI or an index in gPartTemplates */
     PartTemplate *tmpl; /* enemies: their copy of it (BattleWork.templates) */
     u8 slot;            /* its index in gWorld->slots */
     s8 level;
@@ -138,7 +137,6 @@ struct ActorPart
 
     /* heroes: enum GearEffect of the worn badge, trousers and accessory, 0 for none */
     u8 gearEffect[3];
-    u8 filler12E[0x130 - 0x12E];
 
     /* as 8.8 fixed point, to weigh them against those of the other side */
     s32 level_8_8()

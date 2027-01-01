@@ -17,7 +17,6 @@ struct KeyRecord
     u8 delay;       /* frames before the first repeat */
     u8 interval;    /* frames between later repeats */
     u8 counters[8]; /* frames left to the next repeat, per gKeyRepeatMaskPairs group */
-    u8 filler12[2];
 };
 
 /* Sys.keys: the input slots. Slots 2 and 3 are set up like the others but nothing reads them. */
@@ -85,13 +84,11 @@ struct Sys
     u16 bgPalDirty;
     DmaQueueEntry *volatile dmaQueue;
     u8 dmaCount;
-    u8 filler9[0xC - 0x9];
 
     Task *listHead;
     Task *iter;
     Task *current;
     u8 taskCount;
-    u8 filler19[0x1C - 0x19];
     u32 updateCount; /* counts every frame */
     u32 frameCount;
     u32 playTime;      /* play time in frames; counts while tickOn is set */
@@ -105,7 +102,6 @@ struct Sys
     u16               : 1;
     u16 keysForced; /* keys reported held at every poll */
     u16 keysOnce;   /* keys reported pressed at the next poll only */
-    u8 filler7E[0x80 - 0x7E];
 
     union /* the shadow OAM: two buffers */
     {
@@ -148,7 +144,7 @@ struct Sys
     u16 music0TickRamping : 1; /* player 1 word (sound command 8) */
     u16 music1TickRamping : 1; /* player 2 word */
     u16 rampUnk7          : 1;
-    u8 filler88E[0x890 - 0x88E];
+    u8 filler88E[0x890 - 0x88E]; /* unknown */
 
     /* Levels are 8.8 fixed point: the high byte goes to the sound driver. */
     u16 soundVol;
@@ -172,13 +168,12 @@ struct Sys
     s16 musicTickStep[2];
     u8 lang; /* enum Language */
     u8 vblankCount;
-    u8 filler8C2[0x8C4 - 0x8C2];
 
     void (*irqCallback)(void);
-    u8 *mathRoutines; /* IWRAM copy of the math routines */
-    u8 *memRoutines;  /* IWRAM copy of the memory routines */
-    Mt19937 *mt;      /* state of the random number generator */
-    u8 filler8D4[0x8D8 - 0x8D4];
+    u8 *mathRoutines;            /* IWRAM copy of the math routines */
+    u8 *memRoutines;             /* IWRAM copy of the memory routines */
+    Mt19937 *mt;                 /* state of the random number generator */
+    u8 filler8D4[0x8D8 - 0x8D4]; /* unknown */
 };
 
 extern Sys gSys;

@@ -220,7 +220,7 @@ struct GoomdiverParams
     WanderParams wander;
     u16 lookInterval;
     EnemyBox sight;
-    u8 filler22[8];
+    u8 filler22[8]; /* unknown */
     u8 noticeTime[4];
 
     u16 dive[4]; /* enum GoomdiverDive */
@@ -320,7 +320,7 @@ struct LakipeaParams
 /* Hops from place to place and at the bros */
 struct BlooperParams
 {
-    u8 filler0[0x26];
+    u8 filler0[0x26]; /* starts with what enemy_load_wander_raw copies out */
     u16 hopSpeed[4];
     u8 hopLength[4];
     u16 fallSpeed[4];
@@ -391,15 +391,15 @@ struct DiveParams
 /* Throws ice at a bro */
 struct IceSnifitParams
 {
-    u8 filler0[0x22];
+    u8 filler0[0x22]; /* unknown */
     u16 walkSpeed[2];
-    u8 filler26[2];
+    u8 filler26[2]; /* unknown */
     EnemyBox sight;
 
     u8 throwAnimSpeed[2];
     u16 throwSpeed[2];
     s8 longThrowChance; /* percent */
-    u8 filler35;
+    u8 filler35;        /* unknown */
     s8 throwWait;
     s8 longThrowWait;
 
@@ -426,7 +426,7 @@ struct BooParams
 struct MagikoopaParams
 {
     WanderParams wander;
-    u8 filler1A[2];
+    u8 filler1A[2]; /* unknown */
     u16 bodyJumpSpeed[4];
     s8 bodyJumpGravity[4];
     s8 bodyAnimSpeed[4];
@@ -438,7 +438,7 @@ struct MagikoopaParams
 struct SandCheepParams
 {
     WanderParams wander;
-    u8 filler1A[0xE];
+    u8 filler1A[0xE]; /* unknown */
     u16 chaseSpeed[4];
 };
 

@@ -66,11 +66,9 @@ public:
     s16 param;
     u16 heroFlags; /* HERO_FLAG_* */
     s16 hurtTimer;
-    u8 filler6[2];
     CartObj *child; /* moves with the hero while he is hurt */
     u16 unused;
     u8 savedAnim; /* the sprite's record before he was hurt */
-    u8 fillerF;
     s32 floorY;
     CartHero(const CartSpawn *spawn, u16 flags);
     virtual ~CartHero();
@@ -122,10 +120,10 @@ public:
 class CartPole : public CartObj
 {
 public:
-    s16 drift; /* x speed against the camera */
-    u8 filler2[2];
+    s16 drift;     /* x speed against the camera */
+    u8 filler2[2]; /* unknown */
     u16 unused;
-    u8 filler6[2];
+    u8 filler6[2]; /* unknown */
     u16 param;
     CartPole(const CartSpawn *spawn, u16 param);
     virtual ~CartPole();
@@ -265,7 +263,6 @@ class CartBattery : public CartObj
 {
 public:
     s16 param;
-    u8 filler2[2];
     Vec2 home; /* the spot it hops on */
     CartBattery(const CartSpawn *spawn, u16 param);
     virtual ~CartBattery();

@@ -110,7 +110,7 @@ public:
     MiniObj *bink;         /* throws in the barrels; the texts show above him */
     MiniObj *cheeringBink; /* comes in after three or four lines at once */
     MiniObj *pieces[BARREL_BOARD_SIZE][BARREL_BOARD_SIZE];
-    u8 filler98[0x10];
+    u8 filler98[0x10]; /* unknown */
 
     /* Frames until the next step of each moving row and column. While the board is dealt the first three
        of the columns are the time, the row and the column of the next piece. */

@@ -51,9 +51,8 @@ struct PauseMenuScript
 {
     ScriptAddr before; /* 0: none */
     ScriptAddr script;
-    u8 filler8[0xC - 0x8];
+    u8 filler8[0xC - 0x8]; /* unknown */
     u8 page;
-    u8 fillerD[0x10 - 0xD];
 };
 
 static u16 *gCircleWindowLines;

@@ -81,7 +81,7 @@ struct TextBox
     u16 waitFrames; /* the text goes on after so many frames */
 
     u16 flags;
-    u8 filler3E[3];
+    u8 filler3E[3]; /* unknown */
     u32            : 3;
     u32 soundMode  : 2; /* enum TextSoundMode */
     u32 sound      : 3; /* index into gTextSounds */

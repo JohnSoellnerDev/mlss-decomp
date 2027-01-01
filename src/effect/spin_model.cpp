@@ -21,7 +21,6 @@ struct SpinModel
     ModelVertex *vertices;
     u8 palette;
     u8 affine; /* its first OAM matrix */
-    u8 fillerA[2];
     ModelFace *faces;
 
     s32 angleX, angleY, angleZ;

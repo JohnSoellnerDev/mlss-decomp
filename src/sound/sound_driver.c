@@ -133,7 +133,6 @@ struct SoundInfo
 struct Voice
 {
     u8 flags;
-    u8 filler1;
     u16 sample;
     u32 pos;
 

@@ -15,18 +15,15 @@
 struct MapAnimSlot
 {
     u8 state; /* 0: free */
-    u8 filler1;
     u16 vramTile;
     u8 tileCount;
     u8 timer;
     s8 frameCount;
     s8 frame;
     u8 turns; /* ping-pong: turns so far; odd while running backwards */
-    u8 filler9;
 
     u16 tilesets[16]; /* gMapAnimTiles entry of each frame */
     u16 durations[16];
-    u8 filler4A[0x4C - 0x4A];
 };
 
 /* One frame of a tile animation in ROM. */
@@ -119,9 +116,9 @@ enum MapEdge
 class FieldMap : public Task
 {
 public:
-    s16 phase;    /* enum MapPhase (FieldMap::run) */
-    u16 selector; /* the map's row in gMapLayoutSets */
-    u8 filler20[0x22 - 0x20];
+    s16 phase;                /* enum MapPhase (FieldMap::run) */
+    u16 selector;             /* the map's row in gMapLayoutSets */
+    u8 filler20[0x22 - 0x20]; /* unknown */
 
     s16 startX; /* camera position the map starts with */
     s16 startY;
@@ -148,7 +145,6 @@ public:
     u8 layerFlags[3]; /* MAP_LAYER_*, low bits: drift direction (gDriftX, gDriftY) */
     u8 driftPhase[3];
     u8 driftRate[3]; /* quarter steps a frame */
-    u8 filler93;
 
     u16 *bgBuf;         /* tilemap of BG1-BG3, copied to VRAM when bgDirty is set */
     u16 *tilemap;       /* 0x800 metatile numbers a layer */
@@ -161,7 +157,6 @@ public:
     u8 blendFlags;   /* BLEND_ANIM_ACTIVE | a BLEND_ANIM_* mode */
     u8 blendBounces; /* ping-pong: turns so far; odd while walking backwards */
     u8 blendFrame;
-    u8 filler56F;
     u16 blendBldCnt;
     u16 blendTimer; /* frames left on the current keyframe */
     BlendKeyframe *blendKeys;
@@ -176,7 +171,6 @@ public:
     u8 waveBottom;
 
     u8 waveSpeed; /* waves that move the lines sideways (WAVE_VERTICAL: up and down) */
-    u8 filler589;
     u16 waveFreq;
     u16 waveAmp;
     u16 wavePhase;
@@ -187,7 +181,6 @@ public:
     u8 waveMode; /* WAVE_* */
     u8 waveGrowTimer;
     u8 changed; /* a map change was made this frame (FieldMap::make_change) */
-    u8 filler59A[0x59C - 0x59A];
 
     FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, PaletteFader *fader);
     ~FieldMap();

@@ -18,7 +18,7 @@ struct PointModel
     s16 x;
     s16 y;
     s16 z;
-    u8 filler18[3];
+    u8 filler18[3]; /* unknown */
     u8          : 7;
     u8 mirrored : 1; /* faces left */
 };

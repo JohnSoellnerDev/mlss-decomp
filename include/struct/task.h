@@ -63,7 +63,6 @@ struct TaskNode
     s16 y;
     s16 index;
     s16 step;
-    u8 filler1A[2];
 };
 
 /* An effect run by a script of halfwords (effect_spawn_at), on a node of the same pool */
@@ -85,7 +84,6 @@ struct EffectTask
     s16 y;
     s16 z;
     s16 frame;
-    u8 filler1A[2];
 };
 
 /* A node of World.rasterList, from the same pool: `handler` runs in the VCOUNT interrupt at scanline

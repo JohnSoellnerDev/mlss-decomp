@@ -12,7 +12,7 @@ struct CommandRing
 {
     TaskNode *next;
     void (*fn)(CommandRing *);
-    u8 filler8[4];
+    u8 filler8[4]; /* unknown */
     u8 *kinds; /* of each block (0x7F: a blank one, else added to base); NULL: only the block to go back */
     s16 index; /* the block in front */
     s16 count; /* blocks to set up */
@@ -27,8 +27,8 @@ struct BlockFlight
     TaskNode *next;
     void (*fn)(BlockFlight *);
     Actor *obj;
-    u8 fillerC[4];
-    s16 progress; /* 0 to 0x4000 */
+    u8 fillerC[4]; /* unknown */
+    s16 progress;  /* 0 to 0x4000 */
     s16 startX;
     s16 startY;
 };
@@ -38,13 +38,13 @@ struct HintWindow
 {
     TaskNode *next;
     void (*fn)(HintWindow *);
-    u8 filler8[4];
+    u8 filler8[4];          /* unknown */
     RasterNode *windowLine; /* sets the window up at its first scanline */
-    u8 filler10[2];
-    s16 scroll; /* of the text, 8.8 fixed point */
-    u8 filler14[2];
-    s16 holdTime; /* frames before the text starts to scroll */
-    s16 fits;     /* the text is narrow enough to stay still */
+    u8 filler10[2];         /* unknown */
+    s16 scroll;             /* of the text, 8.8 fixed point */
+    u8 filler14[2];         /* unknown */
+    s16 holdTime;           /* frames before the text starts to scroll */
+    s16 fits;               /* the text is narrow enough to stay still */
 };
 
 /* ListWindow.kind: it is to be drawn anew */
@@ -58,9 +58,9 @@ struct ListWindow
     u8 *items;
     s32 kind; /* 0-2; LIST_NEW */
     s16 row;
-    u8 filler12[2];
-    s16 scroll; /* 8.8 fixed point */
-    s16 count;  /* rows */
+    u8 filler12[2]; /* unknown */
+    s16 scroll;     /* 8.8 fixed point */
+    s16 count;      /* rows */
 };
 
 /* What the hint window tells about (World.hintMode) */

@@ -16,7 +16,6 @@ struct RingTestObjInit
     s16 unused;
     s16 spriteId;
     s8 anim;
-    u8 filler9[3];
 };
 
 /* An object that falls. Positions are 24.8. */
@@ -93,7 +92,7 @@ public:
     Vec2 camera;      /* 24.8 fixed point */
     TileRing *tilesA; /* BG1 */
     TileRing *tilesB; /* BG3 */
-    u8 filler34[8];
+    u8 filler34[8];   /* unknown */
 
     RingTestObj *child;
     u32 unused;

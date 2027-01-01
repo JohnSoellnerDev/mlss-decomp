@@ -10,11 +10,10 @@ class ChoiceScreenView;
 class ChoiceScreen : public Task
 {
 public:
-    u8 unused1C; /* only cleared */
-    u8 filler1D[0x24 - 0x1D];
+    u8 unused1C;              /* only cleared */
+    u8 filler1D[0x24 - 0x1D]; /* unknown */
     ChoiceScreenView *drawTask;
-    s8 choice; /* 0 or 1 */
-    u8 filler29;
+    s8 choice;     /* 0 or 1 */
     u16 savedBldy; /* the blend registers from before the fade */
     u16 savedBldcnt;
     u16 darkness; /* 8.8 fixed point, from 16 down to 0 */

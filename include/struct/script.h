@@ -414,7 +414,6 @@ struct MotionSlot
     s32 vx;
     s32 vy;
     u8 owner; /* what started it, see enum FieldThreadId */
-    u8 filler1D[0x20 - 0x1D];
 };
 
 /* How a command starts a script in another thread: the numbers are bits */
@@ -444,7 +443,6 @@ struct WatchBox
     /* left, right, front and back (its edges, or how far it reaches from the object); above, below */
     s16 box[6];
     s8 entry; /* a field object's entry index, or WATCH_BRO */
-    u8 fillerD[3];
 };
 
 /* After `delay` frames, when gScriptConditions[kind] returns `expect` for it, `script` is started
@@ -524,7 +522,7 @@ struct FieldScriptState
     u16 motionMask    : 4; /* bit i: motions[i] runs */
     u16 unused55B_5   : 2; /* only cleared */
     u16               : 1;
-    u8 filler55C;
+    u8 filler55C; /* unknown */
 
     s8 shakeStep;          /* the scene swings between -shakeAmp and shakeAmp */
     u16 shakeCount    : 6; /* swings left */
@@ -558,7 +556,7 @@ struct MenuScriptState
     u8 spriteCount : 7;
     u8 usesTweens  : 1; /* the screen's 12 sprites belong to the script */
     u8 unused      : 7;
-    u8 filler9A4[4];
+    u8 filler9A4[4]; /* unknown */
 };
 
 /* A menu script task (MenuScript()); its parent is the menu screen. */

@@ -182,7 +182,6 @@ public:
     u8 depth;
     u8 priority;
     u8 flags; /* CART_OBJ_NEAR_SCREEN */
-    u8 filler2F;
 
     CartObj(const CartSpawn *spawn);
     CartObj();
@@ -255,21 +254,19 @@ public:
     Vec2 offset; /* the center, from the hero */
 
     /* The wobble */
-    s16 wobbleX; /* added to the offset each frame of the wobble */
-    u8 filler16[2];
+    s16 wobbleX;    /* added to the offset each frame of the wobble */
+    u8 filler16[2]; /* unknown */
     s16 wobbleY;
-    u8 filler1A[2];
+    u8 filler1A[2];  /* unknown */
     s16 wobblePhase; /* gCosineTable index, +12 a frame from 1 until it passes 0xFF; 0: no wobble */
-    u8 filler1E[2];
+    u8 filler1E[2];  /* unknown */
     s16 lastWobbleY;
-    u8 filler22[2];
+    u8 filler22[2]; /* unknown */
     s16 unused;
-    u8 filler26[2];
 
     /* Whether it is on */
     Sprite *sprite;
     s16 flags; /* enum CartLightFlags */
-    u8 filler2E[2];
 
     /* Its size */
     s32 radius; /* pixels */
@@ -319,7 +316,6 @@ struct CartSpawn
     u8 depth;    /* the sprite's draw order */
     u8 priority; /* 0-3, the BG priority of all the sprite's parts */
     u8 kind;     /* picks the class (CartGame::create_obj, OldCartGame::create_obj) */
-    u8 fillerD[3];
 };
 
 /* A level of the mine cart game (gCartLevels) */
@@ -336,7 +332,6 @@ struct CartLevel
     u8 diamondGoal;      /* diamonds needed at the end of the level */
     u8 waterLine;        /* scanline, 0: none */
     u16 walkSpeed;
-    u8 filler1E[0x2];
 };
 
 class CartStep;

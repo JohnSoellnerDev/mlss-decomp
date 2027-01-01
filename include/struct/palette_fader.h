@@ -51,8 +51,7 @@ struct PaletteSlot
     u8 extraFrames;
     u16 timer;
     u16 extraTimer; /* cycle modes: the step they are at */
-    u8 filler0A[0xC - 0xA];
-    u16 *colors; /* the 16 colors the palette row held before the slot took it */
+    u16 *colors;    /* the 16 colors the palette row held before the slot took it */
     u16 *altColors;
     u16 *altColors2; /* may be NULL */
     s8 direction;    /* of the cycle: 1 or -1; 0 = the slot stands still */
@@ -60,8 +59,6 @@ struct PaletteSlot
     /* the palettes being blended */
     u8 step      : 4;
     u8 extraStep : 4;
-
-    u8 filler1A[0x1C - 0x1A];
 };
 
 #define NO_PALETTE_SLOT 0xFF   /* PaletteFader::anim_start: any slot, or there is none */
@@ -91,29 +88,24 @@ public:
     u16 *palettes;  /* copy of the 16 BG and the 16 OBJ palettes */
     void *routines; /* RAM copy of palette_routines */
     u8 slotCount;
-    u8 filler25[0x28 - 0x25];
     u32 takenRows;      /* palette rows the slots use: BG, then OBJ */
     PaletteSlot *slots; /* slotCount of them */
 
     /* Palette fade (started by PaletteFader::fade_start, drawn with PaletteFader::blend_rows) */
-    u16 fadeColor; /* BGR555 */
-    u8 fadeFlags;  /* PALETTE_FADE_* flags */
-    u8 filler33;
+    u16 fadeColor;   /* BGR555 */
+    u8 fadeFlags;    /* PALETTE_FADE_* flags */
     u16 fadeFrames;  /* fade length in frames, nonzero while a fade runs */
     u16 fadeBgMask;  /* BG palette rows to fade (bit n = row n) */
     u16 fadeObjMask; /* OBJ palette rows to fade (bit n = row n) */
-    u8 filler3A[0x3C - 0x3A];
 
     u16 *extraSrc;     /* extra 0xA0 colors to fade: source */
     u16 *extraDst;     /* extra 0xA0 colors to fade: destination */
     u16 savedFrames;   /* fadeFrames while the fade is held (PaletteFader::fade_hold) */
     u16 fadeSixteenth; /* fadeFrames / 16; nothing reads it */
     s8 fadeStep;       /* level step per update: 1 (toward the color) or -1 (away from it) */
-    u8 filler49;
 
     u16 fadeLevel;  /* fade level: 0 = original colors, fadeFrames = all fade color */
     u16 colorIndex; /* of the palette row being worked on */
-    u8 filler4E[0x50 - 0x4E];
 
     /* the three routines in the RAM copy (gfx/palette_blend.s) */
     void (*blendRows)(void *dst, const void *from, const void *to, u32 count, u32 level);

@@ -42,17 +42,17 @@ struct BroStats
     u16 stacheBase;
     u16 stache;
 
-    u16 jumpScale;   /* ActorPart.damageScale for jumps and bros attacks */
-    u16 hammerScale; /* the same for hammer blows */
-    u8 filler2E[0x30 - 0x2E];
+    u16 jumpScale;            /* ActorPart.damageScale for jumps and bros attacks */
+    u16 hammerScale;          /* the same for hammer blows */
+    u8 filler2E[0x30 - 0x2E]; /* unknown */
 
     u8 level;
 
     /* worn gear: badge (gBadgeTable row, or GEAR_NONE), trousers (gPantsTable row), accessory
      * (gAccessoryTable row) */
     u8 gear[3];
-    u8 gearStat[5]; /* what the worn gear does (enum WornStat): GearRow.stat1 or stat2 */
-    u8 filler39[0x3C - 0x39];
+    u8 gearStat[5];           /* what the worn gear does (enum WornStat): GearRow.stat1 or stat2 */
+    u8 unused39[0x3C - 0x39]; /* not padding: gBrosStartStats has values here */
 };
 
 /* BroStats.gearStat */
@@ -88,9 +88,9 @@ enum LevelStat
 
 struct LevelExp
 {
-    u8 inc[6];    /* by enum LevelStat */
-    u32 exp : 24; /* the experience the next level needs */
-    u8 filler9[3];
+    u8 inc[6];     /* by enum LevelStat */
+    u32 exp : 24;  /* the experience the next level needs */
+    u8 filler9[3]; /* the rows are 0xC bytes; a packed struct has to spell that out */
 } __attribute__((packed, aligned(2)));
 
 /* A bro's sprite in the party block (gParty + 0x78, two of them; gPartySpriteRecs points at them) */
@@ -103,12 +103,19 @@ struct PartySpriteRec
     u8 flipped    : 1; /* the sprite faces the other way */
     u8 upsideDown : 1; /* never set */
     u8 rest       : 6;
-    u8 filler6[2];
 };
 
 /* index into gParty->bros */
 #define PARTY_MARIO 0
 #define PARTY_LUIGI 1
+
+/* How much of each kind gParty has room for */
+#define ITEM_COUNT      32
+#define BEAN_COUNT      8
+#define KEY_ITEM_BYTES  8 /* one bit per key item */
+#define BADGE_COUNT     56
+#define PANTS_COUNT     56
+#define ACCESSORY_COUNT 16
 
 /* gParty: the two bros' records, the coins and how many of each item and gear row they carry
  * (worn gear included), with the order the gear rows were got in (party_init, party_give). */
@@ -118,17 +125,16 @@ struct Party
 
     PartySpriteRec sprites[2];   /* gPartySpriteRecs points at them */
     u16 coins;                   /* 9999 max */
-    u8 items[170 - 138];         /* per gItemTable entry: the amount carried (99 max, or ITEM_NEVER_HAD) */
-    u8 beans[178 - 170];         /* per gBeanTable entry (99 max, or ITEM_NEVER_HAD) */
-    u8 keyItems[186 - 178];      /* one bit per GOODS_KEY_ITEM */
-    u8 badgeCount[242 - 186];    /* per gBadgeTable row (9 max, or ITEM_NEVER_HAD) */
-    u8 pantsCount[0x12A - 0xF2]; /* per gPantsTable row */
-    u8 accessoryCount[0x13A - 0x12A]; /* per gAccessoryTable row */
+    u8 items[ITEM_COUNT];        /* per gItemTable entry: the amount carried (99 max, or ITEM_NEVER_HAD) */
+    u8 beans[BEAN_COUNT];        /* per gBeanTable entry (99 max, or ITEM_NEVER_HAD) */
+    u8 keyItems[KEY_ITEM_BYTES]; /* one bit per GOODS_KEY_ITEM */
+    u8 badgeCount[BADGE_COUNT];  /* per gBadgeTable row (9 max, or ITEM_NEVER_HAD) */
+    u8 pantsCount[PANTS_COUNT];  /* per gPantsTable row */
+    u8 accessoryCount[ACCESSORY_COUNT]; /* per gAccessoryTable row */
 
-    u8 badgeOrder[0x172 - 0x13A]; /* the gBadgeTable rows in the order they were got (GEAR_NONE: none yet) */
-    u8 pantsOrder[0x1AA - 0x172]; /* the gPantsTable rows in that order (the bros' worn rows first) */
-    u8 accessoryOrder[0x1BA - 0x1AA]; /* the gAccessoryTable rows in that order */
-    u8 filler1BA[0x1BC - 0x1BA];
+    u8 badgeOrder[BADGE_COUNT]; /* the gBadgeTable rows in the order they were got (GEAR_NONE: none yet) */
+    u8 pantsOrder[PANTS_COUNT]; /* the gPantsTable rows in that order (the bros' worn rows first) */
+    u8 accessoryOrder[ACCESSORY_COUNT]; /* the gAccessoryTable rows in that order */
 };
 
 #define MAX_COINS 9999

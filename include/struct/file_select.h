@@ -27,7 +27,6 @@ struct SaveSlotInfo
     u8 hours; /* play time, at most 99:59 */
     u8 minutes;
     u8 bros; /* the bro in front, 2: both together */
-    u8 filler19[3];
 };
 
 /* FileSelect.action: what happens once the slot menu has closed */
@@ -80,18 +79,18 @@ public:
     u8 *areaTiles; /* tiles of the slot's area name, in VRAM */
     TileHeap *tileHeap;
 
-    TextPrinter boxPrinter; /* writes into boxTiles (FileSelect::draw_text) */
-    u8 filler78[0xB4 - 0x78];
-    TextPrinter areaPrinter; /* writes into areaTiles */
-    const void *packed;      /* the graphics being unpacked */
+    TextPrinter boxPrinter;   /* writes into boxTiles (FileSelect::draw_text) */
+    u8 filler78[0xB4 - 0x78]; /* unknown */
+    TextPrinter areaPrinter;  /* writes into areaTiles */
+    const void *packed;       /* the graphics being unpacked */
     u8 *unpacked;
     s32 objTilesSize;
-    s32 bgSize;         /* of the data unpacked last */
-    u16 vramEnd;        /* where the next background data goes */
-    u16 frameMap;       /* VRAM offsets of the tilemaps: the frame, */
-    u16 slotMap;        /* the slot's box, */
-    u16 slotMapArea113; /* and the one for slots of area113Slots */
-    u8 fillerE0[0xE4 - 0xE0];
+    s32 bgSize;               /* of the data unpacked last */
+    u16 vramEnd;              /* where the next background data goes */
+    u16 frameMap;             /* VRAM offsets of the tilemaps: the frame, */
+    u16 slotMap;              /* the slot's box, */
+    u16 slotMapArea113;       /* and the one for slots of area113Slots */
+    u8 fillerE0[0xE4 - 0xE0]; /* unknown */
 
     u16 fadeColor; /* what the screen fades in from */
     u16 dispcnt;
@@ -111,8 +110,8 @@ public:
     u8 savedKeyInterval;
     s8 row; /* enum FileSelectRow */
     s8 slot;
-    s8 choice; /* SAVE_ASK_* */
-    u8 fillerFC[0x100 - 0xFC];
+    s8 choice;                 /* SAVE_ASK_* */
+    u8 fillerFC[0x100 - 0xFC]; /* unknown */
 
     SaveSlotInfo infos[3];
     u8 freeSlots[3];

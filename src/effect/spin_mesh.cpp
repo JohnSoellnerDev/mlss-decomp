@@ -32,7 +32,7 @@ struct MeshFaceDef
 {
     u32 tile;
     const u16 *palette;
-    u8 filler8;
+    u8 filler8; /* unknown */
     u8 size : 2;
     u8      : 6;
 };

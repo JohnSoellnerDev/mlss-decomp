@@ -99,7 +99,7 @@ public:
     Vec2 savedLuigiDropper;
 
     DialogWindow *window;
-    u8 filler34[4];
+    u8 filler34[4]; /* unknown */
     CartObj *mark;  /* what to take; the exercise fails 48 pixels behind it */
     s32 savedScale; /* the light's */
     s32 bars;

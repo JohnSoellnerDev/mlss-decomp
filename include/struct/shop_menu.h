@@ -125,7 +125,6 @@ public:
     u16 savedKeyMask; /* the key settings from before the menu was opened */
     u8 savedKeyDelay;
     u8 savedKeyInterval;
-    u8 filler92[0x94 - 0x92];
 
     /* Graphics loaded for the shop */
     s32 gfxSize;        /* size of the unpacked graphics in work */
@@ -163,7 +162,6 @@ public:
     u8 pick;    /* bits 0-6: entry under the cursor, bit 7: chosen */
     u8 row;     /* screen row of the cursor, 0-5 */
     u8 broPick; /* gear shop: bits 0-6 the bro under the cursor, bit 7 choosing the bro */
-    u8 fillerC7;
 
     ShopMenu(u32 prio, const char *tag, u32 buying, u32 shop, s32 neg);
     ~ShopMenu();

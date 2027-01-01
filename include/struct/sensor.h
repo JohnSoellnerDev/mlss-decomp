@@ -29,7 +29,7 @@ struct DiveSensor
     TileBox home;
     u16 dropHeight; /* above the bro (or the ground) at the end of a drop, pixels */
     u16 flyHeight;
-    u8 fillerC[4];
+    u8 fillerC[4]; /* unknown */
     TileBox reach; /* a bro in here is gone for */
 };
 

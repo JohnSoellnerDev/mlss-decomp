@@ -15,7 +15,6 @@ class GameOver : public Task
 {
 public:
     u16 timer; /* fades */
-    u8 filler1E[0x20 - 0x1E];
     void *canvasBuf;
     void *canvas; /* canvasBuf, aligned to 32 bytes */
     void *textDriver;
@@ -31,8 +30,7 @@ public:
     u8 firstChoice; /* 1 without a save */
     u8 lastChoice;
     u8 otherFaces[4]; /* PartySpriteRec.otherFace of the bros in the save, then of those in the party */
-    u8 filler3D[0x40 - 0x3D];
-    SaveData *save; /* of the slot in use, or NULL */
+    SaveData *save;   /* of the slot in use, or NULL */
     Sprite *cursorSprite;
     Sprite *broSprites[4]; /* like hud */
     Sprite *signs[4];

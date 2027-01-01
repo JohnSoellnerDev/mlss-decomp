@@ -279,7 +279,6 @@ struct Actor
     s8 boxMaxZ;
     s8 boxMinY;
     s8 boxMaxY;
-    u8 filler4A[0x4C - 0x4A];
 
     /* Its states */
     void (*state)(Actor *);
@@ -396,7 +395,6 @@ struct Actor
     u16 statusExtra;
     u8 statusArg  : 7;
     u8 keepStatus : 1; /* set by the script: the next attack doesn't clear hitStatus */
-    u8 fillerCD[0xD0 - 0xCD];
 
     /* Damage and jumps over others */
     s32 counter_damage(Actor *target, s32 mult);

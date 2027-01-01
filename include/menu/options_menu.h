@@ -37,7 +37,6 @@ class OptionsMenu : public Task
 public:
     s8 timer;      /* frames left of the fade or the error message */
     s8 inputDelay; /* frames left without input after the rumble was turned on */
-    u8 filler1E[0x20 - 0x1E];
 
     Task *oamTask; /* writes the sprites (OptionsMenuSpriteTask::run) */
     u8 *textBuf;
@@ -57,7 +56,6 @@ public:
 
     u8 promptX; /* the A button at the bottom of the info pages */
     u8 promptY;
-    u8 filler46[0x48 - 0x46];
     PopupWindow window;
     Sprite *cursor;
 

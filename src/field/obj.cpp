@@ -42,7 +42,7 @@ struct OamTemplate
 /* FieldObj.moveMode as an unsigned field */
 struct FieldObjMoveMode
 {
-    u8 filler0[0x2B5];
+    u8 filler0[0x2B5]; /* the fields of FieldObj in front of it */
     u32 moveMode : 3;
 };
 
@@ -57,7 +57,7 @@ struct FieldObjMoveMode
 /* FieldObj.depthLayer as a field of a whole word */
 struct FieldObjDepthWord
 {
-    u8 filler0[0x214];
+    u8 filler0[0x214]; /* the fields of FieldObj in front of it */
     u32 state : 13;
     u32 layer : 4;
     u32 rest  : 15;

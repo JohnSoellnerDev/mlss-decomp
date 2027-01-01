@@ -111,10 +111,8 @@ enum ObjectValue
 struct ObjPlaySpriteCmd
 {
     u8 sprite; /* number in the object's table */
-    u8 filler1[3];
     s32 anim;
     u8 flip;
-    u8 filler9[3];
     s32 times; /* how often it plays while the script waits; 0: the script goes on at once */
 };
 

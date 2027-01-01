@@ -135,7 +135,7 @@ public:
 class T3dCamera
 {
 public:
-    u8 filler0[0x8 - 0x0];
+    u8 filler0[0x8 - 0x0]; /* nothing uses these words */
     Vector pos;
     Vector rot;
     Vector target;
@@ -150,7 +150,7 @@ public:
 class T3dLight
 {
 public:
-    u8 filler0[0x4 - 0x0];
+    u8 filler0[0x4 - 0x0]; /* nothing uses this word */
     Vector pos;
     Vector rot;
     Vector target;

@@ -25,19 +25,19 @@ enum LinkPhase
 /* The multiplayer link between several GBAs (gMultiLink), set up by multi_link_open. */
 struct LinkState
 {
-    u8 parent;         /* SIO_MULTI_SD (8) on the parent GBA, 0 on a child */
-    u8 phase;          /* enum LinkPhase */
-    u8 connected;      /* bit per GBA that ever sent a packet */
-    u8 received;       /* bit per GBA whose packet came this frame */
-    u8 packetReady;    /* packet is finished */
-    u8 packetsArrived; /* a whole transfer came in since the packets were taken */
-    u8 sendRequested;  /* parent: multi_link_request_send */
-    u8 error;          /* SIOCNT's error bit when the last transfer started */
-    u8 settled;        /* frames since the first GBA connected, up to 8 */
-    u8 serialRan;      /* the serial interrupt came since the last frame */
-    u8 fillerA;
-    u8 counter; /* LinkPacket.counter of the next packet */
-    u8 fillerC[0x14 - 0xC];
+    u8 parent;              /* SIO_MULTI_SD (8) on the parent GBA, 0 on a child */
+    u8 phase;               /* enum LinkPhase */
+    u8 connected;           /* bit per GBA that ever sent a packet */
+    u8 received;            /* bit per GBA whose packet came this frame */
+    u8 packetReady;         /* packet is finished */
+    u8 packetsArrived;      /* a whole transfer came in since the packets were taken */
+    u8 sendRequested;       /* parent: multi_link_request_send */
+    u8 error;               /* SIOCNT's error bit when the last transfer started */
+    u8 settled;             /* frames since the first GBA connected, up to 8 */
+    u8 serialRan;           /* the serial interrupt came since the last frame */
+    u8 fillerA;             /* unknown */
+    u8 counter;             /* LinkPacket.counter of the next packet */
+    u8 fillerC[0x14 - 0xC]; /* unknown */
 
     u32 sendPos; /* byte offset in `sending` of the next halfword, LINK_POS_IDLE */
     u32 recvPos; /* the same for `receiving` */
@@ -71,7 +71,6 @@ struct LinkBuf
 
     u8 send[16];    /* copied into each packet */
     u8 recv[4][16]; /* the packets received from each GBA (multi_link_receive) */
-    u8 filler52[2];
 };
 
 static LinkBuf *gMultiLinkBuf;

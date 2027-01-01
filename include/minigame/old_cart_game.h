@@ -40,8 +40,7 @@ public:
 class OldCartEndBanner
 {
 public:
-    u16 timer; /* frames left, from 1000 */
-    u8 filler02[2];
+    u16 timer;        /* frames left, from 1000 */
     Sprite *parts[9]; /* left to right */
     s16 shown[9];     /* it has turned */
     s16 delay[9];     /* frames before it starts to turn */
@@ -74,21 +73,19 @@ public:
     Vec2 offset; /* the center, seen from Mario; the D-pad moves it */
 
     /* The wobble */
-    s16 wobbleX; /* added to the offset each frame of the wobble */
-    u8 filler512[2];
+    s16 wobbleX;     /* added to the offset each frame of the wobble */
+    u8 filler512[2]; /* unknown */
     s16 wobbleY;
-    u8 filler516[2];
+    u8 filler516[2]; /* unknown */
     s16 wobblePhase; /* gCosineTable index, +12 a frame from 1 until it passes 0xFF; 0: no wobble */
-    u8 filler51A[2];
+    u8 filler51A[2]; /* unknown */
     s16 lastWobbleY; /* copy of wobbleY */
-    u8 filler51E[2];
+    u8 filler51E[2]; /* unknown */
     u16 unused;
-    u8 filler522[2];
     Sprite *sprite;
 
     /* Whether it is on */
     s16 flags; /* OLD_CART_LIGHT_* */
-    u8 filler52E[2];
 
     /* Its size */
     s32 radius; /* pixels */
@@ -123,8 +120,7 @@ public:
 class OldCartTitle
 {
 public:
-    s16 timer; /* frames it has waited on screen */
-    u8 filler02[2];
+    s16 timer;        /* frames it has waited on screen */
     Sprite *parts[5]; /* left to right */
     u16 delay[5];
     s16 shown[5];
@@ -161,15 +157,13 @@ public:
     CartObj *objects[256];
     OldCartHero *mario; /* the first two objects again */
     OldCartHero *luigi;
-    s16 gravity; /* passed to every object's update */
-    u8 filler1CA2[2];
+    s16 gravity;      /* passed to every object's update */
     ScrollPos scroll; /* BG1's */
-    u8 filler1CAC[4];
+    u8 filler1CAC[4]; /* unknown */
     u16 unused;
     u8 unused2;
     u8 unused3;
     u16 flags; /* CART_FLAG_JUMP_KEYS: Mario's light moves */
-    u8 filler1CB6[2];
 
     /* The counter and the light */
     OldCartCounter *counter;
@@ -181,7 +175,6 @@ public:
     u16 waterPalette[0x40]; /* used below the water line: the level's palette at half brightness */
     u16 waveOffsets[0xA0];  /* added to BG1's horizontal scroll, per scanline */
     u16 wavePhase;          /* +2 each frame */
-    u8 filler1E86[2];
 
     /* The banners, the text window and the step */
     OldCartTitle *title;
@@ -193,10 +186,9 @@ public:
     u16 heroSpeed;     /* the level's walkSpeed */
     u16 heroSlowSpeed; /* the same less 100 */
     u16 startGravity;
-    u16 jumpSpeed; /* upward speed a jump starts with */
-    u8 filler1EA0[2];
-    u8 level; /* index into gOldCartLevels (gCartMode & 0x1F) */
-    u8 filler1EA3;
+    u16 jumpSpeed;    /* upward speed a jump starts with */
+    u8 filler1EA0[2]; /* unknown */
+    u8 level;         /* index into gOldCartLevels (gCartMode & 0x1F) */
     OldCartDrawTask *drawTask;
 
     OldCartGame(u8 prio, const char *tag);
@@ -253,7 +245,6 @@ class OldCartPopBanner
 {
 public:
     s16 timer;
-    u8 filler02[2];
     Sprite *parts[5];
     s16 delay[5];
     s16 shown[5];
@@ -274,8 +265,8 @@ public:
     s16 shown[5];
     s16 phase[5];
     s16 delay[5];
-    u8 filler32[0x3A - 0x32];
-    s16 state; /* enum OldCartFinalBannerState */
+    u8 filler32[0x3A - 0x32]; /* unknown */
+    s16 state;                /* enum OldCartFinalBannerState */
     s16 timer;
 
     OldCartFinalBanner();

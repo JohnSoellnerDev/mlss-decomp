@@ -98,7 +98,6 @@ struct CreditsSpark
     u8 x;
     u8 y;
     u8 frames; /* left */
-    u8 filler3;
 };
 
 /* Four bands of the picture that scroll at their own speed: BG1's and BG2's offsets of each scanline, which
@@ -110,7 +109,6 @@ struct CreditsBands
     u8 onBg1 : 1; /* they are on this layer */
     u8 onBg2 : 2;
     u8 rest  : 3;
-    u8 filler1;
     u16 top;                     /* how far the picture has scrolled up */
     s32 scroll[4];               /* per band, 24.8 */
     u16 lines[SCREEN_HEIGHT][4]; /* BG1HOFS, BG1VOFS, BG2HOFS, BG2VOFS */
@@ -182,15 +180,14 @@ public:
     u16 rest12             : 4;
     u16 picture; /* its map */
 
-    u8 filler20[0x22 - 0x20];
-    u8 pictureCount; /* odd: the picture is on BG1 */
-    u8 blend;        /* enum CreditsBlend */
-    s16 blendLeft;   /* frames */
+    u8 filler20[0x22 - 0x20]; /* unknown */
+    u8 pictureCount;          /* odd: the picture is on BG1 */
+    u8 blend;                 /* enum CreditsBlend */
+    s16 blendLeft;            /* frames */
     u16 blendFrames;
 
     u16 trailPalette;                  /* code of the moving palette of the star (PaletteFader::anim_find) */
     u16 spriteAction[CREDITS_SPRITES]; /* what it does now: enum CreditsAction */
-    u8 filler9A[0x9C - 0x9A];
 
     s32 spriteX[CREDITS_SPRITES]; /* 24.8 */
     s32 spriteY[CREDITS_SPRITES];
@@ -201,7 +198,6 @@ public:
     u16 textWait; /* frames until then */
     u16 tilesSize;
 
-    u8 filler26A[0x26C - 0x26A];
     u8 *tiles;    /* of the last picture's text, in the language */
     u8 *banks[4]; /* graphics that the script copies to VRAM */
     u16 *langMap; /* a fifth one: the text's tilemap */
@@ -214,7 +210,6 @@ public:
     u8 fadeRow[2];   /* two palettes at once; 0-15: of the BGs, 16-31: of the sprites */
     u16 fadeLeft[2]; /* frames, 0: not in use */
     u16 fadeFrames[2];
-    u8 filler29E[0x2A0 - 0x29E];
     u16 *fadeTo[2];
 
     SplinePath path; /* the flight of the star */
@@ -223,7 +218,6 @@ public:
     CreditsDrawTask *drawTask;
     u16 fadeFrom[2][16];
     u16 tick;
-    u8 filler306[0x308 - 0x306];
 
     const u16 *cue; /* the next command of gCreditsScript */
     CreditsSpark sparks[CREDITS_SPARKS];

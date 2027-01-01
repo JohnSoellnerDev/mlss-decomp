@@ -10,7 +10,6 @@ public:
     u16 mode;     /* 0-3: the BLDCNT effect, see gScreenFadeBlendModes */
     u16 elapsed;  /* frames of the fade done */
     u16 duration; /* frames it takes */
-    u8 filler6[0x8 - 0x6];
 
     ScreenFade();
     ScreenFade(u16 mode, u16 frames);

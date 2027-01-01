@@ -46,7 +46,6 @@ struct MapPaletteAnim
 {
     u8 flags; /* PALETTE_ANIM_* */
     u8 anim;  /* the animation in table 5 of the fader */
-    u8 filler2[2];
 };
 
 /* The waves of a map whose screen lines move (AreaEntry.lineScroll) */
@@ -64,10 +63,9 @@ struct MapWave
 /* The alpha-blend animation of a map (AreaEntry.blendAnim) */
 struct MapBlendEntry
 {
-    u16 target1 : 6; /* BLDCNT first-target layers */
-    u16 target2 : 6; /* BLDCNT second-target layers */
-    u16 mode    : 4; /* a BLEND_ANIM_* mode */
-    u16 filler2;
+    u16 target1 : 6;     /* BLDCNT first-target layers */
+    u16 target2 : 6;     /* BLDCNT second-target layers */
+    u16 mode    : 4;     /* a BLEND_ANIM_* mode */
     BlendKeyframe *keys; /* NULL: the map has none */
 };
 

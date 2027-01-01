@@ -24,7 +24,7 @@ public:
     u32 gravity; /* added to y each frame */
     u32 damping; /* the part of the speed that stays, 1/256 */
     u32 segmentLength;
-    u8 filler228[0x230 - 0x228];
+    u8 filler228[0x230 - 0x228]; /* unknown */
 
     void *codeBlock;
     u8 *code; /* codeBlock aligned to 4 bytes: the RAM copy of rope_routines */

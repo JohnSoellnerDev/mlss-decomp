@@ -28,7 +28,7 @@ public:
     /* 0x02 */
     u16 objSides  : 4; /* the sides an object was hit on */
     u16 tileSides : 4; /* and a wall */
-    u8 filler3[5];
+    u8 filler3[5];     /* unknown */
 
     s32 posX; /* 0x08 */
     s32 posY;
@@ -53,7 +53,6 @@ public:
     u16 boxHeight;
     u16 boxDepth;
     s8 startFrame; /* 0x3E: animation frame it starts with (wrapped to the animation's length) */
-    u8 filler3F;
 
     FieldMap *map; /* 0x40: the map it flies over (FieldMap::tile_at) */
     Sprite *sprite;

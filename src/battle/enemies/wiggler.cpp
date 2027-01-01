@@ -48,8 +48,8 @@ enum WigglerEffect
 /* The task wiggler_wave_start_draw starts for wiggler_wave_draw_task. */
 struct LayerTileTask
 {
-    u8 filler0[4];
-    u32 active; /* 0 ends the task */
+    u8 filler0[4]; /* unknown */
+    u32 active;    /* 0 ends the task */
     Actor *owner;
 };
 
