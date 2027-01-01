@@ -4966,10 +4966,10 @@ void FieldScript::start_object_event(u8 index, u32 pc, u8 dir, u8 contact, u8 tu
 void FieldScript::init_text(u16 screenOfs, u16 charOfs)
 {
     struct FieldScriptState *state = gFieldScript;
-    u32 zero;
+    u32 scroll;
 
-    REG_BUF_BG0HOFS = zero = 0;
-    REG_BUF_BG0VOFS = zero;
+    REG_BUF_BG0HOFS = scroll = 0;
+    REG_BUF_BG0VOFS = scroll;
     REG_BUF_BG0CNT = (((screenOfs >> 11) & 0x1F) << 8) | ((charOfs >> 14) << 2);
 
     gFieldText = new (0, "AFMW", 0) TextLayer(VRAM + TILE_SIZE_4BPP + charOfs, 599 * TILE_SIZE_4BPP, 6);

@@ -1721,9 +1721,9 @@ static void fx_picture_remove(void)
     u16 *bgPal;
     struct TaskNode *scroll;
 
-    u32 picture2 = gWorld->shownPicture;
-    u32 *end = (u32 *)gPictureArchiveData + gPictureOffsets[picture2 + 3];
-    u32 *start = (u32 *)gPictureArchiveData + gPictureOffsets[picture2 + 2];
+    u32 picture = gWorld->shownPicture;
+    u32 *end = (u32 *)gPictureArchiveData + gPictureOffsets[picture + 3];
+    u32 *start = (u32 *)gPictureArchiveData + gPictureOffsets[picture + 2];
     palSize = *end - *start;
 
     bgPal = BG_PALETTE(8);

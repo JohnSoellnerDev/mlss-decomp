@@ -47,6 +47,9 @@ the ROM.
 - **Getters and setters.** When *every* place that uses a certain value needs the same locals for it, the class had a small
   member function: `target->aim_x()`, `obj->set_peak(40)`. The arguments of the call around it are then worked out first, which the
   locals imitated. Check it both ways: a getter that breaks some of the places was not there (`baseX / ONE_PIXEL` is written out).
+- The same test for a cast that is everywhere: with a member function in place of `(struct Room *)parent` 25 of the script commands
+  break, and with a union in place of `(s16)obj->targetX` and `obj->targetX >> 16` (the two ends of a path in one `s32`) every
+  file that has them. So both were written out.
 - Even an inline function that a file never calls can move registers in it, when its body calls a routine in fast RAM. So the
   header it stands in matters: `parabola_top` belongs to the heroes' moves, not to `struct Actor`.
 
