@@ -157,9 +157,7 @@ static void luigi_jump_leap(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX,
-                         target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
-                         -1);
+            path_set_end(luigi, target->aim_x(), target->aim_y(), target->aim_z(), -1);
 
             luigi->jump_over(target, 42);
             path_set_jump_speed(luigi, 0x680);
@@ -308,8 +306,7 @@ static void luigi_jump_weak_bounce(struct Actor *self)
     {
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 56,
-                         luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
+            path_set_end(luigi, luigi->aim_x() - 56, luigi->aim_y(), 0, -1);
 
             luigi->set_peak(luigi->baseZ / ONE_PIXEL + 16);
             path_set_jump_speed(luigi, 0x600);

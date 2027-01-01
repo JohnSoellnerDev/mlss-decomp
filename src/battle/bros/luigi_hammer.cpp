@@ -83,8 +83,7 @@ static void luigi_hammer_walk(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX - 40,
-                     target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
+        path_set_end(luigi, target->aim_x() - 40, target->aim_y(), 0, -1);
         path_set_speed(luigi, 0x300);
     }
 

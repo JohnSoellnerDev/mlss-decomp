@@ -163,9 +163,7 @@ static void mario_jump_leap(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX,
-                         target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
-                         -1);
+            path_set_end(mario, target->aim_x(), target->aim_y(), target->aim_z(), -1);
 
             mario->jump_over(target, 38);
             path_set_jump_speed(mario, 0x680);
@@ -328,8 +326,7 @@ static void mario_jump_weak_bounce(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 46,
-                         mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
+            path_set_end(mario, mario->aim_x() - 46, mario->aim_y(), 0, -1);
 
             mario->set_peak(mario->baseZ / ONE_PIXEL + 16);
             path_set_jump_speed(mario, 0x633);

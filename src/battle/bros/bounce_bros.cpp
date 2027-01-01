@@ -232,8 +232,7 @@ static void bounce_bros_jump(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, mario->baseX / ONE_PIXEL + mario->ofsX,
-                         mario->baseY / ONE_PIXEL + mario->ofsY, 60, -1);
+            path_set_end(luigi, mario->aim_x(), mario->aim_y(), 60, -1);
 
             luigi->set_peak(64);
             path_set_jump_speed(luigi, 0x400);
@@ -421,9 +420,7 @@ static void bounce_bros_over_mario(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, mario->baseX / ONE_PIXEL + mario->ofsX,
-                         mario->baseY / ONE_PIXEL + mario->ofsY, mario->baseZ / ONE_PIXEL + mario->ofsZ - 12,
-                         -1);
+            path_set_end(luigi, mario->aim_x(), mario->aim_y(), mario->aim_z() - 12, -1);
             path_set_accel(luigi, 0, 0x33);
         }
 
@@ -487,9 +484,7 @@ static void bounce_bros_low_jump(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX,
-                         target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
-                         -1);
+            path_set_end(luigi, target->aim_x(), target->aim_y(), target->aim_z(), -1);
 
             luigi->jump_over(target, 60);
             path_set_jump_speed(luigi, 0x600);
@@ -715,8 +710,7 @@ static void bounce_bros_good_drop(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        path_set_end(luigi, mario->baseX / ONE_PIXEL + mario->ofsX, mario->baseY / ONE_PIXEL + mario->ofsY,
-                     mario->baseZ / ONE_PIXEL + mario->ofsZ - 16, -1);
+        path_set_end(luigi, mario->aim_x(), mario->aim_y(), mario->aim_z() - 16, -1);
         path_set_accel(luigi, 0, 0xB3);
     }
 
@@ -784,9 +778,7 @@ static void bounce_bros_high_jump(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX,
-                         target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
-                         -1);
+            path_set_end(luigi, target->aim_x(), target->aim_y(), target->aim_z(), -1);
 
             luigi->jump_over(target, 100);
             path_set_jump_speed(luigi, 0x600);
@@ -1173,8 +1165,7 @@ static void bounce_bros_mario_jump(struct Actor *self)
                         mario->pos.z / ONE_PIXEL, mario);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, luigi->baseX / ONE_PIXEL + luigi->ofsX,
-                         luigi->baseY / ONE_PIXEL + luigi->ofsY, luigi->baseZ / ONE_PIXEL, -1);
+            path_set_end(mario, luigi->aim_x(), luigi->aim_y(), luigi->baseZ / ONE_PIXEL, -1);
             path_set_accel(mario, 0x600, 0);
         }
 
@@ -1228,9 +1219,7 @@ static void bounce_bros_joint_dive(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX,
-                         target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
-                         -1);
+            path_set_end(luigi, target->aim_x(), target->aim_y(), target->aim_z(), -1);
             path_set_accel(luigi, 0, 0x200);
         }
 
@@ -1451,8 +1440,7 @@ static void bounce_adv_mario_jump(struct Actor *self)
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
         ofsZ = -mario->boxMaxZ;
-        path_set_end(mario, luigi->baseX / ONE_PIXEL + luigi->ofsX, luigi->baseY / ONE_PIXEL + luigi->ofsY,
-                     luigi->baseZ / ONE_PIXEL + ofsZ, -1);
+        path_set_end(mario, luigi->aim_x(), luigi->aim_y(), luigi->baseZ / ONE_PIXEL + ofsZ, -1);
         path_set_speed(mario, 0x300);
     }
 
@@ -1491,8 +1479,7 @@ static void bounce_adv_mario_join(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX + 16,
-                         luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
+            path_set_end(luigi, luigi->aim_x() + 16, luigi->aim_y(), 0, -1);
 
             luigi->set_peak(luigi->baseZ / ONE_PIXEL + 4);
             path_set_jump_speed(luigi, 0x600);
@@ -1653,9 +1640,7 @@ static void bounce_adv_joint_jump(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX,
-                         target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
-                         -1);
+            path_set_end(luigi, target->aim_x(), target->aim_y(), target->aim_z(), -1);
 
             luigi->jump_over(target, 42);
             path_set_jump_speed(luigi, 0x800);
@@ -1720,11 +1705,7 @@ static void bounce_adv_joint_hit(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
-            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
-            s32 aimZ = target->baseZ / ONE_PIXEL + target->ofsZ;
-
-            effect_spawn_at(EFFECT_GOOD_HIT_3, aimX, aimY, aimZ, target);
+            effect_spawn_at(EFFECT_GOOD_HIT_3, target->aim_x(), target->aim_y(), target->aim_z(), target);
         }
 
         gWorld->bothReturn = 0;
@@ -1774,8 +1755,7 @@ static void bounce_adv_split(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX,
-                     target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ, -1);
+        path_set_end(luigi, target->aim_x(), target->aim_y(), target->aim_z(), -1);
 
         luigi->jump_over(target, 32);
         path_set_jump_speed(luigi, 0x800);
@@ -2058,8 +2038,7 @@ static void bounce_adv_mario_aim(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX,
-                     target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ, -1);
+        path_set_end(mario, target->aim_x(), target->aim_y(), target->aim_z(), -1);
 
         mario->jump_over(target, 42);
         path_set_jump_speed(mario, 0x500);

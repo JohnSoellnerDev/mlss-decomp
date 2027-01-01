@@ -388,6 +388,23 @@ struct Actor
         dh = (gSqrt(gravity * gravity + 8 * height * gravity) - gravity) / 2;
     }
 
+    /* The point (pixels) that others aim at */
+    s32 aim_x()
+    {
+        return baseX / ONE_PIXEL + ofsX;
+    }
+
+    s32 aim_y()
+    {
+        return baseY / ONE_PIXEL + ofsY;
+    }
+
+    /* The height (pixels) of its top */
+    s32 aim_z()
+    {
+        return baseZ / ONE_PIXEL + ofsZ;
+    }
+
     /* How high (pixels) the jump along its path goes: for path_set_jump_speed */
     void set_peak(s32 peak)
     {

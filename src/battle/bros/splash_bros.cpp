@@ -220,9 +220,7 @@ static void splash_bros_leap(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, luigi->baseX / ONE_PIXEL + luigi->ofsX,
-                         luigi->baseY / ONE_PIXEL + luigi->ofsY, luigi->baseZ / ONE_PIXEL + luigi->ofsZ - 12,
-                         -1);
+            path_set_end(mario, luigi->aim_x(), luigi->aim_y(), luigi->aim_z() - 12, -1);
 
             mario->set_peak(47);
             path_set_jump_speed(mario, 0x466);
@@ -387,8 +385,7 @@ static void splash_bros_spring(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX,
-                     target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ, -1);
+        path_set_end(mario, target->aim_x(), target->aim_y(), target->aim_z(), -1);
 
         mario->jump_over(target, 60);
         path_set_jump_speed(mario, 0x566);
@@ -597,8 +594,7 @@ static void splash_bros_soar(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX, mario->baseY / ONE_PIXEL + mario->ofsY, 0,
-                     -1);
+        path_set_end(mario, mario->aim_x(), mario->aim_y(), 0, -1);
         mario->set_peak(mario->baseZ / ONE_PIXEL + 50);
         path_set_jump_speed(mario, 0x800);
     }
@@ -640,8 +636,7 @@ static void splash_bros_glide(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             z = mario->pos.z / ONE_PIXEL;
-            path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX,
-                         target->baseY / ONE_PIXEL + target->ofsY, z, -1);
+            path_set_end(mario, target->aim_x(), target->aim_y(), z, -1);
 
             mario->set_peak(40);
             path_set_jump_speed(mario, 0x533);
@@ -819,9 +814,7 @@ static void splash_bros_solo_dive_start(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX,
-                         target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
-                         -1);
+            path_set_end(mario, target->aim_x(), target->aim_y(), target->aim_z(), -1);
             path_set_accel(mario, 0, 0xC0);
         }
 
@@ -1025,8 +1018,7 @@ static void splash_bros_luigi_walk(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX,
-                     target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
+        path_set_end(luigi, target->aim_x(), target->aim_y(), 0, -1);
         path_set_speed(luigi, 0x200);
     }
 
@@ -1139,9 +1131,7 @@ static void splash_bros_pair_dive_start(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX,
-                         target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
-                         -1);
+            path_set_end(mario, target->aim_x(), target->aim_y(), target->aim_z(), -1);
             path_set_accel(mario, 0, 0xC0);
         }
 
@@ -1363,8 +1353,7 @@ static void splash_bros_luigi_leap(struct Actor *self)
     {
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, mario->baseX / ONE_PIXEL + mario->ofsX,
-                         mario->baseY / ONE_PIXEL + mario->ofsY, mario->baseZ / ONE_PIXEL - 30, -1);
+            path_set_end(luigi, mario->aim_x(), mario->aim_y(), mario->baseZ / ONE_PIXEL - 30, -1);
 
             luigi->set_peak(mario->baseZ / ONE_PIXEL + 20);
             path_set_jump_speed(luigi, 0x800);
@@ -1464,9 +1453,7 @@ static void splash_adv_drop_start(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, luigi->baseX / ONE_PIXEL + luigi->ofsX,
-                         luigi->baseY / ONE_PIXEL + luigi->ofsY, luigi->baseZ / ONE_PIXEL + luigi->ofsZ - 8,
-                         -1);
+            path_set_end(mario, luigi->aim_x(), luigi->aim_y(), luigi->aim_z() - 8, -1);
 
             mario->set_peak(mario->baseZ / ONE_PIXEL + 32);
             path_set_jump_speed(mario, 0x300);
@@ -1596,9 +1583,7 @@ static void splash_adv_land_on_luigi(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX - 8,
-                     target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ - 8,
-                     -1);
+        path_set_end(mario, target->aim_x() - 8, target->aim_y(), target->aim_z() - 8, -1);
 
         mario->jump_over(target, 64);
         path_set_jump_speed(mario, 0x600);
@@ -1666,11 +1651,7 @@ static void splash_adv_low_hit(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
-            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
-            s32 aimZ = target->baseZ / ONE_PIXEL + target->ofsZ;
-
-            effect_spawn_at(EFFECT_WEAK_HIT_3, aimX, aimY, aimZ, target);
+            effect_spawn_at(EFFECT_WEAK_HIT_3, target->aim_x(), target->aim_y(), target->aim_z(), target);
         }
 
         mario->path_start(8);
@@ -1690,8 +1671,7 @@ static void splash_adv_low_bounce(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 60,
-                         mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
+            path_set_end(mario, mario->aim_x() - 60, mario->aim_y(), 0, -1);
 
             mario->set_peak(mario->baseZ / ONE_PIXEL + 40);
             path_set_jump_speed(mario, 0x500);
@@ -1792,9 +1772,7 @@ static void splash_adv_launch(struct Actor *self)
                     mario);
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX,
-                     target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ + 60,
-                     -1);
+        path_set_end(mario, target->aim_x(), target->aim_y(), target->aim_z() + 60, -1);
 
         mario->jump_over(target, 64);
         path_set_jump_speed(mario, 0x600);
@@ -1853,9 +1831,7 @@ static void splash_adv_dive_start(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX,
-                         target->baseY / ONE_PIXEL + target->ofsY,
-                         target->baseZ / ONE_PIXEL + target->ofsZ - 4, -1);
+            path_set_end(mario, target->aim_x(), target->aim_y(), target->aim_z() - 4, -1);
             path_set_accel(mario, 0, 0xCC); /* start speed 0, acceleration 0.8 */
         }
 
@@ -2024,8 +2000,7 @@ static void splash_adv_bounce_off(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 60,
-                         mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
+            path_set_end(mario, mario->aim_x() - 60, mario->aim_y(), 0, -1);
             mario->set_peak(mario->baseZ / ONE_PIXEL + 40); /* the arc's peak */
             path_set_jump_speed(mario, 0x500);
         }

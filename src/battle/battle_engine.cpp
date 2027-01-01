@@ -2399,9 +2399,9 @@ void actor_show_number(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32
     if (value < 0)
         return;
 
-    x += obj->baseX / ONE_PIXEL + obj->ofsX;
-    y += obj->baseY / ONE_PIXEL + obj->ofsY;
-    z += obj->baseZ / ONE_PIXEL + obj->ofsZ;
+    x += obj->aim_x();
+    y += obj->aim_y();
+    z += obj->aim_z();
 
     switch (kind)
     {

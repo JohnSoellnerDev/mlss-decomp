@@ -4697,9 +4697,7 @@ s8 ScriptTask::cmd_set_var_contact_keys(struct ScriptThread *thread, s32 *args, 
  * bro, or the leading one when it is odd. Without it the entry is the object the watch is for. */
 s8 ScriptTask::cmd_set_watch_object(void *unused, s32 *args)
 {
-    struct FieldScriptState **state = &gFieldScript;
-    s32 index = *args++;
-    struct ScriptWatch *watch = &(*state)->watches[index];
+    struct ScriptWatch *watch = &gFieldScript->watches[*args++];
     u32 flags = *args++;
 
     struct WatchBox *box = &watch->boxes[flags & 1];
@@ -4729,9 +4727,7 @@ s8 ScriptTask::cmd_set_watch_object(void *unused, s32 *args)
 /* Script command: turns off watch args[1]. A nonzero args[0] does nothing. */
 s8 ScriptTask::cmd_stop_watch(struct FieldObj *obj, struct ScriptThread *thread, s32 *args)
 {
-    u32 flag = *args++;
-
-    if (flag == 0)
+    if (*args++ == 0)
         gFieldScript->watchMask &= ~(1 << *args);
     return 1;
 }

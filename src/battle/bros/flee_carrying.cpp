@@ -126,8 +126,7 @@ static void flee_carrying_hop_back(struct Actor *self)
     {
         if (active->side == SIDE_HERO || active->side == SIDE_ENEMY)
         {
-            path_set_end(self, active->baseX / ONE_PIXEL + active->ofsX + 10,
-                         active->baseY / ONE_PIXEL + active->ofsY, 0, -1);
+            path_set_end(self, active->aim_x() + 10, active->aim_y(), 0, -1);
 
             active->set_peak(self->baseZ / ONE_PIXEL + 14);
             path_set_jump_speed(active, 0x200);
@@ -135,8 +134,7 @@ static void flee_carrying_hop_back(struct Actor *self)
     }
     else if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
     {
-        path_set_end(self, self->baseX / ONE_PIXEL + self->ofsX + 14, self->baseY / ONE_PIXEL + self->ofsY, 0,
-                     -1);
+        path_set_end(self, self->aim_x() + 14, self->aim_y(), 0, -1);
 
         self->set_peak(self->baseZ / ONE_PIXEL + 14);
         path_set_jump_speed(self, 0x200);

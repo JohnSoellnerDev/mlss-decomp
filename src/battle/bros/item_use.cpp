@@ -304,18 +304,14 @@ static void item_throw_food_fly(struct Actor *self)
             {
                 if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
                 {
-                    s32 aimX = self->baseX / ONE_PIXEL + self->ofsX + 4;
-                    s32 aimY = self->baseY / ONE_PIXEL + self->ofsY;
-                    path_set_end(food, aimX, aimY, self->baseZ / ONE_PIXEL + self->ofsZ - 8, -1);
+                    path_set_end(food, self->aim_x() + 4, self->aim_y(), self->aim_z() - 8, -1);
                     food->jump_over(eater, 40);
                     path_set_jump_speed(food, 0x480);
                 }
             }
             else if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
             {
-                s32 aimX = eater->baseX / ONE_PIXEL + eater->ofsX + 4;
-                s32 aimY = eater->baseY / ONE_PIXEL + eater->ofsY;
-                path_set_end(food, aimX, aimY, eater->baseZ / ONE_PIXEL + eater->ofsZ - 8, -1);
+                path_set_end(food, eater->aim_x() + 4, eater->aim_y(), eater->aim_z() - 8, -1);
                 food->jump_over(eater, 40);
                 path_set_jump_speed(food, 0x480);
             }
@@ -931,18 +927,14 @@ static void item_throw_drink(struct Actor *self)
             {
                 if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
                 {
-                    s32 aimX = self->baseX / ONE_PIXEL + self->ofsX + 4;
-                    s32 aimY = self->baseY / ONE_PIXEL + self->ofsY;
-                    path_set_end(food, aimX, aimY, self->baseZ / ONE_PIXEL + self->ofsZ - 8, -1);
+                    path_set_end(food, self->aim_x() + 4, self->aim_y(), self->aim_z() - 8, -1);
                     food->jump_over(eater, 40);
                     path_set_jump_speed(food, 0x480);
                 }
             }
             else if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
             {
-                s32 aimX = eater->baseX / ONE_PIXEL + eater->ofsX + 4;
-                s32 aimY = eater->baseY / ONE_PIXEL + eater->ofsY;
-                path_set_end(food, aimX, aimY, eater->baseZ / ONE_PIXEL + eater->ofsZ - 8, -1);
+                path_set_end(food, eater->aim_x() + 4, eater->aim_y(), eater->aim_z() - 8, -1);
                 food->jump_over(eater, 40);
                 path_set_jump_speed(food, 0x480);
             }

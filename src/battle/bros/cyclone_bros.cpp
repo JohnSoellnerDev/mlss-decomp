@@ -374,8 +374,7 @@ static void cyclone_bros_missed_push(struct Actor *self)
                         mario->pos.z / ONE_PIXEL, mario);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX - 10,
-                         target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL, -1);
+            path_set_end(mario, target->aim_x() - 10, target->aim_y(), target->baseZ / ONE_PIXEL, -1);
             path_set_speed(mario, 0x400);
         }
 
@@ -409,10 +408,7 @@ static void cyclone_bros_missed_hit(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
-            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
-
-            effect_spawn_at(0, aimX, aimY, 0, target);
+            effect_spawn_at(0, target->aim_x(), target->aim_y(), 0, target);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -440,8 +436,7 @@ static void cyclone_bros_missed_recoil(struct Actor *self)
         {
             if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
             {
-                path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 58,
-                             mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
+                path_set_end(mario, mario->aim_x() - 58, mario->aim_y(), 0, -1);
 
                 mario->set_peak(mario->baseZ / ONE_PIXEL + 8);
                 path_set_jump_speed(mario, 0x500);
@@ -603,8 +598,7 @@ static void cyclone_bros_flatten(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, mario->baseX / ONE_PIXEL + mario->ofsX,
-                         mario->baseY / ONE_PIXEL + mario->ofsY, 6, -1);
+            path_set_end(luigi, mario->aim_x(), mario->aim_y(), 6, -1);
 
             luigi->set_peak(60);
             path_set_jump_speed(luigi, 0x399);
@@ -809,8 +803,7 @@ static void cyclone_bros_unroll(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX,
-                         target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
+            path_set_end(mario, target->aim_x(), target->aim_y(), 0, -1);
             path_set_accel(mario, 0, 0x33);
         }
 
@@ -920,42 +913,16 @@ static void cyclone_bros_spin(struct Actor *self)
         switch (self->sprite->anim)
         {
         case 0:
-
-        {
-            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
-            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
-
-            effect_spawn_at(EFFECT_GREAT_HIT, aimX, aimY, 0, target);
-        }
-
-        break;
+            effect_spawn_at(EFFECT_GREAT_HIT, target->aim_x(), target->aim_y(), 0, target);
+            break;
         case 1:
-
-        {
-            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
-            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
-
-            effect_spawn_at(EFFECT_GREAT_HIT_2, aimX, aimY, 0, target);
-        }
-
-        break;
+            effect_spawn_at(EFFECT_GREAT_HIT_2, target->aim_x(), target->aim_y(), 0, target);
+            break;
         case 2:
-
-        {
-            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
-            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
-
-            effect_spawn_at(EFFECT_GREAT_HIT_3, aimX, aimY, 0, target);
-        }
-
-        break;
+            effect_spawn_at(EFFECT_GREAT_HIT_3, target->aim_x(), target->aim_y(), 0, target);
+            break;
         default:
-
-            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
-            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
-
-            effect_spawn_at(0, aimX, aimY, 0, target);
-
+            effect_spawn_at(0, target->aim_x(), target->aim_y(), 0, target);
             break;
         }
 
@@ -1184,8 +1151,7 @@ static void cyclone_bros_dizzy(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 50,
-                         luigi->baseY / ONE_PIXEL + luigi->ofsY + 20, 0, -1);
+            path_set_end(luigi, luigi->aim_x() - 50, luigi->aim_y() + 20, 0, -1);
 
             luigi->set_peak(40);
             path_set_jump_speed(luigi, 0x500);
@@ -1285,8 +1251,7 @@ static void cyclone_bros_mario_drop(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 30,
-                         mario->baseY / ONE_PIXEL + mario->ofsY - 10, 0, -1);
+            path_set_end(mario, mario->aim_x() - 30, mario->aim_y() - 10, 0, -1);
 
             mario->set_peak(36);
             path_set_jump_speed(mario, 0x480);
@@ -1744,10 +1709,7 @@ static void cyclone_adv_weak_hit(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
-            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
-
-            effect_spawn_at(EFFECT_PUFF_RING_HIT, aimX, aimY, 16, target);
+            effect_spawn_at(EFFECT_PUFF_RING_HIT, target->aim_x(), target->aim_y(), 16, target);
         }
 
         luigi->path_start(20);
@@ -1855,8 +1817,8 @@ static void cyclone_adv_good_hit(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 x = target->baseX / ONE_PIXEL + target->ofsX;
-            s32 y = target->baseY / ONE_PIXEL + target->ofsY;
+            s32 x = target->aim_x();
+            s32 y = target->aim_y();
             u32 kind = target->part->tmpl->status >> 4;
 
             effectId = EFFECT_GREAT_HIT_LAST;

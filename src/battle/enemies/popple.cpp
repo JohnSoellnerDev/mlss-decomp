@@ -422,9 +422,7 @@ static void actor_toss_used_item(struct Actor *obj)
 
     if (itemObj->side == SIDE_HERO || itemObj->side == SIDE_ENEMY)
     {
-        path_set_end(itemObj, receiver->baseX / ONE_PIXEL + receiver->ofsX,
-                     receiver->baseY / ONE_PIXEL + receiver->ofsY,
-                     receiver->baseZ / ONE_PIXEL + receiver->ofsZ, -1);
+        path_set_end(itemObj, receiver->aim_x(), receiver->aim_y(), receiver->aim_z(), -1);
 
         itemObj->jump_over(receiver, 40);
         path_set_jump_speed(itemObj, 0x480);

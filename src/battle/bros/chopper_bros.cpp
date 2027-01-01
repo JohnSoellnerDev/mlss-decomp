@@ -427,8 +427,7 @@ static void chopper_bros_missed_dash(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX - 8,
-                         target->baseY / ONE_PIXEL + target->ofsY, 8, -1);
+            path_set_end(luigi, target->aim_x() - 8, target->aim_y(), 8, -1);
             path_set_speed(luigi, 0x200);
         }
 
@@ -456,10 +455,7 @@ static void chopper_bros_missed_hit(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
-            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
-
-            effect_spawn_at(EFFECT_WEAK_HIT, aimX, aimY, 20, target);
+            effect_spawn_at(EFFECT_WEAK_HIT, target->aim_x(), target->aim_y(), 20, target);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -480,8 +476,7 @@ static void chopper_bros_missed_recoil(struct Actor *self)
     {
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 12,
-                         luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
+            path_set_end(luigi, luigi->aim_x() - 12, luigi->aim_y(), 0, -1);
 
             luigi->set_peak(luigi->baseZ / ONE_PIXEL + 4);
             path_set_jump_speed(luigi, 0x500);
@@ -617,8 +612,7 @@ static void chopper_bros_jump(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX - 24,
-                         target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
+            path_set_end(mario, target->aim_x() - 24, target->aim_y(), 0, -1);
 
             mario->set_peak(40);
             path_set_jump_speed(mario, 0x399);
@@ -797,8 +791,7 @@ static void chopper_bros_fly(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX, mario->baseY / ONE_PIXEL + mario->ofsY,
-                     16, -1);
+        path_set_end(mario, mario->aim_x(), mario->aim_y(), 16, -1);
         path_set_speed(mario, 0x100);
     }
 
@@ -855,10 +848,7 @@ static void chopper_bros_weak_hit(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX - 20;
-            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
-
-            effect_spawn_at(EFFECT_HIT_BRO, aimX, aimY, 16, target);
+            effect_spawn_at(EFFECT_HIT_BRO, target->aim_x() - 20, target->aim_y(), 16, target);
         }
 
         self->state = chopper_bros_weak_recoil;
@@ -873,8 +863,7 @@ static void chopper_bros_weak_recoil(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 32,
-                         mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
+            path_set_end(mario, mario->aim_x() - 32, mario->aim_y(), 0, -1);
 
             mario->set_peak(mario->baseZ / ONE_PIXEL + 4);
             path_set_jump_speed(mario, 0x500);
@@ -966,8 +955,7 @@ static void chopper_bros_luigi_hop(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 24,
-                         luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
+            path_set_end(luigi, luigi->aim_x() - 24, luigi->aim_y(), 0, -1);
 
             luigi->set_peak(luigi->baseZ / ONE_PIXEL + 32);
             path_set_jump_speed(luigi, 0x600);
@@ -1146,8 +1134,7 @@ static void chopper_bros_rise(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX, mario->baseY / ONE_PIXEL + mario->ofsY, 0,
-                     -1);
+        path_set_end(mario, mario->aim_x(), mario->aim_y(), 0, -1);
         path_set_accel(mario, 0, 0x66);
     }
 
@@ -1175,10 +1162,7 @@ static void chopper_bros_short_fall(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
-            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
-
-            effect_spawn_at(EFFECT_WEAK_HIT, aimX, aimY, 20, target);
+            effect_spawn_at(EFFECT_WEAK_HIT, target->aim_x(), target->aim_y(), 20, target);
         }
     }
 
@@ -1297,8 +1281,7 @@ static void chopper_bros_luigi_hop_off(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 32,
-                         luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
+            path_set_end(luigi, luigi->aim_x() - 32, luigi->aim_y(), 0, -1);
 
             luigi->set_peak(24);
             path_set_jump_speed(luigi, 0x400);
@@ -1330,8 +1313,7 @@ static void chopper_adv_start(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX, mario->baseY / ONE_PIXEL + mario->ofsY,
-                     23, -1);
+        path_set_end(mario, mario->aim_x(), mario->aim_y(), 23, -1);
 
         mario->set_peak(24);
         path_set_jump_speed(mario, 0x300);
@@ -1361,8 +1343,7 @@ static void chopper_adv_send_luigi(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX + 24,
-                         target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
+            path_set_end(luigi, target->aim_x() + 24, target->aim_y(), 0, -1);
             path_set_speed(luigi, 0x166);
         }
 
@@ -1520,10 +1501,7 @@ static void chopper_adv_weak_hit(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
-            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
-
-            effect_spawn_at(0, aimX, aimY, 0, target);
+            effect_spawn_at(0, target->aim_x(), target->aim_y(), 0, target);
         }
 
         self->state = chopper_adv_weak_recoil;
@@ -1539,8 +1517,7 @@ static void chopper_adv_weak_recoil(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 32,
-                         mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
+            path_set_end(mario, mario->aim_x() - 32, mario->aim_y(), 0, -1);
 
             mario->set_peak(mario->baseZ / ONE_PIXEL + 2);
             path_set_jump_speed(mario, 0x300);
@@ -1711,10 +1688,7 @@ static void chopper_bros_whirl_start(struct Actor *self)
 
     if (target->part->hp > 0 || target->part->staysUp)
     {
-        s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
-        s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
-
-        effect_spawn_at(EFFECT_WHIRL_HIT, aimX, aimY, 16, target);
+        effect_spawn_at(EFFECT_WHIRL_HIT, target->aim_x(), target->aim_y(), 16, target);
     }
 
     mario->work[DASH_UNTIL] = mario->progress + 10 * PATH_END;
@@ -1784,8 +1758,8 @@ static void chopper_bros_whirl(struct Actor *self)
             s32 x;
             s32 y;
 
-            x = target->baseX / ONE_PIXEL + target->ofsX;
-            y = target->baseY / ONE_PIXEL + target->ofsY;
+            x = target->aim_x();
+            y = target->aim_y();
             effect_spawn_at(EFFECT_WHIRL_HIT, x, y, 16, target);
         }
 
@@ -1856,8 +1830,7 @@ static void chopper_bros_whirl(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX,
-                         mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
+            path_set_end(mario, mario->aim_x(), mario->aim_y(), 0, -1);
             path_set_accel(mario, 0, 0x66);
         }
 
@@ -1969,8 +1942,7 @@ static void chopper_adv_push(struct Actor *self)
     {
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX,
-                         target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
+            path_set_end(luigi, target->aim_x(), target->aim_y(), 0, -1);
 
             luigi->set_peak(32);
             path_set_jump_speed(luigi, 0x600);
@@ -2159,8 +2131,7 @@ static void chopper_adv_stop(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX,
-                         mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
+            path_set_end(mario, mario->aim_x(), mario->aim_y(), 0, -1);
             path_set_accel(mario, 0, 0x66);
         }
 
@@ -2262,10 +2233,7 @@ static void chopper_adv_target_launch(struct Actor *self)
 
         if (self->part->hp > 0 || self->part->staysUp)
         {
-            s32 aimX = self->baseX / ONE_PIXEL + self->ofsX;
-            s32 aimY = self->baseY / ONE_PIXEL + self->ofsY;
-
-            effect_spawn_at(EFFECT_GREAT_HIT_3, aimX, aimY, 22, self);
+            effect_spawn_at(EFFECT_GREAT_HIT_3, self->aim_x(), self->aim_y(), 22, self);
         }
 
         self->work[PARTNER_JOINED] = 0;
@@ -2598,8 +2566,7 @@ static void chopper_adv_slip(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX,
-                         mario->baseY / ONE_PIXEL + mario->ofsY, 8, -1);
+            path_set_end(mario, mario->aim_x(), mario->aim_y(), 8, -1);
 
             mario->set_peak(24);
             path_set_jump_speed(mario, 0x400);
@@ -2609,8 +2576,7 @@ static void chopper_adv_slip(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, mario->baseX / ONE_PIXEL + mario->ofsX,
-                         mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
+            path_set_end(luigi, mario->aim_x(), mario->aim_y(), 0, -1);
             path_set_speed(luigi, 0x400);
         }
 
@@ -2788,8 +2754,7 @@ static void chopper_adv_push_again(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX,
-                     target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
+        path_set_end(luigi, target->aim_x(), target->aim_y(), 0, -1);
 
         luigi->set_peak(32);
         path_set_jump_speed(luigi, 0x600);
