@@ -3,6 +3,7 @@
 #include "global.h"
 #include "agb/libagbsyscall.h"
 #include "battle/battle_draw.h"
+#include "gfx/archive.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
@@ -124,11 +125,11 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
  * given. */
 const u8 *menu_gfx_get(u32 idx, s32 *len_out)
 {
-    const u8 *entry = gMenuGfx + ((u32 *)gMenuGfx)[idx];
+    const u8 *entry = ARCHIVE_ENTRY(gMenuGfx, idx);
 
     if (len_out != NULL)
     {
-        const u8 *end = gMenuGfx + ((u32 *)gMenuGfx)[idx + 1];
+        const u8 *end = ARCHIVE_ENTRY(gMenuGfx, idx + 1);
 
         *len_out = end - entry;
     }

@@ -1429,7 +1429,7 @@ void bros_level_icon_step(u16 block)
 
 void bros_level_icon_load(void)
 {
-    queue_tile_upload(0, gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[8]],
+    queue_tile_upload(0, ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[8]),
                       gWorkBuf->lines.tiles.animTiles, -1, NULL, 0);
     gWorld->uploadState = 0;
 }
@@ -2592,7 +2592,7 @@ void hp_panels_create(void)
 
 void hp_panel_load_tiles(void)
 {
-    queue_tile_upload(0, gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[7]],
+    queue_tile_upload(0, ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[7]),
                       gWorld->tileBank + 196 * TILE_SIZE_4BPP, 72 * TILE_SIZE_4BPP, NULL, 0);
 }
 

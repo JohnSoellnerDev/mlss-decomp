@@ -47,10 +47,10 @@ void TileWindow::load_frames()
 {
     gMemFill(0, BG_TILES(1, 0), 1152 * TILE_SIZE_4BPP);
     gMemFill(0, BG_MAP(30), 2 * BG_MAP_SIZE);
-    queue_tile_upload(2, gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[0]], BG_TILES(2, 0),
+    queue_tile_upload(2, ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[0]), BG_TILES(2, 0),
                       22 * TILE_SIZE_4BPP, NULL, 0);
-    MEM_COPY(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[9 + (gSys.gbPlayer != 0)]],
-             BG_PALETTE(8), 6 * PALETTE_SIZE);
+    MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[9 + (gSys.gbPlayer != 0)]), BG_PALETTE(8),
+             6 * PALETTE_SIZE);
     gSys.bgPalDirty |= 0x3F00; /* BG palette banks 8-13 */
 }
 

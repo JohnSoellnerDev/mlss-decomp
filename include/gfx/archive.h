@@ -9,6 +9,10 @@ extern const u16 gPictureOffsets[];
 extern u8 gBattlePictures[];
 extern u16 gBattlePictureIds[];
 
+/* An entry of an archive: it starts with the offset of each entry. A macro, as the address is always worked out
+ * right where it is used (docs/matching.md). */
+#define ARCHIVE_ENTRY(archive, index) (archive + ((u32 *)archive)[index])
+
 /* gBattlePictures: tiles, tilemaps and palettes of the battle. gBattlePictureIds has the entry for each of
  * these: */
 enum BattlePicture
@@ -26,5 +30,12 @@ enum BattlePicture
     PICTURE_STAT_BARS = 0x26,
     PICTURE_BORDER = 0x27 /* two frames, 2 cells apart */
 };
+
+/* The labels of the result screen in the language of the game */
+#define LABELS_PICTURE                                    \
+    (gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN  \
+     : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN \
+     : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH \
+                                 : PICTURE_LABELS)
 
 #endif /* GUARD_GFX_ARCHIVE_H */

@@ -343,8 +343,7 @@ void load_obj_palette_picture(s32 entry, s32 picture)
         palette++;
 
     palette += entry;
-    MEM_COPY(gPictureArchiveData +
-                 ((u32 *)gPictureArchiveData)[gPictureOffsets[picture + (gSys.gbPlayer != 0)]],
+    MEM_COPY(ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[picture + (gSys.gbPlayer != 0)]),
              OBJ_PALETTE(palette), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << palette;
 }

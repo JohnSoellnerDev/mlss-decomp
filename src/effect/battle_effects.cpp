@@ -1031,10 +1031,9 @@ static void fx_particles_start(EffectTask *task)
 {
     NodeEffectScript *script = (NodeEffectScript *)task->script;
 
-    queue_tile_upload(2, gPictureArchiveData + ((u32 *)gPictureArchiveData)[gPictureOffsets[script->picture]],
-                      OBJ_TILES(832), 8 * TILE_SIZE_4BPP, NULL, 0);
-    MEM_COPY(gPictureArchiveData +
-                 ((u32 *)gPictureArchiveData)[gPictureOffsets[script->picture + 1 + (gSys.gbPlayer != 0)]],
+    queue_tile_upload(2, ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[script->picture]), OBJ_TILES(832),
+                      8 * TILE_SIZE_4BPP, NULL, 0);
+    MEM_COPY(ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[script->picture + 1 + (gSys.gbPlayer != 0)]),
              OBJ_PALETTE(15), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 15;
     gWorld->palette15Users++;
@@ -1696,16 +1695,15 @@ static void fx_picture_show(u32 index)
     s32 palSize;
 
     gWorld->shownPicture = index;
-    queue_tile_upload(2, gPictureArchiveData + ((u32 *)gPictureArchiveData)[gPictureOffsets[index]],
-                      BG_TILES(1, 0), -1, NULL, 0);
+    queue_tile_upload(2, ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[index]), BG_TILES(1, 0), -1, NULL,
+                      0);
 
     u32 *end = (u32 *)gPictureArchiveData + gPictureOffsets[index + 3];
     u32 *start = (u32 *)gPictureArchiveData + gPictureOffsets[index + 2];
     palSize = *end - *start;
 
     MEM_COPY(BG_PALETTE(8), gWorkBuf->savedPalettes[24], palSize);
-    MEM_COPY(gPictureArchiveData +
-                 ((u32 *)gPictureArchiveData)[gPictureOffsets[index + 2 + (gSys.gbPlayer != 0)]],
+    MEM_COPY(ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[index + 2 + (gSys.gbPlayer != 0)]),
              BG_PALETTE(8), palSize);
 
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
@@ -1959,7 +1957,7 @@ static void fx_picture_load_map(TaskNode *task)
 {
     s32 i;
     u32 picture = gWorld->shownPicture;
-    u32 *src = (u32 *)(gPictureArchiveData + ((u32 *)gPictureArchiveData)[gPictureOffsets[picture + 1]]);
+    u32 *src = (u32 *)(ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[picture + 1]));
     u32 *map = BG_MAP(30);
 
     for (i = 0; i < BG_MAP_SIZE / 4; i++)

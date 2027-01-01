@@ -1324,8 +1324,8 @@ static void turn_bros_stand(TaskNode *owner)
         }
     }
 
-    MEM_COPY(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[15 + (gSys.gbPlayer != 0)]],
-             OBJ_PALETTE(14), PALETTE_SIZE);
+    MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[15 + (gSys.gbPlayer != 0)]), OBJ_PALETTE(14),
+             PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 14;
     hint_window_open_sliding();
     owner->fn = turn_show_commands;
@@ -3391,8 +3391,8 @@ static void result_screen_load(TaskNode *owner)
         glyphIndex = gBattlePictureIds[0];
     }
 
-    queue_tile_upload(2, gBattlePictures + ((u32 *)gBattlePictures)[glyphIndex], BG_TILES(2, 0),
-                      114 * TILE_SIZE_4BPP, NULL, 0);
+    queue_tile_upload(2, ARCHIVE_ENTRY(gBattlePictures, glyphIndex), BG_TILES(2, 0), 114 * TILE_SIZE_4BPP,
+                      NULL, 0);
     load_sprite_tiles(SPRITE_RESULT);
     load_sprite_tiles(SPRITE_MARIO_WIN);
     load_sprite_tiles(SPRITE_LUIGI_WIN);
@@ -3469,24 +3469,12 @@ static void result_bros_walk_up(TaskNode *owner)
     {
         if (gWorld->heroes[0]->body.side == SIDE_HERO)
             gWorld->tileWindow->copy_rect(
-                1, 7, 5, 7, 6,
-                (u16 *)(gBattlePictures +
-                        ((u32 *)gBattlePictures)
-                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                           : PICTURE_LABELS]]),
+                1, 7, 5, 7, 6, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])),
                 LABEL_DIM);
         if (gWorld->heroes[1]->body.side == SIDE_HERO)
             gWorld->tileWindow->copy_rect(
                 1, 7, 11, 7, 6,
-                (u16 *)(gBattlePictures +
-                        ((u32 *)gBattlePictures)
-                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                           : PICTURE_LABELS]]) +
-                    6 * 32,
+                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 6 * 32,
                 LABEL_DIM);
     }
     else
@@ -3494,24 +3482,12 @@ static void result_bros_walk_up(TaskNode *owner)
         anim = gWorld->heroes[0]->id;
         if (anim == -1)
             gWorld->tileWindow->copy_rect(
-                1, 7, 5, 7, 6,
-                (u16 *)(gBattlePictures +
-                        ((u32 *)gBattlePictures)
-                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                           : PICTURE_LABELS]]),
+                1, 7, 5, 7, 6, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])),
                 LABEL_DIM);
         else if (anim == -2)
             gWorld->tileWindow->copy_rect(
                 1, 7, 5, 7, 6,
-                (u16 *)(gBattlePictures +
-                        ((u32 *)gBattlePictures)
-                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                           : PICTURE_LABELS]]) +
-                    6 * 32,
+                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 6 * 32,
                 LABEL_DIM);
     }
 
@@ -3520,57 +3496,26 @@ static void result_bros_walk_up(TaskNode *owner)
     if (gWorld->iconCount != 0)
         n = (gWorld->iconCount * 11 + 1) / 8 + 2;
 
-    gWorld->tileWindow->copy_rect(
-        1, 14, 5, 16, n - 1,
-        (u16 *)(gBattlePictures +
-                ((u32 *)
-                     gBattlePictures)[gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                                        : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                                        : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                                    : PICTURE_LABELS]]) +
-            6 + 1,
-        TILEMAP_PALETTE(8));
-    gWorld->tileWindow->copy_rect(
-        1, 14, n + 4, 16, 1,
-        (u16 *)(gBattlePictures +
-                ((u32 *)
-                     gBattlePictures)[gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                                        : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                                        : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                                    : PICTURE_LABELS]]) +
-            6 * 32 + 7,
-        TILEMAP_PALETTE(8));
-    gWorld->tileWindow->copy_rect(
-        1, 14, n + 5, 16, 1,
-        (u16 *)(gBattlePictures +
-                ((u32 *)
-                     gBattlePictures)[gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                                        : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                                        : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                                    : PICTURE_LABELS]]) +
-            7 * 32 + 7,
-        TILEMAP_PALETTE(8));
-    gWorld->tileWindow->copy_rect(
-        1, 14, 13, 7, 4,
-        (u16 *)(gBattlePictures +
-                ((u32 *)
-                     gBattlePictures)[gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                                        : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                                        : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                                    : PICTURE_LABELS]]) +
-            8 * 32 + 7,
-        TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(1, 14, 5, 16, n - 1,
+                                  (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) +
+                                      6 + 1,
+                                  TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(1, 14, n + 4, 16, 1,
+                                  (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) +
+                                      6 * 32 + 7,
+                                  TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(1, 14, n + 5, 16, 1,
+                                  (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) +
+                                      7 * 32 + 7,
+                                  TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(1, 14, 13, 7, 4,
+                                  (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) +
+                                      8 * 32 + 7,
+                                  TILEMAP_PALETTE(8));
 
     gWorld->tileWindow->copy_rect(
         1, 21, 13, 7, 4,
-        (u16 *)(gBattlePictures +
-                ((u32 *)
-                     gBattlePictures)[gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                                        : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                                        : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                                    : PICTURE_LABELS]]) +
-            8 * 32 + 14,
-        LABEL_DIM);
+        (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 8 * 32 + 14, LABEL_DIM);
     gWorld->tileWindow->slot_set(2, 0, 15, 6, 15, 11);
     gWorld->tileWindow->slot_fill(2, 0x90);
 
@@ -3910,13 +3855,7 @@ static void result_count_up(TaskNode *owner)
             play_sound(SE_COUNT, -1);
             result_bro_pose(gWorld->heroes[0]);
             gWorld->tileWindow->copy_rect(
-                1, 7, 5, 7, 6,
-                (u16 *)(gBattlePictures +
-                        ((u32 *)gBattlePictures)
-                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                           : PICTURE_LABELS]]),
+                1, 7, 5, 7, 6, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])),
                 LABEL_LIT);
         }
 
@@ -3925,26 +3864,14 @@ static void result_count_up(TaskNode *owner)
             result_bro_pose(gWorld->heroes[1]);
             gWorld->tileWindow->copy_rect(
                 1, 7, 11, 7, 6,
-                (u16 *)(gBattlePictures +
-                        ((u32 *)gBattlePictures)
-                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                           : PICTURE_LABELS]]) +
-                    6 * 32,
+                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 6 * 32,
                 LABEL_LIT);
         }
 
         if (owner->timer == 90)
             gWorld->tileWindow->copy_rect(
                 1, 21, 13, 7, 4,
-                (u16 *)(gBattlePictures +
-                        ((u32 *)gBattlePictures)
-                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                           : PICTURE_LABELS]]) +
-                    8 * 32 + 14,
+                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 8 * 32 + 14,
                 LABEL_LIT);
     }
     else
@@ -3955,22 +3882,10 @@ static void result_count_up(TaskNode *owner)
 
             result_bro_pose(gWorld->heroes[0]);
             if (gWorld->heroes[0]->id == PART_ID_MARIO)
-                banner_tiles =
-                    (u16 *)(gBattlePictures +
-                            ((u32 *)gBattlePictures)
-                                [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                                   : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                                   : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                               : PICTURE_LABELS]]);
+                banner_tiles = (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE]));
             else
                 banner_tiles =
-                    (u16 *)(gBattlePictures +
-                            ((u32 *)gBattlePictures)
-                                [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                                   : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                                   : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                               : PICTURE_LABELS]]) +
-                    6 * 32;
+                    (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 6 * 32;
 
             gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, banner_tiles, TILEMAP_PALETTE(8));
         }
@@ -3978,13 +3893,7 @@ static void result_count_up(TaskNode *owner)
         if (owner->timer == 60)
             gWorld->tileWindow->copy_rect(
                 1, 21, 13, 7, 4,
-                (u16 *)(gBattlePictures +
-                        ((u32 *)gBattlePictures)
-                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                           : PICTURE_LABELS]]) +
-                    8 * 32 + 14,
+                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 8 * 32 + 14,
                 LABEL_LIT);
     }
 
@@ -3999,12 +3908,7 @@ static void result_count_up(TaskNode *owner)
                     result_bro_pose(gWorld->heroes[0]);
                     gWorld->tileWindow->copy_rect(
                         1, 7, 5, 7, 6,
-                        (u16 *)(gBattlePictures +
-                                ((u32 *)gBattlePictures)
-                                    [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                                       : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                                       : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                                   : PICTURE_LABELS]]),
+                        (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])),
                         LABEL_LIT);
                 }
 
@@ -4013,26 +3917,15 @@ static void result_count_up(TaskNode *owner)
                     result_bro_pose(gWorld->heroes[1]);
                     gWorld->tileWindow->copy_rect(
                         1, 7, 11, 7, 6,
-                        (u16 *)(gBattlePictures +
-                                ((u32 *)gBattlePictures)
-                                    [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                                       : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                                       : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                                   : PICTURE_LABELS]]) +
-                            6 * 32,
+                        (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 6 * 32,
                         LABEL_LIT);
                 }
 
                 if (owner->timer <= 89)
                     gWorld->tileWindow->copy_rect(
                         1, 21, 13, 7, 4,
-                        (u16 *)(gBattlePictures +
-                                ((u32 *)gBattlePictures)
-                                    [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                                       : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                                       : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                                   : PICTURE_LABELS]]) +
-                            8 * 32 + 14,
+                        (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 8 * 32 +
+                            14,
                         LABEL_LIT);
             }
             else
@@ -4041,22 +3934,12 @@ static void result_count_up(TaskNode *owner)
                 {
                     result_bro_pose(gWorld->heroes[0]);
                     if (gWorld->heroes[0]->id == PART_ID_MARIO)
-                        banner_tiles = (u16 *)(gBattlePictures +
-                                               ((u32 *)gBattlePictures)
-                                                   [gBattlePictureIds
-                                                        [gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                                         : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                                         : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                                     : PICTURE_LABELS]]);
+                        banner_tiles =
+                            (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE]));
                     else
-                        banner_tiles = (u16 *)(gBattlePictures +
-                                               ((u32 *)gBattlePictures)
-                                                   [gBattlePictureIds
-                                                        [gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                                         : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                                         : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                                     : PICTURE_LABELS]]) +
-                                       6 * 32;
+                        banner_tiles =
+                            (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) +
+                            6 * 32;
 
                     gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, banner_tiles, TILEMAP_PALETTE(8));
                 }
@@ -4064,13 +3947,8 @@ static void result_count_up(TaskNode *owner)
                 if (owner->timer <= 59)
                     gWorld->tileWindow->copy_rect(
                         1, 21, 13, 7, 4,
-                        (u16 *)(gBattlePictures +
-                                ((u32 *)gBattlePictures)
-                                    [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
-                                                       : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
-                                                       : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
-                                                                                   : PICTURE_LABELS]]) +
-                            8 * 32 + 14,
+                        (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[LABELS_PICTURE])) + 8 * 32 +
+                            14,
                         LABEL_LIT);
             }
 
@@ -4206,13 +4084,10 @@ static void level_up_load_gfx(TaskNode *owner)
     load_sprite_tiles(sign);
     load_sprite_tile_map(sign);
 
-    queue_tile_upload(2,
-                      gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_LEVEL_UP_TILES]],
+    queue_tile_upload(2, ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_LEVEL_UP_TILES]),
                       BG_TILES(2, 0), 73 * TILE_SIZE_4BPP, NULL, 0);
     queue_tile_upload(
-        2,
-        gBattlePictures +
-            ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_LEVEL_UP_LANG_TILES + gSys.lang]],
+        2, ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_LEVEL_UP_LANG_TILES + gSys.lang]),
         BG_TILES(2, 73), 41 * TILE_SIZE_4BPP, NULL, 0);
 
     owner->timer = 0;
@@ -4612,15 +4487,13 @@ static void level_up_slide_left(TaskNode *owner)
     if (bro->id == PART_ID_MARIO)
     {
         gWorld->tileWindow->copy_rect(
-            1, 3, 4, 14, 13,
-            (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_MARIO]]),
+            1, 3, 4, 14, 13, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_MARIO])),
             TILEMAP_PALETTE(8));
     }
     else
     {
         gWorld->tileWindow->copy_rect(
-            1, 3, 4, 14, 13,
-            (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_LUIGI]]),
+            1, 3, 4, 14, 13, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_LUIGI])),
             TILEMAP_PALETTE(8));
     }
 
@@ -4652,8 +4525,7 @@ static void level_up_show_stats(TaskNode *owner)
 {
     REG_BUF_BG3HOFS = 0;
     gWorld->tileWindow->copy_rect(
-        0, 12, 5, 6, 12,
-        (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_STAT_BARS]]),
+        0, 12, 5, 6, 12, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_STAT_BARS])),
         TILEMAP_PALETTE(9) | 512);
     gWorld->levelUpBorder = task_list_add(&gWorld->lateTasks, level_up_border_start);
     owner->fn = level_up_count_stats;
@@ -4707,8 +4579,7 @@ static void level_up_count_stats(TaskNode *owner)
         if (gWorld->resultCounts[i]->gain->until == owner->timer + 1)
             gWorld->tileWindow->copy_rect(
                 0, 12, 5 + i * 2, 6, 2,
-                (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_STAT_BARS]]) +
-                    i * 64,
+                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_STAT_BARS])) + i * 64,
                 TILEMAP_PALETTE(8) | 512);
     }
 
@@ -4722,7 +4593,7 @@ static void level_up_count_stats(TaskNode *owner)
 
             gWorld->tileWindow->copy_rect(
                 0, 12, 5, 6, 12,
-                (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_STAT_BARS]]),
+                (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_STAT_BARS])),
                 TILEMAP_PALETTE(8) | 512);
         }
     }
@@ -5366,14 +5237,12 @@ static void level_up_wait_key(TaskNode *owner)
 /* Draws the border at the top and the bottom of the screen; level_up_border_anim moves it. */
 static void level_up_border_start(TaskNode *owner)
 {
-    gWorld->tileWindow->copy_rect(
-        1, 0, 0, 30, 2,
-        (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_BORDER]]),
-        TILEMAP_PALETTE(8));
-    gWorld->tileWindow->copy_rect(
-        1, 0, 18, 30, 2,
-        (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_BORDER]]),
-        TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(1, 0, 0, 30, 2,
+                                  (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_BORDER])),
+                                  TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(1, 0, 18, 30, 2,
+                                  (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_BORDER])),
+                                  TILEMAP_PALETTE(8));
     owner->x = 0; /* border frame */
     owner->timer = 0;
 
@@ -5390,13 +5259,11 @@ static void level_up_border_anim(TaskNode *owner)
         owner->x ^= 1;
         gWorld->tileWindow->copy_rect(
             1, 0, 0, 30, 2,
-            (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_BORDER]]) +
-                owner->x * 2,
+            (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_BORDER])) + owner->x * 2,
             TILEMAP_PALETTE(8));
         gWorld->tileWindow->copy_rect(
             1, 0, 18, 30, 2,
-            (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_BORDER]]) +
-                owner->x * 2,
+            (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_BORDER])) + owner->x * 2,
             TILEMAP_PALETTE(8));
     }
 }
@@ -5491,15 +5358,13 @@ static void level_up_ring_start(TaskNode *owner)
     if (bro->id == PART_ID_MARIO)
     {
         gWorld->tileWindow->copy_rect(
-            1, 8, 4, 14, 13,
-            (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_MARIO]]),
+            1, 8, 4, 14, 13, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_MARIO])),
             TILEMAP_PALETTE(8));
     }
     else
     {
         gWorld->tileWindow->copy_rect(
-            1, 8, 4, 14, 13,
-            (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_LUIGI]]),
+            1, 8, 4, 14, 13, (u16 *)(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_LUIGI])),
             TILEMAP_PALETTE(8));
     }
 
