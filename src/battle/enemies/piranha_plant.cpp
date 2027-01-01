@@ -211,8 +211,9 @@ static void piranha_plant_sow_spit(Actor *obj)
                         obj->baseZ / ONE_PIXEL, obj);
 
         /* the seed is a new actor, linked to the plant */
-        Actor *seed = actor_spawn(obj->part, SPRITE_PIRANHA_SEED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
-                           obj->baseZ / ONE_PIXEL + 24, obj->sprite->flipX, 1);
+        Actor *seed =
+            actor_spawn(obj->part, SPRITE_PIRANHA_SEED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+                        obj->baseZ / ONE_PIXEL + 24, obj->sprite->flipX, 1);
         obj->child = seed;
 
         seed->shadow = 1;
@@ -286,7 +287,7 @@ static void piranha_plant_sow_grow(Actor *obj)
                         obj->baseZ / ONE_PIXEL, obj);
 
         Actor *sprout = actor_spawn(obj->part, SPRITE_PIRANHA_PLANT, obj->work[PLACE_X], obj->work[PLACE_Y],
-                             obj->baseZ, obj->sprite->flipX, 1);
+                                    obj->baseZ, obj->sprite->flipX, 1);
         sprite_set_action(sprout, PIRANHA_PLANT_SPROUT, SAME_SPRITE, 0);
         obj->child = sprout;
 

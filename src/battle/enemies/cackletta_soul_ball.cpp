@@ -230,8 +230,8 @@ static void soul_hand_spawn_right(Actor *obj, u16 attacks)
     hand->state = NULL;
     hand->shadow = 3;
 
-    Actor *arm = actor_spawn(obj->part, SPRITE_SOUL_ARM_PART, obj->baseX / ONE_PIXEL - 8, obj->baseY / ONE_PIXEL - 4,
-                      obj->baseZ / ONE_PIXEL + 40, obj->sprite->flipX, 1);
+    Actor *arm = actor_spawn(obj->part, SPRITE_SOUL_ARM_PART, obj->baseX / ONE_PIXEL - 8,
+                             obj->baseY / ONE_PIXEL - 4, obj->baseZ / ONE_PIXEL + 40, obj->sprite->flipX, 1);
     sprite_set_action(arm, 1, SAME_SPRITE, 0);
     soul_arm_init(arm, obj, attacks);
 }
@@ -254,8 +254,8 @@ static void soul_hand_spawn_left(Actor *obj, u16 attacks)
     hand->state = NULL;
     hand->shadow = 3;
 
-    Actor *arm = actor_spawn(obj->part, SPRITE_SOUL_ARM_PART, obj->baseX / ONE_PIXEL + 8, obj->baseY / ONE_PIXEL + 4,
-                      obj->baseZ / ONE_PIXEL + 40, obj->sprite->flipX, 1);
+    Actor *arm = actor_spawn(obj->part, SPRITE_SOUL_ARM_PART, obj->baseX / ONE_PIXEL + 8,
+                             obj->baseY / ONE_PIXEL + 4, obj->baseZ / ONE_PIXEL + 40, obj->sprite->flipX, 1);
     sprite_set_action(arm, 1, SAME_SPRITE, 0);
     soul_arm_init(arm, obj, attacks);
 }

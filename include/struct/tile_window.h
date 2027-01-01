@@ -31,8 +31,8 @@ struct TileSlot
     u16 allocated : 1;
 
     /* Its cells in the RAM tilemap */
-    u16 len;   /* cells from pos to the rectangle's last one, plus 1 */
-    u16 pos;   /* cell of the top left corner */
+    u16 len; /* cells from pos to the rectangle's last one, plus 1 */
+    u16 pos; /* cell of the top left corner */
 
     /* Its tile graphics */
     u8 *block; /* the tile graphics in VRAM (NULL: none allocated) */

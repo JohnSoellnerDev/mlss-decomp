@@ -35,7 +35,7 @@ static void queen_bean_slow_wave(Actor *self)
 
         /* the wave is a new actor of pink spikes */
         Actor *wave = actor_spawn(self->part, SPRITE_PINK_SPIKES, self->baseX / ONE_PIXEL - 50,
-                           self->baseY / ONE_PIXEL, self->baseZ / ONE_PIXEL, 1, 1);
+                                  self->baseY / ONE_PIXEL, self->baseZ / ONE_PIXEL, 1, 1);
         self->child = wave;
 
         wave->noShadow = 1;

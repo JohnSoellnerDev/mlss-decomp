@@ -130,8 +130,8 @@ enum FxSprite
 
 /* Makes the model bigger or smaller; 0x100 leaves it as it is */
 #define MODEL_SCALE(x, y, z, scale) \
-    x = x * (scale) / 256;            \
-    y = y * (scale) / 256;            \
+    x = x * (scale) / 256;          \
+    y = y * (scale) / 256;          \
     z = z * (scale) / 256
 
 /* Turns the model around one axis; `a` and `b` are the coordinates of the other two */

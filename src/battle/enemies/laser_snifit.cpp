@@ -89,8 +89,9 @@ static void laser_snifit_beam_shoot(Actor *obj)
                         obj->baseZ / ONE_PIXEL, obj);
         obj->state = laser_snifit_beam_end;
 
-        Actor *front = actor_spawn(obj->part, SPRITE_LASER_FRONT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 1,
-                            obj->baseZ / ONE_PIXEL + obj->work[LASER_HEIGHT], obj->sprite->flipX, 1);
+        Actor *front =
+            actor_spawn(obj->part, SPRITE_LASER_FRONT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 1,
+                        obj->baseZ / ONE_PIXEL + obj->work[LASER_HEIGHT], obj->sprite->flipX, 1);
         obj->child = front;
 
         front->shadow = 2;
@@ -99,8 +100,9 @@ static void laser_snifit_beam_shoot(Actor *obj)
         beam_init(front, obj);
         front->sprite->scaleY = 0x10;
 
-        Actor *back = actor_spawn(obj->part, SPRITE_LASER_BACK, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL - 1,
-                           obj->baseZ / ONE_PIXEL + obj->work[LASER_HEIGHT], obj->sprite->flipX, 1);
+        Actor *back =
+            actor_spawn(obj->part, SPRITE_LASER_BACK, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL - 1,
+                        obj->baseZ / ONE_PIXEL + obj->work[LASER_HEIGHT], obj->sprite->flipX, 1);
         front->child = back;
 
         back->shadow = 2;

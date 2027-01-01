@@ -113,8 +113,9 @@ static void boomerang_bro_throw_release(Actor *obj)
         /* the throw pose holds until the boomerang is thrown */
         obj->sprite->endMode = ANIM_HOLD_LAST;
         obj->timer = 0;
-        Actor *shot = actor_spawn(obj->part, SPRITE_BOOMERANG, obj->baseX / ONE_PIXEL - 16,
-                           obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
+        Actor *shot =
+            actor_spawn(obj->part, SPRITE_BOOMERANG, obj->baseX / ONE_PIXEL - 16, obj->baseY / ONE_PIXEL + 2,
+                        obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
         obj->child = shot;
 
         /* the boomerang gets the bro's attack, target and hit settings */

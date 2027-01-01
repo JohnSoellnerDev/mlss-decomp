@@ -3613,7 +3613,8 @@ void Room::place_bros()
 
         /* the floor height is read from the map at the bro's place */
         front->map = map;
-        MapTile *tile = map->map_tile_heights(front->posX, front->posY, &lowerZ, &middleZ, &upperZ, true, true);
+        MapTile *tile =
+            map->map_tile_heights(front->posX, front->posY, &lowerZ, &middleZ, &upperZ, true, true);
 
         /* an entrance can be on the upper floor */
         if (enterZ == ENTER_ON_UPPER_FLOOR)

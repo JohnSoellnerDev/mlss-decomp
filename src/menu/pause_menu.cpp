@@ -4385,7 +4385,7 @@ void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s1
 
         vel = moveSpeed;
         s32 part = gSineTable[tweens[index].angle] * vel / SINE_ONE +
-               ((gSineTable[tweens[index].angle] * vel / (SINE_ONE / 2)) & 1);
+                   ((gSineTable[tweens[index].angle] * vel / (SINE_ONE / 2)) & 1);
         tweens[index].velX = part;
 
         part = -(gCosineTable[tweens[index].angle] * vel / SINE_ONE +

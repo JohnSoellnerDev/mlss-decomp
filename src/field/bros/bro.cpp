@@ -2502,8 +2502,9 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                 }
 
                 /* the cell behind him: a slope there changes how the floor is rounded */
-                MapTile *backTile = map->tile_at((posX & -ONE_CELL) / ONE_CELL,
-                                        ((posY - (floorBoxDepth - ONE_PIXEL)) & -ONE_CELL) / ONE_CELL);
+                MapTile *backTile =
+                    map->tile_at((posX & -ONE_CELL) / ONE_CELL,
+                                 ((posY - (floorBoxDepth - ONE_PIXEL)) & -ONE_CELL) / ONE_CELL);
 
                 /* the two back corners */
                 s32 leftLayers = 0;

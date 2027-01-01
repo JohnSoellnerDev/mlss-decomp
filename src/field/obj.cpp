@@ -2960,8 +2960,8 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         s32 bottom = posZ + zOffset;
 
         /* the floor and the block under the centre of the object */
-        MapTile *tile = map->map_tile_heights(posX, posY, &floor, &blockBottom, &blockTop, (!airborne || climbsInAir),
-                                     stoppedByTiles);
+        MapTile *tile = map->map_tile_heights(posX, posY, &floor, &blockBottom, &blockTop,
+                                              (!airborne || climbsInAir), stoppedByTiles);
         floorLimit = floor;
 
         /* on a slope the limit is a cell higher */
@@ -3085,7 +3085,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
 
         /* the tile behind the object: its slopes decide the corners at the back */
         MapTile *backTile = map->tile_at((posX & -ONE_CELL) / ONE_CELL,
-                                ((posY - (floorBoxDepth - ONE_PIXEL)) & -ONE_CELL) / ONE_CELL);
+                                         ((posY - (floorBoxDepth - ONE_PIXEL)) & -ONE_CELL) / ONE_CELL);
 
         /* the two back corners */
         s32 leftLayers = 0;

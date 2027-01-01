@@ -94,7 +94,7 @@ static void dry_bones_toss_head_release(Actor *obj)
         s32 headSprite = obj->target->part->id == PART_ID_MARIO ? SPRITE_DRY_BONES_HEAD_AT_MARIO
                                                                 : SPRITE_DRY_BONES_HEAD_AT_LUIGI;
         Actor *child = actor_spawn(obj->part, headSprite, obj->baseX / ONE_PIXEL - 10, obj->baseY / ONE_PIXEL,
-                            obj->baseZ / ONE_PIXEL + 13, spr->flipX, 1);
+                                   obj->baseZ / ONE_PIXEL + 13, spr->flipX, 1);
 
         /* the head is a child of the body and hurts like the body */
         obj->child = child;

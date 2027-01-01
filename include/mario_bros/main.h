@@ -106,8 +106,8 @@ struct MbMain
     /* 0C4F */ u8 soundPending; /* the sound driver's main part runs in the next VBlank */
     /* 0C50 */ u8 resetLocked;  /* A + B + Select + Start does not restart */
     /* 0C51 */ u8 sleepLocked;
-    /* 0C52 */ u8 pause;        /* enum MbPause */
-    /* 0C53 */ u8 vsyncOff;     /* never set: m4a_sound_vsync would not run in VBlank */
+    /* 0C52 */ u8 pause;    /* enum MbPause */
+    /* 0C53 */ u8 vsyncOff; /* never set: m4a_sound_vsync would not run in VBlank */
 
     /* 0C54 */ u8 dispatchStep; /* index into the steps of mb_dispatch_stage */
     /* 0C55 */ u8 language;

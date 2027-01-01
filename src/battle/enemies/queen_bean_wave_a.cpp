@@ -34,7 +34,7 @@ static void queen_bean_wave_a_send(Actor *self)
 
         /* the ground wave is a new actor */
         Actor *wave = actor_spawn(self->part, SPRITE_GROUND_WAVE, self->baseX / ONE_PIXEL - 50,
-                           self->baseY / ONE_PIXEL, self->baseZ / ONE_PIXEL, 1, 1);
+                                  self->baseY / ONE_PIXEL, self->baseZ / ONE_PIXEL, 1, 1);
         self->child = wave;
 
         wave->work[CIRCLE_RADIUS] = 0;

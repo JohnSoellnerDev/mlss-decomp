@@ -318,15 +318,15 @@ struct World
     u8 fadedOut   : 1; /* the screen has gone dark at the end of the battle */
 
     /* The menu, the KO and the turns */
-    u8 noCancel   : 1; /* the list of the battle menu can't be left */
-    u8 menuOpen   : 1;
-    u8 brosLevel  : 2; /* level of the bros attack going on, 0-2 */
-    u8 koState    : 2; /* enum KoState */
-    u8 koHero     : 1; /* the one who is down (0: Mario, 1: Luigi) */
-    u8 marksHeld  : 1; /* the marks of raised and lowered stats stand still */
-    u8 acted      : 1; /* the battler whose turn it is has started an attack */
-    u8 gameOver   : 1;
-    u8 turnOrder  : 2; /* enum TurnOrder */
+    u8 noCancel  : 1; /* the list of the battle menu can't be left */
+    u8 menuOpen  : 1;
+    u8 brosLevel : 2; /* level of the bros attack going on, 0-2 */
+    u8 koState   : 2; /* enum KoState */
+    u8 koHero    : 1; /* the one who is down (0: Mario, 1: Luigi) */
+    u8 marksHeld : 1; /* the marks of raised and lowered stats stand still */
+    u8 acted     : 1; /* the battler whose turn it is has started an attack */
+    u8 gameOver  : 1;
+    u8 turnOrder : 2; /* enum TurnOrder */
     /* a hero has been hit in this battle: the gear that doubles the experience does nothing */
     u8 heroHurt    : 1;
     u8 landedOn    : 1; /* the last hit was a hero landing on an enemy (HIT_LANDS_ON) */

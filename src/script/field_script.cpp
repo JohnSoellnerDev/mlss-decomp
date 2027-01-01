@@ -2071,8 +2071,8 @@ s8 ScriptTask::cmd_swing_to_point(FieldObj *obj, ScriptThread *thread, s32 *args
 
     /* the circle starts; if it did, the thread waits until the move is over */
     u8 started = obj->start_swing_move(((args[0] >> 2) & 3) + MOTION_BY_SPEED, (args[0] >> 1) & 1, x, y, z,
-                                    keepX * ONE_PIXEL, keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100,
-                                    0x100, args[4], args[5], (args[0] & 1) ? 1 : -1, -1);
+                                       keepX * ONE_PIXEL, keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100,
+                                       0x100, args[4], args[5], (args[0] & 1) ? 1 : -1, -1);
 
     if (started != 0)
     {
@@ -2136,8 +2136,8 @@ s8 ScriptTask::cmd_swing_to_entry(FieldObj *obj, ScriptThread *thread, s32 *args
     }
 
     u8 started = obj->start_swing_move(((args[0] >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, keepX * ONE_PIXEL,
-                                    keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100, 0x100, args[3],
-                                    args[4], (args[0] & 1) ? 1 : -1, args[2]);
+                                       keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100, 0x100, args[3],
+                                       args[4], (args[0] & 1) ? 1 : -1, args[2]);
 
     if (started != 0)
     {
@@ -3892,7 +3892,8 @@ s8 ScriptTask::cmd_move_object(FieldObj *obj, ScriptThread *thread, s32 *args)
             obj->set_move_speed(args[5]);
     }
 
-    bool moves = obj->start_straight_move((args[1] >> 1) & 3, args[1] & 1, args[2], args[3], args[4], args[5]);
+    bool moves =
+        obj->start_straight_move((args[1] >> 1) & 3, args[1] & 1, args[2], args[3], args[4], args[5]);
     if (!moves)
     {
         result = 1;

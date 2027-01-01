@@ -79,7 +79,7 @@ static void fuzzbush_throw_release(Actor *obj)
                     obj->baseZ / ONE_PIXEL, obj);
 
     Actor *child = actor_spawn(obj->part, SPRITE_BURR, obj->pos.x / ONE_PIXEL - 6, obj->pos.y / ONE_PIXEL,
-                        obj->pos.z / ONE_PIXEL + 12, obj->sprite->flipX, 1);
+                               obj->pos.z / ONE_PIXEL + 12, obj->sprite->flipX, 1);
     Actor *last = obj->child; /* never used */
     if (last == NULL)
         last = obj;

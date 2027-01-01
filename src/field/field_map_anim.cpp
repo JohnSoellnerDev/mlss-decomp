@@ -601,7 +601,7 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
 
         /* the palette of the map: its first three colours are blended */
         const u16 *palette = (const u16 *)palettes +
-                  (offsets[*(gMapPaletteNumbers + gAreaEntryTable[mapId & 0x7FFF].palette)] >> 1);
+                             (offsets[*(gMapPaletteNumbers + gAreaEntryTable[mapId & 0x7FFF].palette)] >> 1);
         s16 topRed = palette[0] & RGB_RED;
         topGreen = palette[0] & RGB_GREEN;
         topBlue = palette[0] & RGB_BLUE;

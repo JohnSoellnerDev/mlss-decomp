@@ -273,7 +273,7 @@ static void flee_run(Actor *self)
 
     /* a coin falls when the counter has passed the random delay */
     u32 particleDelay = gWorkBuf->scratch[FLEE_COIN_DELAY] +
-                    rand_below(gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE], mt19937_next());
+                        rand_below(gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE], mt19937_next());
     if (particleDelay < self->work[FLEE_FRAMES])
     {
         self->work[FLEE_FRAMES] = 0;

@@ -56,7 +56,7 @@ void chuckolator_wave_release(Actor *obj)
                         obj->baseZ / ONE_PIXEL, obj);
 
         Actor *child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, obj->baseX / ONE_PIXEL - 17,
-                            obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
+                                   obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         obj->child = child;
 
         /* the wave gets the hurt settings of the Chuckolator */

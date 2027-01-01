@@ -774,8 +774,7 @@ void Room::bros_step_walking()
         case BRO_DIG_OUT_JUMP:
         case BRO_BARREL_ENTER:
         case BRO_BARREL_ENTER_JUMP:
-        case BRO_BARREL_BREAK
-            :
+        case BRO_BARREL_BREAK:
             bro_step_action(front);
             break;
 
@@ -889,8 +888,7 @@ void Room::bros_step_walking()
         case BRO_DIG_OUT_JUMP:
         case BRO_BARREL_ENTER:
         case BRO_BARREL_ENTER_JUMP:
-        case BRO_BARREL_BREAK
-            :
+        case BRO_BARREL_BREAK:
             bro_step_action(back);
             break;
 
@@ -3854,8 +3852,8 @@ void Room::bros_check_buttons()
         s32 blockTop, blockBottom;
         s32 floor;
         MapTile *tile = map->map_tile_heights(front->posX + gFrontBroCorners[corner * 2],
-                                     front->posY + gFrontBroCorners[corner * 2 + 1], &floor, &blockBottom,
-                                     &blockTop, false, front->stoppedByTiles != 0);
+                                              front->posY + gFrontBroCorners[corner * 2 + 1], &floor,
+                                              &blockBottom, &blockTop, false, front->stoppedByTiles != 0);
 
         /* a corner on the floor, a slope blocks both combos */
         if (front->posZ == floor)

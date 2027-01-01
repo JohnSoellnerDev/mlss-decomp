@@ -400,9 +400,9 @@ Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTile
         const u8 *src = archive->data + *(archive->offsets + tilesId);
         u32 paletteCount = gSpritePaletteCounts[paletteBank][paletteId];
         u16 *palettes = (gSys.gbPlayer == 1 && gSpritePalettes[paletteBank] != NULL &&
-                    !(gObjLists.mode & LIST_NO_BRIGHT_PALETTES))
-                       ? gSpritePalettesBright[paletteBank][paletteId]
-                       : gSpritePalettes[paletteBank][paletteId];
+                         !(gObjLists.mode & LIST_NO_BRIGHT_PALETTES))
+                            ? gSpritePalettesBright[paletteBank][paletteId]
+                            : gSpritePalettes[paletteBank][paletteId];
 
         /* -1 tiles: the size of the packed data, but at least what the set needs */
         if (tiles == -1)
@@ -517,9 +517,9 @@ void sprite_change(Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32 tiles,
     const u8 *src = archive->data + *(archive->offsets + tilesId);
     u32 paletteCount = gSpritePaletteCounts[paletteBank][paletteId];
     u16 *palettes = (gSys.gbPlayer == 1 && gSpritePalettes[paletteBank] != NULL &&
-                !(gObjLists.mode & LIST_NO_BRIGHT_PALETTES))
-                   ? gSpritePalettesBright[paletteBank][paletteId]
-                   : gSpritePalettes[paletteBank][paletteId];
+                     !(gObjLists.mode & LIST_NO_BRIGHT_PALETTES))
+                        ? gSpritePalettesBright[paletteBank][paletteId]
+                        : gSpritePalettes[paletteBank][paletteId];
 
     /* -1 tiles: the size of the packed data, but at least what the set needs */
     if (tiles == -1)
@@ -729,9 +729,9 @@ u32 obj_palettes_load(u32 bank, s32 index, u32 own, u32 noCopy, u32 autoFree, u1
     {
         s32 count = gSpritePaletteCounts[bank][index];
         u16 *palettes = (gSys.gbPlayer == 1 && gSpritePalettes[bank] != NULL &&
-                    !(gObjLists.mode & LIST_NO_BRIGHT_PALETTES))
-                       ? gSpritePalettesBright[bank][index]
-                       : gSpritePalettes[bank][index];
+                         !(gObjLists.mode & LIST_NO_BRIGHT_PALETTES))
+                            ? gSpritePalettesBright[bank][index]
+                            : gSpritePalettes[bank][index];
 
         /* without a slot the palettes start at the first one of the list */
         if (slot == -1)

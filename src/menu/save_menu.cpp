@@ -743,7 +743,8 @@ u8 SaveMenu::input()
 
                 /* the name of the area the new save is in */
                 leader = saveFile->slots[gSaveSlotCtl.bits.slot].data.room.leader;
-                u8 *name = room_area_name(saveFile->slots[gSaveSlotCtl.bits.slot].data.room.bros[leader].room);
+                u8 *name =
+                    room_area_name(saveFile->slots[gSaveSlotCtl.bits.slot].data.room.bros[leader].room);
                 newNameStart = 0;
                 newNameWidth = 0;
 

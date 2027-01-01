@@ -707,7 +707,8 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
 
     case ROCK_BOUNCED:
         /* a bounced rock looks for a Chuckorok close to it */
-        for (Chuckorok *chuckorok = (Chuckorok *)objs->head; chuckorok != NULL; chuckorok = (Chuckorok *)chuckorok->next)
+        for (Chuckorok *chuckorok = (Chuckorok *)objs->head; chuckorok != NULL;
+             chuckorok = (Chuckorok *)chuckorok->next)
         {
             if (chuckorok->kind == CHUCKOLA_OBJ_CHUCKOROK)
             {
@@ -745,7 +746,8 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
 
     case ROCK_FIRED:
         /* a fired rock reaches further than a bounced one */
-        for (Chuckorok *chuckorok = (Chuckorok *)objs->head; chuckorok != NULL; chuckorok = (Chuckorok *)chuckorok->next)
+        for (Chuckorok *chuckorok = (Chuckorok *)objs->head; chuckorok != NULL;
+             chuckorok = (Chuckorok *)chuckorok->next)
         {
             if (chuckorok->kind == CHUCKOLA_OBJ_CHUCKOROK)
             {

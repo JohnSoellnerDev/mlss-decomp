@@ -94,8 +94,9 @@ static void chomp_bro_throw_release(Actor *obj)
             sprite_set_action(obj, CHOMP_BRO_LOOKS_AFTER_LUIGI, SAME_SPRITE, 0);
 
         /* the thrown chomp is a new actor that the bro keeps as its child */
-        Actor *shot = actor_spawn(obj->part, SPRITE_THROWN_CHOMP, obj->baseX / ONE_PIXEL - 32,
-                           obj->baseY / ONE_PIXEL + 5, obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
+        Actor *shot =
+            actor_spawn(obj->part, SPRITE_THROWN_CHOMP, obj->baseX / ONE_PIXEL - 32,
+                        obj->baseY / ONE_PIXEL + 5, obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
         obj->child = shot;
 
         /* the chomp takes over the hurt settings of the bro */
