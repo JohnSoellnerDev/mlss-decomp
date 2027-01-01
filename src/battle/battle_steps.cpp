@@ -73,13 +73,6 @@
 extern struct BrosAttack gMarioBrosAttacks[];
 extern struct BrosAttack gLuigiBrosAttacks[];
 
-/* The cursor that points at a Bros. Attack with an advanced form has a sign beside it, in the player's
- * language. Returns the first animation of that cursor; `english` is the one with the English sign. */
-static s32 advanced_cursor(s32 english)
-{
-    return gSys.lang != 0 ? english + (gSys.lang * 2 + 10) : english;
-}
-
 extern u8 **const gCommandNames[]; /* the names of the commands, by language */
 extern u8 **gBroNames[];
 
@@ -1783,8 +1776,17 @@ static void turn_choose_bros_attack(struct TaskNode *owner)
             break;
         }
 
+        /* the cursor for an advanced form has a sign beside it, in the player's language */
         if (cursorAnim != 0)
-            cursorAnim = advanced_cursor(cursorAnim);
+        {
+            s32 langAnim;
+
+            if (gSys.lang != LANG_ENGLISH)
+                langAnim = cursorAnim + (gSys.lang * 2 + 10);
+            else
+                langAnim = cursorAnim;
+            cursorAnim = langAnim;
+        }
 
         cursor_place_in_list(cursor, LIST_BROS,
                              !((gWorld->active->status >> STATUS_SEALED_SHIFT) & (1 << kind)), cursorAnim);
