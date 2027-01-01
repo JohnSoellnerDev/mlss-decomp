@@ -3,6 +3,6 @@
 
 #include "global.h"
 
-struct FieldObj;
+class FieldObj;
 
 #endif /* GUARD_FIELD_OBJ_MOVE_H */

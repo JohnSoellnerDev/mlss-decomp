@@ -10,15 +10,17 @@
 #include "minigame/tile_ring.h"
 #include "struct/vec.h"
 
-struct OldCartDrawTask;
+class OldCartDrawTask;
+class OldCartHero;
+class OldCartStep;
 
 /* The counter of the diamonds at the top right */
 class OldCartCounter
 {
 public:
-    struct Sprite *digits[3]; /* hundreds, tens and ones */
-    struct Sprite *marker;    /* the diamond that swings beside it, at SPRITE_OFFSCREEN when unused */
-    s32 markerX;              /* 8.8, the middle of its swing */
+    Sprite *digits[3]; /* hundreds, tens and ones */
+    Sprite *marker;    /* the diamond that swings beside it, at SPRITE_OFFSCREEN when unused */
+    s32 markerX;       /* 8.8, the middle of its swing */
     s32 markerY;
     s16 value;
     u8 effect;      /* enum OldCartCounterEffect */
@@ -41,10 +43,10 @@ class OldCartEndBanner
 public:
     u16 timer; /* frames left, from 1000 */
     u8 filler02[2];
-    struct Sprite *parts[9]; /* left to right */
-    s16 shown[9];            /* it has turned */
-    s16 delay[9];            /* frames before it starts to turn */
-    s16 phase[9];            /* of its turn: gCosineTable index, +4 a frame */
+    Sprite *parts[9]; /* left to right */
+    s16 shown[9];     /* it has turned */
+    s16 delay[9];     /* frames before it starts to turn */
+    s16 phase[9];     /* of its turn: gCosineTable index, +4 a frame */
 
     OldCartEndBanner();
     ~OldCartEndBanner();
@@ -65,9 +67,9 @@ struct OldCartLine
 class OldCartLight
 {
 public:
-    struct OldCartLine lines[0xA0];
-    struct Vec2 scroll; /* minus the centre */
-    struct Vec2 offset; /* the centre, seen from Mario; the D-pad moves it */
+    OldCartLine lines[0xA0];
+    Vec2 scroll; /* minus the centre */
+    Vec2 offset; /* the centre, seen from Mario; the D-pad moves it */
 
     s16 wobbleX; /* added to the offset each frame of the wobble */
     u8 filler512[2];
@@ -79,7 +81,7 @@ public:
     u8 filler51E[2];
     u16 unused;
     u8 filler522[2];
-    struct Sprite *sprite;
+    Sprite *sprite;
 
     s16 flags; /* OLD_CART_LIGHT_* */
     u8 filler52E[2];
@@ -94,10 +96,10 @@ public:
     ~OldCartLight();
     void move_by_keys();
     void update(u8 enable);
-    void follow_mario(struct Vec2 *target);
-    void build_rows(struct Vec2 *pos);
-    void set(struct Vec2 *target, struct Vec2 *anchor, s32 zoom);
-    s32 hits(struct Vec2 *target, struct Vec2 *origin);
+    void follow_mario(Vec2 *target);
+    void build_rows(Vec2 *pos);
+    void set(Vec2 *target, Vec2 *anchor, s32 zoom);
+    s32 hits(Vec2 *target, Vec2 *origin);
     void start_wobble(s32 step);
     void turn_on();
     void turn_off();
@@ -112,7 +114,7 @@ class OldCartTitle
 public:
     s16 timer; /* frames it has waited on screen */
     u8 filler02[2];
-    struct Sprite *parts[5]; /* left to right */
+    Sprite *parts[5]; /* left to right */
     u16 delay[5];
     s16 shown[5];
     s16 phase[5];
@@ -135,28 +137,28 @@ public:
 class OldCartGame : public Task
 {
 public:
-    struct TileRing marioGround; /* BG1 */
-    struct TileRing luigiGround; /* BG3 */
-    struct TileRing back;        /* BG0 */
-    s32 bg1OffsetX;              /* added to the camera's scroll */
+    TileRing marioGround; /* BG1 */
+    TileRing luigiGround; /* BG3 */
+    TileRing back;        /* BG0 */
+    s32 bg1OffsetX;       /* added to the camera's scroll */
     s32 bg1OffsetY;
     s32 bg3OffsetX; /* BG0 scrolls at a quarter of it */
     s32 bg3OffsetY;
 
-    struct CartObj *objects[256];
-    struct OldCartHero *mario; /* the first two objects again */
-    struct OldCartHero *luigi;
+    CartObj *objects[256];
+    OldCartHero *mario; /* the first two objects again */
+    OldCartHero *luigi;
     s16 gravity; /* passed to every object's update */
     u8 filler1CA2[2];
-    union ScrollPos scroll; /* BG1's */
+    ScrollPos scroll; /* BG1's */
     u8 filler1CAC[4];
     u16 unused;
     u8 unused2;
     u8 unused3;
     u16 flags; /* CART_FLAG_JUMP_KEYS: Mario's light moves */
     u8 filler1CB6[2];
-    struct OldCartCounter *counter;
-    struct OldCartLight *light;
+    OldCartCounter *counter;
+    OldCartLight *light;
     u16 unused4;
 
     s16 waterLine;          /* scanline; 0: no water */
@@ -165,10 +167,10 @@ public:
     u16 wavePhase;          /* +2 each frame */
     u8 filler1E86[2];
 
-    struct OldCartTitle *title;
-    struct OldCartEndBanner *endBanner;
-    struct DialogWindow *window;
-    struct OldCartStep *step; /* the step running now */
+    OldCartTitle *title;
+    OldCartEndBanner *endBanner;
+    DialogWindow *window;
+    OldCartStep *step; /* the step running now */
 
     u16 heroSpeed;     /* the level's walkSpeed */
     u16 heroSlowSpeed; /* the same less 100 */
@@ -177,7 +179,7 @@ public:
     u8 filler1EA0[2];
     u8 level; /* index into gOldCartLevels (gCartMode & 0x1F) */
     u8 filler1EA3;
-    struct OldCartDrawTask *drawTask;
+    OldCartDrawTask *drawTask;
 
     OldCartGame(u8 prio, const char *tag);
     ~OldCartGame();
@@ -187,23 +189,23 @@ public:
     s32 update_objects();
     void center_camera();
     s32 find_free_slot();
-    struct CartObj *spawn(const struct CartSpawn *spawn);
-    struct CartObj *find_obj(s32 kind);
-    void set_step(struct OldCartStep *step);
+    CartObj *spawn(const CartSpawn *spawn);
+    CartObj *find_obj(s32 kind);
+    void set_step(OldCartStep *step);
     void next_level();
-    struct CartObj *create_obj(const struct CartSpawn *spawn);
+    CartObj *create_obj(const CartSpawn *spawn);
 };
 
-extern struct OldCartGame *gOldCartGame;
+extern OldCartGame *gOldCartGame;
 
 #define OLD_CART_LIGHT_ON 1 /* the lines give BG2's scroll and blend */
 
 /* What the interrupts read (gOldCartLines) */
 struct OldCartLines
 {
-    s16 waterLine; /* first line of the water, with the waves */
-    s16 barLines;  /* height of the black bars at the top and bottom of the screen, scanlines */
-    struct OldCartLine lines[0xA0]; /* per scanline: BG2HOFS, BG2VOFS, BLDALPHA */
+    s16 waterLine;           /* first line of the water, with the waves */
+    s16 barLines;            /* height of the black bars at the top and bottom of the screen, scanlines */
+    OldCartLine lines[0xA0]; /* per scanline: BG2HOFS, BG2VOFS, BLDALPHA */
 };
 
 /* Animations of SPRITE_CART_OBJS that only this version has */
@@ -230,7 +232,7 @@ class OldCartPopBanner
 public:
     s16 timer;
     u8 filler02[2];
-    struct Sprite *parts[5];
+    Sprite *parts[5];
     s16 delay[5];
     s16 shown[5];
     s16 phase[5];
@@ -246,7 +248,7 @@ public:
 class OldCartFinalBanner
 {
 public:
-    struct Sprite *parts[5];
+    Sprite *parts[5];
     s16 shown[5];
     s16 phase[5];
     s16 delay[5];
@@ -259,9 +261,9 @@ public:
     s32 update();
 };
 
-extern struct OldCartLines *gOldCartLines;
+extern OldCartLines *gOldCartLines;
 
-extern const struct CartLevel gOldCartLevels[];
+extern const CartLevel gOldCartLevels[];
 
 enum OldGroundBatState
 {
@@ -292,7 +294,7 @@ public:
 
     virtual ~OldCartStep() {}
 
-    virtual s32 run(struct OldCartGame *game) {}
+    virtual s32 run(OldCartGame *game) {}
 
     virtual void nop() {}
 };
@@ -305,7 +307,7 @@ public:
 
     virtual ~OldCartSetupStep() {}
 
-    virtual s32 run(struct OldCartGame *game);
+    virtual s32 run(OldCartGame *game);
 
     virtual void nop() {}
 };
@@ -329,7 +331,7 @@ public:
 
     virtual ~OldCartReadyStep() {}
 
-    virtual s32 run(struct OldCartGame *game);
+    virtual s32 run(OldCartGame *game);
 
     virtual void nop() {}
 };
@@ -342,7 +344,7 @@ public:
 
     virtual ~OldCartPlayStep() {}
 
-    virtual s32 run(struct OldCartGame *game);
+    virtual s32 run(OldCartGame *game);
 
     virtual void nop() {}
 };
@@ -351,17 +353,17 @@ public:
 class OldCartNextStep : public OldCartStep
 {
 public:
-    struct CartObj *marioSign; /* CART_OBJ_MARIO_SIGN and CART_OBJ_LUIGI_SIGN */
-    struct CartObj *luigiSign;
+    CartObj *marioSign; /* CART_OBJ_MARIO_SIGN and CART_OBJ_LUIGI_SIGN */
+    CartObj *luigiSign;
     s32 timer;
     s32 unused;
     s32 bars; /* 8.8 */
 
-    OldCartNextStep(struct OldCartGame *game);
+    OldCartNextStep(OldCartGame *game);
 
     virtual ~OldCartNextStep() {}
 
-    virtual s32 run(struct OldCartGame *game);
+    virtual s32 run(OldCartGame *game);
 
     virtual void nop() {}
 };
@@ -373,13 +375,13 @@ public:
     s32 unused;
     s32 fade; /* 8.8 */
     s32 timer;
-    struct OldCartFinalBanner *banner;
+    OldCartFinalBanner *banner;
 
     OldCartEndStep() {}
 
     virtual ~OldCartEndStep() {}
 
-    virtual s32 run(struct OldCartGame *game);
+    virtual s32 run(OldCartGame *game);
 
     virtual void nop() {}
 };

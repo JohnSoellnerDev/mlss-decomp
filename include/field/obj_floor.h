@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct FieldObj;
+class FieldObj;
 struct MapTile;
 
 #endif /* GUARD_FIELD_OBJ_FLOOR_H */

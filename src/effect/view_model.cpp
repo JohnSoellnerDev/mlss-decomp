@@ -18,8 +18,8 @@ struct ViewModel
 {
     u16 vertexCount;
     u16 faceCount;
-    struct ModelVertex *vertices;
-    struct ModelFace *faces;
+    ModelVertex *vertices;
+    ModelFace *faces;
     u16 tile;
     u8 palette;
     u8 affine;
@@ -42,7 +42,7 @@ struct ViewModel
 };
 
 /* Adds v to the list of distinct vertices (*count of them so far) unless it is in it already. */
-static void model_add_vertex(const struct Vec3 **verts, const struct Vec3 *v, s32 *count)
+static void model_add_vertex(const Vec3 **verts, const Vec3 *v, s32 *count)
 {
     s32 i;
 
@@ -61,10 +61,9 @@ static void model_add_vertex(const struct Vec3 **verts, const struct Vec3 *v, s3
 }
 
 /* Builds a model from triangles, each with a colour. The vertices they share are kept once. */
-struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tris, s32 count, u32 tile,
-                                   u32 palette, u32 affine)
+ViewModel *view_model_build(ViewModel *model, ModelFace *tris, s32 count, u32 tile, u32 palette, u32 affine)
 {
-    const struct Vec3 *verts[32];
+    const Vec3 *verts[32];
     s32 n;
     s32 i;
     s32 j;
@@ -117,18 +116,18 @@ struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tr
 
 /* Draws the faces that look at the viewer, each as an affine sprite of a triangle in its own colour,
  * shaded by the light. *colourCount counts the colours and matrices used so far. */
-void view_model_draw(struct ViewModel *model, u32 *colourCount)
+void view_model_draw(ViewModel *model, u32 *colourCount)
 {
-    struct OamNode *oam;
+    OamNode *oam;
     s32 i;
-    struct ModelVertex *vertex;
+    ModelVertex *vertex;
     u32 colours;
     s32 matrix;
     s32 attr2;
-    struct ModelFace *face;
-    const struct Vec3 *a;
-    const struct Vec3 *b;
-    const struct Vec3 *c;
+    ModelFace *face;
+    const Vec3 *a;
+    const Vec3 *b;
+    const Vec3 *c;
     s32 bx;
     s32 by;
     s32 cx;
@@ -265,7 +264,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         if (pd < -S16_MAX)
             continue;
 
-        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][matrix];
+        OamAffineParams *affine = &gSys.affine[gSys.oamBank][matrix];
 
         affine->pa = pa;
         affine->pb = pb;
@@ -333,7 +332,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
 }
 
 /* flags bit 0: frees the model itself too. */
-void view_model_free(struct ViewModel *model, u32 flags)
+void view_model_free(ViewModel *model, u32 flags)
 {
     heap_free(model->vertices);
     heap_free(model->faces);

@@ -55,23 +55,23 @@ enum FuzzbushEffect
 extern const s32 gHeroHomeX[];
 extern const s32 gHeroHomeY[];
 
-static void burr_fly(struct Actor *obj);
-static void fuzzbush_throw_start(struct Actor *obj);
-static void fuzzbush_throw_walk(struct Actor *obj);
-static void fuzzbush_throw_arrive(struct Actor *obj);
-static void fuzzbush_throw_shake(struct Actor *obj);
-static void fuzzbush_throw_raise(struct Actor *obj);
-static void fuzzbush_throw_recover(struct Actor *obj);
-static void fuzzbush_throw_next(struct Actor *obj);
-static void fuzzbush_throw_end(struct Actor *obj);
-static s32 burr_touch(struct Actor *obj, struct Actor *other, s32 face);
+static void burr_fly(Actor *obj);
+static void fuzzbush_throw_start(Actor *obj);
+static void fuzzbush_throw_walk(Actor *obj);
+static void fuzzbush_throw_arrive(Actor *obj);
+static void fuzzbush_throw_shake(Actor *obj);
+static void fuzzbush_throw_raise(Actor *obj);
+static void fuzzbush_throw_recover(Actor *obj);
+static void fuzzbush_throw_next(Actor *obj);
+static void fuzzbush_throw_end(Actor *obj);
+static s32 burr_touch(Actor *obj, Actor *other, s32 face);
 
 /* Aims 40 pixels in front of a hero who is still up. */
-static void fuzzbush_throw_release(struct Actor *obj)
+static void fuzzbush_throw_release(Actor *obj)
 {
-    struct Actor *child;
-    struct Actor *mario;
-    struct ActorPart *luigiPart;
+    Actor *child;
+    Actor *mario;
+    ActorPart *luigiPart;
     s32 dx;
     s32 dy;
     s32 duration;
@@ -86,7 +86,7 @@ static void fuzzbush_throw_release(struct Actor *obj)
                     obj->baseZ / ONE_PIXEL, obj);
     child = actor_spawn(obj->part, SPRITE_BURR, obj->pos.x / ONE_PIXEL - 6, obj->pos.y / ONE_PIXEL,
                         obj->pos.z / ONE_PIXEL + 12, obj->sprite->flipX, 1);
-    struct Actor *last = obj->child; /* never used */
+    Actor *last = obj->child; /* never used */
     if (last == NULL)
         last = obj;
 
@@ -113,7 +113,7 @@ static void fuzzbush_throw_release(struct Actor *obj)
     luigiPart = gWorld->slots[SLOT_LUIGI]->body.part;
     if (luigiPart->id >= 0 || mario->part->id >= 0)
     {
-        struct ActorPart *part = mario->part;
+        ActorPart *part = mario->part;
 
         if (part->id < 0)
         {
@@ -152,7 +152,7 @@ static void fuzzbush_throw_release(struct Actor *obj)
 
 /* Every bounce after the first is a small hop of 8 pixels to the left. targetZ: how high the hop goes, in
  * pixels */
-static void burr_fly(struct Actor *obj)
+static void burr_fly(Actor *obj)
 {
     s32 frames;
     s32 halfFrames;
@@ -200,21 +200,21 @@ static void burr_fly(struct Actor *obj)
     }
 }
 
-u32 fuzzbush_throw(struct Actor *obj)
+u32 fuzzbush_throw(Actor *obj)
 {
     obj->work[VOLLEY_FIRST] = PARTY_MARIO;
     obj->state = fuzzbush_throw_start;
     return 1;
 }
 
-u32 fuzzbush_throw_other_first(struct Actor *obj)
+u32 fuzzbush_throw_other_first(Actor *obj)
 {
     obj->work[VOLLEY_FIRST] = PARTY_LUIGI;
     obj->state = fuzzbush_throw_start;
     return 1;
 }
 
-static void fuzzbush_throw_start(struct Actor *obj)
+static void fuzzbush_throw_start(Actor *obj)
 {
     if (!is_unpacking())
     {
@@ -223,7 +223,7 @@ static void fuzzbush_throw_start(struct Actor *obj)
     }
 }
 
-static void fuzzbush_throw_walk(struct Actor *obj)
+static void fuzzbush_throw_walk(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -241,7 +241,7 @@ static void fuzzbush_throw_walk(struct Actor *obj)
     }
 }
 
-static void fuzzbush_throw_arrive(struct Actor *obj)
+static void fuzzbush_throw_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -257,7 +257,7 @@ static void fuzzbush_throw_arrive(struct Actor *obj)
 }
 
 /* Three or four burrs. */
-static void fuzzbush_throw_shake(struct Actor *obj)
+static void fuzzbush_throw_shake(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -268,7 +268,7 @@ static void fuzzbush_throw_shake(struct Actor *obj)
     }
 }
 
-static void fuzzbush_throw_raise(struct Actor *obj)
+static void fuzzbush_throw_raise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -277,7 +277,7 @@ static void fuzzbush_throw_raise(struct Actor *obj)
     }
 }
 
-static void fuzzbush_throw_recover(struct Actor *obj)
+static void fuzzbush_throw_recover(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -287,7 +287,7 @@ static void fuzzbush_throw_recover(struct Actor *obj)
     }
 }
 
-static void fuzzbush_throw_next(struct Actor *obj)
+static void fuzzbush_throw_next(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -306,7 +306,7 @@ static void fuzzbush_throw_next(struct Actor *obj)
     }
 }
 
-static void fuzzbush_throw_end(struct Actor *obj)
+static void fuzzbush_throw_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -315,7 +315,7 @@ static void fuzzbush_throw_end(struct Actor *obj)
     }
 }
 
-static s32 burr_touch(struct Actor *obj, struct Actor *other, s32 face)
+static s32 burr_touch(Actor *obj, Actor *other, s32 face)
 {
     enemy_attack_hit(obj, other, FACE_UNKNOWN);
     effect_spawn_at(EFFECT_BURR_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,

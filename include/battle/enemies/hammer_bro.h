@@ -5,8 +5,8 @@
 
 struct Actor;
 
-u32 hammer_bro_jump_throw(struct Actor *obj);
-u32 hammer_bro_throw(struct Actor *obj);
-u32 hammer_bro_random(struct Actor *obj);
+u32 hammer_bro_jump_throw(Actor *obj);
+u32 hammer_bro_throw(Actor *obj);
+u32 hammer_bro_random(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_HAMMER_BRO_H */

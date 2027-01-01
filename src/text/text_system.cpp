@@ -1,5 +1,5 @@
 /* agbcc: -fno-builtin */
-/* The texts of the game (struct TextLayer): boxes from opening to closing, their frames, pointers and tiles,
+/* The texts of the game (class TextLayer): boxes from opening to closing, their frames, pointers and tiles,
  * the text that runs in them, emotes, and names and numbers put into a text. */
 
 #include "global.h"
@@ -76,8 +76,8 @@ TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
     void *block;
     u32 aligned;
 
-    gMemFill(0, gTextCursor, sizeof(struct TextCursor));
-    gMemFill(0, gTextInsert, sizeof(struct TextInsert));
+    gMemFill(0, gTextCursor, sizeof(TextCursor));
+    gMemFill(0, gTextInsert, sizeof(TextInsert));
 
     gTextCursor->nextKeys = A_BUTTON;
     gTextCursor->chooseKeys = A_BUTTON;
@@ -85,8 +85,8 @@ TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
     gTextCursor->skipKeys = A_BUTTON;
     gTextCursor->cancelChoice = 1;
 
-    state = heap_alloc_block(1, sizeof(struct TextLayerState), "AMSI");
-    gMemFill(0, state, sizeof(struct TextLayerState));
+    state = heap_alloc_block(1, sizeof(TextLayerState), "AMSI");
+    gMemFill(0, state, sizeof(TextLayerState));
     heap = new (1, "AMCW", 0) TileHeap(regionBase, regionSize, recordCount);
 
     block = heap_alloc_block(1, regionSize + 32, "AERW");
@@ -99,7 +99,7 @@ TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
 /* Frees a text layer and stops the sounds of its open boxes. */
 TextLayer::~TextLayer()
 {
-    struct TextBox *box;
+    TextBox *box;
     s32 i;
 
     delete heap;
@@ -142,7 +142,7 @@ void TextLayer::set_bg(u8 bg, u8 palette, u16 *tileMap, u8 fontGroup, u16 blankT
     state->tileMap = tileMap;
     state->blankTile = blankTile;
 
-    struct TextLayerState *obj = state;
+    TextLayerState *obj = state;
 
     obj->mappedBoxes = 0;
     obj->openBoxes = 0;
@@ -181,11 +181,11 @@ static void text_layer_send_box(TextLayerState *layer, u8 index, u8 *tiles, u8 w
 /* Opens a text box at (x, y) with the text of the current language. The size is in tiles without the frame;
  * width 0: that of the text. pointerX is where the pointer to the speaker stands. The last box closes when
  * another one opens. */
-void text_box_open(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX,
-                   u16 flags, u8 sound, u8 **langTable)
+void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX, u16 flags,
+                   u8 sound, u8 **langTable)
 {
-    struct TextBox *box;
-    struct TextLayerState *obj;
+    TextBox *box;
+    TextLayerState *obj;
     u8 *text;
     u8 *tiles;
     u32 size;
@@ -282,8 +282,8 @@ void text_box_open(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8
 void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX, u16 flags, u8 sound,
                               u8 *text)
 {
-    struct TextBox *box;
-    struct TextLayerState *obj;
+    TextBox *box;
+    TextLayerState *obj;
     u8 *tiles;
     u32 size;
 
@@ -370,8 +370,8 @@ void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 p
 /* Lets the text of an open box go on after a pause or, when it isn't at one yet, go through the next one. */
 void TextLayer::box_unpause(u16 k)
 {
-    struct TextLayerState *table;
-    struct TextBox *slot;
+    TextLayerState *table;
+    TextBox *slot;
 
     table = state;
     if (!(table->openBoxes & (1 << k)))
@@ -396,7 +396,7 @@ u32 TextLayer::lang_text_size(u8 **table)
 /* The size of a text in the font of the text boxes, as text_measure_pages gives it. */
 u32 TextLayer::box_text_size(void *text, u32 mode)
 {
-    struct TextPrinter printer;
+    TextPrinter printer;
 
     text_printer_setup(&printer, NULL, 32, 0, 0, 0, 0, 6, 1, state->fontGroup);
     text_set_string(&printer, 0, 0, text);
@@ -408,9 +408,9 @@ u32 TextLayer::box_text_size(void *text, u32 mode)
  * other frame, or the rest of its page at once. Returns the boxes that are still there, bit i for box i. */
 u16 TextLayer::update()
 {
-    struct TextCursor *cursor;
-    struct TextBox *box;
-    struct TextPrinter *printer;
+    TextCursor *cursor;
+    TextBox *box;
+    TextPrinter *printer;
     u16 lineY;
     u16 drawn;
     u16 idle;
@@ -818,8 +818,8 @@ u16 TextLayer::update()
 /* Closes all boxes. */
 void TextLayer::close_boxes()
 {
-    struct TextLayerState *state;
-    struct TextLayerState *curState;
+    TextLayerState *state;
+    TextLayerState *curState;
     u16 i;
     u8 closed;
     u16 col;
@@ -827,7 +827,7 @@ void TextLayer::close_boxes()
     u8 colEnd;
     u8 rowEnd;
     u16 y;
-    struct TextBox *box;
+    TextBox *box;
 
     for (i = 0, box = this->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
     {
@@ -873,8 +873,8 @@ void TextLayer::close_boxes()
 /* Closes a box, if it is open. */
 void TextLayer::box_close(u16 index)
 {
-    struct TextLayerState *curState;
-    struct TextBox *box;
+    TextLayerState *curState;
+    TextBox *box;
     u16 col;
     u16 row;
     u8 colEnd;
@@ -920,7 +920,7 @@ void TextLayer::box_close(u16 index)
 /* Copies the parts of the tile map under the boxes in mask to VRAM. */
 void TextLayer::copy_maps(u8 mask)
 {
-    struct TextBox *box;
+    TextBox *box;
     u16 *vram;
     s16 i;
 
@@ -952,7 +952,7 @@ void TextLayer::copy_maps(u8 mask)
  * 1/16 pixels. A window around the boxes hides what the layer repeats beside them. */
 void TextLayer::scroll_start(u8 mode, s16 x, s16 y, s16 speed)
 {
-    struct TextBox *box;
+    TextBox *box;
     s16 i;
 
     if (mode & SCROLL_IN_MAP_TILES)
@@ -1105,9 +1105,9 @@ void TextLayer::scroll_step()
 
 /* Draws the cursor of the texts at its place in the scrolled layer, if that is on the screen: an arrow that
  * goes up and down, the sign for the end of a text, or a hand that points to a choice. */
-void TextLayer::cursor_draw(struct TextCursor *cursor)
+void TextLayer::cursor_draw(TextCursor *cursor)
 {
-    struct TextLayerState *state;
+    TextLayerState *state;
     u16 *oam;
     s16 x;
     u16 y;
@@ -1284,7 +1284,7 @@ void TextLayer::cursor_draw(struct TextCursor *cursor)
 }
 
 /* Draws a box's pointer to the speaker, if it has one that is on the screen. */
-void TextLayer::box_draw_pointer(struct TextBox *box, u16 index)
+void TextLayer::box_draw_pointer(TextBox *box, u16 index)
 {
     u16 *oam;
     s16 x;
@@ -1477,7 +1477,7 @@ void TextLayer::box_draw_plaque_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
 /* The sprite that points from the box to the speaker, as the flags say: at the upper edge (upside down) or
  * below tile row `row`, mirrored or not, small (8x16) or large (16x16). x is its place from the left edge of
  * the box. */
-void TextLayer::box_set_pointer(struct TextBox *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags)
+void TextLayer::box_set_pointer(TextBox *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags)
 {
     s32 mode;
     s32 style;
@@ -1537,7 +1537,7 @@ void TextLayer::box_set_pointer(struct TextBox *rec, u32 unused2, u32 unused3, u
     }
 }
 
-struct TileHeap *TextLayer::get_heap()
+TileHeap *TextLayer::get_heap()
 {
     return heap;
 }
@@ -1577,9 +1577,9 @@ void TextLayer::box_fill_blue(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
 
 /* Empties a box for the next page: fills it, copies it to VRAM and puts the printer back to its first
  * line. */
-void TextLayer::box_new_page(struct TextBox *slot)
+void TextLayer::box_new_page(TextBox *slot)
 {
-    struct TextBox *printed;
+    TextBox *printed;
     s32 yInTile;
 
     switch (slot->flags & 7)
@@ -1613,7 +1613,7 @@ void TextLayer::box_new_page(struct TextBox *slot)
 
 /* Marks the tiles from (left, top) to (right, bottom) of a box as changed, besides those marked already (not
  * used). */
-void TextLayer::box_mark_dirty(struct TextBox *slot, s16 left, s16 top, s16 right, s16 bottom)
+void TextLayer::box_mark_dirty(TextBox *slot, s16 left, s16 top, s16 right, s16 bottom)
 {
     u16 oldStart = slot->dirtyStart;
     u16 oldLength = slot->dirtyLength;
@@ -1637,7 +1637,7 @@ void TextLayer::box_mark_dirty(struct TextBox *slot, s16 left, s16 top, s16 righ
 }
 
 /* Enters the tiles of a box into the tile map at (x, y), in pixels. The size is in tiles. */
-void TextLayer::box_map_tiles(struct TextBox *slot, u16 x, u16 y, u8 width, u8 height)
+void TextLayer::box_map_tiles(TextBox *slot, u16 x, u16 y, u8 width, u8 height)
 {
     u16 tile;
     u16 row;
@@ -1691,13 +1691,13 @@ u32 TextLayer::tile_number(u8 *addr)
 /* Allocates the emotes with their sprites; none is shown yet. */
 Emotes::Emotes()
 {
-    struct Emote *emote;
-    struct Sprite *sprite;
+    Emote *emote;
+    Sprite *sprite;
     u16 slotMask;
     s16 i;
 
-    emote = entries = heap_alloc_block(1, EMOTE_COUNT * sizeof(struct Emote), "ABPW");
-    gMemFill(0, emote, EMOTE_COUNT * sizeof(struct Emote));
+    emote = entries = heap_alloc_block(1, EMOTE_COUNT * sizeof(Emote), "ABPW");
+    gMemFill(0, emote, EMOTE_COUNT * sizeof(Emote));
     obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 15);
 
     for (i = EMOTE_COUNT; i > 0; i--, emote++)
@@ -1723,8 +1723,8 @@ Emotes::~Emotes()
  * `lifetime` frames (0: until it is hidden). Returns its index, NO_EMOTE if all are in use. */
 u8 Emotes::show(u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
 {
-    struct Emote *emote;
-    struct Sprite *sprite;
+    Emote *emote;
+    Sprite *sprite;
     s16 i;
 
     i = 0;
@@ -1758,7 +1758,7 @@ u8 Emotes::show(u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
 /* Measures a text without drawing it.
  * With mode bit 0 the text is measured page by page (the wait for a key starts a page) and the largest page
  * counts, otherwise it ends at the first wait for a key. */
-u32 text_measure_pages(struct TextPrinter printer, u32 mode)
+u32 text_measure_pages(TextPrinter printer, u32 mode)
 {
     u32 *glyphs;
     u8 glyphHeader;
@@ -1900,7 +1900,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
 /* The control codes of a text that inserts something, for a printer without a text box
  * (text_set_control_handler). While a text is measured the printer goes through the inserted string and then
  * back to the text; while it is printed TextLayer::update does that. */
-void text_insert_command(struct TextPrinter *printer, u32 measuring)
+void text_insert_command(TextPrinter *printer, u32 measuring)
 {
     u8 code;
     u8 arg;
@@ -2017,7 +2017,7 @@ static void *format_decimal(void *dst, u16 width, s32 value)
 
 void Emotes::hide(u8 index)
 {
-    struct Emote *emote = &entries[index];
+    Emote *emote = &entries[index];
 
     sprite_turn_off(emote->sprite);
     emote->inUse = 0;
@@ -2026,7 +2026,7 @@ void Emotes::hide(u8 index)
 /* Counts an emote's frames down and hides it at the end. Returns whether it is still shown. */
 bool Emotes::countdown(u8 index)
 {
-    struct Emote *emote = &entries[index];
+    Emote *emote = &entries[index];
 
     if (emote->inUse == 0)
         return false;
@@ -2035,7 +2035,7 @@ bool Emotes::countdown(u8 index)
     if (--emote->lifetime != 0)
         return true;
 
-    struct Emotes *table = this;
+    Emotes *table = this;
     table->hide(index);
 
     return false;
@@ -2044,8 +2044,8 @@ bool Emotes::countdown(u8 index)
 /* Puts an emote to its place, drawn over what stands higher on the screen. */
 void Emotes::place(u8 index)
 {
-    struct Emote *emote = &entries[index];
-    struct Sprite *sprite = emote->sprite;
+    Emote *emote = &entries[index];
+    Sprite *sprite = emote->sprite;
 
     sprite->x = emote->baseX + emote->offsetX;
     sprite->y = emote->baseY + emote->offsetY;
@@ -2057,14 +2057,14 @@ void Emotes::place(u8 index)
 void text_system_open(void)
 {
     const u8 *gfxRecord;
-    const union TileArchive *archive;
+    const TileArchive *archive;
     u8 *gfxBuf;
 
     load_text_routines();
     text_set_control_handler(text_insert_command);
 
-    gTextCursor = heap_alloc_block(1, sizeof(struct TextCursor), "AMS1");
-    gMemFill(0, gTextCursor, sizeof(struct TextCursor));
+    gTextCursor = heap_alloc_block(1, sizeof(TextCursor), "AMS1");
+    gMemFill(0, gTextCursor, sizeof(TextCursor));
     text_insert_alloc();
 
     archive = gTileArchives[7];
@@ -2091,8 +2091,8 @@ void text_system_close(void)
 
 void text_insert_alloc(void)
 {
-    gTextInsert = heap_alloc_block(1, sizeof(struct TextInsert), "AMS2");
-    gMemFill(0, gTextInsert, sizeof(struct TextInsert));
+    gTextInsert = heap_alloc_block(1, sizeof(TextInsert), "AMS2");
+    gMemFill(0, gTextInsert, sizeof(TextInsert));
 }
 
 void text_insert_free(void)

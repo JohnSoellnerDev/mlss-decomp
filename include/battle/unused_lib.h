@@ -6,13 +6,13 @@
 struct Actor;
 struct ObjList;
 struct ObjListNode;
-struct ScreenFade;
-struct ShadowSprite;
+class ScreenFade;
+class ShadowSprite;
 struct Sprite;
 
-bool unused_motion_step(struct Actor *obj);
-void unused_motion_start(struct Actor *m);
-bool unused_fall_step(struct Actor *obj);
-void unused_other_hero_go_home(struct Actor *obj);
+bool unused_motion_step(Actor *obj);
+void unused_motion_start(Actor *m);
+bool unused_fall_step(Actor *obj);
+void unused_other_hero_go_home(Actor *obj);
 
 #endif /* GUARD_BATTLE_UNUSED_LIB_H */

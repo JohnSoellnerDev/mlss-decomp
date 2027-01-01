@@ -69,22 +69,22 @@ enum HoleSpotByte
 
 extern const u8 *gHoleSpots[2][18];
 
-static void hole_open(struct Actor *obj);
-static void hero_fall_into_hole(struct Actor *obj);
-static void hero_drop_from_hole(struct Actor *obj);
-static void cackletta_holes_start(struct Actor *obj);
-static void cackletta_holes_charge(struct Actor *obj);
-static void cackletta_holes_throw(struct Actor *obj);
-static void cackletta_holes_laugh(struct Actor *obj);
-static void hole_ready(struct Actor *obj);
-static void hole_next_spot(struct Actor *obj);
-static void hole_close(struct Actor *obj);
-static void hero_land_from_hole(struct Actor *obj);
-static void hero_out_of_hole(struct Actor *obj);
+static void hole_open(Actor *obj);
+static void hero_fall_into_hole(Actor *obj);
+static void hero_drop_from_hole(Actor *obj);
+static void cackletta_holes_start(Actor *obj);
+static void cackletta_holes_charge(Actor *obj);
+static void cackletta_holes_throw(Actor *obj);
+static void cackletta_holes_laugh(Actor *obj);
+static void hole_ready(Actor *obj);
+static void hole_next_spot(Actor *obj);
+static void hole_close(Actor *obj);
+static void hero_land_from_hole(Actor *obj);
+static void hero_out_of_hole(Actor *obj);
 
-static void cackletta_holes_create(struct Actor *obj)
+static void cackletta_holes_create(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -116,11 +116,11 @@ static void cackletta_holes_create(struct Actor *obj)
 
 /* A hole with a hero in it is drawn in two halves, one behind and one in front of them; the other hole keeps
  * out of the way. */
-static void cackletta_holes_watch(struct Actor *obj)
+static void cackletta_holes_watch(Actor *obj)
 {
-    struct Actor *hole;
-    struct Actor *other;
-    struct Sprite *back;
+    Actor *hole;
+    Actor *other;
+    Sprite *back;
     s32 heroIn;
 
     if (obj->child == NULL)
@@ -146,7 +146,7 @@ static void cackletta_holes_watch(struct Actor *obj)
     heroIn = 0;
     hole = obj->child;
 
-    back = (struct Sprite *)hole->work[HOLE_BACK];
+    back = (Sprite *)hole->work[HOLE_BACK];
     if (back != NULL)
     {
         u16 heroDepth = hole->target->sprite->depth;
@@ -161,7 +161,7 @@ static void cackletta_holes_watch(struct Actor *obj)
     other = obj->child->child;
     if (other != NULL && other->work[HOLE_BACK] != 0)
     {
-        struct Sprite *otherBack = (struct Sprite *)other->work[HOLE_BACK];
+        Sprite *otherBack = (Sprite *)other->work[HOLE_BACK];
         u16 otherHeroDepth = other->target->sprite->depth;
 
         other->sprite->depth = otherHeroDepth + 1;
@@ -198,10 +198,10 @@ static void cackletta_holes_watch(struct Actor *obj)
     }
 }
 
-static void hole_open(struct Actor *obj)
+static void hole_open(Actor *obj)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 hp = obj->part->hp;
 
     obj->target = NULL;
@@ -218,10 +218,10 @@ static void hole_open(struct Actor *obj)
 
 /* Takes the first hero on the ground who is close enough (an ellipse of 10 by 5 pixels); else it goes on to
  * one of the spots the last one leads to, 20 times (vx). vz tells which of the two holes it is. */
-static void hole_wander(struct Actor *obj)
+static void hole_wander(Actor *obj)
 {
     s32 i;
-    struct Sprite *back;
+    Sprite *back;
     u32 frame;
 
     if (obj->target != NULL)
@@ -233,7 +233,7 @@ static void hole_wander(struct Actor *obj)
     {
         s32 dx16;
         s32 dy8;
-        struct Actor *hero = &gWorld->slots[SLOT_MARIO + i]->body;
+        Actor *hero = &gWorld->slots[SLOT_MARIO + i]->body;
 
         if (hero->side != SIDE_HERO)
             continue;
@@ -300,11 +300,11 @@ static void hole_wander(struct Actor *obj)
     }
 }
 
-static void hero_fall_into_hole(struct Actor *obj)
+static void hero_fall_into_hole(Actor *obj)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *hole = obj->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *hole = obj->target;
 
     obj->pos.z += obj->dh;
     obj->dh -= 0x33;
@@ -315,14 +315,14 @@ static void hero_fall_into_hole(struct Actor *obj)
 
         if (gWorld->carrying)
         {
-            struct Actor *otherHero = luigi;
+            Actor *otherHero = luigi;
 
             if (obj != mario)
                 otherHero = mario;
             sprite_hide(otherHero->sprite);
         }
 
-        hidden_sprite_release((struct Sprite *)hole->work[HOLE_BACK]);
+        hidden_sprite_release((Sprite *)hole->work[HOLE_BACK]);
         hole->work[HOLE_BACK] = 0;
         obj->target = &hole->part->body;
         hole->target = NULL;
@@ -331,9 +331,9 @@ static void hero_fall_into_hole(struct Actor *obj)
     }
 }
 
-static void hero_drop_from_hole(struct Actor *obj)
+static void hero_drop_from_hole(Actor *obj)
 {
-    struct World *world = gWorld;
+    World *world = gWorld;
 
     if (obj->target->child == NULL)
     {
@@ -353,7 +353,7 @@ static void hero_drop_from_hole(struct Actor *obj)
     }
 }
 
-u32 cackletta_holes(struct Actor *obj)
+u32 cackletta_holes(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_holes_start;
@@ -362,7 +362,7 @@ u32 cackletta_holes(struct Actor *obj)
     return 1;
 }
 
-static void cackletta_holes_start(struct Actor *obj)
+static void cackletta_holes_start(Actor *obj)
 {
     sprite_set_action(obj, CACKLETTA_SIDE_DRAWS_BACK, SPRITE_CACKLETTA_SIDE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -370,7 +370,7 @@ static void cackletta_holes_start(struct Actor *obj)
     obj->state = cackletta_holes_charge;
 }
 
-static void cackletta_holes_charge(struct Actor *obj)
+static void cackletta_holes_charge(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -381,7 +381,7 @@ static void cackletta_holes_charge(struct Actor *obj)
     }
 }
 
-static void cackletta_holes_throw(struct Actor *obj)
+static void cackletta_holes_throw(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -394,7 +394,7 @@ static void cackletta_holes_throw(struct Actor *obj)
     }
 }
 
-static void cackletta_holes_laugh(struct Actor *obj)
+static void cackletta_holes_laugh(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -407,7 +407,7 @@ static void cackletta_holes_laugh(struct Actor *obj)
     }
 }
 
-static void hole_ready(struct Actor *obj)
+static void hole_ready(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -420,9 +420,9 @@ static void hole_ready(struct Actor *obj)
     }
 }
 
-static void hole_next_spot(struct Actor *obj)
+static void hole_next_spot(Actor *obj)
 {
-    struct World *const world = gWorld; /* not used */
+    World *const world = gWorld; /* not used */
     const u8 *spot = obj->holeSpot;
 
     if (obj->part->hp != 0)
@@ -435,15 +435,15 @@ static void hole_next_spot(struct Actor *obj)
     obj->state = hole_wander;
 }
 
-static void hole_close(struct Actor *obj)
+static void hole_close(Actor *obj)
 {
     if (obj->sprite->animDone)
         actor_release(obj);
 }
 
-static void hero_land_from_hole(struct Actor *obj)
+static void hero_land_from_hole(Actor *obj)
 {
-    struct Actor *hole = obj->target;
+    Actor *hole = obj->target;
 
     path_accel_step(obj);
     if (obj->arrived)
@@ -453,7 +453,7 @@ static void hero_land_from_hole(struct Actor *obj)
     }
 }
 
-static void hero_out_of_hole(struct Actor *obj)
+static void hero_out_of_hole(Actor *obj)
 {
     obj->state = NULL;
 }

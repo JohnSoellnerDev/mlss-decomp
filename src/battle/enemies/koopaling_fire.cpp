@@ -37,19 +37,19 @@ enum KoopalingFireEffect
     EFFECT_KOOPALING_BURNT = 0x2659 /* by his own fire */
 };
 
-static void koopaling_fireball_charge(struct Actor *obj);
-static void koopaling_fireball_charging(struct Actor *obj);
-static void koopaling_fireball_shoot(struct Actor *obj);
-static void koopaling_fire_start(struct Actor *obj);
-static void koopaling_fireball_end(struct Actor *obj);
-static s32 koopaling_fire_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 koopaling_fire_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face);
-static void koopaling_fire_turn_back(struct Actor *obj);
-static void koopaling_fire_fly(struct Actor *obj);
-static void koopaling_fire_wait(struct Actor *obj);
+static void koopaling_fireball_charge(Actor *obj);
+static void koopaling_fireball_charging(Actor *obj);
+static void koopaling_fireball_shoot(Actor *obj);
+static void koopaling_fire_start(Actor *obj);
+static void koopaling_fireball_end(Actor *obj);
+static s32 koopaling_fire_touch(Actor *obj, Actor *partner, s32 face);
+static s32 koopaling_fire_hit_by_hammer(Actor *obj, Actor *other, s32 face);
+static void koopaling_fire_turn_back(Actor *obj);
+static void koopaling_fire_fly(Actor *obj);
+static void koopaling_fire_wait(Actor *obj);
 
 /* The target is used for the mouth here, in pixels from the actor. */
-static void koopaling_fireball_get_ready(struct Actor *obj)
+static void koopaling_fireball_get_ready(Actor *obj)
 {
     u32 type = obj->sprite->spriteId | ((obj->sprite->bank + 1) << 12);
 
@@ -102,7 +102,7 @@ static void koopaling_fireball_get_ready(struct Actor *obj)
     obj->state = koopaling_fireball_charge;
 }
 
-static void koopaling_fireball_charge(struct Actor *obj)
+static void koopaling_fireball_charge(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -122,7 +122,7 @@ static void koopaling_fireball_charge(struct Actor *obj)
     }
 }
 
-static void koopaling_fireball_charging(struct Actor *obj)
+static void koopaling_fireball_charging(Actor *obj)
 {
     path_advance_flagged(obj);
     obj->work[FIREBALL_EFFECT_TIMER] += 1;
@@ -143,11 +143,11 @@ static void koopaling_fireball_charging(struct Actor *obj)
     }
 }
 
-static void koopaling_fireball_shoot(struct Actor *obj)
+static void koopaling_fireball_shoot(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct Actor *shot;
+        Actor *shot;
 
         effect_spawn_at(EFFECT_KOOPALING_SPITS_FIRE, obj->pos.x / ONE_PIXEL + obj->targetX,
                         obj->pos.y / ONE_PIXEL + obj->targetY, obj->pos.z / ONE_PIXEL + obj->targetZ, obj);
@@ -164,12 +164,12 @@ static void koopaling_fireball_shoot(struct Actor *obj)
     }
 }
 
-static void koopaling_fire_start(struct Actor *obj)
+static void koopaling_fire_start(Actor *obj)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 hp = obj->part->hp;
-    struct Actor *partner = obj->target;
+    Actor *partner = obj->target;
 
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_BODY] = koopaling_fire_touch;
@@ -187,14 +187,14 @@ static void koopaling_fire_start(struct Actor *obj)
     obj->state = koopaling_fire_fly;
 }
 
-static void koopaling_fire_fly_back(struct Actor *obj)
+static void koopaling_fire_fly_back(Actor *obj)
 {
-    struct Actor *koopaling = obj->target;
+    Actor *koopaling = obj->target;
 
     path_step(obj);
     if (obj->arrived)
     {
-        struct Actor *bro = obj->part->body.target;
+        Actor *bro = obj->part->body.target;
 
         play_sound(SE_SHOT_BURST, -1);
         bro_attack_hit(bro, koopaling, 0, 0,
@@ -210,7 +210,7 @@ static void koopaling_fire_fly_back(struct Actor *obj)
 }
 
 /* The arguments: height it goes for, speed and height of the arc. */
-s32 koopaling_fireball(struct Actor *obj)
+s32 koopaling_fireball(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = koopaling_fireball_get_ready;
@@ -219,7 +219,7 @@ s32 koopaling_fireball(struct Actor *obj)
     return 1;
 }
 
-static void koopaling_fireball_end(struct Actor *obj)
+static void koopaling_fireball_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -230,7 +230,7 @@ static void koopaling_fireball_end(struct Actor *obj)
     }
 }
 
-static s32 koopaling_fire_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 koopaling_fire_touch(Actor *obj, Actor *partner, s32 face)
 {
     s32 result = enemy_attack_hit(obj, partner, face);
 
@@ -240,7 +240,7 @@ static s32 koopaling_fire_touch(struct Actor *obj, struct Actor *partner, s32 fa
     return result;
 }
 
-static s32 koopaling_fire_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
+static s32 koopaling_fire_hit_by_hammer(Actor *obj, Actor *other, s32 face)
 {
     s32 contact = hammer_contact_check(obj, other, face);
 
@@ -256,9 +256,9 @@ static s32 koopaling_fire_hit_by_hammer(struct Actor *obj, struct Actor *other, 
     return contact;
 }
 
-static void koopaling_fire_turn_back(struct Actor *obj)
+static void koopaling_fire_turn_back(Actor *obj)
 {
-    struct Actor *koopaling = obj->target;
+    Actor *koopaling = obj->target;
 
     if (obj->part->hp != 0)
     {
@@ -273,14 +273,14 @@ static void koopaling_fire_turn_back(struct Actor *obj)
     obj->state = koopaling_fire_fly_back;
 }
 
-static void koopaling_fire_fly(struct Actor *obj)
+static void koopaling_fire_fly(Actor *obj)
 {
     path_step(obj);
     if (obj->arrived)
         actor_release(obj);
 }
 
-static void koopaling_fire_wait(struct Actor *obj)
+static void koopaling_fire_wait(Actor *obj)
 {
     if (obj->part->body.sprite->anim == KOOPALING_STANDS)
         actor_release(obj);

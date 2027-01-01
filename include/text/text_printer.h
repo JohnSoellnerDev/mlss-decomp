@@ -10,13 +10,13 @@
 #define GLYPH_BITMAPS 0x21
 
 u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts);
-u16 text_print_char(struct TextPrinter *printer);
-void text_run_command(struct TextPrinter *printer, u32 measuring);
-u32 text_measure_block(struct TextPrinter printer);
-void *text_set_string(struct TextPrinter *printer, u8 x, u8 y, void *text);
-s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin,
-                       u8 charGap, s8 lineGap, u8 spaceWidth, u8 colour, u8 font);
+u16 text_print_char(TextPrinter *printer);
+void text_run_command(TextPrinter *printer, u32 measuring);
+u32 text_measure_block(TextPrinter printer);
+void *text_set_string(TextPrinter *printer, u8 x, u8 y, void *text);
+s32 text_printer_setup(TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin, u8 charGap,
+                       s8 lineGap, u8 spaceWidth, u8 colour, u8 font);
 void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags);
-void text_set_control_handler(void (*fn)(struct TextPrinter *printer, u32 measuring));
+void text_set_control_handler(void (*fn)(TextPrinter *printer, u32 measuring));
 
 #endif /* GUARD_TEXT_TEXT_PRINTER_H */

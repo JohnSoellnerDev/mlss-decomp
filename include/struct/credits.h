@@ -5,9 +5,9 @@
 #include "struct/spline_path.h"
 #include "struct/task.h"
 
-struct CreditsDrawTask;
-struct MenuMap;
-struct PaletteFader;
+class CreditsDrawTask;
+class MenuMap;
+class PaletteFader;
 struct Sprite;
 struct TextPrinter;
 
@@ -208,7 +208,7 @@ public:
     void *textDriver;
     u8 *textBuf;
     u8 *textTiles; /* textBuf, aligned to 32 bytes */
-    struct TextPrinter *printer;
+    TextPrinter *printer;
 
     /* two palettes that fade to other colours */
     u8 fadeRow[2];   /* two palettes at once; 0-15: of the BGs, 16-31: of the sprites */
@@ -217,17 +217,17 @@ public:
     u8 filler29E[0x2A0 - 0x29E];
     u16 *fadeTo[2];
 
-    struct SplinePath path; /* the flight of the star */
-    struct PaletteFader *fader;
-    struct MenuMap *map;
-    struct CreditsDrawTask *drawTask;
+    SplinePath path; /* the flight of the star */
+    PaletteFader *fader;
+    MenuMap *map;
+    CreditsDrawTask *drawTask;
     u16 fadeFrom[2][16];
     u16 tick;
     u8 filler306[0x308 - 0x306];
 
     const u16 *cue; /* the next command of gCreditsScript */
-    struct CreditsSpark sparks[CREDITS_SPARKS];
-    struct Sprite *sprites[CREDITS_SPRITES];
+    CreditsSpark sparks[CREDITS_SPARKS];
+    Sprite *sprites[CREDITS_SPRITES];
 
     Credits(u8 prio, const char *tag);
     ~Credits();

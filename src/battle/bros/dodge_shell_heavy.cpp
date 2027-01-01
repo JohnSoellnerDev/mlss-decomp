@@ -9,18 +9,18 @@
 #include "struct/party.h"
 #include "struct/sprite.h"
 
-static u32 shell_heavy_mario_start(struct Actor *self);
-static void shell_heavy_mario_take_off(struct Actor *self);
-static void shell_heavy_mario_rise(struct Actor *self);
-static void shell_heavy_mario_fall(struct Actor *self);
-static void shell_heavy_mario_land(struct Actor *self);
-static u32 shell_heavy_luigi_start(struct Actor *self);
-static void shell_heavy_luigi_take_off(struct Actor *self);
-static void shell_heavy_luigi_rise(struct Actor *self);
-static void shell_heavy_luigi_fall(struct Actor *self);
-static void shell_heavy_luigi_land(struct Actor *self);
+static u32 shell_heavy_mario_start(Actor *self);
+static void shell_heavy_mario_take_off(Actor *self);
+static void shell_heavy_mario_rise(Actor *self);
+static void shell_heavy_mario_fall(Actor *self);
+static void shell_heavy_mario_land(Actor *self);
+static u32 shell_heavy_luigi_start(Actor *self);
+static void shell_heavy_luigi_take_off(Actor *self);
+static void shell_heavy_luigi_rise(Actor *self);
+static void shell_heavy_luigi_fall(Actor *self);
+static void shell_heavy_luigi_land(Actor *self);
 
-s32 shell_heavy_start(struct Actor *self)
+s32 shell_heavy_start(Actor *self)
 {
     if (self->part->id == PART_ID_MARIO)
         shell_heavy_mario_start(self);
@@ -31,9 +31,9 @@ s32 shell_heavy_start(struct Actor *self)
     return 1;
 }
 
-static u32 shell_heavy_mario_start(struct Actor *self)
+static u32 shell_heavy_mario_start(Actor *self)
 {
-    struct BroStats *stats;
+    BroStats *stats;
 
     self->attack = gMarioSoloAttacks;
     stats = &gParty->bros[PARTY_MARIO];
@@ -45,7 +45,7 @@ static u32 shell_heavy_mario_start(struct Actor *self)
     return 1;
 }
 
-static void shell_heavy_mario_take_off(struct Actor *self)
+static void shell_heavy_mario_take_off(Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
     self->start_jump(28 * ONE_PIXEL, 188);
@@ -56,7 +56,7 @@ static void shell_heavy_mario_take_off(struct Actor *self)
     self->state = shell_heavy_mario_rise;
 }
 
-static void shell_heavy_mario_rise(struct Actor *self)
+static void shell_heavy_mario_rise(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -74,7 +74,7 @@ static void shell_heavy_mario_rise(struct Actor *self)
     }
 }
 
-static void shell_heavy_mario_fall(struct Actor *self)
+static void shell_heavy_mario_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -87,7 +87,7 @@ static void shell_heavy_mario_fall(struct Actor *self)
     }
 }
 
-static void shell_heavy_mario_land(struct Actor *self)
+static void shell_heavy_mario_land(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -96,9 +96,9 @@ static void shell_heavy_mario_land(struct Actor *self)
     }
 }
 
-static u32 shell_heavy_luigi_start(struct Actor *self)
+static u32 shell_heavy_luigi_start(Actor *self)
 {
-    struct BroStats *stats;
+    BroStats *stats;
 
     self->attack = gLuigiSoloAttacks;
     stats = &gParty->bros[PARTY_LUIGI];
@@ -110,7 +110,7 @@ static u32 shell_heavy_luigi_start(struct Actor *self)
     return 1;
 }
 
-static void shell_heavy_luigi_take_off(struct Actor *self)
+static void shell_heavy_luigi_take_off(Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
     self->start_jump(28 * ONE_PIXEL, 172);
@@ -121,7 +121,7 @@ static void shell_heavy_luigi_take_off(struct Actor *self)
     self->state = shell_heavy_luigi_rise;
 }
 
-static void shell_heavy_luigi_rise(struct Actor *self)
+static void shell_heavy_luigi_rise(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -139,7 +139,7 @@ static void shell_heavy_luigi_rise(struct Actor *self)
     }
 }
 
-static void shell_heavy_luigi_fall(struct Actor *self)
+static void shell_heavy_luigi_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -152,7 +152,7 @@ static void shell_heavy_luigi_fall(struct Actor *self)
     }
 }
 
-static void shell_heavy_luigi_land(struct Actor *self)
+static void shell_heavy_luigi_land(Actor *self)
 {
     if (self->sprite->animDone)
     {

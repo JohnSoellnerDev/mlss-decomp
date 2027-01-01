@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct CartObj;
+class CartObj;
 
 /* Animations of both bats */
 #define BAT_ANIM_STUNNED 1

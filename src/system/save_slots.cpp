@@ -9,7 +9,7 @@
 /* The other way round */
 void save_slot_store_vars(void)
 {
-    struct SaveSlot *slot = &gSaveFile->slots[gSaveSlotCtl.bits.slot];
+    SaveSlot *slot = &gSaveFile->slots[gSaveSlotCtl.bits.slot];
 
     DmaCopy32(3, gGameVars->flags, slot->data.flags, sizeof(slot->data.flags));
 
@@ -19,7 +19,7 @@ void save_slot_store_vars(void)
 /* Puts the flags and variables of the chosen save slot into the game. */
 void save_slot_load_vars(void)
 {
-    struct SaveSlot *slot = &gSaveFile->slots[gSaveSlotCtl.bits.slot];
+    SaveSlot *slot = &gSaveFile->slots[gSaveSlotCtl.bits.slot];
 
     DmaCopy32(3, slot->data.flags, gGameVars->flags, sizeof(slot->data.flags));
 

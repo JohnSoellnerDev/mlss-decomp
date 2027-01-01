@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct FieldMap;
-struct PaletteFader;
+class FieldMap;
+class PaletteFader;
 
 void area_set_field(u32 unused, u8 field, u16 value);
 

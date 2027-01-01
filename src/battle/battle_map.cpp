@@ -21,9 +21,9 @@ void BattleMap::scroll()
 
 /* Puts the actor's sprite where the actor is on the screen. Its depth follows from the actor's y, unless
  * the actor sets it itself. */
-void BattleMap::place_actor_sprite(struct Actor *obj)
+void BattleMap::place_actor_sprite(Actor *obj)
 {
-    struct Sprite *entry;
+    Sprite *entry;
     s32 px;
     s32 py;
     s32 pz;
@@ -53,7 +53,7 @@ void BattleMap::place_actor_sprite(struct Actor *obj)
 }
 
 BattleMap::BattleMap(u8 prio, const char *tag, u8 cfg, u32 ptr)
-    : BattleBackground(prio, tag, cfg, 0, 0, (struct PaletteFader *)ptr)
+    : BattleBackground(prio, tag, cfg, 0, 0, (PaletteFader *)ptr)
 {
     targetX = 0;
     cameraX = 0;
@@ -63,7 +63,7 @@ BattleMap::BattleMap(u8 prio, const char *tag, u8 cfg, u32 ptr)
 
 /* Constructor of the battle's map. */
 BattleMap::BattleMap(u8 prio, const char *tag, u8 cfg, s16 x, s16 y, u32 ptr)
-    : BattleBackground(prio, tag, cfg, x, y, (struct PaletteFader *)ptr)
+    : BattleBackground(prio, tag, cfg, x, y, (PaletteFader *)ptr)
 {
     targetX = 0;
     cameraX = 0;
@@ -97,7 +97,7 @@ void BattleMap::move_camera(s32 dx, s32 dy)
 }
 
 /* Puts a sprite at a point of the battle, behind what is further down. */
-void BattleMap::place_sprite(struct Sprite *sprite, u32 x, u32 y, u32 z, u32 unused)
+void BattleMap::place_sprite(Sprite *sprite, u32 x, u32 y, u32 z, u32 unused)
 {
     s32 relY = y - z;
 
@@ -107,7 +107,7 @@ void BattleMap::place_sprite(struct Sprite *sprite, u32 x, u32 y, u32 z, u32 unu
 }
 
 /* Puts a sprite at a point of the map, with a depth of its own. */
-void BattleMap::place_sprite_flat(struct Sprite *sprite, s32 x, s32 y, s32 z)
+void BattleMap::place_sprite_flat(Sprite *sprite, s32 x, s32 y, s32 z)
 {
     sprite->x = x - cameraX;
     sprite->y = y - cameraY;

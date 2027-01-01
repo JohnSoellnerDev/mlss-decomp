@@ -27,7 +27,7 @@ static s32 get_var(s32 *vars, s32 *threadVars, u32 *localFlags, u32 *threadFlags
 /* Lets a bro use one of the Bros. Attacks of a kind; not used. */
 void bros_attack_enable(s16 index, s16 kind, s16 attack)
 {
-    struct BroStats *bro = &gParty->bros[index];
+    BroStats *bro = &gParty->bros[index];
 
     switch (kind)
     {
@@ -46,7 +46,7 @@ void bros_attack_enable(s16 index, s16 kind, s16 attack)
 /* The opposite of bros_attack_enable; not used. */
 void bros_attack_disable(s16 index, s16 kind, s16 attack)
 {
-    struct BroStats *bro = &gParty->bros[index];
+    BroStats *bro = &gParty->bros[index];
 
     switch (kind)
     {
@@ -66,10 +66,10 @@ void bros_attack_disable(s16 index, s16 kind, s16 attack)
  * tables say how many arguments it has, how many bits each takes (0x80: 4 whole bytes) and which are signed.
  * An argument whose bit is set in the mask before them is the number of a variable (get_var). Returns the new
  * pc. */
-u32 script_fetch_command(struct ScriptThread *thread, s32 *out, struct GameVars *unused, s32 *vars,
-                         u32 *localFlags, u32 *threadFlags)
+u32 script_fetch_command(ScriptThread *thread, s32 *out, GameVars *unused, s32 *vars, u32 *localFlags,
+                         u32 *threadFlags)
 {
-    struct ScriptThread *stream;
+    ScriptThread *stream;
     s16 bits;
     u8 count;
     u32 mask;
@@ -258,8 +258,8 @@ void write_var(u16 id, u16 value)
 /* Allocates the flags and variables of the game, all 0. */
 void game_vars_alloc(void)
 {
-    gGameVars = heap_alloc_block(1, sizeof(struct GameVars), "ACEV");
-    gMemFill(0, gGameVars, sizeof(struct GameVars));
+    gGameVars = heap_alloc_block(1, sizeof(GameVars), "ACEV");
+    gMemFill(0, gGameVars, sizeof(GameVars));
 }
 
 void game_vars_free(void)

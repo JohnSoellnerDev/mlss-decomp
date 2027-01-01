@@ -35,30 +35,30 @@ enum ChuckolatorShotAction
     CHUCKOLATOR_SHOT_SHOWS_FACE = 1 /* behind the hero */
 };
 
-static void chuckolator_wave_start(struct Actor *obj);
-static void chuckolator_charge_walk(struct Actor *obj);
-static void chuckolator_charge_strike(struct Actor *obj);
-static void chuckolator_charge_slide(struct Actor *obj);
-static void chuckolator_charge_go_home(struct Actor *obj);
-static void chuckolator_wave_wait_home(struct Actor *obj);
-static void chuckolator_wave_caught(struct Actor *obj);
-static void chuckolator_shoot_start(struct Actor *obj);
-static void chuckolator_shoot_raise(struct Actor *obj);
-static void chuckolator_shoot_aim(struct Actor *obj);
-static void chuckolator_wave_roll_home(struct Actor *obj);
-static void chuckolator_shoot_end(struct Actor *obj);
-static void chuckolator_shot_pass(struct Actor *obj);
-static void chuckolator_shot_gone(struct Actor *obj);
-static void chuckolator_charge_start(struct Actor *obj);
-static s32 chuckolator_shot_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 chuckolator_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face);
-static void chuckolator_charge_walk_home(struct Actor *obj);
-static s32 chuckolator_charge_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 chuckolator_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
+static void chuckolator_wave_start(Actor *obj);
+static void chuckolator_charge_walk(Actor *obj);
+static void chuckolator_charge_strike(Actor *obj);
+static void chuckolator_charge_slide(Actor *obj);
+static void chuckolator_charge_go_home(Actor *obj);
+static void chuckolator_wave_wait_home(Actor *obj);
+static void chuckolator_wave_caught(Actor *obj);
+static void chuckolator_shoot_start(Actor *obj);
+static void chuckolator_shoot_raise(Actor *obj);
+static void chuckolator_shoot_aim(Actor *obj);
+static void chuckolator_wave_roll_home(Actor *obj);
+static void chuckolator_shoot_end(Actor *obj);
+static void chuckolator_shot_pass(Actor *obj);
+static void chuckolator_shot_gone(Actor *obj);
+static void chuckolator_charge_start(Actor *obj);
+static s32 chuckolator_shot_touch(Actor *obj, Actor *partner, s32 face);
+static s32 chuckolator_shot_hit_by_jump(Actor *obj, Actor *other, s32 face);
+static void chuckolator_charge_walk_home(Actor *obj);
+static s32 chuckolator_charge_touch(Actor *obj, Actor *partner, s32 face);
+static s32 chuckolator_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 
-void chuckolator_wave_walk_home(struct Actor *obj)
+void chuckolator_wave_walk_home(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (--obj->timer <= 0)
     {
@@ -97,7 +97,7 @@ void chuckolator_wave_walk_home(struct Actor *obj)
 }
 
 /* The argument is the speed of the wave (0: 1.5 pixels per frame). */
-u32 chuckolator_wave(struct Actor *obj)
+u32 chuckolator_wave(Actor *obj)
 {
     if (obj->work[VELOCITY_X] == 0)
         obj->work[VELOCITY_X] = 0x180;
@@ -105,7 +105,7 @@ u32 chuckolator_wave(struct Actor *obj)
     return 1;
 }
 
-static void chuckolator_wave_start(struct Actor *obj)
+static void chuckolator_wave_start(Actor *obj)
 {
     sprite_set_action(obj, CHUCKOLATOR_RAISES_SWORD, SAME_SPRITE, 0);
     obj->state = chuckolator_wave_release;
@@ -113,9 +113,9 @@ static void chuckolator_wave_start(struct Actor *obj)
 }
 
 /* u.dx, dy and dh: the point as far behind the hero as the muzzle is in front. */
-static void chuckolator_shoot_fire(struct Actor *obj)
+static void chuckolator_shoot_fire(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
     s32 pastX;
     s32 pastY;
 
@@ -183,7 +183,7 @@ static void chuckolator_shoot_fire(struct Actor *obj)
 
 /* The argument says what it holds besides the gun: 0 the shield, 1 the sword. turn.side is the hero it shoots
  * at, turn.action the first of the seven actions of the shot. */
-u32 chuckolator_shoot(struct Actor *obj)
+u32 chuckolator_shoot(Actor *obj)
 {
     if (obj->work[TURN_TIME] == 0)
         obj->work[TURN_ACTION] = CHUCKOLATOR_SHOOTS_WITH_SHIELD;
@@ -199,7 +199,7 @@ u32 chuckolator_shoot(struct Actor *obj)
     return 1;
 }
 
-static void chuckolator_charge_approach(struct Actor *obj)
+static void chuckolator_charge_approach(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -221,7 +221,7 @@ static void chuckolator_charge_approach(struct Actor *obj)
     }
 }
 
-static void chuckolator_charge_walk(struct Actor *obj)
+static void chuckolator_charge_walk(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -238,7 +238,7 @@ static void chuckolator_charge_walk(struct Actor *obj)
     }
 }
 
-static void chuckolator_charge_strike(struct Actor *obj)
+static void chuckolator_charge_strike(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -262,7 +262,7 @@ static void chuckolator_charge_strike(struct Actor *obj)
     }
 }
 
-static void chuckolator_charge_slide(struct Actor *obj)
+static void chuckolator_charge_slide(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -278,7 +278,7 @@ static void chuckolator_charge_slide(struct Actor *obj)
     }
 }
 
-static void chuckolator_charge_go_home(struct Actor *obj)
+static void chuckolator_charge_go_home(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -298,13 +298,13 @@ static void chuckolator_charge_go_home(struct Actor *obj)
     }
 }
 
-u32 chuckolator_charge(struct Actor *obj)
+u32 chuckolator_charge(Actor *obj)
 {
     obj->state = chuckolator_charge_start;
     return 1;
 }
 
-void chuckolator_wave_walk_on(struct Actor *obj)
+void chuckolator_wave_walk_on(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -320,7 +320,7 @@ void chuckolator_wave_walk_on(struct Actor *obj)
     }
 }
 
-static void chuckolator_wave_wait_home(struct Actor *obj)
+static void chuckolator_wave_wait_home(Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -329,20 +329,20 @@ static void chuckolator_wave_wait_home(struct Actor *obj)
     }
 }
 
-static void chuckolator_wave_caught(struct Actor *obj)
+static void chuckolator_wave_caught(Actor *obj)
 {
     if (obj->sprite->animDone)
         obj->state = NULL;
 }
 
-static void chuckolator_shoot_start(struct Actor *obj)
+static void chuckolator_shoot_start(Actor *obj)
 {
     sprite_set_action(obj, obj->work[TURN_ACTION] + SHOOT_GETS_READY, SAME_SPRITE, 0);
     play_sound(SE_WIND_UP, -1);
     obj->state = chuckolator_shoot_raise;
 }
 
-static void chuckolator_shoot_raise(struct Actor *obj)
+static void chuckolator_shoot_raise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -355,7 +355,7 @@ static void chuckolator_shoot_raise(struct Actor *obj)
     }
 }
 
-static void chuckolator_shoot_aim(struct Actor *obj)
+static void chuckolator_shoot_aim(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -374,7 +374,7 @@ static void chuckolator_shoot_aim(struct Actor *obj)
     }
 }
 
-void chuckolator_wave_roll(struct Actor *obj)
+void chuckolator_wave_roll(Actor *obj)
 {
     obj->pos.x -= obj->work[VELOCITY_X];
     if (obj->pos.x / ONE_PIXEL <= -64)
@@ -384,21 +384,21 @@ void chuckolator_wave_roll(struct Actor *obj)
     }
 }
 
-static void chuckolator_wave_roll_home(struct Actor *obj)
+static void chuckolator_wave_roll_home(Actor *obj)
 {
     obj->pos.x -= obj->work[VELOCITY_X];
     if (obj->pos.x <= obj->targetX)
         actor_release(obj);
 }
 
-s32 chuckolator_wave_touch(struct Actor *obj, struct Actor *partner, s32 face)
+s32 chuckolator_wave_touch(Actor *obj, Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = chuckolator_wave_roll;
     return 0;
 }
 
-s32 chuckolator_wave_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+s32 chuckolator_wave_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = hammer_contact_check(obj, partner, face);
 
@@ -413,7 +413,7 @@ s32 chuckolator_wave_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32
     return CONTACT_PARRIED;
 }
 
-static void chuckolator_shoot_end(struct Actor *obj)
+static void chuckolator_shoot_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -422,7 +422,7 @@ static void chuckolator_shoot_end(struct Actor *obj)
     }
 }
 
-static void chuckolator_shot_pass(struct Actor *obj)
+static void chuckolator_shot_pass(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -442,25 +442,25 @@ static void chuckolator_shot_pass(struct Actor *obj)
     }
 }
 
-static void chuckolator_shot_gone(struct Actor *obj)
+static void chuckolator_shot_gone(Actor *obj)
 {
     if (obj->motionLeft == 0)
         actor_release(obj);
 }
 
-static void chuckolator_charge_start(struct Actor *obj)
+static void chuckolator_charge_start(Actor *obj)
 {
     sprite_set_action(obj, CHUCKOLATOR_BARE_GETS_READY, SAME_SPRITE, 0);
     obj->state = chuckolator_charge_approach;
 }
 
-static s32 chuckolator_shot_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 chuckolator_shot_touch(Actor *obj, Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     return 0;
 }
 
-static s32 chuckolator_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
+static s32 chuckolator_shot_hit_by_jump(Actor *obj, Actor *other, s32 face)
 {
     u32 result = jump_contact_check(obj, other, face);
 
@@ -471,7 +471,7 @@ static s32 chuckolator_shot_hit_by_jump(struct Actor *obj, struct Actor *other, 
     return CONTACT_PARRIED;
 }
 
-static void chuckolator_charge_walk_home(struct Actor *obj)
+static void chuckolator_charge_walk_home(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -487,7 +487,7 @@ static void chuckolator_charge_walk_home(struct Actor *obj)
     }
 }
 
-static s32 chuckolator_charge_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 chuckolator_charge_touch(Actor *obj, Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     sprite_set_action(obj, CHUCKOLATOR_BARE_WALKS_HOME, SAME_SPRITE, 0);
@@ -507,7 +507,7 @@ static s32 chuckolator_charge_touch(struct Actor *obj, struct Actor *partner, s3
     return 0;
 }
 
-static s32 chuckolator_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 chuckolator_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = enemy_hit_by_hammer(obj, partner, face);
 

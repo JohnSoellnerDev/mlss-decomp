@@ -87,7 +87,7 @@ static u32 bro_action_is_technique(s32 action)
     }
 }
 
-extern const struct GlowStep gBattleHandChargeSteps[];
+extern const GlowStep gBattleHandChargeSteps[];
 extern const u8 gRegrowStepsAlone[];
 extern const u16 gRegrowSizesAlone[];
 extern const u8 gRegrowStepsJoined[];
@@ -101,11 +101,11 @@ extern const u16 gMiniMarioSprites[]; /* 5 ids; the place of his one in it goes 
 #define STAR_FULL_SCALE 240   /* it fills the screen */
 #define STAR_COLOUR     0x3DE /* yellow: what the screen is filled with at the end */
 
-extern struct Canvas *gBattleStarGfx; /* the bitmap it is drawn into */
-extern s16 *gBattleStarVerts;         /* its vertices, turned: x and y on the screen, z */
-extern u8 *gBattleStarFaceOrder;      /* its faces, the furthest first */
-extern s16 *gBattleStarFaceDepth;     /* the depth of each face */
-extern u8 gBattleStarAngleX;          /* how far it has turned about each axis */
+extern Canvas *gBattleStarGfx;    /* the bitmap it is drawn into */
+extern s16 *gBattleStarVerts;     /* its vertices, turned: x and y on the screen, z */
+extern u8 *gBattleStarFaceOrder;  /* its faces, the furthest first */
+extern s16 *gBattleStarFaceDepth; /* the depth of each face */
+extern u8 gBattleStarAngleX;      /* how far it has turned about each axis */
 extern u8 gBattleStarAngleY;
 extern u8 gBattleStarAngleZ;
 extern s16 gBattleStarScale;     /* in 1/16 */
@@ -138,11 +138,11 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
         script->pause();
         if (battleStart != BATTLE_START_TOUCH)
         {
-            struct Bro *bro = (struct Bro *)entries[battleBro];
-            struct Enemy *enemy = (struct Enemy *)entries[battleEntry];
+            Bro *bro = (Bro *)entries[battleBro];
+            Enemy *enemy = (Enemy *)entries[battleEntry];
 
             if (battleBody)
-                enemy = (struct Enemy *)enemy->body;
+                enemy = (Enemy *)enemy->body;
             enemyX = enemy->sprite->x;
             enemyY = enemy->sprite->y;
 
@@ -210,7 +210,7 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
 /* Waits for the move that opens the battle to hit the enemy, then for the picture to break up. */
 void Room::step_battle_transition()
 {
-    struct Bro *bro;
+    Bro *bro;
     s32 enemyX;
     s32 enemyY;
 
@@ -223,14 +223,14 @@ void Room::step_battle_transition()
         battleScrolling = is_scrolling();
     }
 
-    bro = (struct Bro *)entries[battleBro];
+    bro = (Bro *)entries[battleBro];
 
     if (gfxState == TRANSITION_HIT)
     {
-        struct Enemy *enemy = (struct Enemy *)entries[battleEntry];
+        Enemy *enemy = (Enemy *)entries[battleEntry];
 
         if (battleBody)
-            enemy = (struct Enemy *)enemy->body;
+            enemy = (Enemy *)enemy->body;
         enemyX = enemy->sprite->x;
         enemyY = enemy->sprite->y;
 
@@ -309,19 +309,19 @@ void Room::step_battle_transition()
             case ACTIONS_UNDERGROUND:
                 if (front->joined)
                 {
-                    bro_drop_technique((struct Bro *)entries[1]);
+                    bro_drop_technique((Bro *)entries[1]);
                     break;
                 }
 
                 if (together || bro->index == 1)
-                    bro_dig_out_for_battle((struct Bro *)entries[1]);
+                    bro_dig_out_for_battle((Bro *)entries[1]);
                 else
                     gfxState = TRANSITION_STAR;
                 break;
 
             case ACTIONS_BARREL:
                 if (together)
-                    bro_break_barrel_for_battle((struct Bro *)entries[1]);
+                    bro_break_barrel_for_battle((Bro *)entries[1]);
                 else
                     gfxState = TRANSITION_STAR;
                 break;
@@ -332,11 +332,11 @@ void Room::step_battle_transition()
 
             case ACTIONS_MINI:
                 if (back->action > BRO_MINI_HAND_BACK)
-                    bro_regrow_for_battle((struct Bro *)entries[0]);
+                    bro_regrow_for_battle((Bro *)entries[0]);
                 else if (front->joined)
-                    bro_drop_technique((struct Bro *)entries[0]);
+                    bro_drop_technique((Bro *)entries[0]);
                 else if (together || bro->index == 0)
-                    bro_regrow_for_battle((struct Bro *)entries[0]);
+                    bro_regrow_for_battle((Bro *)entries[0]);
                 else
                     gfxState = TRANSITION_STAR;
                 break;
@@ -412,10 +412,10 @@ void Room::bros_step_battle_start()
 }
 
 /* The same for one bro on his own. */
-void Room::bro_step_battle_start(struct Bro *bro)
+void Room::bro_step_battle_start(Bro *bro)
 {
     u32 i;
-    const struct GlowStep *step;
+    const GlowStep *step;
     u8 code;
     u8 last;
     u8 anim;
@@ -713,7 +713,7 @@ void Room::bros_step_joined_battle_start()
 }
 
 /* One frame of growing again before a battle: gRegrowSteps names the size for every four frames. */
-void Room::bro_step_regrow(struct Bro *bro)
+void Room::bro_step_regrow(Bro *bro)
 {
     u8 step = gRegrowSteps[bro->counter / 4];
     u32 last = step & REGROW_LAST;
@@ -737,7 +737,7 @@ void Room::bro_step_regrow(struct Bro *bro)
 }
 
 /* The buried bro jumps out of the ground. */
-void Room::bro_dig_out_for_battle(struct Bro *bro)
+void Room::bro_dig_out_for_battle(Bro *bro)
 {
     bros_stop(1, 1);
     bro->underground = 0;
@@ -755,7 +755,7 @@ void Room::bro_dig_out_for_battle(struct Bro *bro)
 }
 
 /* Mini Mario begins to grow. */
-void Room::bro_regrow_for_battle(struct Bro *bro)
+void Room::bro_regrow_for_battle(Bro *bro)
 {
     s32 i;
 
@@ -787,7 +787,7 @@ void Room::bro_regrow_for_battle(struct Bro *bro)
 }
 
 /* The bro jumps out of his barrel, which breaks. */
-void Room::bro_break_barrel_for_battle(struct Bro *bro)
+void Room::bro_break_barrel_for_battle(Bro *bro)
 {
     bros_stop(1, 1);
     bro->action = BRO_BARREL_BREAK;
@@ -829,7 +829,7 @@ void Room::bros_break_barrel_for_battle()
 }
 
 /* Mario spits the water out. */
-void Room::bro_spit_out_for_battle(struct Bro *bro)
+void Room::bro_spit_out_for_battle(Bro *bro)
 {
     bros_stop(1, 1);
     bro->action = BRO_SPIT_ALL;
@@ -845,11 +845,11 @@ void Room::bro_spit_out_for_battle(struct Bro *bro)
 }
 
 /* Any other technique: the bro just looks normal again and blinks. */
-void Room::bro_drop_technique(struct Bro *bro)
+void Room::bro_drop_technique(Bro *bro)
 {
     s32 i;
     s32 normalSprite;
-    struct Sprite *sprite;
+    Sprite *sprite;
 
     bro->action = BRO_BLINK;
     if (bro->joined)

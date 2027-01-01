@@ -1,4 +1,4 @@
-/* The mine cart game (struct CartGame): its steps from the setup of a level to Game Over, loading a level,
+/* The mine cart game (class CartGame): its steps from the setup of a level to Game Over, loading a level,
  * Mario and Luigi in their carts, the bats, the diamonds and the other objects. */
 
 #include "global.h"
@@ -43,10 +43,10 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-extern const struct CartLevel gCartLevels[];
+extern const CartLevel gCartLevels[];
 extern const u8 gCartPaletteBright[];
 
-struct TileRing;
+class TileRing;
 
 #define SOUND_DIAMOND 0x3B
 
@@ -164,7 +164,7 @@ enum CartReadyState
 
 #define LIGHT_FRAMES 50
 
-struct CartGame;
+class CartGame;
 
 /* CartStep.state while a level is played. The window takes the place of BG0. */
 enum CartPlayState
@@ -288,7 +288,7 @@ static void cart_irq_hblank_bars(void)
 }
 
 /* 1 when the boxes of two objects touch. Each box is centred on its object. */
-static u32 cart_obj_overlap(struct CartObj *a, struct CartObj *b)
+static u32 cart_obj_overlap(CartObj *a, CartObj *b)
 {
     s32 aHalfW = a->width >> 1;
     s32 aHalfH = a->height >> 1;
@@ -474,7 +474,7 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
         dimPalette[i] = r | (g << 5) | (b << 10);
     }
 
-    gCartLines = heap_alloc_block(0, sizeof(struct CartLines), "HBWK");
+    gCartLines = heap_alloc_block(0, sizeof(CartLines), "HBWK");
     light = new (0, "LIGH", 0) CartLight();
     gSys.oamSwap = 1;
     counter = NULL;
@@ -515,7 +515,7 @@ void CartGame::load_level()
     s32 redStep;
     s32 greenStep;
     s32 objIndex;
-    const struct CartSpawn *spawn;
+    const CartSpawn *spawn;
 
     if (level == 0)
         flags &= CART_FLAG_BG0;
@@ -584,15 +584,15 @@ void CartGame::load_level()
     for (; objIndex < CART_OBJS; objIndex++)
         objects[objIndex] = NULL;
 
-    mario = (struct CartHero *)objects[0];
-    luigi = (struct CartHero *)objects[1];
+    mario = (CartHero *)objects[0];
+    luigi = (CartHero *)objects[1];
 }
 
 /* Frees everything CartGame::load_level made. */
 void CartGame::free_level()
 {
     s32 i;
-    struct CartObj *obj;
+    CartObj *obj;
 
     for (i = 0; i < CART_OBJS; i++)
     {
@@ -635,7 +635,7 @@ void CartGame::free_level()
 s32 CartGame::update_objects()
 {
     s32 result;
-    struct Vec2 cam;
+    Vec2 cam;
     s32 i;
     s32 j;
 
@@ -672,7 +672,7 @@ s32 CartGame::update_objects()
 
     for (i = 2; i < CART_OBJS; i++)
     {
-        struct CartObj *obj = objects[i];
+        CartObj *obj = objects[i];
         bool inView;
 
         if (obj == NULL)
@@ -709,9 +709,9 @@ s32 CartGame::update_objects()
 
         case CART_OBJ_POLE:
             if (obj->variant == 1)
-                ((struct CartPole *)obj)->drift = (scroll.pos.x - cam.x) * 3;
+                ((CartPole *)obj)->drift = (scroll.pos.x - cam.x) * 3;
             else
-                ((struct CartPole *)obj)->drift = (scroll.pos.x - cam.x) * 3 / 2;
+                ((CartPole *)obj)->drift = (scroll.pos.x - cam.x) * 3 / 2;
 
             obj->update(NULL, 0, &scroll.pos, CART_MSG_FRAME);
             break;
@@ -719,7 +719,7 @@ s32 CartGame::update_objects()
         case CART_OBJ_MARIO_DROPPER:
             if (obj->is_near())
             {
-                struct CartHero **hero = &mario;
+                CartHero **hero = &mario;
 
                 if (cart_obj_overlap(obj, *hero) && !(flags & CART_FLAG_STOPPED))
                 {
@@ -734,7 +734,7 @@ s32 CartGame::update_objects()
         case CART_OBJ_LUIGI_DROPPER:
             if (obj->is_near())
             {
-                struct CartHero **hero = &luigi;
+                CartHero **hero = &luigi;
 
                 if (cart_obj_overlap(obj, *hero) && !(flags & CART_FLAG_STOPPED))
                 {
@@ -753,7 +753,7 @@ s32 CartGame::update_objects()
                     mario->update(&marioGround, gravity, &scroll.pos, CART_MSG_HURT);
                 if (obj->update(&marioGround, gravity, &scroll.pos, CART_MSG_FRAME))
                 {
-                    struct CartObj *obj = objects[i];
+                    CartObj *obj = objects[i];
 
                     delete obj;
                     objects[i] = NULL;
@@ -768,7 +768,7 @@ s32 CartGame::update_objects()
                     mario->update(&marioGround, gravity, &scroll.pos, CART_MSG_HURT);
                 if (obj->update(&marioGround, gravity, &scroll.pos, CART_MSG_FRAME))
                 {
-                    struct CartObj *obj = objects[i];
+                    CartObj *obj = objects[i];
 
                     delete obj;
                     objects[i] = NULL;
@@ -786,7 +786,7 @@ s32 CartGame::update_objects()
 
                     if (r == CART_OBJ_DONE)
                     {
-                        struct CartObj *obj = objects[i];
+                        CartObj *obj = objects[i];
 
                         delete obj;
                         objects[i] = NULL;
@@ -802,7 +802,7 @@ s32 CartGame::update_objects()
 
                     if (r == CART_OBJ_DONE)
                     {
-                        struct CartObj *obj = objects[i];
+                        CartObj *obj = objects[i];
 
                         delete obj;
                         objects[i] = NULL;
@@ -845,7 +845,7 @@ s32 CartGame::update_objects()
         case CART_OBJ_CHEEP:
             if (obj->is_near())
             {
-                struct CartHero **hero = &mario;
+                CartHero **hero = &mario;
 
                 if (cart_obj_overlap(obj, *hero))
                     (*hero)->update(&marioGround, gravity, &scroll.pos, CART_MSG_HURT);
@@ -866,7 +866,7 @@ s32 CartGame::update_objects()
                 play_sound(SOUND_CART_BATTERY, -1);
                 light->grow_to(CART_LIGHT_FULL_SCALE);
 
-                struct CartObj *obj = objects[i];
+                CartObj *obj = objects[i];
 
                 delete obj;
                 objects[i] = NULL;
@@ -890,7 +890,7 @@ s32 CartGame::update_objects()
 
     for (j = 0; j < CART_OBJS; j++)
     {
-        struct CartObj *o = objects[j];
+        CartObj *o = objects[j];
 
         if (o != NULL)
             o->place_sprite(&scroll.pos);
@@ -940,7 +940,7 @@ void CartGame::run()
 /* Puts the light around Mario. */
 void CartGame::light_mario()
 {
-    struct Vec2 pos;
+    Vec2 pos;
 
     pos = mario->pos;
     pos.x -= scroll.pos.x;
@@ -1009,7 +1009,7 @@ s32 CartGame::find_free_slot()
 }
 
 /* Adds an object to the game. There must be a free place. */
-struct CartObj *CartGame::spawn(const struct CartSpawn *spawn)
+CartObj *CartGame::spawn(const CartSpawn *spawn)
 {
     s32 slot = find_free_slot();
 
@@ -1017,7 +1017,7 @@ struct CartObj *CartGame::spawn(const struct CartSpawn *spawn)
 }
 
 /* The first object of a kind (enum CartObjKind), NULL: none */
-struct CartObj *CartGame::find_obj(s32 kind)
+CartObj *CartGame::find_obj(s32 kind)
 {
     s32 i;
 
@@ -1030,7 +1030,7 @@ struct CartObj *CartGame::find_obj(s32 kind)
     return NULL;
 }
 
-struct CartObj *CartGame::find_variant(s32 kind, s32 variant)
+CartObj *CartGame::find_variant(s32 kind, s32 variant)
 {
     s32 i;
 
@@ -1045,7 +1045,7 @@ struct CartObj *CartGame::find_variant(s32 kind, s32 variant)
     return NULL;
 }
 
-void CartGame::set_step(struct CartStep *step)
+void CartGame::set_step(CartStep *step)
 {
     this->step = step;
 }
@@ -1091,9 +1091,9 @@ void CartGame::update_sound()
 }
 
 /* Makes an object of a level. NULL for a kind that does not exist. */
-struct CartObj *CartGame::create_obj(const struct CartSpawn *spawn)
+CartObj *CartGame::create_obj(const CartSpawn *spawn)
 {
-    struct CartObj *obj;
+    CartObj *obj;
 
     switch (spawn->kind)
     {
@@ -1113,7 +1113,7 @@ struct CartObj *CartGame::create_obj(const struct CartSpawn *spawn)
 
     case CART_OBJ_POLE:
         obj = new (1, "POLE", 0) CartPole(spawn, 0);
-        ((struct CartPole *)obj)->create_sprite();
+        ((CartPole *)obj)->create_sprite();
         return obj;
 
     case CART_OBJ_MARIO_DROPPER:
@@ -1199,7 +1199,7 @@ void CartGame::set_stopped(u32 stopped)
 /* Draws a frame: the sprites, the scrolled layers and, in a level with water, the waves below its surface. */
 void CartDrawTask::run()
 {
-    struct CartGame *game = (struct CartGame *)parent;
+    CartGame *game = (CartGame *)parent;
     u16 *oam;
     s32 waterLine;
     s32 scrollX;
@@ -1254,7 +1254,7 @@ void CartDrawTask::run()
 }
 
 /* Update of a brother. When hurt he loses three diamonds and cannot be hurt again for 100 frames. */
-u32 CartHero::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartHero::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
@@ -1298,7 +1298,7 @@ u32 CartHero::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, 
 }
 
 /* Makes a brother in his cart. */
-CartHero::CartHero(const struct CartSpawn *spawn, u16 flags) : CartObj(spawn)
+CartHero::CartHero(const CartSpawn *spawn, u16 flags) : CartObj(spawn)
 {
     state = HERO_STATE_NONE;
     param = 0;
@@ -1330,7 +1330,7 @@ void CartHero::clamp_y(s32 limit)
 
 /* Moves a brother: he jumps with his key, follows the slope of the ground, slides off where it is too steep,
  * and blinks while hurt. */
-u32 CartHero::move(struct TileRing *ground, s16 gravity, struct Vec2 *scroll)
+u32 CartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
 {
     s32 angle;
     s32 timer;
@@ -1473,13 +1473,13 @@ u32 CartHero::move(struct TileRing *ground, s16 gravity, struct Vec2 *scroll)
     return 0;
 }
 
-void CartHero::move_by_speed(struct TileRing *unused, s32 extraY)
+void CartHero::move_by_speed(TileRing *unused, s32 extraY)
 {
     CartObj::move_by_speed(extraY);
 }
 
 /* Keeps him on or above the ground; his speed becomes what he really moved. */
-void CartHero::keep_above_ground(struct TileRing *ground)
+void CartHero::keep_above_ground(TileRing *ground)
 {
     floorY = ground->ground_y(pos.x) * ONE_PIXEL;
     if (pos.y > floorY)
@@ -1494,7 +1494,7 @@ void CartHero::keep_above_ground(struct TileRing *ground)
         CartObj::update_speed();
 }
 
-void CartHero::put_on_ground(struct TileRing *ground)
+void CartHero::put_on_ground(TileRing *ground)
 {
     pos.y = floorY = ground->ground_y(pos.x) * ONE_PIXEL;
     state = HERO_STATE_WAIT;
@@ -1525,7 +1525,7 @@ void CartHero::reset()
     speedX = 0;
 }
 
-void CartObj::set_pos(struct Vec2 *pos)
+void CartObj::set_pos(Vec2 *pos)
 {
     this->pos = *pos;
     prev = *pos;
@@ -1547,7 +1547,7 @@ void CartHero::follow_camera(u32 enable)
         heroFlags |= HERO_FLAG_FIXED;
 }
 
-void CartHero::place_sprite(struct Vec2 *scroll)
+void CartHero::place_sprite(Vec2 *scroll)
 {
     if ((heroFlags & HERO_FLAG_FIXED) == 0)
         CartObj::place_sprite(scroll);
@@ -1570,7 +1570,7 @@ void CartHero::show_lost()
 }
 
 /* One step of an object that falls */
-static void cart_obj_fall(class CartObj *obj, s16 gravity)
+static void cart_obj_fall(CartObj *obj, s16 gravity)
 {
     obj->speedX += obj->accelX;
     s32 accel = gravity + obj->accelY;
@@ -1581,7 +1581,7 @@ static void cart_obj_fall(class CartObj *obj, s16 gravity)
 
 /* Update of the dropper over Mario's track. It waits until it is at most 129 pixels right of him, shakes for
  * 15 frames and falls; where it lands the light wobbles and dust shows for 20 frames. */
-u32 CartMarioDropper::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartMarioDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
@@ -1659,7 +1659,7 @@ u32 CartMarioDropper::update(struct TileRing *ground, s16 gravity, struct Vec2 *
     return 0;
 }
 
-CartMarioDropper::CartMarioDropper(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartMarioDropper::CartMarioDropper(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
     state = DROP_STATE_IDLE;
@@ -1684,7 +1684,7 @@ CartMarioDropper::~CartMarioDropper()
     }
 }
 
-void CartMarioDropper::place_sprite(struct Vec2 *scroll)
+void CartMarioDropper::place_sprite(Vec2 *scroll)
 {
     CartObj::place_sprite(scroll);
     if (dust != NULL)
@@ -1694,7 +1694,7 @@ void CartMarioDropper::place_sprite(struct Vec2 *scroll)
     }
 }
 
-void CartMarioDropper::set_pos(struct Vec2 *pos)
+void CartMarioDropper::set_pos(Vec2 *pos)
 {
     CartObj::set_pos(pos);
     speedX = 0;
@@ -1703,7 +1703,7 @@ void CartMarioDropper::set_pos(struct Vec2 *pos)
 }
 
 /* The same over Luigi's track, without the wobble. */
-u32 CartLuigiDropper::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartLuigiDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
@@ -1775,7 +1775,7 @@ u32 CartLuigiDropper::update(struct TileRing *ground, s16 gravity, struct Vec2 *
 }
 
 /* Makes a dropper with the dust it raises where it lands. */
-CartLuigiDropper::CartLuigiDropper(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartLuigiDropper::CartLuigiDropper(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
     state = DROP_STATE_IDLE;
@@ -1801,7 +1801,7 @@ CartLuigiDropper::~CartLuigiDropper()
 
 /* It hangs and swings until Mario is near, dives to the ground and glides at him. The light stuns it, then
  * it flies away. Returns 1 when it is gone. */
-u32 CartGroundBat::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartGroundBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
@@ -1940,7 +1940,7 @@ u32 CartGroundBat::update(struct TileRing *ground, s16 gravity, struct Vec2 *scr
 
 /* It hangs and swings until Mario is near, then keeps turning towards him as it flies. The light stuns it,
  * then it flies away. Returns 1 when it is gone. */
-u32 CartHomingBat::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     s32 angle;
 
@@ -2094,10 +2094,10 @@ u32 CartHomingBat::update(struct TileRing *ground, s16 gravity, struct Vec2 *scr
 
 /* Returns CART_OBJ_DONE once the diamond has popped out of the brother who took it, and in the endless level
  * CART_OBJ_MISSED when it is more than 48 pixels behind him. */
-u32 CartDiamond::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
-    struct CartObj *bro;
-    struct CartGame *game;
+    CartObj *bro;
+    CartGame *game;
 
     switch (msg)
     {
@@ -2215,7 +2215,7 @@ u32 CartDiamond::update(struct TileRing *ground, s16 gravity, struct Vec2 *scrol
 }
 
 /* The same for a diamond whose sprite only exists near the screen; it can be missed. */
-u32 CartLateDiamond::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartLateDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
@@ -2319,7 +2319,7 @@ u32 CartLateDiamond::update(struct TileRing *ground, s16 gravity, struct Vec2 *s
 }
 
 /* Makes a Boo with the puff it vanishes in. */
-CartBoo::CartBoo(const struct CartSpawn *spawn, u16 kind) : CartObj(spawn)
+CartBoo::CartBoo(const CartSpawn *spawn, u16 kind) : CartObj(spawn)
 {
     param = kind;
     child = NULL;
@@ -2342,7 +2342,7 @@ CartBoo::CartBoo(const struct CartSpawn *spawn, u16 kind) : CartObj(spawn)
 
 /* It bobs towards Mario and hurts him. In the light it shakes, and after 30 frames it shrinks to a puff;
  * returns 1 when that is over. */
-u32 CartBoo::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
@@ -2469,7 +2469,7 @@ u32 CartBoo::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u
 }
 
 /* Makes the sign with the caption of the level; the endless level has none. */
-CartMarioSign::CartMarioSign(const struct CartSpawn *spawn, u16 kind) : CartObj(spawn)
+CartMarioSign::CartMarioSign(const CartSpawn *spawn, u16 kind) : CartObj(spawn)
 {
     value = kind;
     create_sprite(0);
@@ -2502,7 +2502,7 @@ CartMarioSign::CartMarioSign(const struct CartSpawn *spawn, u16 kind) : CartObj(
     caption->y = get_sprite()->y;
     caption->depth = 19;
 
-    struct Sprite *sprite;
+    Sprite *sprite;
 
     sprite = get_sprite();
     caption->prio0 = sprite->prio0;
@@ -2515,9 +2515,9 @@ CartMarioSign::CartMarioSign(const struct CartSpawn *spawn, u16 kind) : CartObj(
 }
 
 /* Tells each brother who is past it. Returns CART_OBJ_DONE when both are past it and stand. */
-u32 CartMarioSign::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartMarioSign::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
-    struct CartObj *bro;
+    CartObj *bro;
 
     switch (msg)
     {
@@ -2588,7 +2588,7 @@ u32 CartMarioSign::update(struct TileRing *ground, s16 gravity, struct Vec2 *scr
 }
 
 /* Makes a Cheep Cheep, see-through under water, and its splash. */
-CartCheep::CartCheep(const struct CartSpawn *spawn, u16 kind) : CartObj(spawn)
+CartCheep::CartCheep(const CartSpawn *spawn, u16 kind) : CartObj(spawn)
 {
     splashed = kind;
     create_sprite(0);
@@ -2602,7 +2602,7 @@ CartCheep::CartCheep(const struct CartSpawn *spawn, u16 kind) : CartObj(spawn)
     splash->y = SCREEN_HEIGHT / 2;
     splash->depth = 19;
 
-    struct Sprite *sprite;
+    Sprite *sprite;
 
     sprite = get_sprite();
     splash->prio0 = sprite->prio0;
@@ -2615,7 +2615,7 @@ CartCheep::CartCheep(const struct CartSpawn *spawn, u16 kind) : CartObj(spawn)
 }
 
 /* It sways below the surface until Mario is within 40 pixels, then leaps. The splash shows once. */
-u32 CartCheep::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartCheep::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
@@ -2694,7 +2694,7 @@ u32 CartCheep::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll,
 }
 
 /* It hops on its spot while it is near the screen. */
-u32 CartBattery::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartBattery::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
@@ -2806,7 +2806,7 @@ void CartGuide::animate()
  * Mario has stopped. */
 void CartGuide::follow_mario()
 {
-    struct CartHero *mario;
+    CartHero *mario;
     s16 speedNow;
 
     mario = gCartGame->mario;
@@ -3012,7 +3012,7 @@ void CartLuigiDropper::create_sprite()
 }
 
 /* Places the sprite and the dust at it. */
-void CartLuigiDropper::place_sprite(struct Vec2 *scroll)
+void CartLuigiDropper::place_sprite(Vec2 *scroll)
 {
     CartObj::place_sprite(scroll);
     if (dust != NULL)
@@ -3022,7 +3022,7 @@ void CartLuigiDropper::place_sprite(struct Vec2 *scroll)
     }
 }
 
-void CartLuigiDropper::set_pos(struct Vec2 *pos)
+void CartLuigiDropper::set_pos(Vec2 *pos)
 {
     CartObj::set_pos(pos);
     speedX = 0;
@@ -3031,7 +3031,7 @@ void CartLuigiDropper::set_pos(struct Vec2 *pos)
 }
 
 /* Makes a bat; 4 of 10 are of variant 1. */
-CartGroundBat::CartGroundBat(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartGroundBat::CartGroundBat(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
     timer = 0;
@@ -3066,7 +3066,7 @@ void CartGroundBat::dive(s32 speed)
     state = GROUND_BAT_FALL;
 }
 
-CartHomingBat::CartHomingBat(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartHomingBat::CartHomingBat(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
     timer = 0;
@@ -3090,7 +3090,7 @@ void CartHomingBat::stun()
     state = HOMING_BAT_STUNNED;
 }
 
-CartDiamond::CartDiamond(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartDiamond::CartDiamond(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
     state = 0;
@@ -3099,13 +3099,13 @@ CartDiamond::CartDiamond(const struct CartSpawn *spawn, u16 param) : CartObj(spa
 
 CartDiamond::~CartDiamond() {}
 
-void CartDiamond::place_sprite(struct Vec2 *scroll)
+void CartDiamond::place_sprite(Vec2 *scroll)
 {
     CartObj::place_sprite(scroll);
 }
 
 /* Makes a diamond that gets its sprite only near the screen. */
-CartLateDiamond::CartLateDiamond(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartLateDiamond::CartLateDiamond(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
     state = 0;
@@ -3113,7 +3113,7 @@ CartLateDiamond::CartLateDiamond(const struct CartSpawn *spawn, u16 param) : Car
 
 CartLateDiamond::~CartLateDiamond() {}
 
-void CartLateDiamond::place_sprite(struct Vec2 *scroll)
+void CartLateDiamond::place_sprite(Vec2 *scroll)
 {
     CartObj::place_sprite(scroll);
 }
@@ -3123,7 +3123,7 @@ CartBoo::~CartBoo()
     delete child;
 }
 
-CartEmptyObj::CartEmptyObj(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartEmptyObj::CartEmptyObj(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
 }
@@ -3131,12 +3131,12 @@ CartEmptyObj::CartEmptyObj(const struct CartSpawn *spawn, u16 param) : CartObj(s
 CartEmptyObj::~CartEmptyObj() {}
 
 /* An object that does nothing and has no sprite */
-u32 CartEmptyObj::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartEmptyObj::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     return 0;
 }
 
-CartPole::CartPole(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartPole::CartPole(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
     drift = 0;
@@ -3161,7 +3161,7 @@ void CartPole::create_sprite()
 }
 
 /* Update of a pole in the foreground: drifts left, and comes back a random distance further right. */
-u32 CartPole::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartPole::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     pos.x -= drift;
     if (pos.x - scroll->x < -32 * ONE_PIXEL)
@@ -3169,7 +3169,7 @@ u32 CartPole::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, 
     return 0;
 }
 
-CartDiamondGoal::CartDiamondGoal(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartDiamondGoal::CartDiamondGoal(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
     state = GOAL_WATCH_BROS;
@@ -3178,9 +3178,9 @@ CartDiamondGoal::CartDiamondGoal(const struct CartSpawn *spawn, u16 param) : Car
 CartDiamondGoal::~CartDiamondGoal() {}
 
 /* Update of an invisible goal line: takes out each brother who passes it. Returns 1 once both have. */
-u32 CartDiamondGoal::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartDiamondGoal::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
-    struct CartObj *hero;
+    CartObj *hero;
     s32 count;
 
     switch (state)
@@ -3225,7 +3225,7 @@ CartMarioSign::~CartMarioSign()
 }
 
 /* Places the sprite and the caption on it. */
-void CartMarioSign::place_sprite(struct Vec2 *scroll)
+void CartMarioSign::place_sprite(Vec2 *scroll)
 {
     CartObj::place_sprite(scroll);
     if (caption != NULL)
@@ -3235,7 +3235,7 @@ void CartMarioSign::place_sprite(struct Vec2 *scroll)
     }
 }
 
-CartLuigiSign::CartLuigiSign(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartLuigiSign::CartLuigiSign(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
     create_sprite(0);
@@ -3244,7 +3244,7 @@ CartLuigiSign::CartLuigiSign(const struct CartSpawn *spawn, u16 param) : CartObj
 CartLuigiSign::~CartLuigiSign() {}
 
 /* Update of the sign at the end of Luigi's track, which turns once the level is over. */
-u32 CartLuigiSign::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartLuigiSign::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
@@ -3284,7 +3284,7 @@ u32 CartLuigiSign::update(struct TileRing *ground, s16 gravity, struct Vec2 *scr
 CartCheep::~CartCheep() {}
 
 /* Places the sprite, and its splash on the surface of the water. */
-void CartCheep::place_sprite(struct Vec2 *scroll)
+void CartCheep::place_sprite(Vec2 *scroll)
 {
     CartObj::place_sprite(scroll);
     if (splash != NULL)
@@ -3294,7 +3294,7 @@ void CartCheep::place_sprite(struct Vec2 *scroll)
     }
 }
 
-CartBattery::CartBattery(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartBattery::CartBattery(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
     home = pos;
@@ -3303,7 +3303,7 @@ CartBattery::CartBattery(const struct CartSpawn *spawn, u16 param) : CartObj(spa
 
 CartBattery::~CartBattery() {}
 
-CartLamp::CartLamp(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartLamp::CartLamp(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
     create_sprite(0);
@@ -3312,7 +3312,7 @@ CartLamp::CartLamp(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
 CartLamp::~CartLamp() {}
 
 /* Update of a lamp, which only shows its sprite near the screen. */
-u32 CartLamp::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartLamp::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
@@ -3329,9 +3329,9 @@ u32 CartLamp::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, 
     return 0;
 }
 
-void CartLamp::place_sprite(struct Vec2 *scroll) {}
+void CartLamp::place_sprite(Vec2 *scroll) {}
 
-CartFlame::CartFlame(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartFlame::CartFlame(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
     create_sprite(0);
@@ -3340,7 +3340,7 @@ CartFlame::CartFlame(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
 CartFlame::~CartFlame() {}
 
 /* Update of a flame: it falls to the ground and stays there. */
-u32 CartFlame::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartFlame::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
@@ -3363,7 +3363,7 @@ u32 CartFlame::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll,
     return 0;
 }
 
-CartGuide::CartGuide(const struct CartSpawn *spawn, u16 param) : CartObj(spawn)
+CartGuide::CartGuide(const CartSpawn *spawn, u16 param) : CartObj(spawn)
 {
     this->param = param;
     timer = 0;
@@ -3388,7 +3388,7 @@ bool CartGuide::stands()
 }
 
 /* Moves the guide of the tutorial along Mario's track. */
-u32 CartGuide::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
+u32 CartGuide::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
@@ -3474,10 +3474,10 @@ void CartCounter::stop_effect()
 
 /* The first step of a level: loads it, puts the brothers on their tracks and starts the tutorial or the
  * level. */
-s32 CartSetupStep::run(struct CartGame *game)
+s32 CartSetupStep::run(CartGame *game)
 {
-    struct Vec2 centre;
-    struct Vec2 pos;
+    Vec2 centre;
+    Vec2 pos;
 
     game->load_level();
     gSys.palMask = -1;
@@ -3522,7 +3522,7 @@ s32 CartSetupStep::run(struct CartGame *game)
 }
 
 /* The start of a level: the title comes and goes, and the light closes in on the brothers. */
-s32 CartReadyStep::run(struct CartGame *game)
+s32 CartReadyStep::run(CartGame *game)
 {
     game->update_objects();
 
@@ -3622,7 +3622,7 @@ static void cart_reset_blend(void)
 }
 
 /* The level is played until it is won or lost. The question whether to quit pauses it. */
-s32 CartPlayStep::run(struct CartGame *game)
+s32 CartPlayStep::run(CartGame *game)
 {
     s32 result;
 
@@ -3763,9 +3763,9 @@ s32 CartPlayStep::run(struct CartGame *game)
 
 /* The tutorial: explains the light, the jumps, the diamonds, the droppers and the batteries one after the
  * other, and repeats each exercise until it works. */
-s32 CartTutorialStep::run(struct CartGame *game)
+s32 CartTutorialStep::run(CartGame *game)
 {
-    struct CartObj *dropper;
+    CartObj *dropper;
 
     switch (state)
     {
@@ -3823,7 +3823,7 @@ s32 CartTutorialStep::run(struct CartGame *game)
 
     case TUTORIAL_LIGHT_ON:
     {
-        struct Vec2 pos;
+        Vec2 pos;
 
         if ((gSys.keys[0].pressed & A_BUTTON) == 0)
             break;
@@ -3883,7 +3883,7 @@ s32 CartTutorialStep::run(struct CartGame *game)
 
     case TUTORIAL_LIGHT_LUIGI:
     {
-        struct Vec2 pos;
+        Vec2 pos;
         s32 dx;
         s32 dy;
 
@@ -4555,7 +4555,7 @@ CartStep::CartStep()
 }
 
 /* Makes the step that ends a level. */
-CartNextStep::CartNextStep(struct CartGame *game)
+CartNextStep::CartNextStep(CartGame *game)
 {
     timer = 0;
     unused = 0;
@@ -4568,7 +4568,7 @@ CartNextStep::CartNextStep(struct CartGame *game)
 
 /* The end of a level: shows the banner, turns the signs, closes the picture and sets up the next level.
  * */
-s32 CartNextStep::run(struct CartGame *game)
+s32 CartNextStep::run(CartGame *game)
 {
     switch (state)
     {
@@ -4660,8 +4660,8 @@ s32 CartNextStep::run(struct CartGame *game)
     game->mario->move_by_speed(&game->marioGround, game->gravity);
     game->luigi->move_by_speed(&game->luigiGround, game->gravity);
 
-    struct CartHero *hero = game->mario;
-    struct TileRing *ground = &game->marioGround;
+    CartHero *hero = game->mario;
+    TileRing *ground = &game->marioGround;
     hero->keep_above_ground(ground);
 
     game->luigi->keep_above_ground(&game->luigiGround);
@@ -4687,7 +4687,7 @@ CartTutorialStep::CartTutorialStep()
     savedCounter = 0;
     window = NULL;
     mark = NULL;
-    guide = (struct CartGuide *)gCartGame->find_obj(CART_OBJ_GUIDE);
+    guide = (CartGuide *)gCartGame->find_obj(CART_OBJ_GUIDE);
 }
 
 /* Runs the text window; 1 until its text was read. */
@@ -4707,7 +4707,7 @@ void CartTutorialStep::show_text(u8 *text)
 }
 
 /* The end of the last level: the brothers cheer in full light under a banner. Returns 0 at the end. */
-s32 CartClearStep::run(struct CartGame *game)
+s32 CartClearStep::run(CartGame *game)
 {
     u32 done;
 
@@ -4805,8 +4805,8 @@ s32 CartClearStep::run(struct CartGame *game)
     game->mario->move_by_speed(&game->marioGround, game->gravity);
     game->luigi->move_by_speed(&game->luigiGround, game->gravity);
 
-    struct CartHero *hero = game->mario;
-    struct TileRing *ground = &game->marioGround;
+    CartHero *hero = game->mario;
+    TileRing *ground = &game->marioGround;
     hero->keep_above_ground(ground);
 
     game->luigi->keep_above_ground(&game->luigiGround);
@@ -4842,7 +4842,7 @@ CartGameOverStep::~CartGameOverStep()
 }
 
 /* The level is lost: GAME OVER. Returns 0 at the end. */
-s32 CartGameOverStep::run(struct CartGame *game)
+s32 CartGameOverStep::run(CartGame *game)
 {
     u32 done;
 
@@ -4928,8 +4928,8 @@ s32 CartGameOverStep::run(struct CartGame *game)
     game->mario->move_by_speed(&game->marioGround, game->gravity);
     game->luigi->move_by_speed(&game->luigiGround, game->gravity);
 
-    struct CartHero *hero = game->mario;
-    struct TileRing *ground = &game->marioGround;
+    CartHero *hero = game->mario;
+    TileRing *ground = &game->marioGround;
     hero->keep_above_ground(ground);
 
     game->luigi->keep_above_ground(&game->luigiGround);

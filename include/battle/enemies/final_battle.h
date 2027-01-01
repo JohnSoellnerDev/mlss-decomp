@@ -5,7 +5,7 @@
 
 struct Actor;
 
-s32 soul_flames(struct Actor *obj);
-s32 soul_fists(struct Actor *obj);
+s32 soul_flames(Actor *obj);
+s32 soul_fists(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_FINAL_BATTLE_H */

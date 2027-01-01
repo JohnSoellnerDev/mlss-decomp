@@ -62,7 +62,7 @@ enum VirusEffect
     EFFECT_YELLOW_VIRUS_ON_LUIGI = 0x11A2
 };
 
-static void virus_spawn_sparks(struct Actor *obj, struct Actor *child, u32 id)
+static void virus_spawn_sparks(Actor *obj, Actor *child, u32 id)
 {
     s32 x = child->baseX / ONE_PIXEL;
     s32 y = child->baseY / ONE_PIXEL;
@@ -71,20 +71,20 @@ static void virus_spawn_sparks(struct Actor *obj, struct Actor *child, u32 id)
     effect_spawn_at(id, x, y, h, obj);
 }
 
-static void virus_infect_arrive(struct Actor *obj);
-static void virus_infect_step(struct Actor *obj);
-static void virus_infect_enter(struct Actor *obj);
-static void virus_infect_start(struct Actor *obj);
-static void virus_infect_step_back(struct Actor *obj);
-static void virus_host_wait(struct Actor *obj);
-static void virus_infect_leave(struct Actor *obj);
-static void virus_effect_wait(struct Actor *obj);
-static s32 virus_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void virus_hit_wait(struct Actor *obj);
-static void virus_knocked_back(struct Actor *obj);
-static s32 virus_ignore_touch(struct Actor *obj, struct Actor *partner, s32 face);
+static void virus_infect_arrive(Actor *obj);
+static void virus_infect_step(Actor *obj);
+static void virus_infect_enter(Actor *obj);
+static void virus_infect_start(Actor *obj);
+static void virus_infect_step_back(Actor *obj);
+static void virus_host_wait(Actor *obj);
+static void virus_infect_leave(Actor *obj);
+static void virus_effect_wait(Actor *obj);
+static s32 virus_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void virus_hit_wait(Actor *obj);
+static void virus_knocked_back(Actor *obj);
+static s32 virus_ignore_touch(Actor *obj, Actor *partner, s32 face);
 
-static void virus_infect_approach(struct Actor *obj)
+static void virus_infect_approach(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -104,7 +104,7 @@ static void virus_infect_approach(struct Actor *obj)
 }
 
 /* Goes back and forth one to four times before it jumps, so that the hero cannot know when. */
-static void virus_infect_arrive(struct Actor *obj)
+static void virus_infect_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -130,7 +130,7 @@ static void virus_infect_arrive(struct Actor *obj)
 }
 
 /* targetX and targetZ keep the kind of virus and the hero, as the arc takes their place in work. */
-static void virus_infect_step(struct Actor *obj)
+static void virus_infect_step(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -183,10 +183,10 @@ static void virus_infect_step(struct Actor *obj)
 }
 
 /* Takes the hero's place for 30 frames: one picture for every virus, hero and state of health. */
-static void virus_infect_enter(struct Actor *obj)
+static void virus_infect_enter(Actor *obj)
 {
-    struct Actor *child;
-    struct ActorPart *targetPart;
+    Actor *child;
+    ActorPart *targetPart;
     s32 poisoned;
 
     s32 fromMiddle;
@@ -215,7 +215,7 @@ static void virus_infect_enter(struct Actor *obj)
             {
                 if (poisoned == 0)
                 {
-                    struct ActorPart *part = obj->part;
+                    ActorPart *part = obj->part;
                     child = actor_spawn(part, SPRITE_BLUE_VIRUS_ON_MARIO, targetPart->homeX / ONE_PIXEL,
                                         targetPart->homeY / ONE_PIXEL, targetPart->homeZ / ONE_PIXEL,
                                         obj->sprite->flipX, 1);
@@ -223,7 +223,7 @@ static void virus_infect_enter(struct Actor *obj)
 
                 else
                 {
-                    struct ActorPart *part = obj->part;
+                    ActorPart *part = obj->part;
                     child = actor_spawn(part, SPRITE_BLUE_VIRUS_ON_MARIO + POISONED_HERO,
                                         targetPart->homeX / ONE_PIXEL, targetPart->homeY / ONE_PIXEL,
                                         targetPart->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -235,7 +235,7 @@ static void virus_infect_enter(struct Actor *obj)
             {
                 if (poisoned == 0)
                 {
-                    struct ActorPart *part = obj->part;
+                    ActorPart *part = obj->part;
                     child = actor_spawn(part, SPRITE_BLUE_VIRUS_ON_LUIGI, targetPart->homeX / ONE_PIXEL,
                                         targetPart->homeY / ONE_PIXEL, targetPart->homeZ / ONE_PIXEL,
                                         obj->sprite->flipX, 1);
@@ -243,7 +243,7 @@ static void virus_infect_enter(struct Actor *obj)
 
                 else
                 {
-                    struct ActorPart *part = obj->part;
+                    ActorPart *part = obj->part;
                     child = actor_spawn(part, SPRITE_BLUE_VIRUS_ON_LUIGI + POISONED_HERO,
                                         targetPart->homeX / ONE_PIXEL, targetPart->homeY / ONE_PIXEL,
                                         targetPart->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -258,7 +258,7 @@ static void virus_infect_enter(struct Actor *obj)
             {
                 if (poisoned == 0)
                 {
-                    struct ActorPart *part = obj->part;
+                    ActorPart *part = obj->part;
                     child = actor_spawn(part, SPRITE_RED_VIRUS_ON_MARIO, targetPart->homeX / ONE_PIXEL,
                                         targetPart->homeY / ONE_PIXEL, targetPart->homeZ / ONE_PIXEL,
                                         obj->sprite->flipX, 1);
@@ -266,7 +266,7 @@ static void virus_infect_enter(struct Actor *obj)
 
                 else
                 {
-                    struct ActorPart *part = obj->part;
+                    ActorPart *part = obj->part;
                     child = actor_spawn(part, SPRITE_RED_VIRUS_ON_MARIO + POISONED_HERO,
                                         targetPart->homeX / ONE_PIXEL, targetPart->homeY / ONE_PIXEL,
                                         targetPart->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -278,7 +278,7 @@ static void virus_infect_enter(struct Actor *obj)
             {
                 if (poisoned == 0)
                 {
-                    struct ActorPart *part = obj->part;
+                    ActorPart *part = obj->part;
                     child = actor_spawn(part, SPRITE_RED_VIRUS_ON_LUIGI, targetPart->homeX / ONE_PIXEL,
                                         targetPart->homeY / ONE_PIXEL, targetPart->homeZ / ONE_PIXEL,
                                         obj->sprite->flipX, 1);
@@ -286,7 +286,7 @@ static void virus_infect_enter(struct Actor *obj)
 
                 else
                 {
-                    struct ActorPart *part = obj->part;
+                    ActorPart *part = obj->part;
                     child = actor_spawn(part, SPRITE_RED_VIRUS_ON_LUIGI + POISONED_HERO,
                                         targetPart->homeX / ONE_PIXEL, targetPart->homeY / ONE_PIXEL,
                                         targetPart->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -301,7 +301,7 @@ static void virus_infect_enter(struct Actor *obj)
             {
                 if (poisoned == 0)
                 {
-                    struct ActorPart *part = obj->part;
+                    ActorPart *part = obj->part;
                     child = actor_spawn(part, SPRITE_YELLOW_VIRUS_ON_MARIO, targetPart->homeX / ONE_PIXEL,
                                         targetPart->homeY / ONE_PIXEL, targetPart->homeZ / ONE_PIXEL,
                                         obj->sprite->flipX, 1);
@@ -309,7 +309,7 @@ static void virus_infect_enter(struct Actor *obj)
 
                 else
                 {
-                    struct ActorPart *part = obj->part;
+                    ActorPart *part = obj->part;
                     child = actor_spawn(part, SPRITE_YELLOW_VIRUS_ON_MARIO + POISONED_HERO,
                                         targetPart->homeX / ONE_PIXEL, targetPart->homeY / ONE_PIXEL,
                                         targetPart->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -321,7 +321,7 @@ static void virus_infect_enter(struct Actor *obj)
             {
                 if (poisoned == 0)
                 {
-                    struct ActorPart *part = obj->part;
+                    ActorPart *part = obj->part;
                     child = actor_spawn(part, SPRITE_YELLOW_VIRUS_ON_LUIGI, targetPart->homeX / ONE_PIXEL,
                                         targetPart->homeY / ONE_PIXEL, targetPart->homeZ / ONE_PIXEL,
                                         obj->sprite->flipX, 1);
@@ -329,7 +329,7 @@ static void virus_infect_enter(struct Actor *obj)
 
                 else
                 {
-                    struct ActorPart *part = obj->part;
+                    ActorPart *part = obj->part;
                     child = actor_spawn(part, SPRITE_YELLOW_VIRUS_ON_LUIGI + POISONED_HERO,
                                         targetPart->homeX / ONE_PIXEL, targetPart->homeY / ONE_PIXEL,
                                         targetPart->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -364,7 +364,7 @@ static void virus_infect_enter(struct Actor *obj)
 }
 
 /* The same arc backwards. */
-static void virus_infect_fly_back(struct Actor *obj)
+static void virus_infect_fly_back(Actor *obj)
 {
     s32 fromMiddle;
 
@@ -381,7 +381,7 @@ static void virus_infect_fly_back(struct Actor *obj)
     }
 }
 
-u32 blue_virus_infect(struct Actor *obj)
+u32 blue_virus_infect(Actor *obj)
 {
     obj->work[AIM_VARIANT] = VIRUS_BLUE;
 
@@ -395,7 +395,7 @@ u32 blue_virus_infect(struct Actor *obj)
     return 1;
 }
 
-u32 red_virus_infect(struct Actor *obj)
+u32 red_virus_infect(Actor *obj)
 {
     obj->work[AIM_VARIANT] = VIRUS_RED;
 
@@ -409,7 +409,7 @@ u32 red_virus_infect(struct Actor *obj)
     return 1;
 }
 
-u32 yellow_virus_infect(struct Actor *obj)
+u32 yellow_virus_infect(Actor *obj)
 {
     obj->work[AIM_VARIANT] = VIRUS_YELLOW;
 
@@ -423,7 +423,7 @@ u32 yellow_virus_infect(struct Actor *obj)
     return 1;
 }
 
-static void virus_infect_start(struct Actor *obj)
+static void virus_infect_start(Actor *obj)
 {
     if (!is_unpacking())
     {
@@ -432,7 +432,7 @@ static void virus_infect_start(struct Actor *obj)
     }
 }
 
-static void virus_infect_step_back(struct Actor *obj)
+static void virus_infect_step_back(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -450,9 +450,9 @@ static void virus_infect_step_back(struct Actor *obj)
 }
 
 /* State of the hero while the virus is in it. */
-static void virus_host_wait(struct Actor *obj) {}
+static void virus_host_wait(Actor *obj) {}
 
-static void virus_infect_leave(struct Actor *obj)
+static void virus_infect_leave(Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -468,13 +468,13 @@ static void virus_infect_leave(struct Actor *obj)
     }
 }
 
-static void virus_effect_wait(struct Actor *obj)
+static void virus_effect_wait(Actor *obj)
 {
     if (--obj->timer <= 0)
         actor_release(obj);
 }
 
-static s32 virus_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 virus_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = enemy_hit_by_hammer(obj, partner, face);
 
@@ -489,7 +489,7 @@ static s32 virus_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fac
     return CONTACT_PARRIED;
 }
 
-static void virus_hit_wait(struct Actor *obj)
+static void virus_hit_wait(Actor *obj)
 {
     if (--obj->targetX <= 0)
     {
@@ -498,7 +498,7 @@ static void virus_hit_wait(struct Actor *obj)
     }
 }
 
-static void virus_knocked_back(struct Actor *obj)
+static void virus_knocked_back(Actor *obj)
 {
     obj->pos.x += 2 * ONE_PIXEL;
     obj->pos.z -= obj->targetZ;
@@ -511,7 +511,7 @@ static void virus_knocked_back(struct Actor *obj)
     }
 }
 
-static s32 virus_ignore_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 virus_ignore_touch(Actor *obj, Actor *partner, s32 face)
 {
     return -1;
 }

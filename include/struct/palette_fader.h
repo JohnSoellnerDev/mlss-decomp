@@ -92,8 +92,8 @@ public:
     void *routines; /* RAM copy of palette_routines */
     u8 slotCount;
     u8 filler25[0x28 - 0x25];
-    u32 takenRows;             /* palette rows the slots use: BG, then OBJ */
-    struct PaletteSlot *slots; /* slotCount of them */
+    u32 takenRows;      /* palette rows the slots use: BG, then OBJ */
+    PaletteSlot *slots; /* slotCount of them */
 
     /* Palette fade (started by PaletteFader::fade_start, drawn with PaletteFader::blend_rows) */
     u16 fadeColour; /* BGR555 */

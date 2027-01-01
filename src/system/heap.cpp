@@ -6,15 +6,17 @@
 #include "system/heap.h"
 #include "system/main.h"
 
-extern struct HeapBlock end;
+struct HeapBlock;
+
+extern HeapBlock end;
 
 /* Header in front of every heap block; the blocks of a pool form a doubly linked list in address
    order. size counts the header; bit 0 (HEAP_BLOCK_FREE) is set while the block is free. tag names
    the block's owner (4 chars, not terminated). */
 struct HeapBlock
 {
-    struct HeapBlock *prev;
-    struct HeapBlock *next;
+    HeapBlock *prev;
+    HeapBlock *next;
     u32 size;
     u8 tag[4];
 };
@@ -23,7 +25,7 @@ struct HeapBlock
 
 #define IWRAM_HEAP      (&end) /* behind the variables */
 #define IWRAM_HEAP_SIZE (gUnpackStackTop - UNPACK_STACK_SIZE - (u32)IWRAM_HEAP)
-#define EWRAM_HEAP      ((struct HeapBlock *)(EWRAM_START + 0xC80)) /* behind what has a fixed place */
+#define EWRAM_HEAP      ((HeapBlock *)(EWRAM_START + 0xC80)) /* behind what has a fixed place */
 #define EWRAM_HEAP_SIZE (EWRAM_END - sizeof(gResetInfo) - (u32)EWRAM_HEAP)
 
 /* Makes both heaps one free block each: heap 0 in IWRAM, heap 1 in EWRAM. Between heap 0 and the other stacks
@@ -52,15 +54,15 @@ void init_heaps(void)
 /* Frees a block and merges it with free neighbours. */
 void heap_free(void *p)
 {
-    struct HeapBlock *blk;
-    struct HeapBlock *prev;
-    struct HeapBlock *next;
+    HeapBlock *blk;
+    HeapBlock *prev;
+    HeapBlock *next;
     s32 k;
 
     if (p == NULL)
         return;
 
-    blk = (struct HeapBlock *)p - 1;
+    blk = (HeapBlock *)p - 1;
     prev = blk->prev;
     next = blk->next;
     blk->size |= HEAP_BLOCK_FREE;
@@ -89,9 +91,9 @@ void heap_free(void *p)
    16 bytes would be left over. Returns NULL if nothing fits. */
 void *heap_alloc_block(u32 pool, u32 size, const char *tag)
 {
-    struct HeapBlock *block;
-    struct HeapBlock *rest;
-    struct HeapBlock *next;
+    HeapBlock *block;
+    HeapBlock *rest;
+    HeapBlock *next;
     u32 needed;
     u32 total;
     u32 blockSize;
@@ -111,16 +113,16 @@ void *heap_alloc_block(u32 pool, u32 size, const char *tag)
         blockSize = block->size;
         if ((blockSize & HEAP_BLOCK_FREE) != 0)
         {
-            needed = total = size + sizeof(struct HeapBlock);
+            needed = total = size + sizeof(HeapBlock);
 
             if (blockSize >= total)
             {
                 blockSize &= ~HEAP_BLOCK_FREE;
-                if (blockSize > size + 2 * sizeof(struct HeapBlock))
+                if (blockSize > size + 2 * sizeof(HeapBlock))
                 {
                     /* split: the rest becomes a free block right after this one */
-                    rest = (struct HeapBlock *)((u8 *)block + total);
-                    left = blockSize - sizeof(struct HeapBlock);
+                    rest = (HeapBlock *)((u8 *)block + total);
+                    left = blockSize - sizeof(HeapBlock);
                     rest->size = (left - size) | HEAP_BLOCK_FREE;
                     rest->prev = block;
                     rest->next = next = block->next;

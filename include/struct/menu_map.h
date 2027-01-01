@@ -5,7 +5,7 @@
 #include "struct/field_map.h"
 #include "struct/task.h"
 
-/* The map behind a menu screen: loaded like struct FieldMap, but it doesn't scroll, and it has 16 tile
+/* The map behind a menu screen: loaded like class FieldMap, but it doesn't scroll, and it has 16 tile
  * animation slots for each of two maps. */
 class MenuMap : public Task
 {
@@ -31,7 +31,7 @@ public:
     void *tileBuf;
     u16 (*metatiles)[4];
 
-    struct MapAnimSlot anim[32];
+    MapAnimSlot anim[32];
     u8 fillerA2C[0xA39 - 0xA2C];
     u8 bgDirty[3]; /* set: the tilemap is copied to VRAM; only the first one is used */
     void *menu;

@@ -45,11 +45,11 @@ static void battle_setup_frame(void);
 
 /* Starts the battle that Room::start_next_battle has worked out (params). The background comes from the
  * battle, or from the room. */
-BattleTask::BattleTask(u32 prio, const char *tag, struct BattleParams *params) : Task(prio, tag)
+BattleTask::BattleTask(u32 prio, const char *tag, BattleParams *params) : Task(prio, tag)
 {
     s8 background;
 
-    gWorkBuf = (struct BattleWork *)params;
+    gWorkBuf = (BattleWork *)params;
     mt19937_seed(gSys.mt, gSys.updateCount);
 
     gSys.keyMask = KEYS_ALL;
@@ -65,7 +65,7 @@ BattleTask::BattleTask(u32 prio, const char *tag, struct BattleParams *params) :
         params->background = gBattles[params->battle].background;
         if (params->background <= 0)
         {
-            background = gRoomBattleBackgrounds[((struct Room *)parent)->room];
+            background = gRoomBattleBackgrounds[((Room *)parent)->room];
             params->background = background;
         }
     }
@@ -74,7 +74,7 @@ BattleTask::BattleTask(u32 prio, const char *tag, struct BattleParams *params) :
 /* Destructor of the task of a battle; the room goes on. */
 BattleTask::~BattleTask()
 {
-    struct Actor *obj;
+    Actor *obj;
 
     gSys.keys[1].delay = 10;
     gSys.keys[1].interval = 2;
@@ -121,13 +121,13 @@ BattleTask::~BattleTask()
 static void battle_init(void)
 {
     s32 i;
-    struct BattleParams *params;
+    BattleParams *params;
 
-    gWorld = heap_alloc_block(0, sizeof(struct World), "yBtl");
-    gMemFill(0, gWorld, sizeof(struct World));
-    gWorld->params = (struct BattleParams *)gWorkBuf;
-    gWorkBuf = heap_alloc_block(1, sizeof(struct BattleWork), "yBtB");
-    gMemFill(0, gWorkBuf, sizeof(struct BattleWork));
+    gWorld = heap_alloc_block(0, sizeof(World), "yBtl");
+    gMemFill(0, gWorld, sizeof(World));
+    gWorld->params = (BattleParams *)gWorkBuf;
+    gWorkBuf = heap_alloc_block(1, sizeof(BattleWork), "yBtB");
+    gMemFill(0, gWorkBuf, sizeof(BattleWork));
     gWorld->params->menu = NO_MENU;
     gWorld->tileBank = (u8 *)(((u32)gWorkBuf->scratch + 31) & ~31);
 
@@ -153,7 +153,7 @@ static void battle_frame(void)
 {
     s32 i;
     u8 vcount;
-    struct OamNode *node;
+    OamNode *node;
 
     vcount_store(&vcount);
     poll_keys();
@@ -209,7 +209,7 @@ static void battle_frame(void)
 
     if (gWorld->paused == 0)
     {
-        struct ActorPart **parts;
+        ActorPart **parts;
         u32 confirm;
 
         /* the buttons of the bro whose turn it is */
@@ -250,11 +250,11 @@ static void battle_frame(void)
 
 /* Starts the music once the battle has faded in. -2 and -3 go on with the usual music when it plays
  * already. */
-void battle_start_music(struct TaskNode *node)
+void battle_start_music(TaskNode *node)
 {
     if (!battle_fade_running())
     {
-        struct BattleParams *params = gWorld->params;
+        BattleParams *params = gWorld->params;
 
         if (params->music > 0)
         {

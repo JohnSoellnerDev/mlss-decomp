@@ -3,9 +3,9 @@
 
 #include "global.h"
 
-struct BattleScript;
+class BattleScript;
 struct BattleThread;
 struct ScriptThread;
-struct TextLayer;
+class TextLayer;
 
 #endif /* GUARD_SCRIPT_BATTLE_EVENT_CMDS_H */

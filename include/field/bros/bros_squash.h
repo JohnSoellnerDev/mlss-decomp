@@ -3,6 +3,6 @@
 
 #include "global.h"
 
-struct Room;
+class Room;
 
 #endif /* GUARD_FIELD_BROS_BROS_SQUASH_H */

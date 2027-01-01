@@ -113,7 +113,7 @@ SaveMenuDrawTask::SaveMenuDrawTask(u8 prio, const char *tag) : Task(prio, tag) {
 /* Opens the save menu. All keys work while it is open and repeat faster. */
 SaveMenu::SaveMenu(u32 prio, const char *tag, s32 b) : Task(prio, tag)
 {
-    struct SaveMenuDrawTask *child;
+    SaveMenuDrawTask *child;
     void *menu;
 
     keys = &gSys.keys[1];
@@ -158,7 +158,7 @@ SaveMenu::~SaveMenu()
 }
 
 /* Shows the map of the slot or the bros */
-static void show_bros(struct SaveMenu *menu)
+static void show_bros(SaveMenu *menu)
 {
     if (menu->marioAlone & NEW_SAVE_IN_113)
     {
@@ -178,14 +178,14 @@ static void show_bros(struct SaveMenu *menu)
  * game. */
 void SaveMenu::run()
 {
-    struct Task *state = parent;
+    Task *state = parent;
 
     switch (this->state)
     {
     case SAVE_MENU_INIT:
     {
-        struct SaveMenuTexts *texts;
-        struct SaveMenuTexts *slotTexts;
+        SaveMenuTexts *texts;
+        SaveMenuTexts *slotTexts;
         u32 **fonts;
         u8 *text;
         s32 code;
@@ -658,7 +658,7 @@ void SaveMenu::run()
  * set up. */
 u8 SaveMenu::input()
 {
-    struct Room *room = (struct Room *)parent;
+    Room *room = (Room *)parent;
     u32 **fonts;
     u8 *name;
     u8 *oldName;
@@ -957,7 +957,7 @@ u8 SaveMenu::input()
 /* Makes the cursor, the two pens, the cover, and the bros of the old save and of the current game. */
 void SaveMenu::make_sprites()
 {
-    struct Room *room = (struct Room *)parent;
+    Room *room = (Room *)parent;
     s32 coverX[5] = { 200, 120, 232, 96 };
     s32 coverY[5] = { 128, 24, 136, 24 };
     s32 i;
@@ -1234,7 +1234,7 @@ void SaveMenu::draw_texts()
     if (mode == SAVE_MENU_REDRAW_TEXT)
     {
         u8 *area = NULL;
-        struct SaveMenuTexts *texts = gSaveMenuTexts[gSys.lang];
+        SaveMenuTexts *texts = gSaveMenuTexts[gSys.lang];
 
         if (redrawPart != REDRAW_NAME)
         {
@@ -1658,7 +1658,7 @@ u16 *SaveMenu::draw_levels(u16 *oam)
 /* The draw task of the menu: the texts if they changed, the levels, the sprites and the info. */
 void SaveMenuDrawTask::run()
 {
-    struct SaveMenu *view = (struct SaveMenu *)parent;
+    SaveMenu *view = (SaveMenu *)parent;
     u16 *oam = gSys.oamCur;
 
     if (view->state > SAVE_MENU_MAKE_SPRITES)

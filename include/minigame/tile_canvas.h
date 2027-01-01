@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct TileCanvas;
+class TileCanvas;
 struct Vec2;
 
 #endif /* GUARD_MINIGAME_TILE_CANVAS_H */

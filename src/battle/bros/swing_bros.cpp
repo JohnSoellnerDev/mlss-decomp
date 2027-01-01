@@ -50,63 +50,63 @@ enum QueueWork
 
 #define EFFECT_SWING_TURN 0x2FBA
 
-static void swing_bros_line_up(struct Actor *self);
-static void swing_bros_mario_arrive(struct Actor *self);
-static void swing_bros_wait_luigi(struct Actor *self);
-static void swing_bros_get_ready(struct Actor *self);
-static void swing_bros_luigi_run(struct Actor *self);
-static void swing_bros_grab(struct Actor *self);
-static void swing_bros_missed_fall(struct Actor *self);
-static void swing_bros_missed_fly(struct Actor *self);
-static void swing_bros_missed_aim(struct Actor *self);
-static void swing_bros_missed_hop(struct Actor *self);
-static void swing_bros_missed_hit(struct Actor *self);
-static void swing_bros_missed_recoil(struct Actor *self);
-static void swing_bros_missed_return(struct Actor *self);
-static void swing_bros_spin_start(struct Actor *self);
-static void swing_bros_spin_slow(struct Actor *self);
-static void swing_bros_spin_medium(struct Actor *self);
-static void swing_bros_spin_fast(struct Actor *self);
-static void swing_bros_slip_throw(struct Actor *self);
-static void swing_bros_slip_aim(struct Actor *self);
-static void swing_bros_slip_hop(struct Actor *self);
-static void swing_bros_slip_hit(struct Actor *self);
-static void swing_bros_throw_slow(struct Actor *self);
-static void swing_bros_fly_slow(struct Actor *self);
-static void swing_bros_weak_hit(struct Actor *self);
-static void swing_bros_good_hit(struct Actor *self);
-static void swing_bros_throw_medium(struct Actor *self);
-static void swing_bros_fly_medium(struct Actor *self);
-static void swing_bros_throw_fast(struct Actor *self);
-static void swing_bros_fly_fast(struct Actor *self);
-static void swing_bros_weak_bounce(struct Actor *self);
-static void swing_bros_weak_land(struct Actor *self);
-static void swing_bros_weak_return(struct Actor *self);
-static void swing_adv_jump(struct Actor *self);
-static void swing_adv_grab(struct Actor *self);
-static void swing_adv_grab_start(struct Actor *self);
-static void swing_adv_whirl(struct Actor *self);
-static void swing_adv_catch(struct Actor *self);
-static void swing_adv_hover(struct Actor *self);
-static void swing_adv_drop(struct Actor *self);
-static void swing_adv_squash(struct Actor *self);
-static void swing_adv_weak_hit(struct Actor *self);
-static void swing_adv_weak_bounce(struct Actor *self);
-static void swing_adv_weak_return(struct Actor *self);
-static void swing_adv_shake_start(struct Actor *self);
-static void swing_adv_shake(struct Actor *self);
-static void swing_adv_good_bounce(struct Actor *self);
-static void swing_adv_good_return(struct Actor *self);
-static void swing_item_jump(struct Actor *self);
-static void swing_item_fly(struct Actor *self);
-static void swing_item_end(struct Actor *self);
+static void swing_bros_line_up(Actor *self);
+static void swing_bros_mario_arrive(Actor *self);
+static void swing_bros_wait_luigi(Actor *self);
+static void swing_bros_get_ready(Actor *self);
+static void swing_bros_luigi_run(Actor *self);
+static void swing_bros_grab(Actor *self);
+static void swing_bros_missed_fall(Actor *self);
+static void swing_bros_missed_fly(Actor *self);
+static void swing_bros_missed_aim(Actor *self);
+static void swing_bros_missed_hop(Actor *self);
+static void swing_bros_missed_hit(Actor *self);
+static void swing_bros_missed_recoil(Actor *self);
+static void swing_bros_missed_return(Actor *self);
+static void swing_bros_spin_start(Actor *self);
+static void swing_bros_spin_slow(Actor *self);
+static void swing_bros_spin_medium(Actor *self);
+static void swing_bros_spin_fast(Actor *self);
+static void swing_bros_slip_throw(Actor *self);
+static void swing_bros_slip_aim(Actor *self);
+static void swing_bros_slip_hop(Actor *self);
+static void swing_bros_slip_hit(Actor *self);
+static void swing_bros_throw_slow(Actor *self);
+static void swing_bros_fly_slow(Actor *self);
+static void swing_bros_weak_hit(Actor *self);
+static void swing_bros_good_hit(Actor *self);
+static void swing_bros_throw_medium(Actor *self);
+static void swing_bros_fly_medium(Actor *self);
+static void swing_bros_throw_fast(Actor *self);
+static void swing_bros_fly_fast(Actor *self);
+static void swing_bros_weak_bounce(Actor *self);
+static void swing_bros_weak_land(Actor *self);
+static void swing_bros_weak_return(Actor *self);
+static void swing_adv_jump(Actor *self);
+static void swing_adv_grab(Actor *self);
+static void swing_adv_grab_start(Actor *self);
+static void swing_adv_whirl(Actor *self);
+static void swing_adv_catch(Actor *self);
+static void swing_adv_hover(Actor *self);
+static void swing_adv_drop(Actor *self);
+static void swing_adv_squash(Actor *self);
+static void swing_adv_weak_hit(Actor *self);
+static void swing_adv_weak_bounce(Actor *self);
+static void swing_adv_weak_return(Actor *self);
+static void swing_adv_shake_start(Actor *self);
+static void swing_adv_shake(Actor *self);
+static void swing_adv_good_bounce(Actor *self);
+static void swing_adv_good_return(Actor *self);
+static void swing_item_jump(Actor *self);
+static void swing_item_fly(Actor *self);
+static void swing_item_end(Actor *self);
 
-u32 swing_bros_start(struct Actor *self)
+u32 swing_bros_start(Actor *self)
 {
-    struct BroStats *stats = gParty->bros - (self->part->id + 1);
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    BroStats *stats = gParty->bros - (self->part->id + 1);
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -129,10 +129,10 @@ u32 swing_bros_start(struct Actor *self)
     return 1;
 }
 
-static void swing_bros_line_up(struct Actor *self)
+static void swing_bros_line_up(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *mario;
+    Actor *luigi;
 
     gWorld->brosMove = BROS_SWING;
     gWorld->advance = ((gParty->bros[PARTY_MARIO].hintJump >> 1) & 1) +
@@ -180,9 +180,9 @@ static void swing_bros_line_up(struct Actor *self)
     self->state = swing_bros_mario_arrive;
 }
 
-static void swing_bros_mario_arrive(struct Actor *self)
+static void swing_bros_mario_arrive(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(mario);
     if (mario->arrived)
@@ -198,9 +198,9 @@ static void swing_bros_mario_arrive(struct Actor *self)
     }
 }
 
-static void swing_bros_wait_luigi(struct Actor *self)
+static void swing_bros_wait_luigi(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (gWorld->slots[SLOT_LUIGI]->body.state == NULL)
     {
@@ -210,10 +210,10 @@ static void swing_bros_wait_luigi(struct Actor *self)
     }
 }
 
-static void swing_bros_get_ready(struct Actor *self)
+static void swing_bros_get_ready(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(mario);
     if (mario->arrived)
@@ -235,10 +235,10 @@ static void swing_bros_get_ready(struct Actor *self)
     }
 }
 
-static void swing_bros_luigi_run(struct Actor *self)
+static void swing_bros_luigi_run(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -254,11 +254,11 @@ static void swing_bros_luigi_run(struct Actor *self)
 }
 
 /* Luigi runs up to Mario; without A in time he runs past him. */
-static void swing_bros_grab(struct Actor *self)
+static void swing_bros_grab(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 pathEnd;
     s32 perFrame;
@@ -363,9 +363,9 @@ static void swing_bros_grab(struct Actor *self)
 }
 
 /* Mario did not grab Luigi, who stumbles out of the picture ... */
-static void swing_bros_missed_fall(struct Actor *self)
+static void swing_bros_missed_fall(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -392,10 +392,10 @@ static void swing_bros_missed_fall(struct Actor *self)
 }
 
 /* Off the screen on the left Luigi comes back in from the right. */
-static void swing_bros_missed_fly(struct Actor *self)
+static void swing_bros_missed_fly(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(luigi);
     if (luigi->arrived)
@@ -412,10 +412,10 @@ static void swing_bros_missed_fly(struct Actor *self)
 }
 
 /* ... and hops at the target from the other side, 30 px at a time. */
-static void swing_bros_missed_aim(struct Actor *self)
+static void swing_bros_missed_aim(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if ((target->pos.x - luigi->pos.x) / 16 < -720)
     {
@@ -445,10 +445,10 @@ static void swing_bros_missed_aim(struct Actor *self)
     self->state = swing_bros_missed_hop;
 }
 
-static void swing_bros_missed_hop(struct Actor *self)
+static void swing_bros_missed_hop(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     u32 result;
 
     path_step(luigi);
@@ -499,18 +499,18 @@ static void swing_bros_missed_hop(struct Actor *self)
     }
 }
 
-static void swing_bros_missed_hit(struct Actor *self)
+static void swing_bros_missed_hit(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     luigi->dx = 0x400;
     luigi->dh = 4 * ONE_PIXEL;
     self->state = swing_bros_missed_recoil;
 }
 
-static void swing_bros_missed_recoil(struct Actor *self)
+static void swing_bros_missed_recoil(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     luigi->dx = (luigi->dx * 222) / 256;
     luigi->dh -= 0x80;
@@ -529,10 +529,10 @@ static void swing_bros_missed_recoil(struct Actor *self)
     }
 }
 
-static void swing_bros_missed_return(struct Actor *self)
+static void swing_bros_missed_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -542,7 +542,7 @@ static void swing_bros_missed_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -563,7 +563,7 @@ static void swing_bros_missed_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -586,13 +586,13 @@ static void swing_bros_missed_return(struct Actor *self)
 
 /* Links the enemies that can be thrown at in a ring (work[QUEUE_NEXT], -2 = not in it, -1 = last) for the
  * marker to go round, starting with the chosen target. */
-static void swing_bros_spin_start(struct Actor *self)
+static void swing_bros_spin_start(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
-    struct Actor *spawned;
-    struct Actor *slot;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    Actor *spawned;
+    Actor *slot;
     u32 lastPlace;
     u32 place;
 
@@ -665,10 +665,10 @@ static void swing_bros_spin_start(struct Actor *self)
     self->state = swing_bros_spin_slow;
 }
 
-static void swing_bros_spin_slow(struct Actor *self)
+static void swing_bros_spin_slow(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (!(gSys.keys[1].held & A_BUTTON))
     {
@@ -744,10 +744,10 @@ static void swing_bros_spin_slow(struct Actor *self)
     self->state = swing_bros_spin_medium;
 }
 
-static void swing_bros_spin_medium(struct Actor *self)
+static void swing_bros_spin_medium(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     u8 depth;
 
     if (!(gSys.keys[1].held & A_BUTTON))
@@ -827,10 +827,10 @@ static void swing_bros_spin_medium(struct Actor *self)
 }
 
 /* Holding on for too long throws Luigi at any of the enemies. */
-static void swing_bros_spin_fast(struct Actor *self)
+static void swing_bros_spin_fast(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 occupied;
     s32 i;
 
@@ -897,7 +897,7 @@ static void swing_bros_spin_fast(struct Actor *self)
     occupied = 0;
     for (i = 0; i < 6; i++)
     {
-        struct Actor *slot = &gWorld->slots[i]->body;
+        Actor *slot = &gWorld->slots[i]->body;
 
         if (slot->work[QUEUE_NEXT] != -2)
         {
@@ -911,10 +911,10 @@ static void swing_bros_spin_fast(struct Actor *self)
 }
 
 /* Mario let go at the wrong moment: Luigi lands on his feet and hops to the target. */
-static void swing_bros_slip_throw(struct Actor *self)
+static void swing_bros_slip_throw(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
@@ -937,10 +937,10 @@ static void swing_bros_slip_throw(struct Actor *self)
     }
 }
 
-static void swing_bros_slip_aim(struct Actor *self)
+static void swing_bros_slip_aim(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     s32 dx;
     s32 dy;
     s32 dist;
@@ -988,9 +988,9 @@ static void swing_bros_slip_aim(struct Actor *self)
     self->state = swing_bros_slip_hop;
 }
 
-static void swing_bros_slip_hop(struct Actor *self)
+static void swing_bros_slip_hop(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) &&
@@ -1023,11 +1023,11 @@ static void swing_bros_slip_hop(struct Actor *self)
     }
 }
 
-static void swing_bros_slip_hit(struct Actor *self)
+static void swing_bros_slip_hit(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     s32 result;
 
     path_step(luigi);
@@ -1072,7 +1072,7 @@ static void swing_bros_slip_hit(struct Actor *self)
     play_sound(SE_BRO_HURRY, -1);
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        struct ActorPart *home = luigi->part;
+        ActorPart *home = luigi->part;
         path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL, -1);
         path_set_speed(luigi, 0x400);
     }
@@ -1092,7 +1092,7 @@ static void swing_bros_slip_hit(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        struct ActorPart *home = mario->part;
+        ActorPart *home = mario->part;
         path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL, -1);
         path_set_speed(mario, 0x400);
     }
@@ -1111,12 +1111,12 @@ static void swing_bros_slip_hit(struct Actor *self)
     mario->walk_to_end();
 }
 
-static void swing_bros_throw_slow(struct Actor *self)
+static void swing_bros_throw_slow(Actor *self)
 {
     /* Mario lets go of Luigi, who flies at the target */
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (mario->sprite->animDone)
     {
@@ -1152,11 +1152,11 @@ static void swing_bros_throw_slow(struct Actor *self)
     }
 }
 
-static void swing_bros_fly_slow(struct Actor *self)
+static void swing_bros_fly_slow(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 end;
     s32 arrival;
     s32 rate;
@@ -1302,22 +1302,22 @@ static void swing_bros_fly_slow(struct Actor *self)
         self->state = swing_bros_weak_hit;
 }
 
-static void swing_bros_weak_hit(struct Actor *self)
+static void swing_bros_weak_hit(Actor *self)
 {
     self->state = swing_bros_weak_bounce;
 }
 
-static void swing_bros_good_hit(struct Actor *self)
+static void swing_bros_good_hit(Actor *self)
 {
     self->state = swing_adv_jump;
 }
 
-static void swing_bros_throw_medium(struct Actor *self)
+static void swing_bros_throw_medium(Actor *self)
 {
     /* Mario lets go of Luigi, who flies at the target */
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (mario->sprite->animDone)
     {
@@ -1353,11 +1353,11 @@ static void swing_bros_throw_medium(struct Actor *self)
     }
 }
 
-static void swing_bros_fly_medium(struct Actor *self)
+static void swing_bros_fly_medium(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 end;
     s32 arrival;
     s32 rate;
@@ -1503,12 +1503,12 @@ static void swing_bros_fly_medium(struct Actor *self)
         self->state = swing_bros_weak_hit;
 }
 
-static void swing_bros_throw_fast(struct Actor *self)
+static void swing_bros_throw_fast(Actor *self)
 {
     /* Mario lets go of Luigi, who flies at the target */
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (mario->sprite->animDone)
     {
@@ -1544,11 +1544,11 @@ static void swing_bros_throw_fast(struct Actor *self)
     }
 }
 
-static void swing_bros_fly_fast(struct Actor *self)
+static void swing_bros_fly_fast(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 end;
     s32 arrival;
     s32 rate;
@@ -1694,9 +1694,9 @@ static void swing_bros_fly_fast(struct Actor *self)
         self->state = swing_bros_weak_hit;
 }
 
-static void swing_bros_weak_bounce(struct Actor *self)
+static void swing_bros_weak_bounce(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -1724,9 +1724,9 @@ static void swing_bros_weak_bounce(struct Actor *self)
     }
 }
 
-static void swing_bros_weak_land(struct Actor *self)
+static void swing_bros_weak_land(Actor *self)
 {
-    struct Actor *luigi;
+    Actor *luigi;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
@@ -1761,10 +1761,10 @@ static void swing_bros_weak_land(struct Actor *self)
     }
 }
 
-static void swing_bros_weak_return(struct Actor *self)
+static void swing_bros_weak_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -1772,7 +1772,7 @@ static void swing_bros_weak_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -1793,7 +1793,7 @@ static void swing_bros_weak_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -1814,10 +1814,10 @@ static void swing_bros_weak_return(struct Actor *self)
     }
 }
 
-static void swing_adv_jump(struct Actor *self)
+static void swing_adv_jump(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -1851,11 +1851,11 @@ static void swing_adv_jump(struct Actor *self)
 }
 
 /* Both are in the air; the normal attack ends here with Luigi's landing. */
-static void swing_adv_grab(struct Actor *self)
+static void swing_adv_grab(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 pressStart;
     s32 perFrame;
@@ -1999,7 +1999,7 @@ static void swing_adv_grab(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -2020,7 +2020,7 @@ static void swing_adv_grab(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -2041,9 +2041,9 @@ static void swing_adv_grab(struct Actor *self)
     }
 }
 
-static void swing_adv_grab_start(struct Actor *self)
+static void swing_adv_grab_start(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     gWorld->advance = ADVANCE_RUNNING;
 
@@ -2057,9 +2057,9 @@ static void swing_adv_grab_start(struct Actor *self)
     self->state = swing_adv_whirl;
 }
 
-static void swing_adv_whirl(struct Actor *self)
+static void swing_adv_whirl(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(&gWorld->slots[SLOT_LUIGI]->body);
 
@@ -2076,11 +2076,11 @@ static void swing_adv_whirl(struct Actor *self)
     }
 }
 
-static void swing_adv_catch(struct Actor *self)
+static void swing_adv_catch(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(mario);
     path_step(luigi);
@@ -2109,11 +2109,11 @@ static void swing_adv_catch(struct Actor *self)
 }
 
 /* Mario, whirling Luigi round, drifts until he is above the target. */
-static void swing_adv_hover(struct Actor *self)
+static void swing_adv_hover(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     s32 easedX;
     s32 easedY;
     s32 dist;
@@ -2163,10 +2163,10 @@ static void swing_adv_hover(struct Actor *self)
 }
 
 /* A press during the drop is too early and forfeits the item. */
-static void swing_adv_drop(struct Actor *self)
+static void swing_adv_drop(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->work[MASH_LANDED] != 0 && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
     {
@@ -2191,11 +2191,11 @@ static void swing_adv_drop(struct Actor *self)
 }
 
 /* They press the target flat; the first press of A or B in time goes on with the shaking. */
-static void swing_adv_squash(struct Actor *self)
+static void swing_adv_squash(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 pressStart;
     s32 pathEnd;
@@ -2292,11 +2292,11 @@ static void swing_adv_squash(struct Actor *self)
         self->state = swing_adv_weak_hit;
 }
 
-static void swing_adv_weak_hit(struct Actor *self)
+static void swing_adv_weak_hit(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (luigi->sprite->animDone)
     {
@@ -2351,12 +2351,12 @@ static void swing_adv_weak_hit(struct Actor *self)
     }
 }
 
-static void swing_adv_weak_bounce(struct Actor *self)
+static void swing_adv_weak_bounce(Actor *self)
 {
     /* The jump off the enemy, which goes back to its height */
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(luigi);
 
@@ -2427,17 +2427,17 @@ static void swing_adv_weak_bounce(struct Actor *self)
     }
 }
 
-static void swing_adv_weak_return(struct Actor *self)
+static void swing_adv_weak_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -2458,7 +2458,7 @@ static void swing_adv_weak_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -2479,9 +2479,9 @@ static void swing_adv_weak_return(struct Actor *self)
     }
 }
 
-static void swing_adv_shake_start(struct Actor *self)
+static void swing_adv_shake_start(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if ((gSys.keys[1].pressed & mario->work[MASH_BUTTON]) != 0)
     {
@@ -2499,13 +2499,13 @@ static void swing_adv_shake_start(struct Actor *self)
 
 /* Enough presses of A and B in turn make the target drop one of its two items, once per battle. The more
  * likely it drops them at all, the fewer presses it takes. */
-static void swing_adv_shake(struct Actor *self)
+static void swing_adv_shake(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
-    struct PartTemplate *drops;
-    struct Actor *fxObj;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    PartTemplate *drops;
+    Actor *fxObj;
     s32 weightTotal;
     u32 itemId;
     u32 itemKind;
@@ -2634,12 +2634,12 @@ static void swing_adv_shake(struct Actor *self)
     }
 }
 
-static void swing_adv_good_bounce(struct Actor *self)
+static void swing_adv_good_bounce(Actor *self)
 {
     /* The jump off the enemy, which goes back to its height */
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(luigi);
 
@@ -2710,17 +2710,17 @@ static void swing_adv_good_bounce(struct Actor *self)
     }
 }
 
-static void swing_adv_good_return(struct Actor *self)
+static void swing_adv_good_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -2741,7 +2741,7 @@ static void swing_adv_good_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -2762,7 +2762,7 @@ static void swing_adv_good_return(struct Actor *self)
     }
 }
 
-static void swing_item_jump(struct Actor *self)
+static void swing_item_jump(Actor *self)
 {
     if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
     {
@@ -2775,7 +2775,7 @@ static void swing_item_jump(struct Actor *self)
     self->state = swing_item_fly;
 }
 
-static void swing_item_fly(struct Actor *self)
+static void swing_item_fly(Actor *self)
 {
     path_step(self);
     if (self->arrived)
@@ -2785,10 +2785,10 @@ static void swing_item_fly(struct Actor *self)
     }
 }
 
-static void swing_item_end(struct Actor *self)
+static void swing_item_end(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->state == NULL && luigi->state == NULL)
     {

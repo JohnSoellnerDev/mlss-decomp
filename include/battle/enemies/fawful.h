@@ -25,9 +25,9 @@ enum FawfulAction
     FAWFUL_TAKES_OFF_AT_LUIGI = 13
 };
 
-u32 fawful_ring(struct Actor *obj);
-u32 fawful_beams(struct Actor *obj);
-u32 fawful_dive(struct Actor *obj);
-u32 fawful_ball(struct Actor *obj);
+u32 fawful_ring(Actor *obj);
+u32 fawful_beams(Actor *obj);
+u32 fawful_dive(Actor *obj);
+u32 fawful_ball(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_FAWFUL_H */

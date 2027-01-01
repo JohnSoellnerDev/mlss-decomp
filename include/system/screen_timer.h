@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct ScreenTimer;
+class ScreenTimer;
 
 void screen_timer_close(void);
 void screen_timer_open(u32 prio);

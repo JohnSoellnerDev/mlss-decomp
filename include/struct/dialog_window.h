@@ -4,6 +4,8 @@
 #include "global.h"
 #include "struct/text_printer.h"
 
+struct Vec2;
+
 /* A 16x16-tile 4bpp canvas on a BG layer (TileCanvas()): its tiles are drawn in a RAM buffer
    and copied to the char block, with the drawing routines (tile_canvas_routines)
    copied to RAM. */
@@ -36,12 +38,12 @@ public:
     void draw_dot3(u32 x, u32 y, u16 color);
     void draw_pixel(u32 x, u32 y, u16 color);
     void draw_dot2(u32 x, u32 y, u16 color);
-    void draw_thick_line(const struct Vec2 *line, u16 color);
-    void draw_line(const struct Vec2 *line, u16 color);
+    void draw_thick_line(const Vec2 *line, u16 color);
+    void draw_line(const Vec2 *line, u16 color);
     void ramp_palette(u16 red, u16 green, u16 blue);
     void set_color(u32 index, u16 red, u16 green, u16 blue);
     void clear_spans();
-    void add_triangle(const struct Vec2 *corners);
+    void add_triangle(const Vec2 *corners);
     void fill_spans(u16 color);
 };
 
@@ -107,12 +109,12 @@ struct DialogSpot
 class DialogWindow
 {
 public:
-    struct Sprite *cursor; /* the "more" arrow, or the cursor of a choice */
-    struct Sprite *tail;   /* points from the window at who is talking */
-    struct TextPrinter printer;
+    Sprite *cursor; /* the "more" arrow, or the cursor of a choice */
+    Sprite *tail;   /* points from the window at who is talking */
+    TextPrinter printer;
 
     void *tilesBlock;
-    struct DialogFrame frame;
+    DialogFrame frame;
     u8 *charBase; /* the char block in VRAM */
     u16 *mapBase; /* the screen block in VRAM */
     u16 *palette;

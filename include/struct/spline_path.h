@@ -20,6 +20,6 @@ public:
     void start(const s16 (*points)[2], u16 count, s16 speed);
 };
 
-extern struct SplinePath *gActorSplinePath;
+extern SplinePath *gActorSplinePath;
 
 #endif /* GUARD_STRUCT_SPLINE_PATH_H */

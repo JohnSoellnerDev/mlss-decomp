@@ -12,7 +12,7 @@
 struct Sprite;
 
 /* Makes an object from its entry in the level. It gets its sprite later. */
-CartObj::CartObj(const struct CartSpawn *spawn)
+CartObj::CartObj(const CartSpawn *spawn)
 {
     pos.x = prev.x = spawn->x * ONE_PIXEL;
     pos.y = prev.y = spawn->y * ONE_PIXEL;
@@ -90,7 +90,7 @@ void CartObj::update_speed()
     prev.y = y;
 }
 
-void CartObj::place_sprite(struct Vec2 *cam)
+void CartObj::place_sprite(Vec2 *cam)
 {
     if (sprite != NULL)
     {
@@ -101,7 +101,7 @@ void CartObj::place_sprite(struct Vec2 *cam)
 
 void CartObj::set_anim(s16 kind)
 {
-    struct Sprite *sprite = this->sprite;
+    Sprite *sprite = this->sprite;
 
     if (sprite != NULL && sprite->anim != kind)
         sprite_set_anim(sprite, kind, 0, NULL, 0);
@@ -123,7 +123,7 @@ void CartObj::hide_sprite()
         sprite_turn_off(sprite);
 }
 
-struct Sprite *CartObj::get_sprite()
+Sprite *CartObj::get_sprite()
 {
     return sprite;
 }

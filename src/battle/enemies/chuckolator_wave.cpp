@@ -18,11 +18,11 @@
 
 #define SE_CHUCKOLATOR_RAISES_SWORD 0x125
 
-static void chuckolator_wave_end(struct Actor *obj);
+static void chuckolator_wave_end(Actor *obj);
 
 /* No attack starts with this: the Chuckolator walks up to the hero before it sends the wave, and back
  * afterwards. */
-void chuckolator_wave_walk(struct Actor *obj)
+void chuckolator_wave_walk(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -42,9 +42,9 @@ void chuckolator_wave_walk(struct Actor *obj)
     }
 }
 
-void chuckolator_wave_release(struct Actor *obj)
+void chuckolator_wave_release(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if ((++obj->timer) == 30)
         play_sound(SE_CHUCKOLATOR_RAISES_SWORD, -1);
@@ -78,7 +78,7 @@ void chuckolator_wave_release(struct Actor *obj)
     }
 }
 
-static void chuckolator_wave_end(struct Actor *obj)
+static void chuckolator_wave_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {

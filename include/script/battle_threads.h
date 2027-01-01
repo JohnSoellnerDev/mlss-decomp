@@ -3,9 +3,9 @@
 
 #include "global.h"
 
-struct BattleScript;
+class BattleScript;
 struct BattleThread;
-struct BattleEmotes;
-struct TileHeap;
+class BattleEmotes;
+class TileHeap;
 
 #endif /* GUARD_SCRIPT_BATTLE_THREADS_H */

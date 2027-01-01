@@ -47,11 +47,11 @@ the ROM.
 - **Getters and setters.** When *every* place that uses a certain value needs the same locals for it, the class had a small
   member function: `target->aim_x()`, `obj->set_peak(40)`. The arguments of the call around it are then worked out first, which the
   locals imitated. Check it both ways: a getter that breaks some of the places was not there (`baseX / ONE_PIXEL` is written out).
-- The same test for a cast that is everywhere: with a member function in place of `(struct Room *)parent` 25 of the script commands
+- The same test for a cast that is everywhere: with a member function in place of `(Room *)parent` 25 of the script commands
   break, and with a union in place of `(s16)obj->targetX` and `obj->targetX >> 16` (the two ends of a path in one `s32`) every
   file that has them. So both were written out.
 - Even an inline function that a file never calls can move registers in it, when its body calls a routine in fast RAM. So the
-  header it stands in matters: `parabola_top` belongs to the heroes' moves, not to `struct Actor`.
+  header it stands in matters: `parabola_top` belongs to the heroes' moves, not to `Actor`.
 
 ## Macros that the original had
 
@@ -90,7 +90,7 @@ Everything else that once was a macro here is written out. Where many places see
   rounded up.
 - What is read from a `union` may have been changed by any store, so it is read again after every one. Do not add a union to
   avoid a cast.
-- A global that is addressed by its number (`((struct ObjListHead *)0x0203FFB8)`) may be changed by a store through any pointer, one that
+- A global that is addressed by its number (`((ObjListHead *)0x0203FFB8)`) may be changed by a store through any pointer, one that
   is addressed by its symbol may not when the pointer is the first parameter. Such a variable has
   the flag `fixed` in `config/symbols.txt`.
 

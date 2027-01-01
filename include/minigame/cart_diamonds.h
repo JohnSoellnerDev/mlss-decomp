@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct CartObj;
-struct TileRing;
+class CartObj;
+class TileRing;
 
 #endif /* GUARD_MINIGAME_CART_DIAMONDS_H */

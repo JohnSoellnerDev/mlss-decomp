@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct GbPlayerLogoTask;
-struct Task;
+class GbPlayerLogoTask;
+class Task;
 
 void gbplayer_link_open(void);
 void gbplayer_link_close(void);

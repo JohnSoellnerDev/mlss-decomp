@@ -24,6 +24,6 @@ enum JojoraSound
     SE_JOJORA_FLOATS = 0x99
 };
 
-u32 jojora_breath(struct Actor *obj);
+u32 jojora_breath(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_JOJORA_H */

@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct TileWindow;
+class TileWindow;
 
 /* Clears tile `n` of `tiles` (u32 *, 8 words a tile). */
 

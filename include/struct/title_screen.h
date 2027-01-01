@@ -138,7 +138,7 @@ public:
     s32 heroY;
     s16 heroSpeedX;
     s16 heroSpeedY;
-    struct TitleZoom zooms[3]; /* BG2, TITLE_ZOOM1 and TITLE_ZOOM2 */
+    TitleZoom zooms[3]; /* BG2, TITLE_ZOOM1 and TITLE_ZOOM2 */
 
     s16 promptSpeed;
     u8 filler5E[2];
@@ -153,12 +153,12 @@ public:
     u16 frame;             /* since the hero's last step began */
     u8 filler88[0x94 - 0x88];
 
-    struct BgAffineSrc affSrc; /* BG2 */
-    struct BgAffineDst affDst;
-    struct TitleRecord *record;
+    BgAffineSrc affSrc; /* BG2 */
+    BgAffineDst affDst;
+    TitleRecord *record;
     s8 cursor;
     u8 fillerBD[3];
-    struct Sprite *sprites[9]; /* enum TitleSprite */
+    Sprite *sprites[9]; /* enum TitleSprite */
 
     TitleScreen(u32 prio, const char *tag, u32 mode);
     ~TitleScreen();

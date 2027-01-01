@@ -21,27 +21,27 @@
 #include "system/interwork_glue.h"
 #include "system/sound.h"
 
-static void luigi_hand_walk(struct Actor *self);
-static void luigi_hand_raise(struct Actor *self);
-static void luigi_hand_charge(struct Actor *self);
-static void luigi_hand_charged(struct Actor *self);
-static void luigi_hand_weak_throw(struct Actor *self);
-static void luigi_hand_weak_hit(struct Actor *self);
-static void luigi_hand_weak_rest(struct Actor *self);
-static void luigi_hand_weak_end(struct Actor *self);
-static void luigi_hand_weak_return(struct Actor *self);
-static void luigi_hand_good_throw(struct Actor *self);
-static void luigi_hand_good_hit(struct Actor *self);
-static void luigi_hand_good_rest(struct Actor *self);
-static void luigi_hand_good_end(struct Actor *self);
-static void luigi_hand_good_return(struct Actor *self);
+static void luigi_hand_walk(Actor *self);
+static void luigi_hand_raise(Actor *self);
+static void luigi_hand_charge(Actor *self);
+static void luigi_hand_charged(Actor *self);
+static void luigi_hand_weak_throw(Actor *self);
+static void luigi_hand_weak_hit(Actor *self);
+static void luigi_hand_weak_rest(Actor *self);
+static void luigi_hand_weak_end(Actor *self);
+static void luigi_hand_weak_return(Actor *self);
+static void luigi_hand_good_throw(Actor *self);
+static void luigi_hand_good_hit(Actor *self);
+static void luigi_hand_good_rest(Actor *self);
+static void luigi_hand_good_end(Actor *self);
+static void luigi_hand_good_return(Actor *self);
 
-s32 luigi_hand_start(struct Actor *self)
+s32 luigi_hand_start(Actor *self)
 {
-    struct BroStats *stats = gParty->bros - (self->part->id + 1);
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    BroStats *stats = gParty->bros - (self->part->id + 1);
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -64,10 +64,10 @@ s32 luigi_hand_start(struct Actor *self)
     return 1;
 }
 
-static void luigi_hand_walk(struct Actor *self)
+static void luigi_hand_walk(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (self->part->status & STATUS_HEAVY)
     {
@@ -103,9 +103,9 @@ static void luigi_hand_walk(struct Actor *self)
     self->state = luigi_hand_raise;
 }
 
-static void luigi_hand_raise(struct Actor *self)
+static void luigi_hand_raise(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
     if (luigi->arrived)
@@ -126,13 +126,13 @@ static void luigi_hand_raise(struct Actor *self)
     }
 }
 
-static void luigi_hand_charge(struct Actor *self)
+static void luigi_hand_charge(Actor *self)
 {
-    struct Actor *luigi;
-    struct Sprite *node;
+    Actor *luigi;
+    Sprite *node;
     s32 pressEnd;
     s32 pressStart;
-    struct Sprite *rec;
+    Sprite *rec;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     pressEnd = PATH_END;
@@ -196,10 +196,10 @@ static void luigi_hand_charge(struct Actor *self)
     self->state = luigi_hand_charged;
 }
 
-static void luigi_hand_charged(struct Actor *self)
+static void luigi_hand_charged(Actor *self)
 {
-    struct Actor *luigi;
-    struct Sprite *node;
+    Actor *luigi;
+    Sprite *node;
     s32 pressEnd;
     s32 pressStart;
 
@@ -254,9 +254,9 @@ static void luigi_hand_charged(struct Actor *self)
         self->state = luigi_hand_weak_throw;
 }
 
-static void luigi_hand_weak_throw(struct Actor *self)
+static void luigi_hand_weak_throw(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     sound_stop_song(SE_THUNDER_SPARK);
     sound_stop_song(SE_THUNDER_READY);
@@ -274,10 +274,10 @@ static void luigi_hand_weak_throw(struct Actor *self)
     self->state = luigi_hand_weak_hit;
 }
 
-static void luigi_hand_weak_hit(struct Actor *self)
+static void luigi_hand_weak_hit(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target;
 
     target = self->target;
     path_advance_flagged(luigi);
@@ -295,9 +295,9 @@ static void luigi_hand_weak_hit(struct Actor *self)
     }
 }
 
-static void luigi_hand_weak_rest(struct Actor *self)
+static void luigi_hand_weak_rest(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -307,9 +307,9 @@ static void luigi_hand_weak_rest(struct Actor *self)
     }
 }
 
-static void luigi_hand_weak_end(struct Actor *self)
+static void luigi_hand_weak_end(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -327,17 +327,17 @@ static void luigi_hand_weak_end(struct Actor *self)
     }
 }
 
-static void luigi_hand_weak_return(struct Actor *self)
+static void luigi_hand_weak_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -358,7 +358,7 @@ static void luigi_hand_weak_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -379,9 +379,9 @@ static void luigi_hand_weak_return(struct Actor *self)
     }
 }
 
-static void luigi_hand_good_throw(struct Actor *self)
+static void luigi_hand_good_throw(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     sound_stop_song(SE_THUNDER_READY);
     play_sound(SE_THUNDER_THROW, -1);
@@ -398,10 +398,10 @@ static void luigi_hand_good_throw(struct Actor *self)
     self->state = luigi_hand_good_hit;
 }
 
-static void luigi_hand_good_hit(struct Actor *self)
+static void luigi_hand_good_hit(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target;
 
     target = self->target;
     path_advance_flagged(luigi);
@@ -419,9 +419,9 @@ static void luigi_hand_good_hit(struct Actor *self)
     }
 }
 
-static void luigi_hand_good_rest(struct Actor *self)
+static void luigi_hand_good_rest(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -431,9 +431,9 @@ static void luigi_hand_good_rest(struct Actor *self)
     }
 }
 
-static void luigi_hand_good_end(struct Actor *self)
+static void luigi_hand_good_end(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -451,17 +451,17 @@ static void luigi_hand_good_end(struct Actor *self)
     }
 }
 
-static void luigi_hand_good_return(struct Actor *self)
+static void luigi_hand_good_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -482,7 +482,7 @@ static void luigi_hand_good_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);

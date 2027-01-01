@@ -17,26 +17,26 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
-static void unused_dash_approach(struct Actor *obj);
-static void unused_dash_arrive(struct Actor *obj);
-static void unused_dash_run(struct Actor *obj);
-static void unused_dash_go_home(struct Actor *obj);
-static void unused_dash_end(struct Actor *obj);
+static void unused_dash_approach(Actor *obj);
+static void unused_dash_arrive(Actor *obj);
+static void unused_dash_run(Actor *obj);
+static void unused_dash_go_home(Actor *obj);
+static void unused_dash_end(Actor *obj);
 
-u32 unused_dash(struct Actor *obj)
+u32 unused_dash(Actor *obj)
 {
     obj->state = unused_dash_approach;
     return 1;
 }
 
-static void unused_dash_approach(struct Actor *obj)
+static void unused_dash_approach(Actor *obj)
 {
     path_set_end(obj, obj->target->baseX / ONE_PIXEL + 40, obj->target->baseY / ONE_PIXEL, 0, 0x100);
     path_set_speed(obj, 0x280);
     obj->state = unused_dash_arrive;
 }
 
-static void unused_dash_arrive(struct Actor *obj)
+static void unused_dash_arrive(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -45,7 +45,7 @@ static void unused_dash_arrive(struct Actor *obj)
     }
 }
 
-static void unused_dash_run(struct Actor *obj)
+static void unused_dash_run(Actor *obj)
 {
     if (!path_advance(obj))
     {
@@ -56,7 +56,7 @@ static void unused_dash_run(struct Actor *obj)
     }
 }
 
-static void unused_dash_go_home(struct Actor *obj)
+static void unused_dash_go_home(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -68,7 +68,7 @@ static void unused_dash_go_home(struct Actor *obj)
     }
 }
 
-static void unused_dash_end(struct Actor *obj)
+static void unused_dash_end(Actor *obj)
 {
     if (path_step(obj) == 0)
     {

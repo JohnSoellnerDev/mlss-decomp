@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/task.h"
 
-struct MovingSprite;
+class MovingSprite;
 
 /* FadeTask.mode */
 enum FadeMode

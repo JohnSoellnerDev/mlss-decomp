@@ -30,9 +30,9 @@
 #include "system/sound.h"
 #include "system/task.h"
 
-struct MiniObj;
-struct Timer;
-struct Scroller;
+class MiniObj;
+class Timer;
+class Scroller;
 
 /* What is said in the game, in each language */
 extern u8 *const gTextChuckolaWelcome[]; /* "Welcome to Winkle Colosseum." */
@@ -128,7 +128,7 @@ public:
 
     ChuckolaBro(u32 kind, s32 distance, u32 index);
     virtual ~ChuckolaBro();
-    void place(u32 moved, u32 angle, struct Vec3 *center, u32 anim);
+    void place(u32 moved, u32 angle, Vec3 *center, u32 anim);
 
     void set_flag(u16 mask)
     {
@@ -160,28 +160,28 @@ enum ChuckolaPairMode
 class ChuckolaPair
 {
 public:
-    struct ChuckolaBro *bros[2];
-    struct MiniObj *line;        /* flashes when a rock bounces off it */
-    struct MiniObj *barriers[2]; /* shown around a brother while he has one */
+    ChuckolaBro *bros[2];
+    MiniObj *line;        /* flashes when a rock bounces off it */
+    MiniObj *barriers[2]; /* shown around a brother while he has one */
 
-    struct Vec3 pos;
-    struct Vec3 step; /* this frame's d-pad step */
-    s32 angle;        /* 0-255 */
+    Vec3 pos;
+    Vec3 step; /* this frame's d-pad step */
+    s32 angle; /* 0-255 */
     s32 sine;
     s32 cosine;
 
-    struct Vec3 lineStart; /* the line rocks bounce off */
-    struct Vec3 lineEnd;
+    Vec3 lineStart; /* the line rocks bounce off */
+    Vec3 lineEnd;
 
     u32 mode;      /* enum ChuckolaPairMode */
     s32 score;     /* Chuckoroks hit */
     s32 catchable; /* goes up with each hit, for 4 of them a Barrier Mushroom is thrown */
     s32 turnSpeed; /* of the ring of Chuckoroks, reversed each time one is hit */
 
-    ChuckolaPair(struct MiniObjList *objList, s32 x, s32 y, s32 z);
+    ChuckolaPair(MiniObjList *objList, s32 x, s32 y, s32 z);
     ~ChuckolaPair();
     void place(u32 moved);
-    void update(struct ChuckolaField *field, struct MiniObjList *list);
+    void update(ChuckolaField *field, MiniObjList *list);
     void reset();
 };
 
@@ -205,16 +205,16 @@ class ChuckolaRock : public MiniObj
 {
 public:
     u32 state; /* enum ChuckolaRockState */
-    struct Vec3 velocity;
+    Vec3 velocity;
     u32 angle; /* direction, 0-255 */
     s32 time;  /* frames left before it vanishes, then those of the fade */
 
-    ChuckolaRock(struct Vec3 *src, struct Vec3 *dst, u32 kind);
+    ChuckolaRock(Vec3 *src, Vec3 *dst, u32 kind);
     virtual ~ChuckolaRock();
-    void step(struct ChuckolaPair *pair, struct MiniObjList *objs);
-    void fire(struct ChuckolaBro *bro);
-    bool touches(struct ChuckolaBro *bro);
-    bool try_catch(struct ChuckolaBro *bro);
+    void step(ChuckolaPair *pair, MiniObjList *objs);
+    void fire(ChuckolaBro *bro);
+    bool touches(ChuckolaBro *bro);
+    bool try_catch(ChuckolaBro *bro);
 };
 
 /* Chuckorok.state */
@@ -235,7 +235,7 @@ enum ChuckorokState
 class Chuckorok : public MiniObj
 {
 public:
-    struct Vec3 center;
+    Vec3 center;
     s32 baseAngle;
     u32 angle; /* baseAngle plus the turn of the ring */
     s32 radiusX;
@@ -248,7 +248,7 @@ public:
     u16 flags;
 
     u16 rockKind; /* ROCK_BARRIER_MUSHROOM or ROCK_THROWN */
-    struct Vec3 *target;
+    Vec3 *target;
     u16 hits; /* from the second hit on it looks hurt */
 
     Chuckorok(s32 centerX, s32 centerZ, s32 angle, u32 radiusX, u32 radiusZ, s32 moveTime);
@@ -271,9 +271,9 @@ public:
         return has;
     }
 
-    bool step(struct ChuckolaPair *pair, u32 turn, struct MiniObjList *list);
+    bool step(ChuckolaPair *pair, u32 turn, MiniObjList *list);
     void orbit();
-    void start_throw(struct Vec3 *target, u16 rockKind);
+    void start_throw(Vec3 *target, u16 rockKind);
 };
 
 #define CHUCKOROKS_TURN_SPEED 16
@@ -303,11 +303,11 @@ enum ChuckolaObjKind
 class TimeBar
 {
 public:
-    s32 limit;            /* frames he takes: two minutes */
-    s32 elapsed;          /* frames counted so far */
-    s32 boostFrames;      /* while nonzero, time runs 4 times as fast */
-    struct MiniObj *icon; /* the host */
-    struct MiniObj *label;
+    s32 limit;       /* frames he takes: two minutes */
+    s32 elapsed;     /* frames counted so far */
+    s32 boostFrames; /* while nonzero, time runs 4 times as fast */
+    MiniObj *icon;   /* the host */
+    MiniObj *label;
 
     TimeBar();
     ~TimeBar();
@@ -338,7 +338,7 @@ extern s16 (*gHBlankScrollRows)[2];
 
 /* Places a brother at his end of the line, and turns him. After a hit he blinks and shows animation anim + 1
  * until hitTime is over. */
-void ChuckolaBro::place(u32 moved, u32 angle, struct Vec3 *center, u32 anim)
+void ChuckolaBro::place(u32 moved, u32 angle, Vec3 *center, u32 anim)
 {
     s32 distance = this->distance;
 
@@ -404,7 +404,7 @@ ChuckolaBro::ChuckolaBro(u32 kind, s32 distance, u32 index) : MiniObj(kind)
 ChuckolaBro::~ChuckolaBro() {}
 
 /* Sets up the two brothers, the line between them and their barriers, hidden at first. */
-ChuckolaPair::ChuckolaPair(struct MiniObjList *objList, s32 x, s32 y, s32 z)
+ChuckolaPair::ChuckolaPair(MiniObjList *objList, s32 x, s32 y, s32 z)
 {
     s32 i;
 
@@ -480,16 +480,16 @@ void ChuckolaPair::place(u32 moved)
 
 /* One frame of the pair: the d-pad moves it, A and B turn it (a hit of one brother turns it too), R and L
  * fire the barriers. */
-void ChuckolaPair::update(struct ChuckolaField *field, struct MiniObjList *list)
+void ChuckolaPair::update(ChuckolaField *field, MiniObjList *list)
 {
     s32 i;
-    struct KeyRecord *keys = &gSys.keys[0];
+    KeyRecord *keys = &gSys.keys[0];
     u32 moved;
     s32 stepZ;
     u32 turn;
     s32 stepX;
     u32 dpad;
-    struct ChuckolaRock *rock;
+    ChuckolaRock *rock;
 
     moved = 0;
     turn = 0;
@@ -564,7 +564,7 @@ void ChuckolaPair::reset()
 }
 
 /* Sets up a rock or a Barrier Mushroom that flies from src towards dst. */
-ChuckolaRock::ChuckolaRock(struct Vec3 *src, struct Vec3 *dst, u32 kind) : MiniObj(CHUCKOLA_OBJ_ROCK)
+ChuckolaRock::ChuckolaRock(Vec3 *src, Vec3 *dst, u32 kind) : MiniObj(CHUCKOLA_OBJ_ROCK)
 {
     s32 sinValue;
     s32 cosValue;
@@ -593,9 +593,9 @@ ChuckolaRock::ChuckolaRock(struct Vec3 *src, struct Vec3 *dst, u32 kind) : MiniO
 }
 
 /* One frame of a rock: it flies on and hits whatever its state says, then fades away. */
-void ChuckolaRock::step(struct ChuckolaPair *pair, struct MiniObjList *objs)
+void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
 {
-    struct Chuckorok *chuckorok;
+    Chuckorok *chuckorok;
     s32 dx;
     s32 dy;
     s32 distSq;
@@ -684,8 +684,7 @@ void ChuckolaRock::step(struct ChuckolaPair *pair, struct MiniObjList *objs)
 
     case ROCK_BOUNCED:
 
-        for (chuckorok = (struct Chuckorok *)objs->head; chuckorok != NULL;
-             chuckorok = (struct Chuckorok *)chuckorok->next)
+        for (chuckorok = (Chuckorok *)objs->head; chuckorok != NULL; chuckorok = (Chuckorok *)chuckorok->next)
         {
             if (chuckorok->kind == CHUCKOLA_OBJ_CHUCKOROK)
             {
@@ -721,8 +720,7 @@ void ChuckolaRock::step(struct ChuckolaPair *pair, struct MiniObjList *objs)
 
     case ROCK_FIRED:
 
-        for (chuckorok = (struct Chuckorok *)objs->head; chuckorok != NULL;
-             chuckorok = (struct Chuckorok *)chuckorok->next)
+        for (chuckorok = (Chuckorok *)objs->head; chuckorok != NULL; chuckorok = (Chuckorok *)chuckorok->next)
         {
             if (chuckorok->kind == CHUCKOLA_OBJ_CHUCKOROK)
             {
@@ -793,7 +791,7 @@ void ChuckolaRock::step(struct ChuckolaPair *pair, struct MiniObjList *objs)
 ChuckolaRock::~ChuckolaRock() {}
 
 /* Fires the barrier of a brother: the rock flies away from the middle of the pair. */
-void ChuckolaRock::fire(struct ChuckolaBro *bro)
+void ChuckolaRock::fire(ChuckolaBro *bro)
 {
     s32 distance;
 
@@ -809,7 +807,7 @@ void ChuckolaRock::fire(struct ChuckolaBro *bro)
 }
 
 /* A rock against a brother: within 7 px it hits him, or fires his barrier. Returns whether it touched him. */
-bool ChuckolaRock::touches(struct ChuckolaBro *bro)
+bool ChuckolaRock::touches(ChuckolaBro *bro)
 {
     s32 dx;
     s32 dz;
@@ -843,7 +841,7 @@ bool ChuckolaRock::touches(struct ChuckolaBro *bro)
 }
 
 /* A Barrier Mushroom against a brother: within 12 px it wraps him in a barrier. Returns whether it did. */
-bool ChuckolaRock::try_catch(struct ChuckolaBro *bro)
+bool ChuckolaRock::try_catch(ChuckolaBro *bro)
 {
     s32 dx;
     s32 dz;
@@ -871,7 +869,7 @@ Chuckorok::Chuckorok(s32 centerX, s32 centerZ, s32 angle, u32 radiusX, u32 radiu
     s32 orbitZ;
     s32 startX;
     s32 startZ;
-    struct Sprite *sprite;
+    Sprite *sprite;
 
     create_sprite(4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOROK_ANIM_THROW, 2);
     this->sprite->hold = 1;
@@ -905,10 +903,10 @@ Chuckorok::Chuckorok(s32 centerX, s32 centerZ, s32 angle, u32 radiusX, u32 radiu
 Chuckorok::~Chuckorok() {}
 
 /* One frame of a Chuckorok, which always looks at the pair. Returns whether it is free to throw something. */
-bool Chuckorok::step(struct ChuckolaPair *pair, u32 turn, struct MiniObjList *list)
+bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
 {
-    struct ChuckolaRock *rock;
-    struct Sprite *sprite;
+    ChuckolaRock *rock;
+    Sprite *sprite;
     s32 scale;
 
     angle = (turn + baseAngle) & 0xFF;
@@ -1104,7 +1102,7 @@ void Chuckorok::orbit()
 }
 
 /* Makes a Chuckorok throw something at target: it charges first. */
-void Chuckorok::start_throw(struct Vec3 *target, u16 rockKind)
+void Chuckorok::start_throw(Vec3 *target, u16 rockKind)
 {
     this->target = target;
     this->rockKind = rockKind;
@@ -1117,7 +1115,7 @@ void Chuckorok::start_throw(struct Vec3 *target, u16 rockKind)
         sprite_set_anim(sprite, CHUCKOROK_ANIM_CHARGE, 0, NULL, 0);
 }
 
-ChuckolaTrail::ChuckolaTrail(struct Vec3 *pos, s32 offX, s32 offZ) : MiniObj(CHUCKOLA_OBJ_TRAIL)
+ChuckolaTrail::ChuckolaTrail(Vec3 *pos, s32 offX, s32 offZ) : MiniObj(CHUCKOLA_OBJ_TRAIL)
 {
     create_sprite(3, SPRITE_CHUCKOLA_TRAIL, 0, 0, 2);
     sprite->endMode = ANIM_HOLD_LAST;
@@ -1127,7 +1125,7 @@ ChuckolaTrail::ChuckolaTrail(struct Vec3 *pos, s32 offX, s32 offZ) : MiniObj(CHU
 ChuckolaTrail::~ChuckolaTrail() {}
 
 /* The trail vanishes once its animation is over. */
-void chuckola_trail_step(struct MiniObj *trail, struct MiniObjList *list)
+void chuckola_trail_step(MiniObj *trail, MiniObjList *list)
 {
     if (trail->sprite->hold)
     {
@@ -1224,7 +1222,7 @@ void TimeBar::boost(s32 frames)
 
 /* Moves pos by vel but not over the edge of the field. A step straight against a cut corner turns to go along
  * it; if that does not work either, the edge stops it. */
-void ChuckolaField::keep_inside(struct Vec3 *pos, struct Vec3 *vel)
+void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
 {
     s32 turned;
     s32 x, y;
@@ -1497,7 +1495,7 @@ ChuckolaField::~ChuckolaField() {}
 ChuckolaGame::ChuckolaGame(u8 prio, const char *tag) : Task(prio, tag)
 {
     u16 slots;
-    struct ChuckolaDrawTask *task;
+    ChuckolaDrawTask *task;
     s32 i;
 
     wait.set(MINIGAME_FADE_FRAMES);
@@ -1538,7 +1536,7 @@ ChuckolaGame::ChuckolaGame(u8 prio, const char *tag) : Task(prio, tag)
     window = new (0, "K_MS", 0) DialogWindow(1, 2, 23, 13);
     window->set_sound(SE_CHUCKOLA_TALK);
 
-    struct ChuckolaDrawTask *drawTask = new (0, "K_DR", 0) ChuckolaDrawTask(8, "K_DR");
+    ChuckolaDrawTask *drawTask = new (0, "K_DR", 0) ChuckolaDrawTask(8, "K_DR");
     task = drawTask;
 
     this->drawTask = task;
@@ -1663,7 +1661,7 @@ void ChuckolaGame::run()
 /* The talk before the game: welcome, then the question whether to play, to practice or to leave. */
 void ChuckolaGame::menu()
 {
-    struct DialogSpot spot;
+    DialogSpot spot;
     u32 flags;
 
     spot.x = timeBar->icon->sprite->x;
@@ -1771,10 +1769,10 @@ void ChuckolaGame::menu()
 /* The tutorial: the host explains the rocks, the Barrier Mushroom and the barrier, one after the other. */
 void ChuckolaGame::tutorial()
 {
-    struct DialogSpot spot;
+    DialogSpot spot;
     u32 flags;
-    struct MiniObj *node;
-    struct MiniObj *next;
+    MiniObj *node;
+    MiniObj *next;
 
     spot.x = timeBar->icon->sprite->x;
     spot.y = timeBar->icon->sprite->y - 24;
@@ -1956,15 +1954,15 @@ void ChuckolaGame::tutorial()
             {
             case CHUCKOLA_OBJ_CHUCKOROK:
             case CHUCKOLA_OBJ_CHUCKOROK_AWAY:
-                ((struct Chuckorok *)node)->step(pair, 0, objs);
+                ((Chuckorok *)node)->step(pair, 0, objs);
                 break;
             case CHUCKOLA_OBJ_ROCK:
-                ((struct ChuckolaRock *)node)->step(pair, objs);
+                ((ChuckolaRock *)node)->step(pair, objs);
                 break;
             case CHUCKOLA_OBJ_TRAIL:
 
-                struct MiniObj *trail = node;
-                struct MiniObjList *list = objs;
+                MiniObj *trail = node;
+                MiniObjList *list = objs;
                 chuckola_trail_step(trail, list);
 
                 break;
@@ -1984,9 +1982,9 @@ void ChuckolaGame::play()
 {
     s32 rocks;
     s32 longestWait;
-    struct Chuckorok *thrower;
-    struct MiniObj *node;
-    struct MiniObj *next;
+    Chuckorok *thrower;
+    MiniObj *node;
+    MiniObj *next;
     u16 kind;
 
     switch (step)
@@ -2174,7 +2172,7 @@ void ChuckolaGame::play()
         case CHUCKOLA_OBJ_CHUCKOROK:
         case CHUCKOLA_OBJ_CHUCKOROK_AWAY:
         {
-            struct Chuckorok *chuckorok = (struct Chuckorok *)node;
+            Chuckorok *chuckorok = (Chuckorok *)node;
 
             if (chuckorok->step(pair, turn >> 8, objs))
             {
@@ -2192,14 +2190,14 @@ void ChuckolaGame::play()
         }
 
         case CHUCKOLA_OBJ_ROCK:
-            ((struct ChuckolaRock *)node)->step(pair, objs);
+            ((ChuckolaRock *)node)->step(pair, objs);
             rocks++;
             break;
 
         case CHUCKOLA_OBJ_TRAIL:
 
-            struct MiniObj *trail = node;
-            struct MiniObjList *list = objs;
+            MiniObj *trail = node;
+            MiniObjList *list = objs;
             chuckola_trail_step(trail, list);
 
             break;
@@ -2259,7 +2257,7 @@ void ChuckolaGame::draw()
 {
     s32 x = (this->pair->pos.x + FIELD_CENTER) / 2 - 120 * ONE_PIXEL;
     s32 z = (this->pair->pos.z + FIELD_CENTER) / 2 - 80 * ONE_PIXEL;
-    struct MiniObj *obj;
+    MiniObj *obj;
     s32 row;
 
     x = x > 0 ? (x > 16 * ONE_PIXEL ? 16 * ONE_PIXEL : x) : 0;

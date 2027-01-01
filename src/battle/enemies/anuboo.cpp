@@ -54,26 +54,26 @@ enum AnubooAction
     ANUBOO_STANDS_AFTER_BEAM = 14
 };
 
-static void anuboo_beam_grow(struct Actor *obj);
-static void anuboo_beam_shrink(struct Actor *obj);
-static void anuboo_beam_series_start(struct Actor *obj);
-static void anuboo_beam_series_walk(struct Actor *obj);
-static void anuboo_beam_series_arrive(struct Actor *obj);
-static void anuboo_beam_series_point(struct Actor *obj);
-static void anuboo_beam_series_ready(struct Actor *obj);
-static void anuboo_beam_start(struct Actor *obj);
-static void anuboo_beam_charge(struct Actor *obj);
-static void anuboo_beam_wait(struct Actor *obj);
-static void anuboo_beam_again(struct Actor *obj);
-static void anuboo_beam_end(struct Actor *obj);
-static void anuboo_beam_hit(struct Actor *obj);
+static void anuboo_beam_grow(Actor *obj);
+static void anuboo_beam_shrink(Actor *obj);
+static void anuboo_beam_series_start(Actor *obj);
+static void anuboo_beam_series_walk(Actor *obj);
+static void anuboo_beam_series_arrive(Actor *obj);
+static void anuboo_beam_series_point(Actor *obj);
+static void anuboo_beam_series_ready(Actor *obj);
+static void anuboo_beam_start(Actor *obj);
+static void anuboo_beam_charge(Actor *obj);
+static void anuboo_beam_wait(Actor *obj);
+static void anuboo_beam_again(Actor *obj);
+static void anuboo_beam_end(Actor *obj);
+static void anuboo_beam_hit(Actor *obj);
 
 /* The beam: a head and 12 pictures on the line from the Anuboo to the hero. */
-static void anuboo_beam_shoot(struct Actor *obj)
+static void anuboo_beam_shoot(Actor *obj)
 {
-    struct Actor *child;
-    struct SpriteNode *nextLink;
-    struct ActorPart *heroPart;
+    Actor *child;
+    SpriteNode *nextLink;
+    ActorPart *heroPart;
 
     if (obj->sprite->animDone)
     {
@@ -103,7 +103,7 @@ static void anuboo_beam_shoot(struct Actor *obj)
         child->node->chain = nextLink;
         child->node->layer = gWorld->affineNext--;
 
-        struct SpriteNode *nextLink = &child->pos;
+        SpriteNode *nextLink = &child->pos;
         s32 i;
         for (i = 0; i < 11; i++)
         {
@@ -126,15 +126,15 @@ static void anuboo_beam_shoot(struct Actor *obj)
 
 /* Places the pictures between the hero and the front of the beam and turns them into its direction. Returns
  * the length of the whole way; once the beam has arrived (child is the hit actor) the value means nothing. */
-static s32 anuboo_beam_place(struct Actor *obj)
+static s32 anuboo_beam_place(Actor *obj)
 {
     s32 length;
 
     /* Lays the nodes between the start and the front of the beam and turns the sprite that way. length
      * becomes the whole length while the beam still grows; once it has arrived (child is the hit actor) it is
      * not set. */
-    struct Actor *tmpl;
-    struct SpriteNode *node;
+    Actor *tmpl;
+    SpriteNode *node;
     s32 fromX;
     s32 fromY;
     s32 fromH;
@@ -179,7 +179,7 @@ static s32 anuboo_beam_place(struct Actor *obj)
     tmpl->dx = cosScaled;
     tmpl->dy = sinScaled;
 
-    struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
+    OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
     affine->pa = cosScaled;
     affine->pb = sinScaled;
     affine->pc = -sinScaled;
@@ -236,7 +236,7 @@ static s32 anuboo_beam_place(struct Actor *obj)
 }
 
 /* On arrival, a second actor at the hero does the damage. */
-static void anuboo_beam_grow(struct Actor *obj)
+static void anuboo_beam_grow(Actor *obj)
 {
     s32 length;
 
@@ -245,10 +245,10 @@ static void anuboo_beam_grow(struct Actor *obj)
     if ((obj->dx << 1) >= length)
     {
         /* The beam has arrived: what burns the hero stands at its front for a while. */
-        struct ActorPart *part = obj->part;
-        struct Actor *owner = &part->body;
-        struct Actor *flame = actor_spawn(part, SPRITE_ANUBOO_BEAM, owner->targetX / ONE_PIXEL,
-                                          owner->targetY / ONE_PIXEL, owner->targetZ / ONE_PIXEL, 0, 1);
+        ActorPart *part = obj->part;
+        Actor *owner = &part->body;
+        Actor *flame = actor_spawn(part, SPRITE_ANUBOO_BEAM, owner->targetX / ONE_PIXEL,
+                                   owner->targetY / ONE_PIXEL, owner->targetZ / ONE_PIXEL, 0, 1);
 
         sprite_set_action(flame, BEAM_HITS_GROUND, SAME_SPRITE, 0);
         flame->drawGroup = -1;
@@ -270,7 +270,7 @@ static void anuboo_beam_grow(struct Actor *obj)
     }
 }
 
-static void anuboo_beam_shrink(struct Actor *obj)
+static void anuboo_beam_shrink(Actor *obj)
 {
     anuboo_beam_place(obj);
     if (--obj->timer <= 18)
@@ -278,7 +278,7 @@ static void anuboo_beam_shrink(struct Actor *obj)
         s32 cosScaled = DIV(obj->part->body.dx * 18, obj->timer);
         s32 sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
 
-        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
+        OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
         affine->pa = cosScaled;
         affine->pb = sinScaled;
         affine->pc = -sinScaled;
@@ -294,7 +294,7 @@ static void anuboo_beam_shrink(struct Actor *obj)
 
 /* No Anuboo uses this one: glides to the middle, shows which hero it aims at and shoots two or three
  * times. */
-u32 anuboo_beam_series(struct Actor *obj)
+u32 anuboo_beam_series(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[BEAM_HERO] = PARTY_MARIO;
@@ -307,7 +307,7 @@ u32 anuboo_beam_series(struct Actor *obj)
     return 1;
 }
 
-static void anuboo_beam_series_start(struct Actor *obj)
+static void anuboo_beam_series_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -316,7 +316,7 @@ static void anuboo_beam_series_start(struct Actor *obj)
     }
 }
 
-static void anuboo_beam_series_walk(struct Actor *obj)
+static void anuboo_beam_series_walk(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -334,7 +334,7 @@ static void anuboo_beam_series_walk(struct Actor *obj)
     }
 }
 
-static void anuboo_beam_series_arrive(struct Actor *obj)
+static void anuboo_beam_series_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -347,7 +347,7 @@ static void anuboo_beam_series_arrive(struct Actor *obj)
     }
 }
 
-static void anuboo_beam_series_point(struct Actor *obj)
+static void anuboo_beam_series_point(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -361,7 +361,7 @@ static void anuboo_beam_series_point(struct Actor *obj)
     }
 }
 
-static void anuboo_beam_series_ready(struct Actor *obj)
+static void anuboo_beam_series_ready(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -374,7 +374,7 @@ static void anuboo_beam_series_ready(struct Actor *obj)
     }
 }
 
-u32 anuboo_beam(struct Actor *obj)
+u32 anuboo_beam(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[BEAM_HERO] = PARTY_MARIO;
@@ -387,7 +387,7 @@ u32 anuboo_beam(struct Actor *obj)
     return 1;
 }
 
-static void anuboo_beam_start(struct Actor *obj)
+static void anuboo_beam_start(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -399,7 +399,7 @@ static void anuboo_beam_start(struct Actor *obj)
     }
 }
 
-static void anuboo_beam_charge(struct Actor *obj)
+static void anuboo_beam_charge(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -409,7 +409,7 @@ static void anuboo_beam_charge(struct Actor *obj)
 }
 
 /* Waits for the beam to end, then shoots again or stops. */
-static void anuboo_beam_wait(struct Actor *obj)
+static void anuboo_beam_wait(Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -427,7 +427,7 @@ static void anuboo_beam_wait(struct Actor *obj)
     }
 }
 
-static void anuboo_beam_again(struct Actor *obj)
+static void anuboo_beam_again(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -438,14 +438,14 @@ static void anuboo_beam_again(struct Actor *obj)
     }
 }
 
-static void anuboo_beam_end(struct Actor *obj)
+static void anuboo_beam_end(Actor *obj)
 {
     sprite_set_action(obj, ANUBOO_STANDS_AFTER_BEAM, SAME_SPRITE, 0);
     obj->state = enemy_go_home_when_there;
 }
 
 /* Jumping keeps the hero out of the beam. */
-static void anuboo_beam_hit(struct Actor *obj)
+static void anuboo_beam_hit(Actor *obj)
 {
     if (!obj->target->hurt && obj->target->pos.z == 0)
         enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);

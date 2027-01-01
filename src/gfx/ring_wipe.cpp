@@ -17,7 +17,7 @@ struct RingWipeEntry
     u8 filler1[3];
 };
 
-extern const struct RingWipeEntry gRingWipes[];
+extern const RingWipeEntry gRingWipes[];
 
 #define RING_WIPE_TILES_SIZE 0x200
 #define RING_WIPE_TILES_VRAM BG_TILES(0, 0x1F0)
@@ -65,7 +65,7 @@ bool RingWipe::start(u8 mode)
     return true;
 }
 
-/* Constructor of struct RingWipe. */
+/* Constructor of class RingWipe. */
 RingWipe::RingWipe()
 {
     active = 0;

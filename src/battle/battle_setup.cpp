@@ -49,47 +49,47 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-extern const struct BattleGfxSizes gBattleGfxSizes[];
+extern const BattleGfxSizes gBattleGfxSizes[];
 extern u16 gItemSpriteList[];
 struct SpriteNode;
 
 /* Ends the single ids of a preload list. */
 #define PRELOAD_LIST_END 0
 
-static void battle_setup_load_map(struct TaskNode *task);
-static void battle_setup_pick_battle(struct TaskNode *task);
-static void battle_setup_place_parts(struct TaskNode *task);
-static void battle_setup_init_parts(struct TaskNode *task);
-static void battle_setup_make_shadows(struct TaskNode *task);
-static void battle_setup_load_sprites(struct TaskNode *task);
-static void battle_setup_wait_part(struct TaskNode *task);
-static void battle_setup_make_sprites(struct TaskNode *task);
-static void battle_setup_start_script(struct TaskNode *task);
-static void battle_setup_wait_script(struct TaskNode *task);
-static void battle_opening_start(struct TaskNode *task);
-static void battle_opening_end(struct TaskNode *task);
-static void opening_stun_start(struct TaskNode *task);
-static void opening_hurt_start(struct TaskNode *task);
-static void opening_hurt_arrive(struct TaskNode *task);
+static void battle_setup_load_map(TaskNode *task);
+static void battle_setup_pick_battle(TaskNode *task);
+static void battle_setup_place_parts(TaskNode *task);
+static void battle_setup_init_parts(TaskNode *task);
+static void battle_setup_make_shadows(TaskNode *task);
+static void battle_setup_load_sprites(TaskNode *task);
+static void battle_setup_wait_part(TaskNode *task);
+static void battle_setup_make_sprites(TaskNode *task);
+static void battle_setup_start_script(TaskNode *task);
+static void battle_setup_wait_script(TaskNode *task);
+static void battle_opening_start(TaskNode *task);
+static void battle_opening_end(TaskNode *task);
+static void opening_stun_start(TaskNode *task);
+static void opening_hurt_start(TaskNode *task);
+static void opening_hurt_arrive(TaskNode *task);
 static void load_template_sprites(s32 index);
-static void opening_jump_start(struct TaskNode *task);
-static void opening_jump_fade_in(struct TaskNode *task);
-static void opening_jump_rise(struct TaskNode *task);
-static void opening_jump_fall(struct TaskNode *task);
-static void opening_jump_land(struct TaskNode *task);
-static void opening_jump_wait_numbers(struct TaskNode *task);
-static void opening_stun_fade_in(struct TaskNode *task);
-static void opening_stun_wait(struct TaskNode *task);
-static void opening_hurt_fade_in(struct TaskNode *task);
-static void opening_hurt_wait_ko(struct TaskNode *task);
-static void opening_trip_start(struct TaskNode *task);
-static void opening_trip_fade_in(struct TaskNode *task);
-static void opening_trip_wait(struct TaskNode *task);
-static void opening_hit_enemies(struct Actor *obj);
+static void opening_jump_start(TaskNode *task);
+static void opening_jump_fade_in(TaskNode *task);
+static void opening_jump_rise(TaskNode *task);
+static void opening_jump_fall(TaskNode *task);
+static void opening_jump_land(TaskNode *task);
+static void opening_jump_wait_numbers(TaskNode *task);
+static void opening_stun_fade_in(TaskNode *task);
+static void opening_stun_wait(TaskNode *task);
+static void opening_hurt_fade_in(TaskNode *task);
+static void opening_hurt_wait_ko(TaskNode *task);
+static void opening_trip_start(TaskNode *task);
+static void opening_trip_fade_in(TaskNode *task);
+static void opening_trip_wait(TaskNode *task);
+static void opening_hit_enemies(Actor *obj);
 
 /* First step of a battle's setup: the fader, the pools of nodes, the VBlank callback, the tile window and
  * the sprites. Each step is a state of World.stateTask and hands on to the next one. */
-void battle_setup_start(struct TaskNode *task)
+void battle_setup_start(TaskNode *task)
 {
     s32 i;
 
@@ -103,8 +103,8 @@ void battle_setup_start(struct TaskNode *task)
 
     for (i = 0; i < 71; i++)
     {
-        struct TaskNode *pool = gWorkBuf->tasks;
-        struct TaskNode *node = pool + i;
+        TaskNode *pool = gWorkBuf->tasks;
+        TaskNode *node = pool + i;
 
         node->next = &gWorkBuf->tasks[i] + 1;
     }
@@ -122,8 +122,8 @@ void battle_setup_start(struct TaskNode *task)
 
     for (i = 0; i < 127; i++)
     {
-        struct SpriteNode *pool = gWorkBuf->spriteNodes;
-        struct SpriteNode *node = pool + i;
+        SpriteNode *pool = gWorkBuf->spriteNodes;
+        SpriteNode *node = pool + i;
 
         node->next = &gWorkBuf->spriteNodes[i] + 1;
     }
@@ -141,7 +141,7 @@ void battle_setup_start(struct TaskNode *task)
 }
 
 /* Makes the map of the battle's background. */
-static void battle_setup_load_map(struct TaskNode *task)
+static void battle_setup_load_map(TaskNode *task)
 {
     if (!battle_setup_busy())
     {
@@ -157,12 +157,12 @@ static void battle_setup_load_map(struct TaskNode *task)
 
 /* Picks one of the battles that follow World.battle in gBattles by their chances, starts the script task
  * and loads the tiles of the enemies and of the bros. */
-static void battle_setup_pick_battle(struct TaskNode *task)
+static void battle_setup_pick_battle(TaskNode *task)
 {
-    const struct BattleEntry *entry;
-    const struct BattleEnemy *enemies;
-    struct UnpackJob **partTiles;
-    const struct BattleGfxSizes *sizes;
+    const BattleEntry *entry;
+    const BattleEnemy *enemies;
+    UnpackJob **partTiles;
+    const BattleGfxSizes *sizes;
     s32 pickLeft;
     u32 pickWeight;
     u16 objSlotOut;
@@ -262,10 +262,10 @@ static void battle_setup_pick_battle(struct TaskNode *task)
 }
 
 /* Puts the enemies and the bros in their slots and joins the parts of one enemy to rings. */
-static void battle_setup_place_parts(struct TaskNode *task)
+static void battle_setup_place_parts(TaskNode *task)
 {
-    const struct BattleEnemy *slots;
-    struct ActorPart **parts;
+    const BattleEnemy *slots;
+    ActorPart **parts;
     s32 i;
     s32 j;
 
@@ -327,10 +327,10 @@ static void battle_setup_place_parts(struct TaskNode *task)
 
 /* Runs the init function of each part, one after the other (battle_setup_wait_part waits for it), then
  * loads the tiles of the shadows. */
-static void battle_setup_init_parts(struct TaskNode *task)
+static void battle_setup_init_parts(TaskNode *task)
 {
     s32 index;
-    struct ActorPart *part;
+    ActorPart *part;
 
     for (index = task->timer; index < 6; index++)
     {
@@ -359,24 +359,24 @@ static void battle_setup_init_parts(struct TaskNode *task)
 
 /* Makes the pictures of the eight sizes of shadows from sprites 0x700A to 0x7011, and lets the battlers
  * start at a random frame. */
-static void battle_setup_make_shadows(struct TaskNode *task)
+static void battle_setup_make_shadows(TaskNode *task)
 {
     u8 frameCount;
     u32 span;
     u16 *out;
     s32 i;
-    struct ActorPart *part;
-    struct Actor *pose;
+    ActorPart *part;
+    Actor *pose;
     s32 poseFrames;
     s32 randomPose;
-    struct OamNode *node;
+    OamNode *node;
 
     if (is_unpacking() == 0)
     {
         out = gWorkBuf->frameLists;
         for (i = 0; i < 8; i++)
         {
-            struct Sprite *obj = sprite_new(0, i + SPRITE_SHADOW, 0, -1, -1, -1, -1);
+            Sprite *obj = sprite_new(0, i + SPRITE_SHADOW, 0, -1, -1, -1, -1);
 
             sprite_set_anim(obj, 0, -1, NULL, 0);
             sprite_turn_on(obj);
@@ -440,7 +440,7 @@ static void battle_setup_make_shadows(struct TaskNode *task)
 }
 
 /* Loads the sprites the enemies' templates name and those of the bros in this battle. */
-static void battle_setup_load_sprites(struct TaskNode *task)
+static void battle_setup_load_sprites(TaskNode *task)
 {
     s32 i;
 
@@ -448,7 +448,7 @@ static void battle_setup_load_sprites(struct TaskNode *task)
     {
         for (i = 0; i < 6; i++)
         {
-            struct ActorPart *part = gWorld->slots[i];
+            ActorPart *part = gWorld->slots[i];
 
             if (part->body.side == SIDE_ENEMY)
                 load_template_sprites(part->id);
@@ -527,7 +527,7 @@ static void battle_setup_load_sprites(struct TaskNode *task)
 }
 
 /* Sets the text layer up and starts the script of the battle. */
-static void battle_setup_start_script(struct TaskNode *task)
+static void battle_setup_start_script(TaskNode *task)
 {
     if (!is_unpacking())
     {
@@ -547,13 +547,13 @@ static void battle_setup_start_script(struct TaskNode *task)
 }
 
 /* Starts the opening World.opening names: how the bros ran into the enemies on the field. */
-static void battle_opening_start(struct TaskNode *task)
+static void battle_opening_start(TaskNode *task)
 {
     if (!is_unpacking())
     {
-        struct ActorPart *part;
-        struct Actor *partObj;
-        struct Actor *obj;
+        ActorPart *part;
+        Actor *partObj;
+        Actor *obj;
 
         gWorld->phase = BATTLE_PHASE_OPENING;
         task->obj = NULL;
@@ -613,9 +613,9 @@ static void battle_opening_start(struct TaskNode *task)
 }
 
 /* Waits until the enemies' numbers are gone. */
-static void opening_jump_wait_numbers(struct TaskNode *task)
+static void opening_jump_wait_numbers(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
 
     if (task->timer > 0)
     {
@@ -633,9 +633,9 @@ static void opening_jump_wait_numbers(struct TaskNode *task)
 }
 
 /* Until he stands. */
-static void opening_jump_land(struct TaskNode *task)
+static void opening_jump_land(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
 
     /* Counts the timer down; the enemies are hit when it runs out. */
     if (task->timer > 0)
@@ -654,9 +654,9 @@ static void opening_jump_land(struct TaskNode *task)
 }
 
 /* Until he lands. */
-static void opening_jump_fall(struct TaskNode *task)
+static void opening_jump_fall(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
 
     /* Counts the timer down; the enemies are hit when it runs out. */
     if (task->timer > 0)
@@ -673,9 +673,9 @@ static void opening_jump_fall(struct TaskNode *task)
 }
 
 /* Until the bro is at the top of his jump. */
-static void opening_jump_rise(struct TaskNode *task)
+static void opening_jump_rise(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
 
     path_step(obj);
 
@@ -695,7 +695,7 @@ static void opening_jump_rise(struct TaskNode *task)
     }
 }
 
-static void opening_trip_wait(struct TaskNode *task)
+static void opening_trip_wait(TaskNode *task)
 {
     if (task->timer > 0)
         task->timer--;
@@ -704,7 +704,7 @@ static void opening_trip_wait(struct TaskNode *task)
 }
 
 /* The timer stops at 1, so the enemies are hit in the first frame after the fade began. */
-static void opening_jump_fade_in(struct TaskNode *task)
+static void opening_jump_fade_in(TaskNode *task)
 {
     if (task->timer > 1)
         task->timer--;
@@ -720,9 +720,9 @@ static void opening_jump_fade_in(struct TaskNode *task)
 }
 
 /* Then the bro stands again and the battle starts. */
-static void opening_stun_wait(struct TaskNode *task)
+static void opening_stun_wait(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
 
     if (task->timer > 0)
     {
@@ -737,7 +737,7 @@ static void opening_stun_wait(struct TaskNode *task)
     }
 }
 
-static void opening_trip_fade_in(struct TaskNode *task)
+static void opening_trip_fade_in(TaskNode *task)
 {
     battle_fade_in();
     late_task_add(battle_start_music, NULL);
@@ -748,9 +748,9 @@ static void opening_trip_fade_in(struct TaskNode *task)
 }
 
 /* Lets the actor's state function run until it is done, then the next part is set up. */
-static void battle_setup_wait_part(struct TaskNode *task)
+static void battle_setup_wait_part(TaskNode *task)
 {
-    struct Actor *actor = task->data;
+    Actor *actor = task->data;
 
     if (actor->state != NULL)
     {
@@ -763,10 +763,10 @@ static void battle_setup_wait_part(struct TaskNode *task)
 }
 
 /* Makes the eight sprites for the words (battle_word_show). */
-static void battle_setup_make_sprites(struct TaskNode *task)
+static void battle_setup_make_sprites(TaskNode *task)
 {
     s32 i;
-    struct Sprite *sceneObj;
+    Sprite *sceneObj;
 
     if (!is_unpacking())
     {
@@ -781,11 +781,11 @@ static void battle_setup_make_sprites(struct TaskNode *task)
 }
 
 /* Puts SPRITE_WEIGHT_MARKS in the place of the one that held World.screen. */
-void battle_setup_swap_sprite(struct TaskNode *task)
+void battle_setup_swap_sprite(TaskNode *task)
 {
     if (!is_unpacking())
     {
-        struct Sprite *node = gWorld->screenSprite;
+        Sprite *node = gWorld->screenSprite;
 
         sprite_block_free(node->tileJob->dst);
         node = sprite_new(0, SPRITE_WEIGHT_MARKS, 0, -1, -1, -1, -1);
@@ -797,7 +797,7 @@ void battle_setup_swap_sprite(struct TaskNode *task)
 }
 
 /* Waits until the battle's script lets the battle start. */
-static void battle_setup_wait_script(struct TaskNode *task)
+static void battle_setup_wait_script(TaskNode *task)
 {
     if (gWorld->menuOpen)
     {
@@ -809,7 +809,7 @@ static void battle_setup_wait_script(struct TaskNode *task)
 }
 
 /* Loads the hit effects. What was loaded before stays for the whole battle (mark_loaded_tiles). */
-void battle_setup_load_effects(struct TaskNode *task)
+void battle_setup_load_effects(TaskNode *task)
 {
     if (!is_unpacking())
     {
@@ -820,7 +820,7 @@ void battle_setup_load_effects(struct TaskNode *task)
 }
 
 /* The scripts go on, and so does the battle. */
-static void battle_opening_end(struct TaskNode *task)
+static void battle_opening_end(TaskNode *task)
 {
     gWorld->cur->resume();
     task->fn = battle_begin_rounds;
@@ -830,7 +830,7 @@ static void battle_opening_end(struct TaskNode *task)
 /* Loads the hit effects of the enemy in a slot. */
 void load_slot_effects(s32 slot)
 {
-    struct ActorPart *part;
+    ActorPart *part;
 
     if (gWorld->loadedBlocks == NULL)
         return;
@@ -921,7 +921,7 @@ void load_flee_sprites(void)
 void load_attack_nop(void) {}
 
 /* The same for a list without that word. */
-void load_actor_sprites(struct Actor *obj)
+void load_actor_sprites(Actor *obj)
 {
     const u16 *cursor = obj->attack->codes;
     u16 id;
@@ -963,7 +963,7 @@ void load_actor_sprites(struct Actor *obj)
 }
 
 /* Loads the effects and sprites of the actor's attack, whose list starts after its first word. */
-void load_attack_sprites(struct Actor *obj)
+void load_attack_sprites(Actor *obj)
 {
     const u16 *cursor = obj->attack->codes + 1;
     u16 item;
@@ -1005,7 +1005,7 @@ void load_attack_sprites(struct Actor *obj)
 }
 
 /* Puts the actor above the middle of the enemies, at the height of the tallest one. */
-static void actor_move_above_enemies(struct Actor *obj)
+static void actor_move_above_enemies(Actor *obj)
 {
     s32 sumX = 0;
     s32 sumY = 0;
@@ -1015,7 +1015,7 @@ static void actor_move_above_enemies(struct Actor *obj)
 
     for (i = 0; i < 6; i++)
     {
-        struct Actor *part = &gWorld->slots[i]->body;
+        Actor *part = &gWorld->slots[i]->body;
 
         if (part->side == SIDE_ENEMY)
         {
@@ -1055,10 +1055,10 @@ static s32 hit_damage(s32 attack, s32 defense)
 
 /* The first strike hits all enemies, twice as hard after a jump on spikes with the gear for it
  * (obj->work[0]). */
-static void opening_hit_enemies(struct Actor *obj)
+static void opening_hit_enemies(Actor *obj)
 {
     s32 slot;
-    struct Actor *target;
+    Actor *target;
     s32 damage;
     s8 hitAction;
 
@@ -1126,10 +1126,10 @@ static void opening_hit_enemies(struct Actor *obj)
     }
 }
 
-static void show_part_scaled(struct Actor *obj, s32 index)
+static void show_part_scaled(Actor *obj, s32 index)
 {
-    struct ActorPart *part = gWorld->slots[index];
-    struct Actor *slotObj = &part->body;
+    ActorPart *part = gWorld->slots[index];
+    Actor *slotObj = &part->body;
     s32 objSize;
     s32 slotSize;
     s32 scale;
@@ -1148,9 +1148,9 @@ static void show_part_scaled(struct Actor *obj, s32 index)
 
 /* BATTLE_START_HAMMER: the bro has stunned the enemies. How likely each one stays down depends on his stache
  * and theirs. */
-static void opening_stun_start(struct TaskNode *task)
+static void opening_stun_start(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
     s32 anim;
     s32 part;
 
@@ -1170,9 +1170,9 @@ static void opening_stun_start(struct TaskNode *task)
 
 /* BATTLE_START_SPIKED: the enemies have hit the bro. It costs him 1 to 3 HP, and he bounces home from the
  * enemies in four hops. */
-static void opening_hurt_start(struct TaskNode *task)
+static void opening_hurt_start(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
     s32 damage;
     s32 anim;
 
@@ -1209,9 +1209,9 @@ static void opening_hurt_start(struct TaskNode *task)
 }
 
 /* Each hop takes the bro 1/n of the way that is left, n being the hops left (task->timer). */
-static void opening_hurt_hop_home(struct TaskNode *task)
+static void opening_hurt_hop_home(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
     s32 hopsLeft;
     s32 hopX;
     s32 hopY;
@@ -1238,9 +1238,9 @@ static void opening_hurt_hop_home(struct TaskNode *task)
 }
 
 /* The bro is home: the battle starts, unless he had no HP left. */
-static void opening_hurt_arrive(struct TaskNode *task)
+static void opening_hurt_arrive(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
     if (obj->part->hp == 0)
     {
         obj->part->goingDown = 1;
@@ -1269,7 +1269,7 @@ void world_slot_cmd_nop(void) {}
 /* Loads the effects and sprites a part template needs. Its first list, up to 0xFFFF, is skipped. */
 static void load_template_sprites(s32 index)
 {
-    const struct PartTemplate *tpl = &gPartTemplates[index];
+    const PartTemplate *tpl = &gPartTemplates[index];
     u16 *list = tpl->sequence;
     u16 entry;
 
@@ -1320,10 +1320,10 @@ static void load_template_sprites(s32 index)
 
 /* Openings 1 and 5: the bro jumps from above the enemies to his place, and the enemies are hit after 20
  * frames. */
-static void opening_jump_start(struct TaskNode *task)
+static void opening_jump_start(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
-    struct ActorPart *head;
+    Actor *obj = task->obj;
+    ActorPart *head;
     s32 x;
     s32 y;
 
@@ -1341,7 +1341,7 @@ static void opening_jump_start(struct TaskNode *task)
     task->fn = opening_jump_fade_in;
 }
 
-static void opening_stun_fade_in(struct TaskNode *task)
+static void opening_stun_fade_in(TaskNode *task)
 {
     battle_fade_in();
     late_task_add(battle_start_music, NULL);
@@ -1351,7 +1351,7 @@ static void opening_stun_fade_in(struct TaskNode *task)
     task->fn = opening_stun_wait;
 }
 
-static void opening_hurt_fade_in(struct TaskNode *task)
+static void opening_hurt_fade_in(TaskNode *task)
 {
     battle_fade_in();
     late_task_add(battle_start_music, NULL);
@@ -1362,18 +1362,18 @@ static void opening_hurt_fade_in(struct TaskNode *task)
 }
 
 /* Waits until the bro is out. */
-static void opening_hurt_wait_ko(struct TaskNode *task)
+static void opening_hurt_wait_ko(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
 
     if (!obj->part->goingDown)
         task->fn = battle_opening_end;
 }
 
 /* BATTLE_START_CAUGHT: the bro has tripped. */
-static void opening_trip_start(struct TaskNode *task)
+static void opening_trip_start(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
     s32 effectType;
 
     status_try_tripped(obj->part, 200);

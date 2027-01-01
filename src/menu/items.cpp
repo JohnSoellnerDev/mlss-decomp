@@ -23,7 +23,7 @@ struct DropRoll
     u32 amount2 : 7;
 };
 
-extern const struct DropRoll gDropRollTable[];
+extern const DropRoll gDropRollTable[];
 
 #define ITEM_STAT_NONE 0xFF /* no stat was chosen */
 
@@ -192,7 +192,7 @@ static u32 bro_needing_bp(void)
  * it. */
 u32 item_find_target(u8 id)
 {
-    const struct ItemEntry *item = &gItemTable[id];
+    const ItemEntry *item = &gItemTable[id];
     u32 result = ITEM_TARGET_NONE;
     s32 i;
     u32 hp;
@@ -264,7 +264,7 @@ u32 item_find_target(u8 id)
     case ITEM_KIND_REVIVE:
         for (i = 0; i < 2; i++)
         {
-            struct BroStats *bro = gParty->bros;
+            BroStats *bro = gParty->bros;
 
             bro += i;
             if (bro->hp == 0)
@@ -405,7 +405,7 @@ u32 item_find_target(u8 id)
 
         for (which = 0; which <= 1; which++)
         {
-            struct BroStats *bro = &gParty->bros[which];
+            BroStats *bro = &gParty->bros[which];
             u16 stats[6] = { bro->maxHpBase, bro->speedBase, bro->stacheBase,
                              bro->maxBpBase, bro->powBase,   bro->defBase };
 
@@ -466,7 +466,7 @@ static s32 raise_points(u16 *points, s32 max, s32 amount)
  * game. */
 bool item_apply(u8 id, u8 target, u8 stat)
 {
-    const struct ItemEntry *item = &gItemTable[id];
+    const ItemEntry *item = &gItemTable[id];
     u8 kind;
 
     if (gParty->items[id] == ITEM_NEVER_HAD)

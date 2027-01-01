@@ -85,7 +85,7 @@ enum SisterHitbox
     HITBOX_SISTER_ARMS = 0x178E
 };
 
-static u16 sister_ball_sprite(struct Actor *obj)
+static u16 sister_ball_sprite(Actor *obj)
 {
     if (obj->work[SISTER_HERO] == PARTY_MARIO)
     {
@@ -99,36 +99,36 @@ static u16 sister_ball_sprite(struct Actor *obj)
     return SPRITE_SISTER_1_ROLLS_AT_LUIGI;
 }
 
-static void sister_hug_reach(struct Actor *obj);
-static void sister_hug_grab(struct Actor *obj);
-static void sister_hug_release(struct Actor *obj);
-static void sister_roll_fall(struct Actor *obj);
-static void sister_roll_run(struct Actor *obj);
-static void sister_roll_toss_hero(struct Actor *obj);
-static void sister_roll_hero_fly(struct Actor *obj);
-static void sister_add_half_0(struct Actor *obj);
-static void sister_add_half_1(struct Actor *obj);
-static void sister_hug_wait(struct Actor *obj);
-static void sister_hug_arrive(struct Actor *obj);
-static void sister_hug_wind_up(struct Actor *obj);
-static void hero_held_wait(struct Actor *obj);
-static void sister_hug_home(struct Actor *obj);
-static void sister_roll_walk_home(struct Actor *obj);
-static s32 sister_hug_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static void sister_roll_walk_off(struct Actor *obj);
-static void sister_roll_curl_up(struct Actor *obj);
-static s32 sister_roll_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 sister_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void jojora_freeze_arrive(struct Actor *obj);
-static void jojora_freeze_wind_up(struct Actor *obj);
-static void jojora_taunt_walk(struct Actor *obj);
-static void jojora_taunt_arrive(struct Actor *obj);
-static void jojora_taunt_wait(struct Actor *obj);
-static void jojora_taunt_end(struct Actor *obj);
-static void jojora_freeze_end(struct Actor *obj);
-static void jojora_ice_end(struct Actor *obj);
+static void sister_hug_reach(Actor *obj);
+static void sister_hug_grab(Actor *obj);
+static void sister_hug_release(Actor *obj);
+static void sister_roll_fall(Actor *obj);
+static void sister_roll_run(Actor *obj);
+static void sister_roll_toss_hero(Actor *obj);
+static void sister_roll_hero_fly(Actor *obj);
+static void sister_add_half_0(Actor *obj);
+static void sister_add_half_1(Actor *obj);
+static void sister_hug_wait(Actor *obj);
+static void sister_hug_arrive(Actor *obj);
+static void sister_hug_wind_up(Actor *obj);
+static void hero_held_wait(Actor *obj);
+static void sister_hug_home(Actor *obj);
+static void sister_roll_walk_home(Actor *obj);
+static s32 sister_hug_touch(Actor *obj, Actor *partner, s32 face);
+static void sister_roll_walk_off(Actor *obj);
+static void sister_roll_curl_up(Actor *obj);
+static s32 sister_roll_touch(Actor *obj, Actor *partner, s32 face);
+static s32 sister_roll_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void jojora_freeze_arrive(Actor *obj);
+static void jojora_freeze_wind_up(Actor *obj);
+static void jojora_taunt_walk(Actor *obj);
+static void jojora_taunt_arrive(Actor *obj);
+static void jojora_taunt_wait(Actor *obj);
+static void jojora_taunt_end(Actor *obj);
+static void jojora_freeze_end(Actor *obj);
+static void jojora_ice_end(Actor *obj);
 
-static void sister_hug_step_back(struct Actor *obj)
+static void sister_hug_step_back(Actor *obj)
 {
     gEffectFollower = NULL;
     obj->drawGroup = obj->target->drawGroup;
@@ -147,7 +147,7 @@ static void sister_hug_step_back(struct Actor *obj)
     obj->state = sister_hug_wait;
 }
 
-static void sister_hug_approach(struct Actor *obj)
+static void sister_hug_approach(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -167,7 +167,7 @@ static void sister_hug_approach(struct Actor *obj)
     }
 }
 
-static void sister_hug_leap(struct Actor *obj)
+static void sister_hug_leap(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -194,7 +194,7 @@ static void sister_hug_leap(struct Actor *obj)
 }
 
 /* The hero ends up between the sister's two halves. */
-static void sister_hug_reach(struct Actor *obj)
+static void sister_hug_reach(Actor *obj)
 {
     gEffectFollower->pos.x = obj->pos.x;
     gEffectFollower->pos.y = obj->pos.y;
@@ -211,9 +211,9 @@ static void sister_hug_reach(struct Actor *obj)
 }
 
 /* While she holds the hero, one picture for both of them: by hero, sister and state of health. */
-static void sister_hug_grab(struct Actor *obj)
+static void sister_hug_grab(Actor *obj)
 {
-    struct Actor *target;
+    Actor *target;
     u32 poisoned;
 
     if (obj->work[SISTER_CAUGHT] == 0)
@@ -304,7 +304,7 @@ static void sister_hug_grab(struct Actor *obj)
     obj->state = sister_hug_release;
 }
 
-static void sister_hug_release(struct Actor *obj)
+static void sister_hug_release(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -339,7 +339,7 @@ static void sister_hug_release(struct Actor *obj)
     }
 }
 
-static void sister_roll_start(struct Actor *obj)
+static void sister_roll_start(Actor *obj)
 {
     obj->drawGroup = obj->target->drawGroup;
     obj->child->drawGroup = obj->target->drawGroup;
@@ -368,7 +368,7 @@ static void sister_roll_start(struct Actor *obj)
 }
 
 /* u.dx keeps the shadow for sister_roll_toss_hero; targetZ is the speed she rises or falls at. */
-static void sister_roll_launch(struct Actor *obj)
+static void sister_roll_launch(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -391,7 +391,7 @@ static void sister_roll_launch(struct Actor *obj)
     }
 }
 
-static void sister_roll_fall(struct Actor *obj)
+static void sister_roll_fall(Actor *obj)
 {
     obj->pos.x -= 3 * ONE_PIXEL;
     obj->pos.z += obj->targetZ;
@@ -412,7 +412,7 @@ static void sister_roll_fall(struct Actor *obj)
 }
 
 /* Takes the hero along to the left edge. */
-static void sister_roll_run(struct Actor *obj)
+static void sister_roll_run(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -438,7 +438,7 @@ static void sister_roll_run(struct Actor *obj)
 }
 
 /* The hero flies back from there; targetZ keeps sister.look, as the arc takes its place. */
-static void sister_roll_toss_hero(struct Actor *obj)
+static void sister_roll_toss_hero(Actor *obj)
 {
     obj->shadow = obj->dx;
     obj->noShadow = 0;
@@ -468,7 +468,7 @@ static void sister_roll_toss_hero(struct Actor *obj)
     obj->state = sister_roll_hero_fly;
 }
 
-static void sister_roll_hero_fly(struct Actor *obj)
+static void sister_roll_hero_fly(Actor *obj)
 {
     s32 fromApex;
     s32 drop;
@@ -485,7 +485,7 @@ static void sister_roll_hero_fly(struct Actor *obj)
     obj->timer++;
     if (obj->timer >= obj->work[ARC_FRAMES] / 2)
     {
-        struct Actor *landed = obj->target;
+        Actor *landed = obj->target;
 
         if (landed->pos.z <= 0)
         {
@@ -536,7 +536,7 @@ static void sister_roll_hero_fly(struct Actor *obj)
     }
 }
 
-static void sister_roll_fly_back(struct Actor *obj)
+static void sister_roll_fly_back(Actor *obj)
 {
     s32 h;
     s32 peakH;
@@ -558,7 +558,7 @@ static void sister_roll_fly_back(struct Actor *obj)
         obj->state = enemy_go_home_when_there;
 }
 
-static void sister_roll_knocked_back(struct Actor *obj)
+static void sister_roll_knocked_back(Actor *obj)
 {
     effect_spawn_at(EFFECT_SISTER_BUMP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL - 48, obj);
@@ -611,15 +611,15 @@ static void sister_roll_knocked_back(struct Actor *obj)
     obj->state = sister_roll_fly_back;
 }
 
-void sister_init_look_0(struct Actor *obj)
+void sister_init_look_0(Actor *obj)
 {
     obj->onHit = sister_add_half_0;
 }
 
 /* A sister consists of two pictures, so that she can hold a hero between them. */
-static void sister_add_half_0(struct Actor *obj)
+static void sister_add_half_0(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
     child = actor_spawn_child(obj, SPRITE_SISTER_0_HALF, NULL);
     child->noShadow = 1;
     child->attached = 1;
@@ -628,14 +628,14 @@ static void sister_add_half_0(struct Actor *obj)
     obj->state = NULL;
 }
 
-void sister_init_look_1(struct Actor *obj)
+void sister_init_look_1(Actor *obj)
 {
     obj->onHit = sister_add_half_1;
 }
 
-static void sister_add_half_1(struct Actor *obj)
+static void sister_add_half_1(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
     child = actor_spawn_child(obj, SPRITE_SISTER_1_HALF, NULL);
     child->noShadow = 1;
     child->attached = 1;
@@ -644,7 +644,7 @@ static void sister_add_half_1(struct Actor *obj)
     obj->state = NULL;
 }
 
-u32 sister_hug(struct Actor *obj)
+u32 sister_hug(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[SISTER_HERO] = PARTY_MARIO;
@@ -655,7 +655,7 @@ u32 sister_hug(struct Actor *obj)
     return 1;
 }
 
-u32 sister_roll(struct Actor *obj)
+u32 sister_roll(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[SISTER_HERO] = PARTY_MARIO;
@@ -666,7 +666,7 @@ u32 sister_roll(struct Actor *obj)
     return 1;
 }
 
-static void jojora_freeze_approach(struct Actor *obj)
+static void jojora_freeze_approach(Actor *obj)
 {
     obj->drawGroup = obj->target->drawGroup;
     obj->drawDepth = obj->target->drawDepth - 5;
@@ -685,9 +685,9 @@ static void jojora_freeze_approach(struct Actor *obj)
     obj->state = jojora_freeze_arrive;
 }
 
-static void jojora_freeze_strike(struct Actor *obj)
+static void jojora_freeze_strike(Actor *obj)
 {
-    struct Actor *ice;
+    Actor *ice;
 
     if (obj->sprite->animDone)
     {
@@ -735,20 +735,20 @@ static void jojora_freeze_strike(struct Actor *obj)
     }
 }
 
-u32 jojora_freeze(struct Actor *obj)
+u32 jojora_freeze(Actor *obj)
 {
     obj->state = jojora_freeze_approach;
     return 1;
 }
 
 /* No script starts this one. */
-u32 jojora_taunt(struct Actor *obj)
+u32 jojora_taunt(Actor *obj)
 {
     obj->state = jojora_taunt_walk;
     return 1;
 }
 
-static void sister_hug_wait(struct Actor *obj)
+static void sister_hug_wait(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -757,7 +757,7 @@ static void sister_hug_wait(struct Actor *obj)
     }
 }
 
-static void sister_hug_arrive(struct Actor *obj)
+static void sister_hug_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -769,7 +769,7 @@ static void sister_hug_arrive(struct Actor *obj)
     }
 }
 
-static void sister_hug_wind_up(struct Actor *obj)
+static void sister_hug_wind_up(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -782,9 +782,9 @@ static void sister_hug_wind_up(struct Actor *obj)
 }
 
 /* State of a hero whose picture the enemy has taken over. */
-static void hero_held_wait(struct Actor *obj) {}
+static void hero_held_wait(Actor *obj) {}
 
-static void sister_hug_home(struct Actor *obj)
+static void sister_hug_home(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -793,9 +793,9 @@ static void sister_hug_home(struct Actor *obj)
     }
 }
 
-static void sister_roll_walk_home(struct Actor *obj)
+static void sister_roll_walk_home(Actor *obj)
 {
-    struct Actor *child = obj->child;
+    Actor *child = obj->child;
 
     child->pos.x = obj->pos.x;
     child->pos.y = obj->pos.y;
@@ -808,7 +808,7 @@ static void sister_roll_walk_home(struct Actor *obj)
     }
 }
 
-static s32 sister_hug_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 sister_hug_touch(Actor *obj, Actor *partner, s32 face)
 {
     obj->work[SISTER_CAUGHT] = 1;
     obj->motionLeft = 0;
@@ -817,7 +817,7 @@ static s32 sister_hug_touch(struct Actor *obj, struct Actor *partner, s32 face)
     return 0;
 }
 
-static void sister_roll_walk_off(struct Actor *obj)
+static void sister_roll_walk_off(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -837,7 +837,7 @@ static void sister_roll_walk_off(struct Actor *obj)
     }
 }
 
-static void sister_roll_curl_up(struct Actor *obj)
+static void sister_roll_curl_up(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -853,9 +853,9 @@ static void sister_roll_curl_up(struct Actor *obj)
     }
 }
 
-static s32 sister_roll_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 sister_roll_touch(Actor *obj, Actor *partner, s32 face)
 {
-    void (*callback)(struct Actor *) = obj->target->onEnd;
+    void (*callback)(Actor *) = obj->target->onEnd;
 
     if (callback != NULL)
         callback(obj->target);
@@ -865,7 +865,7 @@ static s32 sister_roll_touch(struct Actor *obj, struct Actor *partner, s32 face)
     return 0;
 }
 
-static s32 sister_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 sister_roll_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = hammer_contact_check(obj, partner, face);
 
@@ -879,7 +879,7 @@ static s32 sister_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s
     return CONTACT_PARRIED;
 }
 
-static void jojora_freeze_arrive(struct Actor *obj)
+static void jojora_freeze_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -892,7 +892,7 @@ static void jojora_freeze_arrive(struct Actor *obj)
     }
 }
 
-static void jojora_freeze_wind_up(struct Actor *obj)
+static void jojora_freeze_wind_up(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -902,7 +902,7 @@ static void jojora_freeze_wind_up(struct Actor *obj)
     }
 }
 
-static void jojora_taunt_walk(struct Actor *obj)
+static void jojora_taunt_walk(Actor *obj)
 {
     sprite_set_action(obj, JOJORA_FLOATS_TO_HEROES, SAME_SPRITE, 0);
 
@@ -917,7 +917,7 @@ static void jojora_taunt_walk(struct Actor *obj)
     obj->state = jojora_taunt_arrive;
 }
 
-static void jojora_taunt_arrive(struct Actor *obj)
+static void jojora_taunt_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -928,7 +928,7 @@ static void jojora_taunt_arrive(struct Actor *obj)
     }
 }
 
-static void jojora_taunt_wait(struct Actor *obj)
+static void jojora_taunt_wait(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -938,7 +938,7 @@ static void jojora_taunt_wait(struct Actor *obj)
     }
 }
 
-static void jojora_taunt_end(struct Actor *obj)
+static void jojora_taunt_end(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -947,7 +947,7 @@ static void jojora_taunt_end(struct Actor *obj)
     }
 }
 
-static void jojora_freeze_end(struct Actor *obj)
+static void jojora_freeze_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -957,7 +957,7 @@ static void jojora_freeze_end(struct Actor *obj)
     }
 }
 
-static void jojora_ice_end(struct Actor *obj)
+static void jojora_ice_end(Actor *obj)
 {
     if (obj->sprite->animDone)
         actor_release(obj);

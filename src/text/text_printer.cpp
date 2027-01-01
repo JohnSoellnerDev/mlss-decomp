@@ -8,7 +8,7 @@
 #include "struct/text_printer.h"
 #include "text/text_printer.h"
 
-extern void (*gTextControlHandler)(struct TextPrinter *printer, u32 measuring);
+extern void (*gTextControlHandler)(TextPrinter *printer, u32 measuring);
 extern u32 **const *gTextFonts;
 
 /* The routines that draw a glyph: for the widths of 8, 12 and 16 pixels each a plain, a tall, a wide and a
@@ -17,8 +17,8 @@ extern u32 gTextRoutines[];
 
 typedef void (*GlyphRoutine)(u32 *dst, u32 height, u32 color, u32 shift, u32 nextRow, u32 *bitmap, u32 mask);
 
-static u32 text_measure_line(struct TextPrinter printer);
-static u32 text_set_font(struct TextPrinter *printer, u32 font);
+static u32 text_measure_line(TextPrinter printer);
+static u32 text_set_font(TextPrinter *printer, u32 font);
 
 /* Sets the fonts and prepares the routines that draw glyphs. With a buffer they are copied there (it lies in
  * the fast RAM), and the end of the copy is returned; without one they run in the ROM. */
@@ -72,7 +72,7 @@ u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
 }
 
 /* Sets what runs the commands 0x01-0x1F. */
-void text_set_control_handler(void (*fn)(struct TextPrinter *printer, u32 measuring))
+void text_set_control_handler(void (*fn)(TextPrinter *printer, u32 measuring))
 {
     gTextControlHandler = fn;
 }
@@ -105,7 +105,7 @@ void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 co
 }
 
 /* The place of a line of this width (16.16) */
-static void printer_start_line(struct TextPrinter *printer, u32 textWidth)
+static void printer_start_line(TextPrinter *printer, u32 textWidth)
 {
     switch (printer->align)
     {
@@ -124,7 +124,7 @@ static void printer_start_line(struct TextPrinter *printer, u32 textWidth)
 
 /* Prints the next character or runs the next command and returns it (a command as 0xFF00 | command, 0 at the
  * end). At the start of a line it is measured and aligned; y is where its glyphs end. */
-u16 text_print_char(struct TextPrinter *printer)
+u16 text_print_char(TextPrinter *printer)
 {
     u16 c;
 
@@ -201,7 +201,7 @@ u16 text_print_char(struct TextPrinter *printer)
 
 /* Runs a command of a text, whose byte (enum TextCommand) has just been read. measuring: nothing gets
  * aligned. */
-void text_run_command(struct TextPrinter *printer, u32 measuring)
+void text_run_command(TextPrinter *printer, u32 measuring)
 {
     u8 cmd = printer->text[-1];
 
@@ -237,7 +237,7 @@ void text_run_command(struct TextPrinter *printer, u32 measuring)
 
                 if (printer->align != arg - 4)
                 {
-                    printer->align = (enum TextAlign)(arg - 4);
+                    printer->align = (TextAlign)(arg - 4);
 
                     printer_start_line(printer, measure);
                 }
@@ -276,7 +276,7 @@ void text_run_command(struct TextPrinter *printer, u32 measuring)
 
 /* Measures the rest of a line: its size. The printer is a copy, so the
  * original one keeps its place. */
-static u32 text_measure_line(struct TextPrinter printer)
+static u32 text_measure_line(TextPrinter printer)
 {
     u32 *glyphs;
     u8 glyphHeader;
@@ -354,7 +354,7 @@ static u32 text_measure_line(struct TextPrinter printer)
 
 /* Measures a text of several lines: the y of its end, and in the upper half its width with the right margin.
  * (0x20 is added to y meanwhile, so that it does not get negative.) */
-u32 text_measure_block(struct TextPrinter printer)
+u32 text_measure_block(TextPrinter printer)
 {
     u32 *glyphs;
     u8 hdr;
@@ -451,8 +451,8 @@ u32 text_measure_block(struct TextPrinter printer)
 
 /* Prepares a printer for a buffer of tiles, which has to be aligned to a tile (-1 if it is not). width: of a
  * line, in tiles. */
-s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin,
-                       u8 charGap, s8 lineGap, u8 spaceWidth, u8 colour, u8 font)
+s32 text_printer_setup(TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin, u8 charGap,
+                       s8 lineGap, u8 spaceWidth, u8 colour, u8 font)
 {
     s32 ret;
 
@@ -485,7 +485,7 @@ s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 lef
 }
 
 /* Starts a text at (x, y) and returns the previous one. */
-void *text_set_string(struct TextPrinter *printer, u8 x, u8 y, void *text)
+void *text_set_string(TextPrinter *printer, u8 x, u8 y, void *text)
 {
     void *oldText = printer->text;
 
@@ -497,7 +497,7 @@ void *text_set_string(struct TextPrinter *printer, u8 x, u8 y, void *text)
     return oldText;
 }
 
-static u32 text_set_font(struct TextPrinter *printer, u32 font)
+static u32 text_set_font(TextPrinter *printer, u32 font)
 {
     printer->font = gTextFonts[font];
     return 0;

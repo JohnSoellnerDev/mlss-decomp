@@ -54,16 +54,16 @@ enum BobOmbEffect
     EFFECT_TIME_BOB_OMB_EXPLODES = 0x1CB1 /* the same explosion twice */
 };
 
-static void bob_omb_run(struct Actor *obj);
-static void bob_omb_explode(struct Actor *obj);
-static void bob_omb_hop_up(struct Actor *obj);
-static void bob_omb_arrive(struct Actor *obj);
-static void bob_omb_gone(struct Actor *obj);
-static s32 bob_omb_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void bob_omb_stumble(struct Actor *obj);
-static void bob_omb_stumble_end(struct Actor *obj);
+static void bob_omb_run(Actor *obj);
+static void bob_omb_explode(Actor *obj);
+static void bob_omb_hop_up(Actor *obj);
+static void bob_omb_arrive(Actor *obj);
+static void bob_omb_gone(Actor *obj);
+static s32 bob_omb_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void bob_omb_stumble(Actor *obj);
+static void bob_omb_stumble_end(Actor *obj);
 
-static void bob_omb_hop_down(struct Actor *obj)
+static void bob_omb_hop_down(Actor *obj)
 {
     obj->pos.z += obj->work[DROP_FALL_SPEED];
     obj->work[DROP_FALL_SPEED] -= obj->work[DROP_GRAVITY];
@@ -100,7 +100,7 @@ static void bob_omb_hop_down(struct Actor *obj)
 }
 
 /* The Time Bob-omb runs to the middle between the heroes and hits both; no hammer stops it. */
-static void bob_omb_set_off(struct Actor *obj)
+static void bob_omb_set_off(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -138,7 +138,7 @@ static void bob_omb_set_off(struct Actor *obj)
 }
 
 /* If the hero is out of reach by then, the Bob-omb stumbles instead. */
-static void bob_omb_run(struct Actor *obj)
+static void bob_omb_run(Actor *obj)
 {
     s16 kind = obj->dx;
 
@@ -179,7 +179,7 @@ static void bob_omb_run(struct Actor *obj)
     }
 }
 
-static void bob_omb_explode(struct Actor *obj)
+static void bob_omb_explode(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -189,8 +189,8 @@ static void bob_omb_explode(struct Actor *obj)
         }
         else
         {
-            struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-            struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+            Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+            Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
             if (mario->part->hp != 0)
                 enemy_attack_hit(obj, mario, FACE_UNKNOWN);
@@ -214,7 +214,7 @@ static void bob_omb_explode(struct Actor *obj)
     }
 }
 
-u32 bob_omb_run_and_explode(struct Actor *obj)
+u32 bob_omb_run_and_explode(Actor *obj)
 {
     if (obj->work[DROP_DISTANCE] == 0)
     {
@@ -229,14 +229,14 @@ u32 bob_omb_run_and_explode(struct Actor *obj)
 
 /* For the Time Bob-omb the arguments are the place it stops at first, for the Bob-omb the distance from the
  * hero and the speed. */
-u32 time_bob_omb_run_and_explode(struct Actor *obj)
+u32 time_bob_omb_run_and_explode(Actor *obj)
 {
     obj->dx = TIME_BOB_OMB;
     obj->state = bob_omb_hop_up;
     return 1;
 }
 
-static void bob_omb_hop_up(struct Actor *obj)
+static void bob_omb_hop_up(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -247,7 +247,7 @@ static void bob_omb_hop_up(struct Actor *obj)
     }
 }
 
-static void bob_omb_arrive(struct Actor *obj)
+static void bob_omb_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -266,7 +266,7 @@ static void bob_omb_arrive(struct Actor *obj)
     }
 }
 
-static void bob_omb_gone(struct Actor *obj)
+static void bob_omb_gone(Actor *obj)
 {
     if (--obj->timer > 0)
         return;
@@ -275,7 +275,7 @@ static void bob_omb_gone(struct Actor *obj)
     part_leave_ring(obj->part);
 }
 
-static s32 bob_omb_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 bob_omb_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = hammer_contact_check(obj, partner, face);
 
@@ -292,7 +292,7 @@ static s32 bob_omb_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 f
     return CONTACT_PARRIED;
 }
 
-static void bob_omb_stumble(struct Actor *obj)
+static void bob_omb_stumble(Actor *obj)
 {
     obj->pos.x -= 0x80;
     obj->pos.z += obj->work[DROP_FALL_SPEED];
@@ -308,7 +308,7 @@ static void bob_omb_stumble(struct Actor *obj)
     }
 }
 
-static void bob_omb_stumble_end(struct Actor *obj)
+static void bob_omb_stumble_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {

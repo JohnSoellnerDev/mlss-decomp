@@ -5,6 +5,8 @@
 #include "struct/task.h"
 #include "struct/dialog_window.h"
 
+class BorderDrawTask;
+
 /* "Border Jump": the Border Bros. swing the Border Line, and Mario and Luigi have to jump it until the flag
  * has reached the top of the flagpole. Three misses of either brother end the try. */
 
@@ -15,9 +17,9 @@
 class Rope
 {
 public:
-    struct Vec3 points[ROPE_POINTS];
-    struct Vec3 velocities[ROPE_POINTS];
-    struct Vec3 prevPoints[ROPE_POINTS];
+    Vec3 points[ROPE_POINTS];
+    Vec3 velocities[ROPE_POINTS];
+    Vec3 prevPoints[ROPE_POINTS];
 
     u32 gravity; /* added to y each frame */
     u32 damping; /* the part of the speed that stays, 1/256 */
@@ -52,12 +54,12 @@ public:
 class BorderFlagpole
 {
 public:
-    struct MiniObj *pole;
-    struct MiniObj *flag; /* rises while the rope swings */
-    struct MiniObj *fireworks;
-    struct MiniObj *score;
+    MiniObj *pole;
+    MiniObj *flag; /* rises while the rope swings */
+    MiniObj *fireworks;
+    MiniObj *score;
 
-    BorderFlagpole(struct MiniObjList *list);
+    BorderFlagpole(MiniObjList *list);
     virtual ~BorderFlagpole();
     void show_score(u32 score);
 };
@@ -65,18 +67,18 @@ public:
 class BorderJump : public Task
 {
 public:
-    struct MiniObjList *objs;
-    struct BorderBro *bros[2];  /* Mario jumps with A, Luigi with B */
-    struct MiniObj *turners[2]; /* hold the ends of the rope */
-    struct BorderFlagpole *flagpole;
-    struct MissMarks *missMarks;
-    struct Banner *banner;
-    struct Scroller *view;
-    struct Rope *rope;
-    struct TileCanvas *canvas; /* the rope and its shadow are drawn on it */
-    struct DialogWindow *window;
-    struct BorderDrawTask *drawTask;
-    struct Timer wait; /* of the fades */
+    MiniObjList *objs;
+    BorderBro *bros[2];  /* Mario jumps with A, Luigi with B */
+    MiniObj *turners[2]; /* hold the ends of the rope */
+    BorderFlagpole *flagpole;
+    MissMarks *missMarks;
+    Banner *banner;
+    Scroller *view;
+    Rope *rope;
+    TileCanvas *canvas; /* the rope and its shadow are drawn on it */
+    DialogWindow *window;
+    BorderDrawTask *drawTask;
+    Timer wait; /* of the fades */
 
     u32 phase;      /* enum BorderJumpPhase */
     u32 step;       /* within the phase: enum BorderMenuStep, BorderPracticeStep, BorderPlayStep */
@@ -97,7 +99,7 @@ public:
     void play();
     void paused();
     void move_rope();
-    void face(struct MiniObj *obj, s32 x, s32 z);
+    void face(MiniObj *obj, s32 x, s32 z);
     void draw_rope();
 };
 

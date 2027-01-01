@@ -47,21 +47,21 @@ enum ChuckGuyAttack
 /* Row of gLightShapePoints (actor_spawn_hitbox): the spear in CHUCK_GUY_STABS */
 #define HITBOX_CHUCK_GUY_SPEAR 0x1608
 
-static void chuck_guy_ram_return(struct Actor *obj);
-static void chuck_guy_attack_start(struct Actor *obj);
-static void chuck_guy_arrive(struct Actor *obj);
-static void chuck_guy_wait(struct Actor *obj);
-static void chuck_guy_set_off(struct Actor *obj);
-static void chuck_guy_stab_run(struct Actor *obj);
-static void chuck_guy_stab_end(struct Actor *obj);
-static s32 chuck_guy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
-static void chuck_guy_ram_stop(struct Actor *obj);
-static s32 chuck_guy_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static void chuck_guy_ram_end(struct Actor *obj);
+static void chuck_guy_ram_return(Actor *obj);
+static void chuck_guy_attack_start(Actor *obj);
+static void chuck_guy_arrive(Actor *obj);
+static void chuck_guy_wait(Actor *obj);
+static void chuck_guy_set_off(Actor *obj);
+static void chuck_guy_stab_run(Actor *obj);
+static void chuck_guy_stab_end(Actor *obj);
+static s32 chuck_guy_hit_by_jump(Actor *obj, Actor *partner, s32 face);
+static void chuck_guy_ram_stop(Actor *obj);
+static s32 chuck_guy_touch(Actor *obj, Actor *partner, s32 face);
+static void chuck_guy_ram_end(Actor *obj);
 
 /* Only the Chuck Guy that will ram hops (targetZ is its speed upwards); the other one waits for the end of
  * its picture. */
-static void chuck_guy_hop_down(struct Actor *obj)
+static void chuck_guy_hop_down(Actor *obj)
 {
     if (obj->work[CHARGE_VARIANT] != CHUCK_GUY_ATTACK_RAM)
     {
@@ -97,7 +97,7 @@ static void chuck_guy_hop_down(struct Actor *obj)
         play_sound(SE_ENEMY_RUN, -1);
 }
 
-static void chuck_guy_ram_run(struct Actor *obj)
+static void chuck_guy_ram_run(Actor *obj)
 {
     if ((++obj->timer) > 16)
     {
@@ -117,7 +117,7 @@ static void chuck_guy_ram_run(struct Actor *obj)
 }
 
 /* In again from the right. */
-static void chuck_guy_ram_return(struct Actor *obj)
+static void chuck_guy_ram_return(Actor *obj)
 {
     if ((++obj->timer) > 16)
     {
@@ -135,7 +135,7 @@ static void chuck_guy_ram_return(struct Actor *obj)
     }
 }
 
-u32 chuck_guy_ram(struct Actor *obj)
+u32 chuck_guy_ram(Actor *obj)
 {
     obj->work[CHARGE_VARIANT] = CHUCK_GUY_ATTACK_RAM;
     if (obj->work[CHARGE_DELAY] == 0)
@@ -146,7 +146,7 @@ u32 chuck_guy_ram(struct Actor *obj)
 }
 
 /* The arguments: frames until it attacks (0: 48 to 77 by chance) and the speed. */
-u32 chuck_guy_stab(struct Actor *obj)
+u32 chuck_guy_stab(Actor *obj)
 {
     obj->work[CHARGE_VARIANT] = CHUCK_GUY_ATTACK_STAB;
     if (obj->work[CHARGE_DELAY] == 0)
@@ -156,7 +156,7 @@ u32 chuck_guy_stab(struct Actor *obj)
     return 1;
 }
 
-static void chuck_guy_attack_start(struct Actor *obj)
+static void chuck_guy_attack_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -166,7 +166,7 @@ static void chuck_guy_attack_start(struct Actor *obj)
     }
 }
 
-static void chuck_guy_arrive(struct Actor *obj)
+static void chuck_guy_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -189,7 +189,7 @@ static void chuck_guy_arrive(struct Actor *obj)
     }
 }
 
-static void chuck_guy_wait(struct Actor *obj)
+static void chuck_guy_wait(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -202,7 +202,7 @@ static void chuck_guy_wait(struct Actor *obj)
     }
 }
 
-static void chuck_guy_set_off(struct Actor *obj)
+static void chuck_guy_set_off(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -224,7 +224,7 @@ static void chuck_guy_set_off(struct Actor *obj)
     }
 }
 
-static void chuck_guy_stab_run(struct Actor *obj)
+static void chuck_guy_stab_run(Actor *obj)
 {
     s32 stopX;
 
@@ -241,7 +241,7 @@ static void chuck_guy_stab_run(struct Actor *obj)
     }
 }
 
-static void chuck_guy_stab_end(struct Actor *obj)
+static void chuck_guy_stab_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -250,7 +250,7 @@ static void chuck_guy_stab_end(struct Actor *obj)
     }
 }
 
-static s32 chuck_guy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 chuck_guy_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = enemy_hit_by_jump(obj, partner, face);
 
@@ -261,20 +261,20 @@ static s32 chuck_guy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 f
     return CONTACT_PARRIED;
 }
 
-static void chuck_guy_ram_stop(struct Actor *obj)
+static void chuck_guy_ram_stop(Actor *obj)
 {
     sound_stop_song(SE_ENEMY_ROLL);
     obj->state = enemy_go_home_when_there;
 }
 
-static s32 chuck_guy_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 chuck_guy_touch(Actor *obj, Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = chuck_guy_ram_run;
     return 0;
 }
 
-static void chuck_guy_ram_end(struct Actor *obj)
+static void chuck_guy_ram_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {

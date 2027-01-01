@@ -3,9 +3,9 @@
 
 #include "global.h"
 
-struct MenuScript;
+class MenuScript;
 struct ScriptThread;
-struct TextLayer;
-struct TileHeap;
+class TextLayer;
+class TileHeap;
 
 #endif /* GUARD_SCRIPT_MENU_SCRIPT_H */

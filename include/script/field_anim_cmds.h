@@ -3,9 +3,9 @@
 
 #include "global.h"
 
-struct FieldObj;
-struct ScriptTask;
+class FieldObj;
+class ScriptTask;
 struct ScriptThread;
-struct Task;
+class Task;
 
 #endif /* GUARD_SCRIPT_FIELD_ANIM_CMDS_H */

@@ -3,17 +3,17 @@
 
 #include "global.h"
 
-struct CartObj;
+class CartObj;
 struct CartSpawn;
-struct OldCartStep;
-struct OldCartCounter;
-struct OldCartEndBanner;
-struct OldCartFinalBanner;
-struct OldCartGame;
-struct OldCartPopBanner;
-struct OldCartTitle;
-struct Task;
-struct TileRing;
+class OldCartStep;
+class OldCartCounter;
+class OldCartEndBanner;
+class OldCartFinalBanner;
+class OldCartGame;
+class OldCartPopBanner;
+class OldCartTitle;
+class Task;
+class TileRing;
 struct Vec2;
 
 #endif /* GUARD_MINIGAME_OLD_CART_CLASSES_H */

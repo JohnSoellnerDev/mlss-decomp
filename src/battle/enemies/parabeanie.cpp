@@ -25,24 +25,24 @@ enum ParabeanieAction
     PARABEANIE_DASHES = 8
 };
 
-static void parabeanie_swoop_pull_up(struct Actor *obj);
-static void parabeanie_dash_back_off(struct Actor *obj);
-static void parabeanie_swoop_start(struct Actor *obj);
-static void parabeanie_swoop_approach(struct Actor *obj);
-static void parabeanie_swoop_aim(struct Actor *obj);
-static void parabeanie_swoop_go_home(struct Actor *obj);
-static void parabeanie_swoop_end(struct Actor *obj);
-static void parabeanie_dash_start(struct Actor *obj);
-static void parabeanie_dash_approach(struct Actor *obj);
-static void parabeanie_dash_descend(struct Actor *obj);
-static void parabeanie_dash_land(struct Actor *obj);
-static s32 parabeanie_dash_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 parabeanie_dash_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 parabeanie_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void parabeanie_dash_go_home(struct Actor *obj);
-static void parabeanie_dash_end(struct Actor *obj);
+static void parabeanie_swoop_pull_up(Actor *obj);
+static void parabeanie_dash_back_off(Actor *obj);
+static void parabeanie_swoop_start(Actor *obj);
+static void parabeanie_swoop_approach(Actor *obj);
+static void parabeanie_swoop_aim(Actor *obj);
+static void parabeanie_swoop_go_home(Actor *obj);
+static void parabeanie_swoop_end(Actor *obj);
+static void parabeanie_dash_start(Actor *obj);
+static void parabeanie_dash_approach(Actor *obj);
+static void parabeanie_dash_descend(Actor *obj);
+static void parabeanie_dash_land(Actor *obj);
+static s32 parabeanie_dash_touch(Actor *obj, Actor *partner, s32 face);
+static s32 parabeanie_dash_hit_by_jump(Actor *obj, Actor *partner, s32 face);
+static s32 parabeanie_dash_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void parabeanie_dash_go_home(Actor *obj);
+static void parabeanie_dash_end(Actor *obj);
 
-static void parabeanie_swoop_dive(struct Actor *obj)
+static void parabeanie_swoop_dive(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -64,7 +64,7 @@ static void parabeanie_swoop_dive(struct Actor *obj)
     }
 }
 
-static void parabeanie_swoop_pull_up(struct Actor *obj)
+static void parabeanie_swoop_pull_up(Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer < 0)
     {
@@ -82,7 +82,7 @@ static void parabeanie_swoop_pull_up(struct Actor *obj)
     }
 }
 
-static void parabeanie_dash_run(struct Actor *obj)
+static void parabeanie_dash_run(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -103,7 +103,7 @@ static void parabeanie_dash_run(struct Actor *obj)
     }
 }
 
-static void parabeanie_dash_back_off(struct Actor *obj)
+static void parabeanie_dash_back_off(Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer < 0)
     {
@@ -123,7 +123,7 @@ static void parabeanie_dash_back_off(struct Actor *obj)
     }
 }
 
-u32 parabeanie_random(struct Actor *obj)
+u32 parabeanie_random(Actor *obj)
 {
     if (rand_below(1, mt19937_next()) != 0)
         obj->state = parabeanie_swoop_start;
@@ -134,13 +134,13 @@ u32 parabeanie_random(struct Actor *obj)
 }
 
 /* It dives at the hero from the air. */
-u32 parabeanie_swoop(struct Actor *obj)
+u32 parabeanie_swoop(Actor *obj)
 {
     obj->state = parabeanie_swoop_start;
     return 1;
 }
 
-static void parabeanie_swoop_start(struct Actor *obj)
+static void parabeanie_swoop_start(Actor *obj)
 {
     if (!is_unpacking())
     {
@@ -149,7 +149,7 @@ static void parabeanie_swoop_start(struct Actor *obj)
     }
 }
 
-static void parabeanie_swoop_approach(struct Actor *obj)
+static void parabeanie_swoop_approach(Actor *obj)
 {
     obj->targetX = obj->target->part->homeX + 40 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
@@ -164,7 +164,7 @@ static void parabeanie_swoop_approach(struct Actor *obj)
     obj->state = parabeanie_swoop_aim;
 }
 
-static void parabeanie_swoop_aim(struct Actor *obj)
+static void parabeanie_swoop_aim(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -175,13 +175,13 @@ static void parabeanie_swoop_aim(struct Actor *obj)
 }
 
 /* It lands in front of the hero and runs at them. */
-u32 parabeanie_dash(struct Actor *obj)
+u32 parabeanie_dash(Actor *obj)
 {
     obj->state = parabeanie_dash_start;
     return 1;
 }
 
-static void parabeanie_swoop_go_home(struct Actor *obj)
+static void parabeanie_swoop_go_home(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -201,13 +201,13 @@ static void parabeanie_swoop_go_home(struct Actor *obj)
     }
 }
 
-static void parabeanie_swoop_end(struct Actor *obj)
+static void parabeanie_swoop_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
         actor_end_attack(obj);
 }
 
-static void parabeanie_dash_start(struct Actor *obj)
+static void parabeanie_dash_start(Actor *obj)
 {
     if (!is_unpacking())
     {
@@ -216,7 +216,7 @@ static void parabeanie_dash_start(struct Actor *obj)
     }
 }
 
-static void parabeanie_dash_approach(struct Actor *obj)
+static void parabeanie_dash_approach(Actor *obj)
 {
     obj->targetX = obj->target->part->homeX + 40 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
@@ -231,7 +231,7 @@ static void parabeanie_dash_approach(struct Actor *obj)
     obj->state = parabeanie_dash_descend;
 }
 
-static void parabeanie_dash_descend(struct Actor *obj)
+static void parabeanie_dash_descend(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -251,7 +251,7 @@ static void parabeanie_dash_descend(struct Actor *obj)
     }
 }
 
-static void parabeanie_dash_land(struct Actor *obj)
+static void parabeanie_dash_land(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -267,25 +267,25 @@ static void parabeanie_dash_land(struct Actor *obj)
     }
 }
 
-static s32 parabeanie_dash_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 parabeanie_dash_touch(Actor *obj, Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
     return enemy_attack_hit(obj, partner, face);
 }
 
-static s32 parabeanie_dash_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 parabeanie_dash_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
     return enemy_hit_by_jump(obj, partner, face);
 }
 
-static s32 parabeanie_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 parabeanie_dash_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
     return enemy_hit_by_hammer(obj, partner, face);
 }
 
-static void parabeanie_dash_go_home(struct Actor *obj)
+static void parabeanie_dash_go_home(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -305,7 +305,7 @@ static void parabeanie_dash_go_home(struct Actor *obj)
     }
 }
 
-static void parabeanie_dash_end(struct Actor *obj)
+static void parabeanie_dash_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
         actor_end_attack(obj);

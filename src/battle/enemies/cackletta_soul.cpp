@@ -180,8 +180,8 @@ extern s16 gLightningSin[];
 extern u8 gSoulHelperTurns;
 extern u32 gSoulHelperSpot;
 extern u8 gPhantomHammerHero;
-extern struct Actor *gPhantomTarget;
-extern struct Actor *gPhantomHitter;
+extern Actor *gPhantomTarget;
+extern Actor *gPhantomHitter;
 extern s32 gPhantomTargetDx[];
 extern s32 gPhantomTargetDh[];
 
@@ -190,68 +190,68 @@ extern s32 gPhantomTargetDh[];
 
 #define PHANTOM_TRAIL 0x2222
 
-static void soul_lightning_freeze(struct Actor *obj);
-static void soul_lightning_gather(struct Actor *obj);
-static void soul_lightning_shoot(struct Actor *obj);
-static void lightning_strike(struct Actor *obj);
-static void lightning_fade(struct Actor *obj);
-static void lightning_impact(struct Actor *obj);
-static s32 lightning_stretch(struct Actor *obj);
-static void soul_lightning_show(struct Actor *obj);
-static void hero_frozen(struct Actor *obj);
-static void lightning_hand_glow(struct Actor *obj);
-static void soul_lightning_shooting(struct Actor *obj);
-static void soul_lightning_lower_arms(struct Actor *obj);
-static void soul_dark_ball_charge(struct Actor *obj);
-static void soul_phantoms_charge(struct Actor *obj);
-static void soul_phantoms_start(struct Actor *obj);
-static void soul_dark_ball_end(struct Actor *obj);
-static void dark_ball_above_hero(struct Actor *obj);
-static void dark_ball_sink(struct Actor *shot);
-static void dark_ball_remove(struct Actor *obj);
-static s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 face);
-static void soul_phantoms_send(struct Actor *obj);
-static s32 dark_ball_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static void soul_phantoms_end(struct Actor *obj);
-static void phantom_appear(struct Actor *obj);
-static void phantom_vanish(struct Actor *obj);
-static void phantom_move_on(struct Actor *obj);
-static void phantom_face_hero(struct Actor *obj);
-static void phantom_aim(struct Actor *obj);
-static void phantom_dash_start(struct Actor *obj);
-static void phantom_dash(struct Actor *obj);
-static s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face);
-static void phantom_fly_back(struct Actor *obj);
-static void phantom_trail_dash(struct Actor *obj);
-static s32 phantom_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static void phantom_remove(struct Actor *obj);
-static void soul_helper_call_charge(struct Actor *obj);
-static void soul_helper_call_send(struct Actor *obj);
-static void soul_helper_call_end(struct Actor *obj);
-static void helper_take_shape(struct Actor *obj);
-static void soul_helper_shoot_order(struct Actor *obj);
-static void soul_helper_shoot_watch(struct Actor *obj);
-static void soul_helper_shoot_end(struct Actor *obj);
-static void helper_shoot_turn(struct Actor *obj);
-static void helper_shoot_charge(struct Actor *obj);
-static void helper_shoot_open(struct Actor *obj);
-static void helper_shoot_start(struct Actor *obj);
-static void helper_shoot_begin_fan(struct Actor *obj);
-static void helper_shoot_fan(struct Actor *obj);
-static void helper_shoot_change_spot(struct Actor *obj);
-static void helper_shoot_arrive(struct Actor *obj);
-static void helper_shoot_add_shot(struct Actor *obj);
-static void helper_shot_land(struct Actor *obj);
-static void helper_shot_burst(struct Actor *obj);
-static void soul_helper_strike_order(struct Actor *obj);
-static void soul_helper_strike_watch(struct Actor *obj);
-static void helper_strike_wind_up(struct Actor *obj);
-static void helper_strike_go_back(struct Actor *obj);
-static void helper_strike_end(struct Actor *obj);
-static void soul_helper_remove(struct Actor *obj);
-static s32 helper_strike_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
+static void soul_lightning_freeze(Actor *obj);
+static void soul_lightning_gather(Actor *obj);
+static void soul_lightning_shoot(Actor *obj);
+static void lightning_strike(Actor *obj);
+static void lightning_fade(Actor *obj);
+static void lightning_impact(Actor *obj);
+static s32 lightning_stretch(Actor *obj);
+static void soul_lightning_show(Actor *obj);
+static void hero_frozen(Actor *obj);
+static void lightning_hand_glow(Actor *obj);
+static void soul_lightning_shooting(Actor *obj);
+static void soul_lightning_lower_arms(Actor *obj);
+static void soul_dark_ball_charge(Actor *obj);
+static void soul_phantoms_charge(Actor *obj);
+static void soul_phantoms_start(Actor *obj);
+static void soul_dark_ball_end(Actor *obj);
+static void dark_ball_above_hero(Actor *obj);
+static void dark_ball_sink(Actor *shot);
+static void dark_ball_remove(Actor *obj);
+static s32 dark_ball_hit_by_hammer(Actor *shot, Actor *hero, s32 face);
+static void soul_phantoms_send(Actor *obj);
+static s32 dark_ball_touch(Actor *obj, Actor *partner, s32 face);
+static void soul_phantoms_end(Actor *obj);
+static void phantom_appear(Actor *obj);
+static void phantom_vanish(Actor *obj);
+static void phantom_move_on(Actor *obj);
+static void phantom_face_hero(Actor *obj);
+static void phantom_aim(Actor *obj);
+static void phantom_dash_start(Actor *obj);
+static void phantom_dash(Actor *obj);
+static s32 phantom_hit_by_hammer(Actor *obj, Actor *other, s32 face);
+static void phantom_fly_back(Actor *obj);
+static void phantom_trail_dash(Actor *obj);
+static s32 phantom_touch(Actor *obj, Actor *partner, s32 face);
+static void phantom_remove(Actor *obj);
+static void soul_helper_call_charge(Actor *obj);
+static void soul_helper_call_send(Actor *obj);
+static void soul_helper_call_end(Actor *obj);
+static void helper_take_shape(Actor *obj);
+static void soul_helper_shoot_order(Actor *obj);
+static void soul_helper_shoot_watch(Actor *obj);
+static void soul_helper_shoot_end(Actor *obj);
+static void helper_shoot_turn(Actor *obj);
+static void helper_shoot_charge(Actor *obj);
+static void helper_shoot_open(Actor *obj);
+static void helper_shoot_start(Actor *obj);
+static void helper_shoot_begin_fan(Actor *obj);
+static void helper_shoot_fan(Actor *obj);
+static void helper_shoot_change_spot(Actor *obj);
+static void helper_shoot_arrive(Actor *obj);
+static void helper_shoot_add_shot(Actor *obj);
+static void helper_shot_land(Actor *obj);
+static void helper_shot_burst(Actor *obj);
+static void soul_helper_strike_order(Actor *obj);
+static void soul_helper_strike_watch(Actor *obj);
+static void helper_strike_wind_up(Actor *obj);
+static void helper_strike_go_back(Actor *obj);
+static void helper_strike_end(Actor *obj);
+static void soul_helper_remove(Actor *obj);
+static s32 helper_strike_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 
-static void soul_lightning_raise_arms(struct Actor *obj)
+static void soul_lightning_raise_arms(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -267,11 +267,11 @@ static void soul_lightning_raise_arms(struct Actor *obj)
 
 /* The heroes stand still in mid-air until the bolts are gone; their states and those of all they carry are
  * kept meanwhile. */
-static void soul_lightning_freeze(struct Actor *obj)
+static void soul_lightning_freeze(Actor *obj)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *child;
+    Actor *mario;
+    Actor *luigi;
+    Actor *child;
 
     if (obj->sprite->animDone)
         sprite_set_action(obj, SOUL_HOLDS_ARMS_UP, SAME_SPRITE, 0);
@@ -316,7 +316,7 @@ static void soul_lightning_freeze(struct Actor *obj)
     }
 }
 
-static void soul_lightning_gather(struct Actor *obj)
+static void soul_lightning_gather(Actor *obj)
 {
     if (--obj->dx <= 0)
     {
@@ -334,9 +334,9 @@ static void soul_lightning_gather(struct Actor *obj)
 
 /* A bolt is a chain of 13 points between the hand and gLightningTargetX. One that flies over its hero ends at
  * the left edge of the screen. */
-static void actor_take_draw_node(struct Actor *obj, struct SpriteNode *chain)
+static void actor_take_draw_node(Actor *obj, SpriteNode *chain)
 {
-    struct DrawNode *draw = draw_node_take();
+    DrawNode *draw = draw_node_take();
 
     obj->node = draw;
     draw->sprite = obj->sprite;
@@ -345,11 +345,11 @@ static void actor_take_draw_node(struct Actor *obj, struct SpriteNode *chain)
 }
 
 /* A bolt of lightning is a chain of 12 points */
-static void soul_bolt_init(struct Actor *bolt, struct Actor *obj)
+static void soul_bolt_init(Actor *bolt, Actor *obj)
 {
-    struct SpriteNode *last;
+    SpriteNode *last;
     s32 i;
-    struct SpriteNode *node;
+    SpriteNode *node;
 
     bolt->side = SIDE_OUT;
     bolt->target = obj->target;
@@ -366,14 +366,14 @@ static void soul_bolt_init(struct Actor *bolt, struct Actor *obj)
     last->next = NULL;
 }
 
-static void soul_lightning_shoot(struct Actor *obj)
+static void soul_lightning_shoot(Actor *obj)
 {
-    struct Actor *muzzleA;
-    struct Actor *muzzleB;
-    struct Actor *shotA;
-    struct Actor *shotB;
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *muzzleA;
+    Actor *muzzleB;
+    Actor *shotA;
+    Actor *shotB;
+    Actor *mario;
+    Actor *luigi;
     s32 originX;
     s32 originY;
     s32 edgeYA;
@@ -508,11 +508,11 @@ static void soul_lightning_shoot(struct Actor *obj)
     }
 }
 
-static void soul_lightning_unfreeze(struct Actor *obj)
+static void soul_lightning_unfreeze(Actor *obj)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *child;
+    Actor *mario;
+    Actor *luigi;
+    Actor *child;
 
     if (--obj->dx <= 0)
     {
@@ -564,11 +564,11 @@ static void soul_lightning_unfreeze(struct Actor *obj)
     obj->state = NULL;
 }
 
-static void lightning_strike(struct Actor *obj)
+static void lightning_strike(Actor *obj)
 {
-    struct ActorPart *parent;
-    struct Actor *soul;
-    struct Actor *impact;
+    ActorPart *parent;
+    Actor *soul;
+    Actor *impact;
 
     obj->dx += 0x400;
     lightning_stretch(obj);
@@ -618,7 +618,7 @@ static void lightning_strike(struct Actor *obj)
 }
 
 /* In the last 18 frames the bolt gets thinner. */
-static void lightning_fade(struct Actor *obj)
+static void lightning_fade(Actor *obj)
 {
     lightning_stretch(obj);
     if (--obj->timer <= 18)
@@ -626,7 +626,7 @@ static void lightning_fade(struct Actor *obj)
         s32 pa = DIV(gLightningCos[obj->work[BOLT_INDEX]] * 18, obj->timer);
         s32 pb = DIV(gLightningSin[obj->work[BOLT_INDEX]] * 18, obj->timer);
 
-        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
+        OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
         affine->pa = pa;
         affine->pb = pb;
         affine->pc = -pb;
@@ -638,10 +638,10 @@ static void lightning_fade(struct Actor *obj)
 }
 
 /* A low bolt hits a hero on the ground, a high one a hero who is more than 16 pixels up. */
-static void lightning_impact(struct Actor *obj)
+static void lightning_impact(Actor *obj)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (obj->work[BOLT_INDEX] == PARTY_MARIO)
     {
@@ -679,12 +679,12 @@ static void lightning_impact(struct Actor *obj)
 }
 
 /* Lays the points of the bolt between its two ends. What it returns was never set; nobody uses it. */
-static s32 lightning_stretch(struct Actor *obj)
+static s32 lightning_stretch(Actor *obj)
 {
     s32 fromX = obj->targetX / ONE_PIXEL;
     s32 fromY = obj->targetY / ONE_PIXEL;
     s32 fromH = obj->targetZ / ONE_PIXEL;
-    struct SpriteNode *node;
+    SpriteNode *node;
     s32 toX;
     s32 toY;
     s32 toH;
@@ -730,7 +730,7 @@ static s32 lightning_stretch(struct Actor *obj)
     gLightningCos[obj->work[BOLT_INDEX]] = cosScaled;
     gLightningSin[obj->work[BOLT_INDEX]] = sinScaled;
 
-    struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
+    OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
     affine->pa = cosScaled;
     affine->pb = sinScaled;
     affine->pc = -sinScaled;
@@ -759,9 +759,9 @@ static s32 lightning_stretch(struct Actor *obj)
     return pathLength;
 }
 
-static void soul_dark_ball_throw(struct Actor *obj)
+static void soul_dark_ball_throw(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -803,14 +803,14 @@ static void soul_dark_ball_throw(struct Actor *obj)
     }
 }
 
-u32 soul_lightning(struct Actor *obj)
+u32 soul_lightning(Actor *obj)
 {
     obj->state = soul_lightning_show;
     return 1;
 }
 
 /* The pose tells which bolts will fly over their hero, who then must not jump. */
-static void soul_lightning_show(struct Actor *obj)
+static void soul_lightning_show(Actor *obj)
 {
     s32 pattern;
 
@@ -837,52 +837,52 @@ static void soul_lightning_show(struct Actor *obj)
     play_sound(SE_SOUL_SIGNALS, -1);
 }
 
-u32 soul_helper_call(struct Actor *obj)
+u32 soul_helper_call(Actor *obj)
 {
     obj->state = soul_helper_call_charge;
     return 1;
 }
 
 /* The argument is the number of fans he shoots; he changes his spot in between. */
-u32 soul_helper_shoot(struct Actor *obj)
+u32 soul_helper_shoot(Actor *obj)
 {
     obj->state = soul_helper_shoot_order;
     return 1;
 }
 
-u32 soul_helper_dismiss(struct Actor *obj)
+u32 soul_helper_dismiss(Actor *obj)
 {
     obj->state = soul_helper_remove;
     return 1;
 }
 
-u32 soul_helper_strike(struct Actor *obj)
+u32 soul_helper_strike(Actor *obj)
 {
     obj->state = soul_helper_strike_order;
     return 1;
 }
 
-u32 soul_dark_ball(struct Actor *obj)
+u32 soul_dark_ball(Actor *obj)
 {
     obj->state = soul_dark_ball_charge;
     return 1;
 }
 
-u32 soul_phantoms(struct Actor *obj)
+u32 soul_phantoms(Actor *obj)
 {
     obj->state = soul_phantoms_charge;
     return 1;
 }
 
-static void hero_frozen(struct Actor *obj) {}
+static void hero_frozen(Actor *obj) {}
 
-static void lightning_hand_glow(struct Actor *obj)
+static void lightning_hand_glow(Actor *obj)
 {
     if (obj->child == NULL)
         actor_release(obj);
 }
 
-static void soul_lightning_shooting(struct Actor *obj)
+static void soul_lightning_shooting(Actor *obj)
 {
     if (--obj->dx <= 0)
     {
@@ -897,7 +897,7 @@ static void soul_lightning_shooting(struct Actor *obj)
     }
 }
 
-static void soul_lightning_lower_arms(struct Actor *obj)
+static void soul_lightning_lower_arms(Actor *obj)
 {
     if (--obj->dx <= 0)
     {
@@ -912,7 +912,7 @@ static void soul_lightning_lower_arms(struct Actor *obj)
     }
 }
 
-static void soul_dark_ball_charge(struct Actor *obj)
+static void soul_dark_ball_charge(Actor *obj)
 {
     sprite_set_action(obj, SOUL_CHARGES_BALL, SAME_SPRITE, 0);
     effect_spawn_at(EFFECT_SOUL_CHARGES_BALL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -921,7 +921,7 @@ static void soul_dark_ball_charge(struct Actor *obj)
     obj->state = soul_dark_ball_throw;
 }
 
-static void soul_phantoms_charge(struct Actor *obj)
+static void soul_phantoms_charge(Actor *obj)
 {
     sprite_set_action(obj, SOUL_CALLS_PHANTOMS, SAME_SPRITE, 0);
     effect_spawn_at(EFFECT_SOUL_CALLS_PHANTOMS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -929,7 +929,7 @@ static void soul_phantoms_charge(struct Actor *obj)
     obj->state = soul_phantoms_start;
 }
 
-static void soul_phantoms_start(struct Actor *obj)
+static void soul_phantoms_start(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -940,7 +940,7 @@ static void soul_phantoms_start(struct Actor *obj)
     }
 }
 
-static void soul_dark_ball_end(struct Actor *obj)
+static void soul_dark_ball_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -949,7 +949,7 @@ static void soul_dark_ball_end(struct Actor *obj)
     }
 }
 
-static void dark_ball_above_hero(struct Actor *obj)
+static void dark_ball_above_hero(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -963,7 +963,7 @@ static void dark_ball_above_hero(struct Actor *obj)
 }
 
 /* Every blow takes 51/256 off the damage. */
-static void dark_ball_sink(struct Actor *shot)
+static void dark_ball_sink(Actor *shot)
 {
     s32 cut;
 
@@ -999,13 +999,13 @@ static void dark_ball_sink(struct Actor *shot)
     }
 }
 
-static void dark_ball_remove(struct Actor *obj)
+static void dark_ball_remove(Actor *obj)
 {
     actor_release(obj);
 }
 
 /* Flies up again in another colour; the fourth time it bursts. */
-static s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 face)
+static s32 dark_ball_hit_by_hammer(Actor *shot, Actor *hero, s32 face)
 {
     s32 result = hammer_contact_check(shot, hero, face);
 
@@ -1059,9 +1059,9 @@ static s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 f
 }
 
 /* Six phantoms, 80 frames apart. */
-static void soul_phantoms_send(struct Actor *obj)
+static void soul_phantoms_send(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     obj->work[TURN_TIME] -= 1;
     if (obj->work[TURN_TIME] <= 0)
@@ -1100,12 +1100,12 @@ static void soul_phantoms_send(struct Actor *obj)
     }
 }
 
-static s32 dark_ball_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 dark_ball_touch(Actor *obj, Actor *partner, s32 face)
 {
     return -1;
 }
 
-static void soul_phantoms_end(struct Actor *obj)
+static void soul_phantoms_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1114,7 +1114,7 @@ static void soul_phantoms_end(struct Actor *obj)
     }
 }
 
-static void phantom_appear(struct Actor *obj)
+static void phantom_appear(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1125,7 +1125,7 @@ static void phantom_appear(struct Actor *obj)
 }
 
 /* Turns up at two places first and then beside one of the heroes. */
-static void phantom_vanish(struct Actor *obj)
+static void phantom_vanish(Actor *obj)
 {
     if (--obj->work[TURN_TIME] <= 0)
     {
@@ -1157,7 +1157,7 @@ static void phantom_vanish(struct Actor *obj)
     }
 }
 
-static void phantom_move_on(struct Actor *obj)
+static void phantom_move_on(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1187,11 +1187,11 @@ static void phantom_move_on(struct Actor *obj)
     }
 }
 
-static void phantom_face_hero(struct Actor *obj)
+static void phantom_face_hero(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct ActorPart *hero = gWorld->slots[obj->work[TURN_SIDE] + SLOT_MARIO]->body.part;
+        ActorPart *hero = gWorld->slots[obj->work[TURN_SIDE] + SLOT_MARIO]->body.part;
 
         obj->pos.x = hero->homeX + 56 * ONE_PIXEL;
         obj->pos.y = hero->homeY + 2 * ONE_PIXEL;
@@ -1202,7 +1202,7 @@ static void phantom_face_hero(struct Actor *obj)
     }
 }
 
-static void phantom_aim(struct Actor *obj)
+static void phantom_aim(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1213,10 +1213,10 @@ static void phantom_aim(struct Actor *obj)
 }
 
 /* A trail of four sprites goes with it, a child with dh PHANTOM_TRAIL. */
-static void phantom_dash_start(struct Actor *obj)
+static void phantom_dash_start(Actor *obj)
 {
-    struct Actor *child;
-    struct SpriteNode *slot;
+    Actor *child;
+    SpriteNode *slot;
     s32 i;
 
     if (--obj->timer <= 0)
@@ -1252,7 +1252,7 @@ static void phantom_dash_start(struct Actor *obj)
     }
 }
 
-static void phantom_dash(struct Actor *obj)
+static void phantom_dash(Actor *obj)
 {
     obj->pos.x -= 0x280;
     if (obj->pos.x / ONE_PIXEL <= -32)
@@ -1260,7 +1260,7 @@ static void phantom_dash(struct Actor *obj)
 }
 
 /* It flies to the soul or one of her other parts, by chance, and hurts it. */
-static s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
+static s32 phantom_hit_by_hammer(Actor *obj, Actor *other, s32 face)
 {
     u32 contact = hammer_contact_check(obj, other, face);
     s32 i;
@@ -1268,8 +1268,8 @@ static s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 fac
     s32 slotBase;
     s32 walkSlot;
     u8 idx;
-    struct Actor *child;
-    struct ActorPart *walk;
+    Actor *child;
+    ActorPart *walk;
 
     if (contact != CONTACT_PARRIED)
         return contact;
@@ -1321,7 +1321,7 @@ static s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 fac
     return CONTACT_PARRIED;
 }
 
-static void phantom_fly_back(struct Actor *obj)
+static void phantom_fly_back(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -1334,7 +1334,7 @@ static void phantom_fly_back(struct Actor *obj)
 
     if (obj->motionLeft == 0)
     {
-        struct Actor *shooter = &gWorld->slots[gPhantomHammerHero + SLOT_MARIO]->body;
+        Actor *shooter = &gWorld->slots[gPhantomHammerHero + SLOT_MARIO]->body;
 
         if (gPhantomTarget != NULL)
         {
@@ -1350,9 +1350,9 @@ static void phantom_fly_back(struct Actor *obj)
     }
 }
 
-static void phantom_trail_dash(struct Actor *obj)
+static void phantom_trail_dash(Actor *obj)
 {
-    struct SpriteNode *node;
+    SpriteNode *node;
     s32 carry = obj->pos.x;
 
     obj->pos.x = carry - 0x280;
@@ -1369,9 +1369,9 @@ static void phantom_trail_dash(struct Actor *obj)
         actor_release(obj);
 }
 
-static s32 phantom_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 phantom_touch(Actor *obj, Actor *partner, s32 face)
 {
-    struct Actor *child;
+    Actor *child;
 
     effect_spawn_at(EFFECT_PHANTOM_HITS_HERO, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
@@ -1388,12 +1388,12 @@ static s32 phantom_touch(struct Actor *obj, struct Actor *partner, s32 face)
     return 0;
 }
 
-static void phantom_remove(struct Actor *obj)
+static void phantom_remove(Actor *obj)
 {
     actor_release(obj);
 }
 
-static void soul_helper_call_charge(struct Actor *obj)
+static void soul_helper_call_charge(Actor *obj)
 {
     sprite_set_action(obj, SOUL_CALLS_HELPER, SAME_SPRITE, 0);
     effect_spawn_at(EFFECT_SOUL_CALLS_HELPER, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -1403,9 +1403,9 @@ static void soul_helper_call_charge(struct Actor *obj)
 }
 
 /* He hovers at one of two spots. */
-static void soul_helper_call_send(struct Actor *obj)
+static void soul_helper_call_send(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
     u32 side;
 
     if (obj->sprite->animDone)
@@ -1454,7 +1454,7 @@ static void soul_helper_call_send(struct Actor *obj)
     }
 }
 
-static void soul_helper_call_end(struct Actor *obj)
+static void soul_helper_call_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1463,7 +1463,7 @@ static void soul_helper_call_end(struct Actor *obj)
     }
 }
 
-static void helper_take_shape(struct Actor *obj)
+static void helper_take_shape(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1484,7 +1484,7 @@ static void helper_take_shape(struct Actor *obj)
     }
 }
 
-static void soul_helper_shoot_order(struct Actor *obj)
+static void soul_helper_shoot_order(Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -1492,7 +1492,7 @@ static void soul_helper_shoot_order(struct Actor *obj)
     }
     else
     {
-        struct Actor *child;
+        Actor *child;
 
         sprite_set_action(obj, SOUL_OPENS_MOUTH, SAME_SPRITE, 0);
         obj->state = soul_helper_shoot_watch;
@@ -1503,7 +1503,7 @@ static void soul_helper_shoot_order(struct Actor *obj)
     }
 }
 
-static void soul_helper_shoot_watch(struct Actor *obj)
+static void soul_helper_shoot_watch(Actor *obj)
 {
     if (obj->child->state == NULL)
     {
@@ -1512,7 +1512,7 @@ static void soul_helper_shoot_watch(struct Actor *obj)
     }
 }
 
-static void soul_helper_shoot_end(struct Actor *obj)
+static void soul_helper_shoot_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1522,7 +1522,7 @@ static void soul_helper_shoot_end(struct Actor *obj)
     }
 }
 
-static void helper_shoot_turn(struct Actor *obj)
+static void helper_shoot_turn(Actor *obj)
 {
     if (gSoulHelperSpot == HELPER_SPOT_FRONT)
         sprite_set_action(obj, HELPER_LIFTS_HEADGEAR_FRONT, SPRITE_SOUL_HELPER, 0);
@@ -1532,7 +1532,7 @@ static void helper_shoot_turn(struct Actor *obj)
     obj->state = helper_shoot_charge;
 }
 
-static void helper_shoot_charge(struct Actor *obj)
+static void helper_shoot_charge(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1546,7 +1546,7 @@ static void helper_shoot_charge(struct Actor *obj)
     }
 }
 
-static void helper_shoot_open(struct Actor *obj)
+static void helper_shoot_open(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -1559,7 +1559,7 @@ static void helper_shoot_open(struct Actor *obj)
     }
 }
 
-static void helper_shoot_start(struct Actor *obj)
+static void helper_shoot_start(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1568,7 +1568,7 @@ static void helper_shoot_start(struct Actor *obj)
     }
 }
 
-static void helper_shoot_begin_fan(struct Actor *obj)
+static void helper_shoot_begin_fan(Actor *obj)
 {
     sprite_set_action(obj, HELPER_SHOOTS, SPRITE_SOUL_HELPER, 0);
     obj->state = helper_shoot_fan;
@@ -1576,7 +1576,7 @@ static void helper_shoot_begin_fan(struct Actor *obj)
     obj->work[HELPER_SHOT] = 0;
 }
 
-static void helper_shoot_fan(struct Actor *obj)
+static void helper_shoot_fan(Actor *obj)
 {
     obj->work[HELPER_PAUSE] -= 1;
     if (obj->work[HELPER_PAUSE] <= 0)
@@ -1598,7 +1598,7 @@ static void helper_shoot_fan(struct Actor *obj)
     }
 }
 
-static void helper_shoot_change_spot(struct Actor *obj)
+static void helper_shoot_change_spot(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1637,21 +1637,21 @@ static void helper_shoot_change_spot(struct Actor *obj)
     }
 }
 
-static void helper_shoot_arrive(struct Actor *obj)
+static void helper_shoot_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
         obj->state = helper_shoot_turn;
 }
 
 /* Six shots along a line across the heroes' places, from the far end if he hovers at the other spot. */
-static void helper_shoot_add_shot(struct Actor *obj)
+static void helper_shoot_add_shot(Actor *obj)
 {
     s32 place = obj->work[HELPER_SHOT];
     s32 stepX;
     s32 stepY;
     s32 destX;
     s32 destY;
-    struct Actor *child;
+    Actor *child;
 
     if (gSoulHelperSpot != HELPER_SPOT_FRONT)
         place = 5 - place;
@@ -1689,7 +1689,7 @@ static void helper_shoot_add_shot(struct Actor *obj)
     contact_list_add_enemy(child);
 }
 
-static void helper_shot_land(struct Actor *obj)
+static void helper_shot_land(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1699,13 +1699,13 @@ static void helper_shot_land(struct Actor *obj)
     }
 }
 
-static void helper_shot_burst(struct Actor *obj)
+static void helper_shot_burst(Actor *obj)
 {
     if (obj->sprite->animDone)
         actor_release(obj);
 }
 
-static void soul_helper_strike_order(struct Actor *obj)
+static void soul_helper_strike_order(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1719,7 +1719,7 @@ static void soul_helper_strike_order(struct Actor *obj)
         }
         else
         {
-            struct Actor *child = obj->child;
+            Actor *child = obj->child;
 
             child->targetX = obj->target->part->homeX + 28 * ONE_PIXEL;
             child->targetY = obj->target->part->homeY;
@@ -1740,7 +1740,7 @@ static void soul_helper_strike_order(struct Actor *obj)
     }
 }
 
-static void soul_helper_strike_watch(struct Actor *obj)
+static void soul_helper_strike_watch(Actor *obj)
 {
     if (obj->work[HELPER_WATCH_OUTCOME] != 0)
     {
@@ -1753,7 +1753,7 @@ static void soul_helper_strike_watch(struct Actor *obj)
     }
 }
 
-static void helper_strike_wind_up(struct Actor *obj)
+static void helper_strike_wind_up(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1766,7 +1766,7 @@ static void helper_strike_wind_up(struct Actor *obj)
     }
 }
 
-static void helper_strike_go_back(struct Actor *obj)
+static void helper_strike_go_back(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -1796,11 +1796,11 @@ static void helper_strike_go_back(struct Actor *obj)
     }
 }
 
-static void helper_strike_end(struct Actor *obj)
+static void helper_strike_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        struct ActorPart *mainObj;
+        ActorPart *mainObj;
 
         obj->state = NULL;
         mainObj = obj->part;
@@ -1809,7 +1809,7 @@ static void helper_strike_end(struct Actor *obj)
     }
 }
 
-static void soul_helper_remove(struct Actor *obj)
+static void soul_helper_remove(Actor *obj)
 {
     effect_spawn_at(EFFECT_HELPER_GONE, obj->child->baseX / ONE_PIXEL, obj->child->baseY / ONE_PIXEL,
                     obj->child->baseZ / ONE_PIXEL, obj->child);
@@ -1820,10 +1820,10 @@ static void soul_helper_remove(struct Actor *obj)
 }
 
 /* That is his end. */
-static s32 helper_strike_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 helper_strike_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 result = hammer_contact_check(obj, partner, face);
-    struct ActorPart *part;
+    ActorPart *part;
 
     if (result != CONTACT_PARRIED)
         return result;

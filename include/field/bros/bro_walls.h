@@ -3,6 +3,6 @@
 
 #include "global.h"
 
-struct FieldObj;
+class FieldObj;
 
 #endif /* GUARD_FIELD_BROS_BRO_WALLS_H */

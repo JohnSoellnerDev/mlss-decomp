@@ -51,25 +51,25 @@ extern s8 gPoisonChancePct[];
 extern s8 gDownChancePct[];
 extern s8 gStatChancePct[];
 
-static void status_mark_down(struct ActorPart *obj);
-static void status_mark_poison_short(struct ActorPart *obj);
-static void status_mark_poison(struct ActorPart *obj);
-static void status_mark_stats(struct ActorPart *obj);
-static void status_mark_heavy(struct ActorPart *obj);
-static void status_mark_light(struct ActorPart *obj);
-static bool status_try_poison(struct ActorPart *battler, s32 chance);
-static bool status_try_no_jump(struct ActorPart *battler, s32 chance);
-static bool status_try_no_hammer(struct ActorPart *battler, s32 chance);
-static bool status_try_no_hand(struct ActorPart *battler, s32 chance);
-static bool status_try_no_items(struct ActorPart *battler, s32 chance);
-static void bro_get_up_start(struct TaskNode *task);
+static void status_mark_down(ActorPart *obj);
+static void status_mark_poison_short(ActorPart *obj);
+static void status_mark_poison(ActorPart *obj);
+static void status_mark_stats(ActorPart *obj);
+static void status_mark_heavy(ActorPart *obj);
+static void status_mark_light(ActorPart *obj);
+static bool status_try_poison(ActorPart *battler, s32 chance);
+static bool status_try_no_jump(ActorPart *battler, s32 chance);
+static bool status_try_no_hammer(ActorPart *battler, s32 chance);
+static bool status_try_no_hand(ActorPart *battler, s32 chance);
+static bool status_try_no_items(ActorPart *battler, s32 chance);
+static void bro_get_up_start(TaskNode *task);
 
 /* One mark for each battler, and for an enemy also the arrows of changed stats. The stars of STATUS_DOWN go
  * on turning while nothing is drawn. */
 void status_marks_update(void)
 {
-    struct ActorPart **slot;
-    struct ActorPart *unit;
+    ActorPart **slot;
+    ActorPart *unit;
     s32 i;
 
     slot = gWorld->slots;
@@ -117,11 +117,11 @@ void status_marks_update(void)
 }
 
 /* STATUS_DOWN: two stars circle over the head. */
-static void status_mark_down(struct ActorPart *obj)
+static void status_mark_down(ActorPart *obj)
 {
-    struct Sprite *sprite;
-    struct OamNode *star;
-    struct OamNode *other;
+    Sprite *sprite;
+    OamNode *star;
+    OamNode *other;
     u8 step;
 
     if (--obj->markTimer == 0)
@@ -165,7 +165,7 @@ static void status_mark_down(struct ActorPart *obj)
 }
 
 /* STATUS_POISON_SHORT: a picture that goes up and down. */
-static void status_mark_poison_short(struct ActorPart *obj)
+static void status_mark_poison_short(ActorPart *obj)
 {
     if (--obj->markTimer == 0)
     {
@@ -176,12 +176,12 @@ static void status_mark_poison_short(struct ActorPart *obj)
     }
 
     /* Draws a poison mark over the battler; it goes up for five steps and back down for three. */
-    struct Sprite *sprite;
+    Sprite *sprite;
     sprite = obj->body.sprite;
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && !sprite->hidden)
     {
-        struct OamNode *oam = gActiveObjList->oamCur;
-        struct OamNode *ringPrev;
+        OamNode *oam = gActiveObjList->oamCur;
+        OamNode *ringPrev;
         s32 top;
         s32 rest;
         s32 screenY;
@@ -218,7 +218,7 @@ static void status_mark_poison_short(struct ActorPart *obj)
 }
 
 /* STATUS_POISON: the same with another picture, which passes the middle of its way faster. */
-static void status_mark_poison(struct ActorPart *obj)
+static void status_mark_poison(ActorPart *obj)
 {
     if (--obj->markTimer == 0)
     {
@@ -233,12 +233,12 @@ static void status_mark_poison(struct ActorPart *obj)
     }
 
     /* Draws a poison mark over the battler; it goes up for five steps and back down for three. */
-    struct Sprite *sprite;
+    Sprite *sprite;
     sprite = obj->body.sprite;
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && !sprite->hidden)
     {
-        struct OamNode *oam = gActiveObjList->oamCur;
-        struct OamNode *ringPrev;
+        OamNode *oam = gActiveObjList->oamCur;
+        OamNode *ringPrev;
         s32 top;
         s32 rest;
         s32 screenY;
@@ -275,10 +275,10 @@ static void status_mark_poison(struct ActorPart *obj)
 }
 
 /* The changed stats take turns, 64 frames each: the stat's name and an arrow up or down that hops. */
-static void status_mark_stats(struct ActorPart *obj)
+static void status_mark_stats(ActorPart *obj)
 {
     s16 stat = obj->statMark;
-    struct Sprite *sprite;
+    Sprite *sprite;
     s32 attr2;
 
     if (!gWorld->marksHeld && gWorld->frameCount % 64 == 32)
@@ -301,8 +301,8 @@ static void status_mark_stats(struct ActorPart *obj)
     sprite = obj->body.sprite;
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && !sprite->hidden)
     {
-        struct OamNode *name = gActiveObjList->oamCur;
-        struct OamNode *arrow = name->next;
+        OamNode *name = gActiveObjList->oamCur;
+        OamNode *arrow = name->next;
         s32 bob;
         s32 arrowY;
 
@@ -340,11 +340,11 @@ static void status_mark_stats(struct ActorPart *obj)
 }
 
 /* STATUS_HEAVY: a weight that comes down on the bro; its frames differ in length (gHeavyMarkTimes). */
-static void status_mark_heavy(struct ActorPart *obj)
+static void status_mark_heavy(ActorPart *obj)
 {
-    struct Sprite *sprite;
-    struct OamNode *left;
-    struct OamNode *right;
+    Sprite *sprite;
+    OamNode *left;
+    OamNode *right;
     s32 remaining = obj->markTimer - 1;
     s16 bank;
     s32 y;
@@ -393,11 +393,11 @@ static void status_mark_heavy(struct ActorPart *obj)
 }
 
 /* STATUS_LIGHT: five feathers rise beside the bro one after the other, swaying as they go. */
-static void status_mark_light(struct ActorPart *obj)
+static void status_mark_light(ActorPart *obj)
 {
-    struct Sprite *sprite;
-    struct OamNode *firstNode;
-    struct OamNode *node;
+    Sprite *sprite;
+    OamNode *firstNode;
+    OamNode *node;
     s32 x;
     s32 y;
     s16 bank;
@@ -459,7 +459,7 @@ static void status_mark_light(struct ActorPart *obj)
 
 /* Tries to inflict the first status that `mask` (enum BattleStatus) names; returns 1 when it takes hold.
  * `value` is the chance in percent, or for the stats the factor, with the chance in `extra`. */
-bool status_inflict(struct ActorPart *battler, u32 mask, s32 value, u32 extra)
+bool status_inflict(ActorPart *battler, u32 mask, s32 value, u32 extra)
 {
     if (mask & STATUS_POISON_SHORT)
         return status_try_poison_short(battler, value);
@@ -491,7 +491,7 @@ bool status_inflict(struct ActorPart *battler, u32 mask, s32 value, u32 extra)
 }
 
 /* Copies the statuses of a battler, their turns and the state of its marks. */
-void status_copy(struct ActorPart *src, struct ActorPart *dst)
+void status_copy(ActorPart *src, ActorPart *dst)
 {
     dst->powScale = src->powScale;
     dst->defScale = src->defScale;
@@ -526,7 +526,7 @@ static bool status_takes_hold(s32 chance, s32 resist)
 
 /* Some trousers take 30 or 60 off the chance on a bro. An enemy is immune, always hit or in between by its
  * class (gPoisonChancePct); the mark shows at once unless one of STATUS_NO_TURN is there. */
-bool status_try_poison_short(struct ActorPart *battler, s32 chance)
+bool status_try_poison_short(ActorPart *battler, s32 chance)
 {
     /* A battler has only one kind of poison at a time. A bug: gearStat is a GEAR_EFFECT_* less 1, but it is
      * compared with the effect itself. So the trousers whose effect comes next in the enum help: against
@@ -578,7 +578,7 @@ bool status_try_poison_short(struct ActorPart *battler, s32 chance)
     return 1;
 }
 
-static bool status_try_poison(struct ActorPart *battler, s32 chance)
+static bool status_try_poison(ActorPart *battler, s32 chance)
 {
     /* A battler has only one kind of poison at a time. A bug: gearStat is a GEAR_EFFECT_* less 1, but it is
      * compared with the effect itself. So the trousers whose effect comes next in the enum help: against
@@ -631,7 +631,7 @@ static bool status_try_poison(struct ActorPart *battler, s32 chance)
 }
 
 /* `mask`: STATUS_POW, STATUS_DEF, STATUS_SPEED */
-void status_end_stats(struct ActorPart *battler, u32 mask)
+void status_end_stats(ActorPart *battler, u32 mask)
 {
     if (mask & STATUS_POW)
         battler->powScale = 0x100;
@@ -643,7 +643,7 @@ void status_end_stats(struct ActorPart *battler, u32 mask)
 }
 
 /* Remembers which sprite of the battler is in front: its marks go before that one. */
-void part_cache_front_sprite(struct ActorPart *obj)
+void part_cache_front_sprite(ActorPart *obj)
 {
     if (obj->turns.frontCached == 0)
     {
@@ -654,10 +654,10 @@ void part_cache_front_sprite(struct ActorPart *obj)
 
 /* How long the battler stays down (0-2 turns) depends on two rolls. For a bro the stache of the attacker
  * against its own counts as well. */
-bool status_try_down(struct ActorPart *battler, s32 value)
+bool status_try_down(ActorPart *battler, s32 value)
 {
     u8 kind;
-    struct World *world;
+    World *world;
     s32 penalty;
     s32 divisor;
     s32 rate;
@@ -755,7 +755,7 @@ bool status_try_down(struct ActorPart *battler, s32 value)
 }
 
 /* Only for a bro: with half the chance, for one turn, and not while it can't act already. */
-bool status_try_tripped(struct ActorPart *battler, s32 chance)
+bool status_try_tripped(ActorPart *battler, s32 chance)
 {
     u8 kind;
 
@@ -785,7 +785,7 @@ bool status_try_tripped(struct ActorPart *battler, s32 chance)
 
 /* Returns 1 when the roll succeeds. A battler with STATUS_LIGHT only loses that: for good or, when it comes
  * from its trousers, for the 4 turns the new status would have lasted (status_end_weight). */
-bool status_try_heavy(struct ActorPart *battler, s32 chance)
+bool status_try_heavy(ActorPart *battler, s32 chance)
 {
     u16 before;
 
@@ -820,7 +820,7 @@ bool status_try_heavy(struct ActorPart *battler, s32 chance)
 }
 
 /* The same the other way round */
-bool status_try_light(struct ActorPart *battler, s32 chance)
+bool status_try_light(ActorPart *battler, s32 chance)
 {
     u16 before;
 
@@ -854,7 +854,7 @@ bool status_try_light(struct ActorPart *battler, s32 chance)
     return 1;
 }
 
-static bool status_try_no_jump(struct ActorPart *battler, s32 chance)
+static bool status_try_no_jump(ActorPart *battler, s32 chance)
 {
     if (battler->status & STATUS_NO_JUMP)
         return 0;
@@ -867,7 +867,7 @@ static bool status_try_no_jump(struct ActorPart *battler, s32 chance)
     return 1;
 }
 
-static bool status_try_no_hammer(struct ActorPart *battler, s32 chance)
+static bool status_try_no_hammer(ActorPart *battler, s32 chance)
 {
     if (battler->status & STATUS_NO_HAMMER)
         return 0;
@@ -880,7 +880,7 @@ static bool status_try_no_hammer(struct ActorPart *battler, s32 chance)
     return 1;
 }
 
-static bool status_try_no_hand(struct ActorPart *battler, s32 chance)
+static bool status_try_no_hand(ActorPart *battler, s32 chance)
 {
     if (battler->status & STATUS_NO_HAND)
         return 0;
@@ -893,7 +893,7 @@ static bool status_try_no_hand(struct ActorPart *battler, s32 chance)
     return 1;
 }
 
-static bool status_try_no_items(struct ActorPart *battler, s32 chance)
+static bool status_try_no_items(ActorPart *battler, s32 chance)
 {
     if (battler->status & STATUS_NO_ITEMS)
         return 0;
@@ -909,7 +909,7 @@ static bool status_try_no_items(struct ActorPart *battler, s32 chance)
 /* `factor` (8.8) becomes powScale for 5 turns. A factor of 1 or more always works; a lower one needs a roll,
  * from whose chance an enemy takes a third of what its class in gStatChancePct lacks to 100% (0%: it is
  * immune). */
-bool status_change_pow(struct ActorPart *battler, u16 factor, s32 chance)
+bool status_change_pow(ActorPart *battler, u16 factor, s32 chance)
 {
     if (factor < 256)
     {
@@ -954,7 +954,7 @@ bool status_change_pow(struct ActorPart *battler, u16 factor, s32 chance)
     return 1;
 }
 
-bool status_change_def(struct ActorPart *battler, u16 factor, s32 chance)
+bool status_change_def(ActorPart *battler, u16 factor, s32 chance)
 {
     if (factor < 256)
     {
@@ -999,7 +999,7 @@ bool status_change_def(struct ActorPart *battler, u16 factor, s32 chance)
     return 1;
 }
 
-bool status_change_speed(struct ActorPart *battler, u16 factor, s32 chance)
+bool status_change_speed(ActorPart *battler, u16 factor, s32 chance)
 {
     if (factor < 256)
     {
@@ -1044,7 +1044,7 @@ bool status_change_speed(struct ActorPart *battler, u16 factor, s32 chance)
     return 1;
 }
 
-void status_end_down(struct ActorPart *battler)
+void status_end_down(ActorPart *battler)
 {
     if (battler->status & STATUS_DOWN)
     {
@@ -1055,7 +1055,7 @@ void status_end_down(struct ActorPart *battler)
         {
             if (battler->turns.statusEnds == 0)
             {
-                struct TaskNode *task = blocking_task_add(bro_get_up_start);
+                TaskNode *task = blocking_task_add(bro_get_up_start);
 
                 task->obj = battler;
                 battler->turns.statusEnds = 1;
@@ -1069,7 +1069,7 @@ void status_end_down(struct ActorPart *battler)
 }
 
 /* A bro with trousers that make it heavy or light gets that back. */
-void status_end_weight(struct ActorPart *battler)
+void status_end_weight(ActorPart *battler)
 {
     if (battler->turns.weight != 0)
     {
@@ -1103,13 +1103,13 @@ void status_end_weight(struct ActorPart *battler)
     }
 }
 
-void status_end_poison(struct ActorPart *battler)
+void status_end_poison(ActorPart *battler)
 {
     if (battler->status & STATUS_POISONED)
     {
         if (battler->id < 0 && battler->turns.statusEnds == 0)
         {
-            struct TaskNode *task = blocking_task_add(bro_cured_load);
+            TaskNode *task = blocking_task_add(bro_cured_load);
 
             task->obj = battler;
             battler->turns.statusEnds = 1;
@@ -1119,12 +1119,12 @@ void status_end_poison(struct ActorPart *battler)
     }
 }
 
-void status_end_sealed(struct ActorPart *battler)
+void status_end_sealed(ActorPart *battler)
 {
     battler->status &= ~STATUS_SEALED;
 }
 
-void status_end_pow_down(struct ActorPart *battler)
+void status_end_pow_down(ActorPart *battler)
 {
     if (battler->status & STATUS_POW_DOWN)
     {
@@ -1133,7 +1133,7 @@ void status_end_pow_down(struct ActorPart *battler)
     }
 }
 
-void status_end_def_down(struct ActorPart *battler)
+void status_end_def_down(ActorPart *battler)
 {
     if (battler->status & STATUS_DEF_DOWN)
     {
@@ -1142,7 +1142,7 @@ void status_end_def_down(struct ActorPart *battler)
     }
 }
 
-void status_end_speed_down(struct ActorPart *battler)
+void status_end_speed_down(ActorPart *battler)
 {
     if (battler->status & STATUS_SPEED_DOWN)
     {
@@ -1152,9 +1152,9 @@ void status_end_speed_down(struct ActorPart *battler)
 }
 
 /* The bro shakes off the poison: loads the picture first, then plays it. */
-void bro_cured_load(struct TaskNode *task)
+void bro_cured_load(TaskNode *task)
 {
-    struct ActorPart *bro = task->obj;
+    ActorPart *bro = task->obj;
 
     if (bro->body.side == SIDE_HERO)
     {
@@ -1168,11 +1168,11 @@ void bro_cured_load(struct TaskNode *task)
     }
 }
 
-void bro_cured_start(struct TaskNode *task)
+void bro_cured_start(TaskNode *task)
 {
     if (!is_unpacking())
     {
-        struct ActorPart *bro = task->obj;
+        ActorPart *bro = task->obj;
 
         sprite_set_action(&bro->body, ONLY_ACTION,
                           bro->id == PART_ID_MARIO ? SPRITE_MARIO_CURED : SPRITE_LUIGI_CURED, 0);
@@ -1182,7 +1182,7 @@ void bro_cured_start(struct TaskNode *task)
     }
 }
 
-void bro_cured_wait(struct TaskNode *task)
+void bro_cured_wait(TaskNode *task)
 {
     if (task->timer != 0 && --task->timer != 0)
         return;
@@ -1191,10 +1191,10 @@ void bro_cured_wait(struct TaskNode *task)
     task->fn = bro_cured_finish;
 }
 
-void bro_cured_finish(struct TaskNode *task)
+void bro_cured_finish(TaskNode *task)
 {
-    struct ActorPart *bro = task->obj;
-    struct Actor *body = &bro->body;
+    ActorPart *bro = task->obj;
+    Actor *body = &bro->body;
 
     if (body->sprite->animDone)
     {
@@ -1204,13 +1204,13 @@ void bro_cured_finish(struct TaskNode *task)
     }
 }
 
-static void bro_get_up_start(struct TaskNode *task)
+static void bro_get_up_start(TaskNode *task)
 {
-    struct ActorPart *bro = task->obj;
+    ActorPart *bro = task->obj;
 
     if (bro->body.side == SIDE_HERO)
     {
-        struct Actor *body = &bro->body;
+        Actor *body = &bro->body;
 
         sprite_set_action(body, DOWN_RECOVER,
                           bro->id == PART_ID_MARIO ? SPRITE_MARIO_DOWN : SPRITE_LUIGI_DOWN, 0);
@@ -1224,10 +1224,10 @@ static void bro_get_up_start(struct TaskNode *task)
     }
 }
 
-void bro_get_up_finish(struct TaskNode *task)
+void bro_get_up_finish(TaskNode *task)
 {
-    struct ActorPart *bro = task->obj;
-    struct Actor *body = &bro->body;
+    ActorPart *bro = task->obj;
+    Actor *body = &bro->body;
 
     if (body->sprite->animDone)
     {

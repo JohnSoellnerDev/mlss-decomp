@@ -1,4 +1,4 @@
-/* The battle's text layer (struct TileWindow): two tile maps with slots for texts, numbers and window
+/* The battle's text layer (class TileWindow): two tile maps with slots for texts, numbers and window
  * frames. */
 
 #include "global.h"
@@ -21,7 +21,7 @@ extern u32 gTileWindowSavedDispcnt;
 TileWindow::TileWindow()
 {
     s32 i;
-    struct SpanNode *spans;
+    SpanNode *spans;
 
     tilemap = heap_alloc_block(1, TILE_WINDOW_MAP_SIZE, "yScr");
     gMemFill(0, tilemap, TILE_WINDOW_MAP_SIZE);
@@ -93,7 +93,7 @@ void TileWindow::show()
 /* Frees the tiles TileWindow::slot_release has put aside. */
 void TileWindow::free_blocks()
 {
-    struct TileSlot *slot;
+    TileSlot *slot;
     s32 i;
 
     for (i = 0; i < TILE_WINDOW_SLOT_COUNT; i++)
@@ -112,7 +112,7 @@ void TileWindow::free_blocks()
 /* Copies the cells that have changed to VRAM. */
 void TileWindow::flush()
 {
-    struct SpanNode *span;
+    SpanNode *span;
     u16 *map;
 
     while ((span = dirtySpans) != NULL)
@@ -132,7 +132,7 @@ void TileWindow::flush()
 /* Gives a slot its rectangle on tile map 0 or 1. It has no tiles until TileWindow::slot_alloc. */
 void TileWindow::slot_set(u8 idx, u32 tilemap, u32 column, u32 row, u32 width, u32 height)
 {
-    struct TileSlot *slot = &slots[idx];
+    TileSlot *slot = &slots[idx];
 
     if (slot->width != 0)
         slot_release(idx);
@@ -154,7 +154,7 @@ void TileWindow::slot_set(u8 idx, u32 tilemap, u32 column, u32 row, u32 width, u
  * as they are still on the screen for this frame. */
 void TileWindow::slot_release(u8 idx)
 {
-    struct TileSlot *slot = &slots[idx];
+    TileSlot *slot = &slots[idx];
     u16 *row;
     s32 rows;
     s32 col;
@@ -192,9 +192,9 @@ void TileWindow::slot_release(u8 idx)
 void TileWindow::mark_changed(s32 start, s32 len)
 {
     s32 end = start + len;
-    struct SpanNode *prev = NULL;
-    struct SpanNode *node;
-    struct SpanNode *span;
+    SpanNode *prev = NULL;
+    SpanNode *node;
+    SpanNode *span;
 
     for (node = dirtySpans; node != NULL; node = node->next)
     {
@@ -235,8 +235,8 @@ void TileWindow::mark_changed(s32 start, s32 len)
  * happens when it has some already. */
 void TileWindow::slot_alloc(u8 idx, u8 palette)
 {
-    struct TileSlot *slot = &slots[idx];
-    struct TileHeap *list;
+    TileSlot *slot = &slots[idx];
+    TileHeap *list;
     u32 sel;
     u32 size;
     u32 bytes;
@@ -290,7 +290,7 @@ void TileWindow::slot_alloc(u8 idx, u8 palette)
  * 1. */
 void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
 {
-    struct TileSlot *rect;
+    TileSlot *rect;
     s32 x;
     s32 y;
     s32 w;
@@ -476,7 +476,7 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
 /* Draws a text into a slot at pixel (x, y). The high nibble of color is the palette of the slot. */
 void TileWindow::slot_draw_text(u8 slotIdx, u32 x, u32 y, u8 *text, u8 color)
 {
-    struct TileSlot *slot;
+    TileSlot *slot;
 
     if (text != NULL)
     {
@@ -490,7 +490,7 @@ void TileWindow::slot_draw_text(u8 slotIdx, u32 x, u32 y, u8 *text, u8 color)
  * is the palette of the slot. */
 void TileWindow::slot_draw_number(u8 idx, u32 x, u32 y, u32 value, u8 palette, u32 align)
 {
-    struct TileSlot *slot = &slots[idx];
+    TileSlot *slot = &slots[idx];
 
     slot_alloc(idx, palette >> 4);
     draw_text_number(slot->block, slot->width, x, y, value, palette, align, NULL);
@@ -499,7 +499,7 @@ void TileWindow::slot_draw_number(u8 idx, u32 x, u32 y, u32 value, u8 palette, u
 /* Fills a slot with one colour. The high nibble of colors is the palette, the low one the colour. */
 void TileWindow::slot_fill(u8 idx, u32 colors)
 {
-    struct TileSlot *slot = &slots[idx];
+    TileSlot *slot = &slots[idx];
     u32 nibble;
     u32 pattern;
 
@@ -514,7 +514,7 @@ void TileWindow::slot_fill(u8 idx, u32 colors)
 /* Fills a slot with tiles. */
 void TileWindow::slot_set_tiles(u8 slotIdx, u8 *src, u8 palette)
 {
-    struct TileSlot *slot = &slots[slotIdx];
+    TileSlot *slot = &slots[slotIdx];
 
     slot_alloc(slotIdx, palette);
     MEM_COPY(src, slot->block, slot->tiles << 5);
@@ -523,7 +523,7 @@ void TileWindow::slot_set_tiles(u8 slotIdx, u8 *src, u8 palette)
 /* Copies tiles into a slot, from its tile firstTile on, at the next VBlank. */
 void TileWindow::slot_queue_tiles(u8 idx, void *tiles, u32 firstTile, u32 tileCount)
 {
-    struct TileSlot *slot = &slots[idx];
+    TileSlot *slot = &slots[idx];
     u32 byteOffset = firstTile << 5;
 
     dma_copy_or_queue(tiles, slot->block + byteOffset, tileCount << 5, 32, DMA_NEXT_VBLANK);

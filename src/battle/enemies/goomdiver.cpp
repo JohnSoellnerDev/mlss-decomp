@@ -64,21 +64,21 @@ extern const s16 gGoomdiverPathOffsets[][4][2];
 extern s32 gSplinePathX;
 extern s32 gSplinePathY;
 
-static void goomdiver_hop_fly(struct Actor *obj);
-static void goomdiver_swim_start(struct Actor *obj);
-static void goomdiver_swim_splash(struct Actor *obj);
-static void goomdiver_swim_ready(struct Actor *obj);
-static void goomdiver_hop_land(struct Actor *obj);
-static void goomdiver_swim_follow_path(struct Actor *obj);
-static void goomdiver_swim_aim(struct Actor *obj);
-static void goomdiver_swim_pass(struct Actor *obj);
-static void goomdiver_swim_go_home(struct Actor *obj);
-static void goomdiver_swim_end(struct Actor *obj);
-static s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void goomdiver_hit_wait(struct Actor *obj);
+static void goomdiver_hop_fly(Actor *obj);
+static void goomdiver_swim_start(Actor *obj);
+static void goomdiver_swim_splash(Actor *obj);
+static void goomdiver_swim_ready(Actor *obj);
+static void goomdiver_hop_land(Actor *obj);
+static void goomdiver_swim_follow_path(Actor *obj);
+static void goomdiver_swim_aim(Actor *obj);
+static void goomdiver_swim_pass(Actor *obj);
+static void goomdiver_swim_go_home(Actor *obj);
+static void goomdiver_swim_end(Actor *obj);
+static s32 goomdiver_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void goomdiver_hit_wait(Actor *obj);
 
 /* The arc is a parabola: the peak lies 16 pixels above the start, at half of the frames. */
-static void goomdiver_hop_start(struct Actor *obj)
+static void goomdiver_hop_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -86,7 +86,7 @@ static void goomdiver_hop_start(struct Actor *obj)
         s32 distY;
         s32 frames;
         s32 curve;
-        struct Actor *target;
+        Actor *target;
 
         contact_list_add_enemy(obj);
         play_sound(SE_GOOMDIVER_HOP, -1);
@@ -121,7 +121,7 @@ static void goomdiver_hop_start(struct Actor *obj)
     }
 }
 
-static void goomdiver_hop_fly(struct Actor *obj)
+static void goomdiver_hop_fly(Actor *obj)
 {
     s32 fromMiddle;
 
@@ -145,14 +145,14 @@ static void goomdiver_hop_fly(struct Actor *obj)
     }
 }
 
-s32 goomdiver_hop(struct Actor *obj)
+s32 goomdiver_hop(Actor *obj)
 {
     obj->state = goomdiver_hop_start;
     return 1;
 }
 
 /* The path: from the diver through four points around the hero. */
-static void goomdiver_swim_set_off(struct Actor *obj)
+static void goomdiver_swim_set_off(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -179,7 +179,7 @@ static void goomdiver_swim_set_off(struct Actor *obj)
     }
 }
 
-static void goomdiver_swim_strike(struct Actor *obj)
+static void goomdiver_swim_strike(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -199,7 +199,7 @@ static void goomdiver_swim_strike(struct Actor *obj)
     }
 }
 
-s32 goomdiver_swim(struct Actor *obj)
+s32 goomdiver_swim(Actor *obj)
 {
     obj->work[CURVE_PATH] = rand_below(3, mt19937_next());
     obj->state = goomdiver_swim_start;
@@ -207,21 +207,21 @@ s32 goomdiver_swim(struct Actor *obj)
 }
 
 /* The routines for a fixed path are left over; the Goomdiver picks one by chance. */
-s32 goomdiver_swim_path_1(struct Actor *obj)
+s32 goomdiver_swim_path_1(Actor *obj)
 {
     obj->work[CURVE_PATH] = 1;
     obj->state = goomdiver_swim_start;
     return 1;
 }
 
-s32 goomdiver_swim_path_2(struct Actor *obj)
+s32 goomdiver_swim_path_2(Actor *obj)
 {
     obj->work[CURVE_PATH] = 2;
     obj->state = goomdiver_swim_start;
     return 1;
 }
 
-static void goomdiver_swim_start(struct Actor *obj)
+static void goomdiver_swim_start(Actor *obj)
 {
     if (!is_unpacking())
     {
@@ -236,7 +236,7 @@ static void goomdiver_swim_start(struct Actor *obj)
     }
 }
 
-static void goomdiver_swim_splash(struct Actor *obj)
+static void goomdiver_swim_splash(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -248,13 +248,13 @@ static void goomdiver_swim_splash(struct Actor *obj)
     }
 }
 
-static void goomdiver_swim_ready(struct Actor *obj)
+static void goomdiver_swim_ready(Actor *obj)
 {
     obj->timer = 0;
     obj->state = goomdiver_swim_set_off;
 }
 
-static void goomdiver_hop_land(struct Actor *obj)
+static void goomdiver_hop_land(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -263,7 +263,7 @@ static void goomdiver_hop_land(struct Actor *obj)
     }
 }
 
-static void goomdiver_swim_follow_path(struct Actor *obj)
+static void goomdiver_swim_follow_path(Actor *obj)
 {
     u8 running = gActorSplinePath->step(&gSplinePathX, &gSplinePathY);
 
@@ -281,7 +281,7 @@ static void goomdiver_swim_follow_path(struct Actor *obj)
     }
 }
 
-static void goomdiver_swim_aim(struct Actor *obj)
+static void goomdiver_swim_aim(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -291,7 +291,7 @@ static void goomdiver_swim_aim(struct Actor *obj)
     }
 }
 
-static void goomdiver_swim_pass(struct Actor *obj)
+static void goomdiver_swim_pass(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -310,7 +310,7 @@ static void goomdiver_swim_pass(struct Actor *obj)
     }
 }
 
-static void goomdiver_swim_go_home(struct Actor *obj)
+static void goomdiver_swim_go_home(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -329,7 +329,7 @@ static void goomdiver_swim_go_home(struct Actor *obj)
     }
 }
 
-static void goomdiver_swim_end(struct Actor *obj)
+static void goomdiver_swim_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -338,10 +338,10 @@ static void goomdiver_swim_end(struct Actor *obj)
     }
 }
 
-static s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 goomdiver_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = hammer_contact_check(obj, partner, face);
-    struct Actor *target;
+    Actor *target;
 
     if (contact != CONTACT_PARRIED)
         return contact;
@@ -357,7 +357,7 @@ static s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32
     return CONTACT_PARRIED;
 }
 
-static void goomdiver_hit_wait(struct Actor *obj)
+static void goomdiver_hit_wait(Actor *obj)
 {
     if (--obj->timer <= 0)
     {

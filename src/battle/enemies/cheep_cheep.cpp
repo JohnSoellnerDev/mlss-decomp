@@ -57,16 +57,16 @@ struct CheepLeapParams
     s32 trailWait; /* frames between two pictures of its trail */
 };
 
-extern struct CheepLeapParams gCheepLeapParams[];
+extern CheepLeapParams gCheepLeapParams[];
 
-static void cheep_leap_swim(struct Actor *obj);
-static void cheep_leap_arrive(struct Actor *obj);
-static void cheep_leap_wind_up(struct Actor *obj);
-static void cheep_leap_top(struct Actor *obj);
-static void cheep_leap_fall_back(struct Actor *obj);
+static void cheep_leap_swim(Actor *obj);
+static void cheep_leap_arrive(Actor *obj);
+static void cheep_leap_wind_up(Actor *obj);
+static void cheep_leap_top(Actor *obj);
+static void cheep_leap_fall_back(Actor *obj);
 
 /* Every pick.duration frames, where it swims. */
-static void cheep_spawn_trail(struct Actor *obj)
+static void cheep_spawn_trail(Actor *obj)
 {
     if (++obj->work[PICK_FRAME] >= obj->work[PICK_DURATION])
     {
@@ -80,7 +80,7 @@ static void cheep_spawn_trail(struct Actor *obj)
     }
 }
 
-static void cheep_leap_dive(struct Actor *obj)
+static void cheep_leap_dive(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -102,7 +102,7 @@ static void cheep_leap_dive(struct Actor *obj)
     }
 }
 
-static void cheep_leap_swim(struct Actor *obj)
+static void cheep_leap_swim(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -130,7 +130,7 @@ static void cheep_leap_swim(struct Actor *obj)
     }
 }
 
-static void cheep_leap_jump(struct Actor *obj)
+static void cheep_leap_jump(Actor *obj)
 {
     cheep_spawn_trail(obj);
 
@@ -153,7 +153,7 @@ static void cheep_leap_jump(struct Actor *obj)
 }
 
 /* The Cheep Cheep's attack: dives, swims to the hero and leaps up from below. */
-s32 cheep_cheep_leap(struct Actor *obj)
+s32 cheep_cheep_leap(Actor *obj)
 {
     obj->work[PICK_VARIANT] = CHEEP_CHEEP;
     obj->state = cheep_leap_dive;
@@ -161,14 +161,14 @@ s32 cheep_cheep_leap(struct Actor *obj)
 }
 
 /* The Puffer-Cheep does the same with its own numbers. */
-s32 puffer_cheep_leap(struct Actor *obj)
+s32 puffer_cheep_leap(Actor *obj)
 {
     obj->work[PICK_VARIANT] = PUFFER_CHEEP;
     obj->state = cheep_leap_dive;
     return 1;
 }
 
-static void cheep_leap_arrive(struct Actor *obj)
+static void cheep_leap_arrive(Actor *obj)
 {
     cheep_spawn_trail(obj);
     if (obj->motionLeft == 0)
@@ -194,7 +194,7 @@ static void cheep_leap_arrive(struct Actor *obj)
     }
 }
 
-static void cheep_leap_wind_up(struct Actor *obj)
+static void cheep_leap_wind_up(Actor *obj)
 {
     cheep_spawn_trail(obj);
     if (obj->sprite->animDone && --obj->timer <= 0)
@@ -204,7 +204,7 @@ static void cheep_leap_wind_up(struct Actor *obj)
     }
 }
 
-static void cheep_leap_top(struct Actor *obj)
+static void cheep_leap_top(Actor *obj)
 {
     cheep_spawn_trail(obj);
     if (obj->motionLeft == 0)
@@ -216,7 +216,7 @@ static void cheep_leap_top(struct Actor *obj)
     }
 }
 
-static void cheep_leap_fall_back(struct Actor *obj)
+static void cheep_leap_fall_back(Actor *obj)
 {
     cheep_spawn_trail(obj);
     if (--obj->timer <= 0)

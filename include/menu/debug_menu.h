@@ -4,8 +4,8 @@
 #include "global.h"
 
 #include "struct/task.h"
-struct DebugMenu;
-struct Task;
+class DebugMenu;
+class Task;
 
 /* Draws nothing */
 class DebugMenuView : public Task

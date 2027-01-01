@@ -26,39 +26,39 @@
 /* From a picture of Mario to the same one of Luigi */
 #define LUIGI_PICTURES (SPRITE_LUIGI_ITEM - SPRITE_MARIO_ITEM)
 
-static void item_use_bros_go_home(struct Actor *self);
-static void item_use_get_ready(struct Actor *self);
-static void item_use_choose(struct Actor *self);
-static void item_throw_food(struct Actor *self);
-static void item_throw_food_fly(struct Actor *self);
-static void item_food_arrive(struct Actor *self);
-static void item_take_effect(struct Actor *self);
-static void item_end(struct Actor *self);
-static void revive_jump_to_bro(struct Actor *self);
-static void revive_land(struct Actor *self);
-static void revive_show_mushroom(struct Actor *self);
-static void revive_give_mushroom(struct Actor *self);
-static void revive_jump_home(struct Actor *self);
-static void revive_jump_home_wait(struct Actor *self);
-static void revive_mushroom_eaten(struct Actor *self);
-static void revive_stand_up(struct Actor *self);
-static void revive_bro_jump(struct Actor *self);
-static void revive_bro_land(struct Actor *self);
-static void revive_cheer(struct Actor *self);
-static void revive_cheer_mario(struct Actor *self);
-static void revive_cheer_luigi(struct Actor *self);
-static void revive_cheer_end(struct Actor *self);
-static void item_open_drink(struct Actor *self);
-static void item_pour_drink(struct Actor *self);
-static void item_throw_drink(struct Actor *self);
-static void item_drink_arrive(struct Actor *self);
+static void item_use_bros_go_home(Actor *self);
+static void item_use_get_ready(Actor *self);
+static void item_use_choose(Actor *self);
+static void item_throw_food(Actor *self);
+static void item_throw_food_fly(Actor *self);
+static void item_food_arrive(Actor *self);
+static void item_take_effect(Actor *self);
+static void item_end(Actor *self);
+static void revive_jump_to_bro(Actor *self);
+static void revive_land(Actor *self);
+static void revive_show_mushroom(Actor *self);
+static void revive_give_mushroom(Actor *self);
+static void revive_jump_home(Actor *self);
+static void revive_jump_home_wait(Actor *self);
+static void revive_mushroom_eaten(Actor *self);
+static void revive_stand_up(Actor *self);
+static void revive_bro_jump(Actor *self);
+static void revive_bro_land(Actor *self);
+static void revive_cheer(Actor *self);
+static void revive_cheer_mario(Actor *self);
+static void revive_cheer_luigi(Actor *self);
+static void revive_cheer_end(Actor *self);
+static void item_open_drink(Actor *self);
+static void item_pour_drink(Actor *self);
+static void item_throw_drink(Actor *self);
+static void item_drink_arrive(Actor *self);
 
-u32 item_use_start(struct Actor *self)
+u32 item_use_start(Actor *self)
 {
-    struct BroStats *stats = gParty->bros - (self->part->id + 1);
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    BroStats *stats = gParty->bros - (self->part->id + 1);
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -81,16 +81,16 @@ u32 item_use_start(struct Actor *self)
     return 1;
 }
 
-static void item_use_bros_go_home(struct Actor *self)
+static void item_use_bros_go_home(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->side == SIDE_HERO)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x200);
@@ -114,7 +114,7 @@ static void item_use_bros_go_home(struct Actor *self)
     {
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x200);
@@ -137,17 +137,17 @@ static void item_use_bros_go_home(struct Actor *self)
     self->savedState = item_use_get_ready;
 }
 
-static void item_use_get_ready(struct Actor *self)
+static void item_use_get_ready(Actor *self)
 {
     self->path_start(8);
 
     self->state = item_use_choose;
 }
 
-static void item_use_choose(struct Actor *self)
+static void item_use_choose(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    const struct ItemEntry *item;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    const ItemEntry *item;
 
     path_advance_flagged(self);
     if (self->arrived)
@@ -179,7 +179,7 @@ static void item_use_choose(struct Actor *self)
 }
 
 /* The bro who gets something opens his mouth */
-static void item_open_mouth(struct Actor *target, struct Actor *mario)
+static void item_open_mouth(Actor *target, Actor *mario)
 {
     if ((target->part->status & STATUS_NO_TURN) == 0 && target->side == SIDE_HERO)
     {
@@ -193,12 +193,12 @@ static void item_open_mouth(struct Actor *target, struct Actor *mario)
 }
 
 /* One helping for the target, or two for both bros, the last one in the chain first */
-static void item_throw_food(struct Actor *self)
+static void item_throw_food(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
-    struct Actor *food;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    Actor *food;
     s32 served;
 
     if (self->sprite->animDone)
@@ -285,10 +285,10 @@ static void item_throw_food(struct Actor *self)
     }
 }
 
-static void item_throw_food_fly(struct Actor *self)
+static void item_throw_food_fly(Actor *self)
 {
-    struct Actor *food;
-    struct Actor *eater;
+    Actor *food;
+    Actor *eater;
     s32 order;
 
     path_advance_flagged(self);
@@ -324,10 +324,10 @@ static void item_throw_food_fly(struct Actor *self)
     }
 }
 
-static void item_food_arrive(struct Actor *self)
+static void item_food_arrive(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *target;
+    Actor *mario;
+    Actor *target;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
@@ -363,11 +363,11 @@ static void item_food_arrive(struct Actor *self)
 }
 
 /* The target has eaten: heals it, or whatever else the item does. */
-static void item_take_effect(struct Actor *self)
+static void item_take_effect(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->target;
-    struct Actor *user;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
+    Actor *user;
     s32 points;
 
     if (target->sprite->animDone)
@@ -503,9 +503,9 @@ static void item_take_effect(struct Actor *self)
     }
 }
 
-static void item_end(struct Actor *self)
+static void item_end(Actor *self)
 {
-    struct Actor *target = self->target;
+    Actor *target = self->target;
 
     if (target->sprite->animDone)
     {
@@ -519,10 +519,10 @@ static void item_end(struct Actor *self)
     }
 }
 
-static void revive_jump_to_bro(struct Actor *self)
+static void revive_jump_to_bro(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
 
     if (self->side == SIDE_HERO)
     {
@@ -538,11 +538,11 @@ static void revive_jump_to_bro(struct Actor *self)
     self->state = revive_land;
 }
 
-static void revive_land(struct Actor *self)
+static void revive_land(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (path_step(self) == 0)
     {
@@ -563,7 +563,7 @@ static void revive_land(struct Actor *self)
     }
 }
 
-static void revive_show_mushroom(struct Actor *self)
+static void revive_show_mushroom(Actor *self)
 {
     if (self->timer > 0)
     {
@@ -578,9 +578,9 @@ static void revive_show_mushroom(struct Actor *self)
     }
 }
 
-static void revive_give_mushroom(struct Actor *self)
+static void revive_give_mushroom(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (self->child->sprite->animDone)
     {
@@ -607,9 +607,9 @@ static void revive_give_mushroom(struct Actor *self)
     }
 }
 
-static void revive_jump_home(struct Actor *self)
+static void revive_jump_home(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (self->sprite->animDone)
     {
@@ -636,7 +636,7 @@ static void revive_jump_home(struct Actor *self)
     }
 }
 
-static void revive_jump_home_wait(struct Actor *self)
+static void revive_jump_home_wait(Actor *self)
 {
     if (path_step(self) == 0)
     {
@@ -645,10 +645,10 @@ static void revive_jump_home_wait(struct Actor *self)
     }
 }
 
-static void revive_mushroom_eaten(struct Actor *self)
+static void revive_mushroom_eaten(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
 
     if (self->sprite->animDone)
     {
@@ -667,10 +667,10 @@ static void revive_mushroom_eaten(struct Actor *self)
 }
 
 /* The bro takes its slot in the battle again. */
-static void revive_stand_up(struct Actor *self)
+static void revive_stand_up(Actor *self)
 {
-    struct Actor *mario;
-    struct ActorPart *part;
+    Actor *mario;
+    ActorPart *part;
     s32 hadTurn;
     s32 homeX;
     s32 homeY;
@@ -720,7 +720,7 @@ static void revive_stand_up(struct Actor *self)
     self->state = revive_bro_jump;
 }
 
-static void revive_bro_jump(struct Actor *self)
+static void revive_bro_jump(Actor *self)
 {
     path_step(self);
     if (self->baseZ >= self->pos.z)
@@ -732,9 +732,9 @@ static void revive_bro_jump(struct Actor *self)
     }
 }
 
-static void revive_bro_land(struct Actor *self)
+static void revive_bro_land(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (path_step(self) == 0)
     {
@@ -746,10 +746,10 @@ static void revive_bro_land(struct Actor *self)
     }
 }
 
-static void revive_cheer(struct Actor *self)
+static void revive_cheer(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (self->timer > 0)
     {
@@ -764,9 +764,9 @@ static void revive_cheer(struct Actor *self)
     }
 }
 
-static void revive_cheer_mario(struct Actor *self)
+static void revive_cheer_mario(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (self->sprite->animDone)
     {
@@ -778,9 +778,9 @@ static void revive_cheer_mario(struct Actor *self)
     }
 }
 
-static void revive_cheer_luigi(struct Actor *self)
+static void revive_cheer_luigi(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     play_sound(SE_LUIGI_REVIVED, -1);
     sprite_set_action(luigi, KO_WINK, SPRITE_LUIGI_KO, 0);
@@ -789,10 +789,10 @@ static void revive_cheer_luigi(struct Actor *self)
     self->state = revive_cheer_end;
 }
 
-static void revive_cheer_end(struct Actor *self)
+static void revive_cheer_end(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (self->sprite->animDone)
     {
@@ -802,10 +802,10 @@ static void revive_cheer_end(struct Actor *self)
     }
 }
 
-static void item_open_drink(struct Actor *self)
+static void item_open_drink(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *marker;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *marker;
 
     if (self->side == SIDE_HERO)
     {
@@ -824,13 +824,13 @@ static void item_open_drink(struct Actor *self)
     self->state = item_pour_drink;
 }
 
-static void item_pour_drink(struct Actor *self)
+static void item_pour_drink(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
-    struct Actor *food;
-    struct Actor *tail;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    Actor *food;
+    Actor *tail;
     s32 served;
 
     if (self->sprite->animDone)
@@ -897,14 +897,14 @@ static void item_pour_drink(struct Actor *self)
     }
 }
 
-static void item_throw_drink(struct Actor *self)
+static void item_throw_drink(Actor *self)
 {
-    struct Actor *food;
+    Actor *food;
 
     path_advance_flagged(self);
     if (self->arrived)
     {
-        struct Actor *last = self->child;
+        Actor *last = self->child;
 
         while (last->child != NULL)
             last = last->child;
@@ -914,7 +914,7 @@ static void item_throw_drink(struct Actor *self)
 
         for (food = self->child; food != NULL; food = food->child)
         {
-            struct Actor *eater = food->target;
+            Actor *eater = food->target;
 
             if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
             {
@@ -946,10 +946,10 @@ static void item_throw_drink(struct Actor *self)
     }
 }
 
-static void item_drink_arrive(struct Actor *self)
+static void item_drink_arrive(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
 
     path_step(self);
     if (self->step_reached_at(parabola_top(self->dhStep, self->ground)) &&
@@ -961,7 +961,7 @@ static void item_drink_arrive(struct Actor *self)
 
     if (self->arrived)
     {
-        struct Actor *dataBody;
+        Actor *dataBody;
 
         play_sound(SE_ITEM_CAUGHT, -1);
         sprite_hide(self->sprite);

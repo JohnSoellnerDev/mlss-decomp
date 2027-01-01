@@ -71,29 +71,29 @@ enum BooAfterimageAction
 #define SE_BOO_SWOOP        0x8A
 #define AFTERIMAGE_INTERVAL 3 /* frames */
 
-static void boo_swoop_rise(struct Actor *obj);
-static void boo_swoop_hover(struct Actor *obj);
-static void boo_swoop_fly(struct Actor *obj);
-static void boo_swoop_return(struct Actor *obj);
-static void boo_swoop_fly_home(struct Actor *obj);
-static void boo_afterimage_step(struct Actor *obj);
-static s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 face);
-static void boo_swoop_prepare(struct Actor *obj);
-static void boo_swoop_end(struct Actor *obj);
-static s32 boo_swoop_on_jump(struct Actor *obj, struct Actor *partner, s32 face);
-static void boo_fall(struct Actor *obj);
-static void boo_ambush_vanish(struct Actor *obj);
-static void boo_ambush_hide(struct Actor *obj);
-static void boo_ambush_appear(struct Actor *obj);
-static void boo_ambush_wind_up(struct Actor *obj);
-static void boo_ambush_dash(struct Actor *obj);
-static void boo_ambush_come_back(struct Actor *obj);
-static void boo_ambush_end(struct Actor *obj);
-static s32 boo_ambush_on_hammer(struct Actor *obj, struct Actor *partner, s32 face);
+static void boo_swoop_rise(Actor *obj);
+static void boo_swoop_hover(Actor *obj);
+static void boo_swoop_fly(Actor *obj);
+static void boo_swoop_return(Actor *obj);
+static void boo_swoop_fly_home(Actor *obj);
+static void boo_afterimage_step(Actor *obj);
+static s32 boo_swoop_on_bro(Actor *obj, Actor *partner, s32 face);
+static void boo_swoop_prepare(Actor *obj);
+static void boo_swoop_end(Actor *obj);
+static s32 boo_swoop_on_jump(Actor *obj, Actor *partner, s32 face);
+static void boo_fall(Actor *obj);
+static void boo_ambush_vanish(Actor *obj);
+static void boo_ambush_hide(Actor *obj);
+static void boo_ambush_appear(Actor *obj);
+static void boo_ambush_wind_up(Actor *obj);
+static void boo_ambush_dash(Actor *obj);
+static void boo_ambush_come_back(Actor *obj);
+static void boo_ambush_end(Actor *obj);
+static s32 boo_ambush_on_hammer(Actor *obj, Actor *partner, s32 face);
 
 /* Works the flight to (120, 108) at height 64 out: work[SWOOP_CURVE] is the curve of its height, dh the
  * frames it takes. */
-static void boo_swoop_fly_up(struct Actor *obj)
+static void boo_swoop_fly_up(Actor *obj)
 {
     s32 dx;
     s32 dy;
@@ -127,7 +127,7 @@ static void boo_swoop_fly_up(struct Actor *obj)
     }
 }
 
-static void boo_swoop_rise(struct Actor *obj)
+static void boo_swoop_rise(Actor *obj)
 {
     s32 hero; /* 1 Mario, 2 Luigi */
     s32 action;
@@ -156,9 +156,9 @@ static void boo_swoop_rise(struct Actor *obj)
 }
 
 /* Bobs for 64 frames, then aims at the bro and swoops. */
-static void boo_swoop_hover(struct Actor *obj)
+static void boo_swoop_hover(Actor *obj)
 {
-    struct ActorPart *dest;
+    ActorPart *dest;
     s32 dx;
     s32 dy;
     s32 steps;
@@ -204,9 +204,9 @@ static void boo_swoop_hover(struct Actor *obj)
 
 /* Flies past the bro and up again, faster and faster, and leaves afterimages behind. From twice the way to
  * the bro on it comes back over the right edge. */
-static void boo_swoop_fly(struct Actor *obj)
+static void boo_swoop_fly(Actor *obj)
 {
-    struct Actor *trail;
+    Actor *trail;
     s32 dist;
     s32 fromBro;
     s32 anim;
@@ -258,9 +258,9 @@ static void boo_swoop_fly(struct Actor *obj)
 }
 
 /* Waits until the last afterimage is gone. */
-static void boo_swoop_return(struct Actor *obj)
+static void boo_swoop_return(Actor *obj)
 {
-    struct ActorPart *part;
+    ActorPart *part;
     s32 dx;
     s32 dy;
     s32 dz;
@@ -289,9 +289,9 @@ static void boo_swoop_return(struct Actor *obj)
     }
 }
 
-static void boo_swoop_fly_home(struct Actor *obj)
+static void boo_swoop_fly_home(Actor *obj)
 {
-    struct ActorPart *part;
+    ActorPart *part;
 
     obj->pos.x = obj->dx * obj->timer * ONE_PIXEL / obj->dh + obj->targetX;
     obj->pos.y = obj->dy * obj->timer * ONE_PIXEL / obj->dh + obj->targetY;
@@ -323,9 +323,9 @@ static void boo_swoop_fly_home(struct Actor *obj)
 
 /* An afterimage jumps back to the Boo when its time is up, until the Boo is past its own place or has been
  * jumped on. */
-static void boo_afterimage_step(struct Actor *obj)
+static void boo_afterimage_step(Actor *obj)
 {
-    struct Actor *flyer;
+    Actor *flyer;
     s32 anim;
 
     if (!path_advance(obj))
@@ -358,9 +358,9 @@ static void boo_afterimage_step(struct Actor *obj)
 
 /* Contact with the bro: when the hit has sealed something that was free before, the Boo carries it (action
  * 0-3: jump, hammer, hand, items). */
-static s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 boo_swoop_on_bro(Actor *obj, Actor *partner, s32 face)
 {
-    struct Actor *target = obj->target;
+    Actor *target = obj->target;
     u16 *status = &target->part->status;
     u16 newSeals = ~(*status & STATUS_SEALED);
     s16 action;
@@ -386,13 +386,13 @@ static s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 face)
 
 /* The Boo flies up to the middle of the screen, hovers and swoops down on the bro along a parabola; it can be
  * jumped on. A hit can seal one of the bro's attacks or his items, and then the Boo flies home with it. */
-u32 boo_swoop_start(struct Actor *obj)
+u32 boo_swoop_start(Actor *obj)
 {
     obj->state = boo_swoop_prepare;
     return 1;
 }
 
-static void boo_swoop_prepare(struct Actor *obj)
+static void boo_swoop_prepare(Actor *obj)
 {
     sprite_set_action(obj, BOO_GETS_READY, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -402,13 +402,13 @@ static void boo_swoop_prepare(struct Actor *obj)
 }
 
 /* The Boo vanishes, appears behind the bro and rams him from there; it can be hit with the hammer. */
-u32 boo_ambush_start(struct Actor *obj)
+u32 boo_ambush_start(Actor *obj)
 {
     obj->state = boo_ambush_vanish;
     return 1;
 }
 
-static void boo_swoop_end(struct Actor *obj)
+static void boo_swoop_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -418,9 +418,9 @@ static void boo_swoop_end(struct Actor *obj)
 }
 
 /* A bro has jumped on it: the afterimages end and it falls. */
-static s32 boo_swoop_on_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 boo_swoop_on_jump(Actor *obj, Actor *partner, s32 face)
 {
-    struct Actor *node;
+    Actor *node;
     u32 result;
 
     result = enemy_hit_by_jump(obj, partner, face);
@@ -437,7 +437,7 @@ static s32 boo_swoop_on_jump(struct Actor *obj, struct Actor *partner, s32 face)
     return result;
 }
 
-static void boo_fall(struct Actor *obj)
+static void boo_fall(Actor *obj)
 {
     s32 remaining = obj->pos.z - 2 * ONE_PIXEL;
 
@@ -449,7 +449,7 @@ static void boo_fall(struct Actor *obj)
     }
 }
 
-static void boo_ambush_vanish(struct Actor *obj)
+static void boo_ambush_vanish(Actor *obj)
 {
     sprite_set_action(obj, -obj->target->part->id + (BOO_VANISHES_MARIO + PART_ID_MARIO), SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -458,7 +458,7 @@ static void boo_ambush_vanish(struct Actor *obj)
     obj->state = boo_ambush_hide;
 }
 
-static void boo_ambush_hide(struct Actor *obj)
+static void boo_ambush_hide(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -477,7 +477,7 @@ static void boo_ambush_hide(struct Actor *obj)
     }
 }
 
-static void boo_ambush_appear(struct Actor *obj)
+static void boo_ambush_appear(Actor *obj)
 {
     if (!path_advance(obj))
     {
@@ -493,7 +493,7 @@ static void boo_ambush_appear(struct Actor *obj)
     }
 }
 
-static void boo_ambush_wind_up(struct Actor *obj)
+static void boo_ambush_wind_up(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -506,7 +506,7 @@ static void boo_ambush_wind_up(struct Actor *obj)
     }
 }
 
-static void boo_ambush_dash(struct Actor *obj)
+static void boo_ambush_dash(Actor *obj)
 {
     if (!path_advance(obj))
     {
@@ -521,9 +521,9 @@ static void boo_ambush_dash(struct Actor *obj)
     }
 }
 
-static void boo_ambush_come_back(struct Actor *obj)
+static void boo_ambush_come_back(Actor *obj)
 {
-    struct ActorPart *part;
+    ActorPart *part;
 
     if (path_step(obj) == 0)
     {
@@ -543,7 +543,7 @@ static void boo_ambush_come_back(struct Actor *obj)
     }
 }
 
-static void boo_ambush_end(struct Actor *obj)
+static void boo_ambush_end(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -552,7 +552,7 @@ static void boo_ambush_end(struct Actor *obj)
     }
 }
 
-static s32 boo_ambush_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 boo_ambush_on_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = enemy_hit_by_hammer(obj, partner, face);
 

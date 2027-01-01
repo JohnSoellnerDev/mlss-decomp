@@ -19,15 +19,15 @@
 #include "struct/vec.h"
 #include "system/ram_routines.h"
 
-static void axis_chaser_start_step(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void axis_chaser_pick_step(struct FieldObj *enemy, struct FieldObj *target, u8 snap, s32 *step);
-static void enemy_run_2(struct Room *room, struct Enemy *enemy);
-static void enemy_run_1(struct Room *room, struct Enemy *enemy);
-static void enemy_idle(struct Room *room, struct Enemy *enemy);
+static void axis_chaser_start_step(Room *room, Enemy *enemy, EnemySteps *steps);
+static void axis_chaser_pick_step(FieldObj *enemy, FieldObj *target, u8 snap, s32 *step);
+static void enemy_run_2(Room *room, Enemy *enemy);
+static void enemy_run_1(Room *room, Enemy *enemy);
+static void enemy_idle(Room *room, Enemy *enemy);
 
 /* Unused enemy that walks to a bro in sight, one axis at a time: goes on with axis_chaser_start_step if the
  * active bro is in its sight, else it wanders. */
-static void axis_chaser_look(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void axis_chaser_look(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     u8 broIndex;
 
@@ -38,8 +38,8 @@ static void axis_chaser_look(struct Room *room, struct Enemy *enemy, struct Enem
     else
     {
         s16 box[BOX_SIZE];
-        struct FieldObj *bro = *(room->entries + broIndex);
-        const struct SpinyParams *params = enemy->ai.tables[AI_PARAMS];
+        FieldObj *bro = *(room->entries + broIndex);
+        const SpinyParams *params = enemy->ai.tables[AI_PARAMS];
 
         box[BOX_LEFT] = params->sight.left * 16;
         box[BOX_AHEAD] = params->sight.ahead * 16;
@@ -63,7 +63,7 @@ static void axis_chaser_look(struct Room *room, struct Enemy *enemy, struct Enem
 
 /* Starts a step along the longer axis to the bro. A bro who is right behind the step is only run into on a
  * rare roll; mostly the enemy steps aside. */
-static void axis_chaser_start_step(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void axis_chaser_start_step(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     u8 broIndex;
 
@@ -75,8 +75,8 @@ static void axis_chaser_start_step(struct Room *room, struct Enemy *enemy, struc
     {
         s16 box[BOX_SIZE];
         s32 step[2];
-        struct FieldObjAi *ai = &enemy->ai;
-        struct FieldObj *bro = *(room->entries + broIndex);
+        FieldObjAi *ai = &enemy->ai;
+        FieldObj *bro = *(room->entries + broIndex);
         s32 pixelX;
         s32 pixelY;
         s32 aside;
@@ -128,7 +128,7 @@ static void axis_chaser_start_step(struct Room *room, struct Enemy *enemy, struc
 }
 
 /* The step towards target along the axis with the larger gap (a random one if both are equal). */
-static void axis_chaser_pick_step(struct FieldObj *enemy, struct FieldObj *target, u8 snap, s32 *step)
+static void axis_chaser_pick_step(FieldObj *enemy, FieldObj *target, u8 snap, s32 *step)
 {
     s32 dx = target->posX - enemy->posX;
     s32 dy = target->posY - enemy->posY;
@@ -200,7 +200,7 @@ static void axis_chaser_pick_step(struct FieldObj *enemy, struct FieldObj *targe
 }
 
 /* Behaviour 47, unused: wanders. */
-void enemy_mode_plain_wander(struct Room *room, struct Enemy *enemy)
+void enemy_mode_plain_wander(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
     enemy_load_wander(enemy, 0);
@@ -212,13 +212,13 @@ void enemy_mode_plain_wander(struct Room *room, struct Enemy *enemy)
     enemy->state = OBJ_STATE_TURN_WALK;
 }
 
-static void enemy_run_2(struct Room *room, struct Enemy *enemy)
+static void enemy_run_2(Room *room, Enemy *enemy)
 {
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
 }
 
 /* Behaviour 48, unused: see axis_chaser_look. */
-void enemy_mode_axis_chaser(struct Room *room, struct Enemy *enemy)
+void enemy_mode_axis_chaser(Room *room, Enemy *enemy)
 {
     enemy_load_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
@@ -229,25 +229,25 @@ void enemy_mode_axis_chaser(struct Room *room, struct Enemy *enemy)
     enemy->state = OBJ_STATE_TURN_WALK;
 }
 
-static void enemy_run_1(struct Room *room, struct Enemy *enemy)
+static void enemy_run_1(Room *room, Enemy *enemy)
 {
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
 }
 
 /* Behaviour 49, unused: does nothing. */
-void enemy_mode_idle(struct Room *room, struct Enemy *enemy)
+void enemy_mode_idle(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
     enemy->ai.state = enemy_idle;
     enemy->state = OBJ_STATE_TURN_PLAY;
 }
 
-static void enemy_idle(struct Room *room, struct Enemy *enemy) {}
+static void enemy_idle(Room *room, Enemy *enemy) {}
 
 void enemy_noop_4(void) {}
 
 /* Behaviour 50, unused: shows the sprite mirrored. */
-void enemy_mode_50(struct Room *room, struct Enemy *enemy)
+void enemy_mode_50(Room *room, Enemy *enemy)
 {
     enemy->sprite->flipX = 1;
     enemy->state = OBJ_STATE_TURN_PLAY;

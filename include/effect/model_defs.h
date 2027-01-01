@@ -8,15 +8,15 @@
 /* A vertex of a model: its position as drawn, worked out from the one of the source triangles */
 struct ModelVertex
 {
-    struct Vec3 pos;
-    const struct Vec3 *src;
+    Vec3 pos;
+    const Vec3 *src;
 };
 
 /* A triangle of a model: its corners (in the source triangles the positions, in the built model the pos of
  * its vertices) and the tile or colour it is drawn with */
 struct ModelFace
 {
-    const struct Vec3 *v[3];
+    const Vec3 *v[3];
     u16 tile;
     u16 filler;
 };
@@ -42,7 +42,7 @@ struct ChainLink
 extern u8 tile_rect_fill[];
 
 /* The index of v in a model's list of distinct vertices (it is in it). */
-inline s32 model_find_vertex(const struct Vec3 **verts, const struct Vec3 *v)
+inline s32 model_find_vertex(const Vec3 **verts, const Vec3 *v)
 {
     s32 i;
 

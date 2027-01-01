@@ -3,6 +3,6 @@
 
 #include "global.h"
 
-struct Canvas;
+class Canvas;
 
 #endif /* GUARD_GFX_CANVAS_H */

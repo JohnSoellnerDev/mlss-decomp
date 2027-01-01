@@ -1,4 +1,4 @@
-/* The map of the map menu (struct MenuMap). */
+/* The map of the map menu (class MenuMap). */
 
 #include "global.h"
 #include "field/map_data.h"
@@ -432,7 +432,7 @@ void MenuMap::load_tile_anims()
     s32 slot;
     s32 i;
     s32 j;
-    const struct MapAnimEntry *list;
+    const MapAnimEntry *list;
 
     for (i = 0, slot = first; i < 16; i++, slot++)
     {
@@ -465,7 +465,7 @@ void MenuMap::load_tile_anims()
             }
             else
             {
-                const struct MapAnimFrame *frames;
+                const MapAnimFrame *frames;
 
                 anim[first].state = list[i].mode + MAP_ANIM_NEXT_FRAME;
                 anim[first].vramTile = list[i].vramTile;
@@ -501,7 +501,7 @@ void MenuMap::start_tile_anim(u16 entryId)
     if (slot < 16)
     {
         u8 mapAnims = gAreaLayerCfg.tileAnims;
-        const struct MapAnimEntry *list = gMapTileAnims[mapAnims];
+        const MapAnimEntry *list = gMapTileAnims[mapAnims];
 
         if (list != NULL)
         {
@@ -509,7 +509,7 @@ void MenuMap::start_tile_anim(u16 entryId)
 
             if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
             {
-                const struct MapAnimFrame *frames;
+                const MapAnimFrame *frames;
 
                 anim[slot].state = list[entryId].mode + MAP_ANIM_NEXT_FRAME;
                 anim[slot].vramTile = list[entryId].vramTile;

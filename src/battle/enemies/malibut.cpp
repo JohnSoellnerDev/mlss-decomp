@@ -64,29 +64,29 @@ enum MalibutSound
     SE_MALIBUT_SMALL_BUBBLE = 0x113
 };
 
-static void malibut_bubble_fly(struct Actor *obj);
-static void malibut_pillow_fly(struct Actor *shot);
-static void malibut_bubble_start(struct Actor *obj);
-static void malibut_breathe_in_end(struct Actor *obj);
-static void malibut_bubble_breathe_out(struct Actor *obj);
-static void malibut_bubble_ready(struct Actor *obj);
-static void malibut_bubble_recover(struct Actor *obj);
-static void malibut_bubble_end(struct Actor *obj);
-static s32 malibut_bubble_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void malibut_bubble_burst(struct Actor *obj);
-static s32 malibut_bubble_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
-static void malibut_bubble_sink(struct Actor *obj);
-static void malibut_gesture_start(struct Actor *obj);
-static void malibut_gesture_wait(struct Actor *obj);
-static void malibut_toss_start(struct Actor *obj);
-static void malibut_toss_end(struct Actor *obj);
-static s32 malibut_pillow_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void malibut_pillow_knocked_away(struct Actor *obj);
+static void malibut_bubble_fly(Actor *obj);
+static void malibut_pillow_fly(Actor *shot);
+static void malibut_bubble_start(Actor *obj);
+static void malibut_breathe_in_end(Actor *obj);
+static void malibut_bubble_breathe_out(Actor *obj);
+static void malibut_bubble_ready(Actor *obj);
+static void malibut_bubble_recover(Actor *obj);
+static void malibut_bubble_end(Actor *obj);
+static s32 malibut_bubble_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void malibut_bubble_burst(Actor *obj);
+static s32 malibut_bubble_hit_by_jump(Actor *obj, Actor *partner, s32 face);
+static void malibut_bubble_sink(Actor *obj);
+static void malibut_gesture_start(Actor *obj);
+static void malibut_gesture_wait(Actor *obj);
+static void malibut_toss_start(Actor *obj);
+static void malibut_toss_end(Actor *obj);
+static s32 malibut_pillow_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void malibut_pillow_knocked_away(Actor *obj);
 
 /* The small bubble can be jumped on, the big one has to be burst with the hammer. */
-static void malibut_bubble_blow(struct Actor *obj)
+static void malibut_bubble_blow(Actor *obj)
 {
-    struct Actor *shot;
+    Actor *shot;
 
     if (obj->sprite->animDone)
     {
@@ -156,7 +156,7 @@ static void malibut_bubble_blow(struct Actor *obj)
 }
 
 /* On a line through the hero and off the screen. */
-static void malibut_bubble_fly(struct Actor *obj)
+static void malibut_bubble_fly(Actor *obj)
 {
     s32 offsetX;
 
@@ -177,23 +177,23 @@ static void malibut_bubble_fly(struct Actor *obj)
         actor_release(obj);
 }
 
-u32 malibut_bubble_small(struct Actor *obj)
+u32 malibut_bubble_small(Actor *obj)
 {
     obj->work[BUBBLE_BIG] = 0;
     obj->state = malibut_bubble_ready;
     return 1;
 }
 
-u32 malibut_bubble_big(struct Actor *obj)
+u32 malibut_bubble_big(Actor *obj)
 {
     obj->work[BUBBLE_BIG] = 1;
     obj->state = malibut_bubble_start;
     return 1;
 }
 
-static void malibut_toss_throw(struct Actor *obj)
+static void malibut_toss_throw(Actor *obj)
 {
-    struct Actor *shot;
+    Actor *shot;
 
     if (obj->sprite->animDone)
     {
@@ -242,7 +242,7 @@ static void malibut_toss_throw(struct Actor *obj)
     }
 }
 
-static void malibut_pillow_fly(struct Actor *shot)
+static void malibut_pillow_fly(Actor *shot)
 {
     shot->sprite->rotation += 0x400;
 
@@ -260,21 +260,21 @@ static void malibut_pillow_fly(struct Actor *shot)
         actor_release(shot);
 }
 
-u32 malibut_toss(struct Actor *obj)
+u32 malibut_toss(Actor *obj)
 {
     obj->state = malibut_toss_start;
     return 1;
 }
 
 /* Only the start of the attack; the enemy's script goes on with malibut_bubble_small. */
-u32 malibut_breathe_in(struct Actor *obj)
+u32 malibut_breathe_in(Actor *obj)
 {
     obj->work[BUBBLE_BIG] = 0;
     obj->state = malibut_bubble_start;
     return 1;
 }
 
-static void malibut_bubble_start(struct Actor *obj)
+static void malibut_bubble_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -293,19 +293,19 @@ static void malibut_bubble_start(struct Actor *obj)
     }
 }
 
-static void malibut_breathe_in_end(struct Actor *obj)
+static void malibut_breathe_in_end(Actor *obj)
 {
     if (obj->sprite->animDone)
         obj->state = NULL;
 }
 
-static void malibut_bubble_ready(struct Actor *obj)
+static void malibut_bubble_ready(Actor *obj)
 {
     sprite_set_action(obj, MALIBUT_RAISES_FIN, SAME_SPRITE, 0);
     obj->state = malibut_bubble_blow;
 }
 
-static void malibut_bubble_breathe_out(struct Actor *obj)
+static void malibut_bubble_breathe_out(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -313,13 +313,13 @@ static void malibut_bubble_breathe_out(struct Actor *obj)
     }
 }
 
-u32 malibut_gesture(struct Actor *obj)
+u32 malibut_gesture(Actor *obj)
 {
     obj->state = malibut_gesture_start;
     return 1;
 }
 
-static void malibut_bubble_recover(struct Actor *obj)
+static void malibut_bubble_recover(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -328,12 +328,12 @@ static void malibut_bubble_recover(struct Actor *obj)
     }
 }
 
-static void malibut_bubble_end(struct Actor *obj)
+static void malibut_bubble_end(Actor *obj)
 {
     obj->state = NULL;
 }
 
-static s32 malibut_bubble_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 malibut_bubble_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 result = hammer_contact_check(obj, partner, face);
 
@@ -344,14 +344,14 @@ static s32 malibut_bubble_hit_by_hammer(struct Actor *obj, struct Actor *partner
     return CONTACT_PARRIED;
 }
 
-static void malibut_bubble_burst(struct Actor *obj)
+static void malibut_bubble_burst(Actor *obj)
 {
     effect_spawn_at(EFFECT_MALIBUT_BUBBLE_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
 }
 
-static s32 malibut_bubble_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 malibut_bubble_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     u32 result = jump_contact_check(obj, partner, face);
 
@@ -362,7 +362,7 @@ static s32 malibut_bubble_hit_by_jump(struct Actor *obj, struct Actor *partner, 
     return CONTACT_PARRIED;
 }
 
-static void malibut_bubble_sink(struct Actor *obj)
+static void malibut_bubble_sink(Actor *obj)
 {
     obj->pos.x -= 0x219;
     obj->pos.z -= ONE_PIXEL;
@@ -370,7 +370,7 @@ static void malibut_bubble_sink(struct Actor *obj)
         actor_release(obj);
 }
 
-static void malibut_gesture_start(struct Actor *obj)
+static void malibut_gesture_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -384,20 +384,20 @@ static void malibut_gesture_start(struct Actor *obj)
     }
 }
 
-static void malibut_gesture_wait(struct Actor *obj)
+static void malibut_gesture_wait(Actor *obj)
 {
     if (++obj->timer == 15)
         play_sound(SE_MALIBUT_WAKES_UP, -1);
     malibut_breathe_in_end(obj);
 }
 
-static void malibut_toss_start(struct Actor *obj)
+static void malibut_toss_start(Actor *obj)
 {
     sprite_set_action(obj, MALIBUT_SWINGS_PILLOW, SAME_SPRITE, 0);
     obj->state = malibut_toss_throw;
 }
 
-static void malibut_toss_end(struct Actor *obj)
+static void malibut_toss_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -406,7 +406,7 @@ static void malibut_toss_end(struct Actor *obj)
     }
 }
 
-static s32 malibut_pillow_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 malibut_pillow_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 result = hammer_contact_check(obj, partner, face);
 
@@ -418,7 +418,7 @@ static s32 malibut_pillow_hit_by_hammer(struct Actor *obj, struct Actor *partner
     return CONTACT_PARRIED;
 }
 
-static void malibut_pillow_knocked_away(struct Actor *obj)
+static void malibut_pillow_knocked_away(Actor *obj)
 {
     obj->pos.x += 2 * ONE_PIXEL;
     obj->pos.z -= 0x380;

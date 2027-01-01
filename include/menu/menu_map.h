@@ -3,6 +3,6 @@
 
 #include "global.h"
 
-struct MenuMap;
+class MenuMap;
 
 #endif /* GUARD_MENU_MENU_MAP_H */

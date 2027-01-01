@@ -5,8 +5,8 @@
 #include "struct/field_obj.h"
 #include "struct/map_units.h"
 
-struct FieldObj;
-struct PaletteFader;
+class FieldObj;
+class PaletteFader;
 struct OamNode;
 
 /* The sizes of a sprite in pixels, SIZE_ROW_LENGTH bytes of packed fields: 5 bits for a width (half of it,

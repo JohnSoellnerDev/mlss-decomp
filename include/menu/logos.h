@@ -7,7 +7,7 @@
 #include "struct/task.h"
 #include "system/task.h"
 
-struct LogosDrawTask;
+class LogosDrawTask;
 
 #define FADE_FRAMES 16
 
@@ -29,10 +29,10 @@ public:
     s32 gravity;
     s32 speedY;
 
-    struct LogosDrawTask *drawTask;
-    struct Sprite *mario;
-    struct Sprite *luigi;
-    struct Sprite *developer; /* its logo */
+    LogosDrawTask *drawTask;
+    Sprite *mario;
+    Sprite *luigi;
+    Sprite *developer; /* its logo */
 
     Logos(u32 prio, const char *tag);
     ~Logos();

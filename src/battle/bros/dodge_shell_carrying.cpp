@@ -11,20 +11,20 @@
 #include "struct/sprite.h"
 #include "system/interwork_glue.h"
 
-static void carry_shell_jump_mario_wind_up(struct Actor *self);
-static void carry_shell_jump_mario_take_off(struct Actor *self);
-static void carry_shell_jump_mario_rise(struct Actor *self);
-static void carry_shell_jump_mario_fall(struct Actor *self);
-static void carry_shell_jump_mario_land(struct Actor *self);
-static void carry_shell_jump_luigi_wind_up(struct Actor *self);
-static void carry_shell_jump_luigi_take_off(struct Actor *self);
-static void carry_shell_jump_luigi_rise(struct Actor *self);
-static void carry_shell_jump_luigi_fall(struct Actor *self);
-static void carry_shell_jump_luigi_land(struct Actor *self);
+static void carry_shell_jump_mario_wind_up(Actor *self);
+static void carry_shell_jump_mario_take_off(Actor *self);
+static void carry_shell_jump_mario_rise(Actor *self);
+static void carry_shell_jump_mario_fall(Actor *self);
+static void carry_shell_jump_mario_land(Actor *self);
+static void carry_shell_jump_luigi_wind_up(Actor *self);
+static void carry_shell_jump_luigi_take_off(Actor *self);
+static void carry_shell_jump_luigi_rise(Actor *self);
+static void carry_shell_jump_luigi_fall(Actor *self);
+static void carry_shell_jump_luigi_land(Actor *self);
 
-static u32 carry_shell_jump_mario_start(struct Actor *self)
+static u32 carry_shell_jump_mario_start(Actor *self)
 {
-    struct BroStats *stats;
+    BroStats *stats;
 
     self->attack = gMarioSoloAttacks;
     stats = &gParty->bros[PARTY_MARIO];
@@ -52,9 +52,9 @@ static u32 carry_shell_jump_mario_start(struct Actor *self)
     return 1;
 }
 
-static u32 carry_shell_jump_luigi_start(struct Actor *self)
+static u32 carry_shell_jump_luigi_start(Actor *self)
 {
-    struct BroStats *stats;
+    BroStats *stats;
 
     self->attack = gLuigiSoloAttacks;
     stats = &gParty->bros[PARTY_LUIGI];
@@ -82,7 +82,7 @@ static u32 carry_shell_jump_luigi_start(struct Actor *self)
     return 1;
 }
 
-u32 carry_shell_jump_start(struct Actor *self)
+u32 carry_shell_jump_start(Actor *self)
 {
     if (self->part->id == PART_ID_MARIO)
         carry_shell_jump_mario_start(self);
@@ -93,7 +93,7 @@ u32 carry_shell_jump_start(struct Actor *self)
     return 1;
 }
 
-static void carry_shell_jump_mario_wind_up(struct Actor *self)
+static void carry_shell_jump_mario_wind_up(Actor *self)
 {
     if (--self->work[WORK_SWING_WAIT] <= 0)
     {
@@ -102,7 +102,7 @@ static void carry_shell_jump_mario_wind_up(struct Actor *self)
     }
 }
 
-static void carry_shell_jump_mario_take_off(struct Actor *self)
+static void carry_shell_jump_mario_take_off(Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
     self->dhStep = -88;
@@ -112,7 +112,7 @@ static void carry_shell_jump_mario_take_off(struct Actor *self)
     self->state = carry_shell_jump_mario_rise;
 }
 
-static void carry_shell_jump_mario_rise(struct Actor *self)
+static void carry_shell_jump_mario_rise(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -130,7 +130,7 @@ static void carry_shell_jump_mario_rise(struct Actor *self)
     }
 }
 
-static void carry_shell_jump_mario_fall(struct Actor *self)
+static void carry_shell_jump_mario_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -145,7 +145,7 @@ static void carry_shell_jump_mario_fall(struct Actor *self)
     }
 }
 
-static void carry_shell_jump_mario_land(struct Actor *self)
+static void carry_shell_jump_mario_land(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -154,7 +154,7 @@ static void carry_shell_jump_mario_land(struct Actor *self)
     }
 }
 
-static void carry_shell_jump_luigi_wind_up(struct Actor *self)
+static void carry_shell_jump_luigi_wind_up(Actor *self)
 {
     if (--self->work[WORK_SWING_WAIT] <= 0)
     {
@@ -163,7 +163,7 @@ static void carry_shell_jump_luigi_wind_up(struct Actor *self)
     }
 }
 
-static void carry_shell_jump_luigi_take_off(struct Actor *self)
+static void carry_shell_jump_luigi_take_off(Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
     self->dhStep = -72;
@@ -173,7 +173,7 @@ static void carry_shell_jump_luigi_take_off(struct Actor *self)
     self->state = carry_shell_jump_luigi_rise;
 }
 
-static void carry_shell_jump_luigi_rise(struct Actor *self)
+static void carry_shell_jump_luigi_rise(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -191,7 +191,7 @@ static void carry_shell_jump_luigi_rise(struct Actor *self)
     }
 }
 
-static void carry_shell_jump_luigi_fall(struct Actor *self)
+static void carry_shell_jump_luigi_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -206,7 +206,7 @@ static void carry_shell_jump_luigi_fall(struct Actor *self)
     }
 }
 
-static void carry_shell_jump_luigi_land(struct Actor *self)
+static void carry_shell_jump_luigi_land(Actor *self)
 {
     if (self->sprite->animDone)
     {

@@ -288,7 +288,7 @@ ShadowSpriteList::~ShadowSpriteList()
     clear();
 }
 
-void ShadowSpriteList::append(struct ShadowSprite *node)
+void ShadowSpriteList::append(ShadowSprite *node)
 {
     if (!contains(node))
     {
@@ -311,7 +311,7 @@ void ShadowSpriteList::append(struct ShadowSprite *node)
     }
 }
 
-void ShadowSpriteList::remove(struct ShadowSprite *node)
+void ShadowSpriteList::remove(ShadowSprite *node)
 {
     if (contains(node))
     {
@@ -346,15 +346,15 @@ void ShadowSpriteList::clear()
 {
     while (head != NULL)
     {
-        struct ShadowSprite *node = head;
+        ShadowSprite *node = head;
 
         remove(node);
     }
 }
 
-u32 ShadowSpriteList::contains(struct ShadowSprite *node)
+u32 ShadowSpriteList::contains(ShadowSprite *node)
 {
-    struct ShadowSprite *cur;
+    ShadowSprite *cur;
 
     for (cur = head; cur != NULL; cur = cur->next)
     {
@@ -365,12 +365,12 @@ u32 ShadowSpriteList::contains(struct ShadowSprite *node)
     return 0;
 }
 
-struct ShadowSprite *ShadowSpriteList::first()
+ShadowSprite *ShadowSpriteList::first()
 {
     return head;
 }
 
-struct ShadowSprite *ShadowSpriteList::last()
+ShadowSprite *ShadowSpriteList::last()
 {
     return tail;
 }
@@ -382,7 +382,7 @@ u32 ShadowSpriteList::size()
 
 void ShadowSpriteList::update_all()
 {
-    struct ShadowSprite *obj;
+    ShadowSprite *obj;
 
     for (obj = head; obj != NULL; obj = obj->next)
         obj->update_virtual();

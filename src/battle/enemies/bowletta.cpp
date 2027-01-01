@@ -171,36 +171,36 @@ extern const s32 gSpitSpotY[];
 extern const s32 gMeteorSpotX[];
 extern const s32 gMeteorSpotY[];
 
-static void bowletta_countdown_conjure(struct Actor *obj);
-static void spit_ball_fly(struct Actor *obj);
-static s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void meteor_fly_back(struct Actor *obj);
-static void bowletta_meteors_last(struct Actor *obj);
-static void flaret_fireball_hop(struct Actor *obj);
-static void bowletta_countdown_laugh(struct Actor *obj);
-static void bowletta_countdown_wait(struct Actor *obj);
-static void bowletta_countdown_inhale(struct Actor *obj);
-static void bowletta_countdown_blow_start(struct Actor *obj);
-static void bowletta_countdown_blow_stop(struct Actor *obj);
-static void bowletta_countdown_end(struct Actor *obj);
-static void count_clock_tick(struct Actor *obj);
-static s32 count_block_touch(struct Actor *obj, struct Actor *other, s32 face);
-static void count_block_bounce(struct Actor *obj);
-static void bowletta_clear_children(struct Actor *obj);
-static void bowletta_spit_start(struct Actor *obj);
-static void bowletta_meteors_call(struct Actor *obj);
-static void bowletta_meteors_start(struct Actor *obj);
-static void flaret_fireball_start(struct Actor *obj);
-static void bowletta_spit_end(struct Actor *obj);
-static void meteor_land(struct Actor *obj);
-static s32 meteor_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static void bowletta_meteors_end(struct Actor *obj);
-static void bowletta_meteors_hurt(struct Actor *obj);
-static void flaret_fireball_end(struct Actor *obj);
+static void bowletta_countdown_conjure(Actor *obj);
+static void spit_ball_fly(Actor *obj);
+static s32 meteor_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void meteor_fly_back(Actor *obj);
+static void bowletta_meteors_last(Actor *obj);
+static void flaret_fireball_hop(Actor *obj);
+static void bowletta_countdown_laugh(Actor *obj);
+static void bowletta_countdown_wait(Actor *obj);
+static void bowletta_countdown_inhale(Actor *obj);
+static void bowletta_countdown_blow_start(Actor *obj);
+static void bowletta_countdown_blow_stop(Actor *obj);
+static void bowletta_countdown_end(Actor *obj);
+static void count_clock_tick(Actor *obj);
+static s32 count_block_touch(Actor *obj, Actor *other, s32 face);
+static void count_block_bounce(Actor *obj);
+static void bowletta_clear_children(Actor *obj);
+static void bowletta_spit_start(Actor *obj);
+static void bowletta_meteors_call(Actor *obj);
+static void bowletta_meteors_start(Actor *obj);
+static void flaret_fireball_start(Actor *obj);
+static void bowletta_spit_end(Actor *obj);
+static void meteor_land(Actor *obj);
+static s32 meteor_touch(Actor *obj, Actor *partner, s32 face);
+static void bowletta_meteors_end(Actor *obj);
+static void bowletta_meteors_hurt(Actor *obj);
+static void flaret_fireball_end(Actor *obj);
 
-static void bowletta_countdown_add_blocks(struct Actor *obj)
+static void bowletta_countdown_add_blocks(Actor *obj)
 {
-    struct Actor *children[2];
+    Actor *children[2];
     s32 i;
 
     if (obj->sprite->animDone)
@@ -209,7 +209,7 @@ static void bowletta_countdown_add_blocks(struct Actor *obj)
 
         for (i = 0; i < 2; i++)
         {
-            struct ActorPart *bro = gWorld->slots[i + SLOT_MARIO];
+            ActorPart *bro = gWorld->slots[i + SLOT_MARIO];
 
             children[i] = actor_spawn(obj->part, SPRITE_COUNT_BLOCK, bro->body.part->homeX / ONE_PIXEL,
                                       bro->body.part->homeY / ONE_PIXEL,
@@ -238,10 +238,10 @@ static void bowletta_countdown_add_blocks(struct Actor *obj)
     }
 }
 
-static void bowletta_countdown_add_clock(struct Actor *obj)
+static void bowletta_countdown_add_clock(Actor *obj)
 {
-    struct ActorPart *part;
-    struct Actor *digit;
+    ActorPart *part;
+    Actor *digit;
 
     if (obj->sprite->animDone)
     {
@@ -270,9 +270,9 @@ static void bowletta_countdown_add_clock(struct Actor *obj)
     }
 }
 
-static void bowletta_countdown_blow(struct Actor *obj)
+static void bowletta_countdown_blow(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -292,9 +292,9 @@ static void bowletta_countdown_blow(struct Actor *obj)
     }
 }
 
-static void bowletta_countdown_blowing(struct Actor *obj)
+static void bowletta_countdown_blowing(Actor *obj)
 {
-    struct Actor *hero = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *hero = &gWorld->slots[SLOT_MARIO]->body;
 
     if (hero->part->hp != 0 && hero->pos.z <= 0 && obj->dx == 0)
     {
@@ -318,7 +318,7 @@ static void bowletta_countdown_blowing(struct Actor *obj)
 
 /* The arguments: how often each block has to be hit (0: 5) and the seconds for it (0: 4). Afterwards the blow
  * hurts every hero who stands on the ground. */
-s32 bowletta_countdown(struct Actor *obj)
+s32 bowletta_countdown(Actor *obj)
 {
     if (obj->work[COUNTDOWN_HITS] == 0)
         obj->work[COUNTDOWN_HITS] = 5;
@@ -329,7 +329,7 @@ s32 bowletta_countdown(struct Actor *obj)
     return 1;
 }
 
-static void bowletta_countdown_conjure(struct Actor *obj)
+static void bowletta_countdown_conjure(Actor *obj)
 {
     sprite_set_action(obj, BOWLETTA_CONJURES, SAME_SPRITE, 0);
     effect_spawn_at(EFFECT_BOWLETTA_CONJURES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -338,9 +338,9 @@ static void bowletta_countdown_conjure(struct Actor *obj)
     obj->state = bowletta_countdown_add_blocks;
 }
 
-static void bowletta_spit_release(struct Actor *obj)
+static void bowletta_spit_release(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
     s32 aimDx;
     s32 aimDy;
 
@@ -397,7 +397,7 @@ static void bowletta_spit_release(struct Actor *obj)
     }
 }
 
-static void spit_ball_fly(struct Actor *obj)
+static void spit_ball_fly(Actor *obj)
 {
     obj->sprite->rotation = obj->work[SPIT_BALL_ROTATION];
 
@@ -427,11 +427,11 @@ static void spit_ball_fly(struct Actor *obj)
 }
 
 /* 35 % for each hero, but not twice in a row for the same one, else one of six other spots. */
-static u32 bowletta_add_meteor(struct Actor *obj, s16 lastSpot)
+static u32 bowletta_add_meteor(Actor *obj, s16 lastSpot)
 {
     u8 roll = mt19937_next() % 100;
     u8 spot;
-    struct Actor *child;
+    Actor *child;
 
     if (roll <= 34)
         spot = METEOR_ON_MARIO;
@@ -493,7 +493,7 @@ static u32 bowletta_add_meteor(struct Actor *obj, s16 lastSpot)
     return spot;
 }
 
-static s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 meteor_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 result = hammer_contact_check(obj, partner, face);
 
@@ -531,7 +531,7 @@ static s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fa
     return CONTACT_PARRIED;
 }
 
-static void meteor_fly_back(struct Actor *obj)
+static void meteor_fly_back(Actor *obj)
 {
     obj->targetZ -= 8 * ONE_PIXEL;
     obj->sprite->rotation = obj->targetZ;
@@ -557,7 +557,7 @@ static void meteor_fly_back(struct Actor *obj)
     }
 }
 
-static void bowletta_meteors_rain(struct Actor *obj)
+static void bowletta_meteors_rain(Actor *obj)
 {
     if (obj->work[METEORS_HIT] != 0)
     {
@@ -591,7 +591,7 @@ static void bowletta_meteors_rain(struct Actor *obj)
     }
 }
 
-static void bowletta_meteors_last(struct Actor *obj)
+static void bowletta_meteors_last(Actor *obj)
 {
     if (obj->work[METEORS_HIT] != 0)
     {
@@ -612,28 +612,28 @@ static void bowletta_meteors_last(struct Actor *obj)
 }
 
 /* The argument is an enum SpitSpot: the Flaret bursts at a hero and stays on the ground elsewhere. */
-s32 bowletta_spit(struct Actor *obj)
+s32 bowletta_spit(Actor *obj)
 {
     obj->state = bowletta_spit_start;
     return 1;
 }
 
 /* Takes the Flarets she has spat away again. */
-s32 bowletta_clear(struct Actor *obj)
+s32 bowletta_clear(Actor *obj)
 {
     obj->state = bowletta_clear_children;
     return 1;
 }
 
 /* The argument is the number of meteors. */
-s32 bowletta_meteors(struct Actor *obj)
+s32 bowletta_meteors(Actor *obj)
 {
     obj->state = bowletta_meteors_call;
     return 1;
 }
 
 /* One long hop to the hero, or two thirds of the way and then another one. */
-static void flaret_fireball_throw(struct Actor *obj)
+static void flaret_fireball_throw(Actor *obj)
 {
     s32 startX;
     s32 startY;
@@ -648,7 +648,7 @@ static void flaret_fireball_throw(struct Actor *obj)
 
     if (obj->sprite->animDone)
     {
-        struct Actor *child =
+        Actor *child =
             actor_spawn(obj->part, SPRITE_FLARET_FIREBALL, obj->part->homeX / ONE_PIXEL,
                         obj->part->homeY / ONE_PIXEL, obj->part->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
 
@@ -712,7 +712,7 @@ static void flaret_fireball_throw(struct Actor *obj)
     }
 }
 
-static void flaret_fireball_hop(struct Actor *obj)
+static void flaret_fireball_hop(Actor *obj)
 {
     if (obj->pos.x / ONE_PIXEL < -32)
     {
@@ -742,13 +742,13 @@ static void flaret_fireball_hop(struct Actor *obj)
     }
 }
 
-s32 flaret_fireball(struct Actor *obj)
+s32 flaret_fireball(Actor *obj)
 {
     obj->state = flaret_fireball_start;
     return 1;
 }
 
-static void bowletta_countdown_laugh(struct Actor *obj)
+static void bowletta_countdown_laugh(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -759,7 +759,7 @@ static void bowletta_countdown_laugh(struct Actor *obj)
     }
 }
 
-static void bowletta_countdown_wait(struct Actor *obj)
+static void bowletta_countdown_wait(Actor *obj)
 {
     if (--obj->work[COUNTDOWN_EFFECT_TIMER] <= 0)
     {
@@ -773,7 +773,7 @@ static void bowletta_countdown_wait(struct Actor *obj)
         obj->state = bowletta_countdown_inhale;
 }
 
-static void bowletta_countdown_inhale(struct Actor *obj)
+static void bowletta_countdown_inhale(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -785,7 +785,7 @@ static void bowletta_countdown_inhale(struct Actor *obj)
     }
 }
 
-static void bowletta_countdown_blow_start(struct Actor *obj)
+static void bowletta_countdown_blow_start(Actor *obj)
 {
     if (obj->child->sprite->animDone)
     {
@@ -798,7 +798,7 @@ static void bowletta_countdown_blow_start(struct Actor *obj)
     }
 }
 
-static void bowletta_countdown_blow_stop(struct Actor *obj)
+static void bowletta_countdown_blow_stop(Actor *obj)
 {
     if (obj->child->sprite->animDone)
     {
@@ -811,7 +811,7 @@ static void bowletta_countdown_blow_stop(struct Actor *obj)
     }
 }
 
-static void bowletta_countdown_end(struct Actor *obj)
+static void bowletta_countdown_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -827,7 +827,7 @@ static void bowletta_countdown_end(struct Actor *obj)
     }
 }
 
-static void count_clock_tick(struct Actor *obj)
+static void count_clock_tick(Actor *obj)
 {
     if (--obj->work[ARG_DELAY] <= 0)
     {
@@ -847,7 +847,7 @@ static void count_clock_tick(struct Actor *obj)
     }
 }
 
-static s32 count_block_touch(struct Actor *obj, struct Actor *other, s32 face)
+static s32 count_block_touch(Actor *obj, Actor *other, s32 face)
 {
     s16 *hits = &obj->timer; /* before it breaks */
 
@@ -872,7 +872,7 @@ static s32 count_block_touch(struct Actor *obj, struct Actor *other, s32 face)
     return 0;
 }
 
-static void count_block_bounce(struct Actor *obj)
+static void count_block_bounce(Actor *obj)
 {
     obj->pos.z += obj->targetZ;
     obj->targetZ -= 0x80;
@@ -884,7 +884,7 @@ static void count_block_bounce(struct Actor *obj)
     }
 }
 
-static void bowletta_clear_children(struct Actor *obj)
+static void bowletta_clear_children(Actor *obj)
 {
     while (obj->child != NULL)
         actor_release(obj->child);
@@ -892,13 +892,13 @@ static void bowletta_clear_children(struct Actor *obj)
     obj->state = NULL;
 }
 
-static void bowletta_spit_start(struct Actor *obj)
+static void bowletta_spit_start(Actor *obj)
 {
     sprite_set_action(obj, BOWLETTA_TAKES_BREATH, SAME_SPRITE, 0);
     obj->state = bowletta_spit_release;
 }
 
-static void bowletta_meteors_call(struct Actor *obj)
+static void bowletta_meteors_call(Actor *obj)
 {
     sprite_set_action(obj, BOWLETTA_CALLS_METEORS, SAME_SPRITE, 0);
     effect_spawn_at(EFFECT_BOWLETTA_CALLS_METEORS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -908,7 +908,7 @@ static void bowletta_meteors_call(struct Actor *obj)
     obj->state = bowletta_meteors_start;
 }
 
-static void bowletta_meteors_start(struct Actor *obj)
+static void bowletta_meteors_start(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -923,7 +923,7 @@ static void bowletta_meteors_start(struct Actor *obj)
     }
 }
 
-static void flaret_fireball_start(struct Actor *obj)
+static void flaret_fireball_start(Actor *obj)
 {
     obj->work[PICK_VARIANT] = mt19937_next() & 1;
     if (obj->work[PICK_VARIANT] == THROW_FAR)
@@ -934,7 +934,7 @@ static void flaret_fireball_start(struct Actor *obj)
     obj->state = flaret_fireball_throw;
 }
 
-static void bowletta_spit_end(struct Actor *obj)
+static void bowletta_spit_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -943,7 +943,7 @@ static void bowletta_spit_end(struct Actor *obj)
     }
 }
 
-static void meteor_land(struct Actor *obj)
+static void meteor_land(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -955,7 +955,7 @@ static void meteor_land(struct Actor *obj)
     }
 }
 
-static s32 meteor_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 meteor_touch(Actor *obj, Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     effect_spawn_at(EFFECT_METEOR_HITS_HERO, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -966,7 +966,7 @@ static s32 meteor_touch(struct Actor *obj, struct Actor *partner, s32 face)
     return 0;
 }
 
-static void bowletta_meteors_end(struct Actor *obj)
+static void bowletta_meteors_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -975,7 +975,7 @@ static void bowletta_meteors_end(struct Actor *obj)
     }
 }
 
-static void bowletta_meteors_hurt(struct Actor *obj)
+static void bowletta_meteors_hurt(Actor *obj)
 {
     if (--obj->dx <= 0)
     {
@@ -996,7 +996,7 @@ static void bowletta_meteors_hurt(struct Actor *obj)
     }
 }
 
-static void flaret_fireball_end(struct Actor *obj)
+static void flaret_fireball_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {

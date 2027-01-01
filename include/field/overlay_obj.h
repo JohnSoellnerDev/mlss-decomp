@@ -3,15 +3,16 @@
 
 #include "global.h"
 
+class Enemy;
 struct EnemySteps;
-struct FieldObj;
-struct Room;
+class FieldObj;
+class Room;
 
 void nop_method_1(void);
 void nop_method_3(void);
 void nop_method_5(void);
 
-void wanderer_start(struct Room *room, struct Enemy *enemy);
-void wanderer_start_2(struct Room *room, struct Enemy *enemy);
+void wanderer_start(Room *room, Enemy *enemy);
+void wanderer_start_2(Room *room, Enemy *enemy);
 
 #endif /* GUARD_FIELD_OVERLAY_OBJ_H */

@@ -3,16 +3,16 @@
 
 #include "global.h"
 
-struct CartClearStep;
-struct CartCounter;
-struct CartGame;
-struct CartObj;
-struct CartPlayStep;
+class CartClearStep;
+class CartCounter;
+class CartGame;
+class CartObj;
+class CartPlayStep;
 struct CartSpawn;
-struct CartStep;
-struct CartTitle;
-struct Task;
-struct TileRing;
+class CartStep;
+class CartTitle;
+class Task;
+class TileRing;
 struct Vec2;
 
 void cart_game_set_blend(void *unused, s32 mode);

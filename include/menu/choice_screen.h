@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/task.h"
 
-struct ChoiceScreenView;
+class ChoiceScreenView;
 
 /* A question with two choices on a black screen (ChoiceScreen()) */
 class ChoiceScreen : public Task
@@ -12,7 +12,7 @@ class ChoiceScreen : public Task
 public:
     u8 unused1C; /* only cleared */
     u8 filler1D[0x24 - 0x1D];
-    struct ChoiceScreenView *drawTask;
+    ChoiceScreenView *drawTask;
     s8 choice; /* 0 or 1 */
     u8 filler29;
     u16 savedBldy; /* the blend registers from before the fade */

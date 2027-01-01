@@ -60,25 +60,25 @@ enum IceSnifitEffect
     EFFECT_ICE_SHOT_STOMPED = 0x10C6
 };
 
-static void ice_block_fly(struct Actor *obj);
-static void ice_snifit_shoot_next(struct Actor *obj);
-static void ice_snifit_toss_start(struct Actor *obj);
-static void ice_snifit_toss_raise(struct Actor *obj);
-static void ice_snifit_toss_end(struct Actor *obj);
-static void ice_block_slide(struct Actor *obj);
-static s32 ice_block_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face);
-static void ice_block_remove(struct Actor *obj);
-static void ice_snifit_shoot_arrive(struct Actor *obj);
-static void ice_snifit_shoot_charge(struct Actor *obj);
-static void ice_shot_fly(struct Actor *obj);
-static s32 ice_shot_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static void ice_shot_burst(struct Actor *obj);
-static s32 ice_shot_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
-static void ice_shot_fall(struct Actor *obj);
+static void ice_block_fly(Actor *obj);
+static void ice_snifit_shoot_next(Actor *obj);
+static void ice_snifit_toss_start(Actor *obj);
+static void ice_snifit_toss_raise(Actor *obj);
+static void ice_snifit_toss_end(Actor *obj);
+static void ice_block_slide(Actor *obj);
+static s32 ice_block_hit_by_hammer(Actor *obj, Actor *other, s32 face);
+static void ice_block_remove(Actor *obj);
+static void ice_snifit_shoot_arrive(Actor *obj);
+static void ice_snifit_shoot_charge(Actor *obj);
+static void ice_shot_fly(Actor *obj);
+static s32 ice_shot_touch(Actor *obj, Actor *partner, s32 face);
+static void ice_shot_burst(Actor *obj);
+static s32 ice_shot_hit_by_jump(Actor *obj, Actor *partner, s32 face);
+static void ice_shot_fall(Actor *obj);
 
-static void ice_snifit_toss_throw(struct Actor *obj)
+static void ice_snifit_toss_throw(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -133,7 +133,7 @@ static void ice_snifit_toss_throw(struct Actor *obj)
 }
 
 /* targetZ is its spin, targetX becomes the speed of the slide. */
-static void ice_block_fly(struct Actor *obj)
+static void ice_block_fly(Actor *obj)
 {
     obj->sprite->rotation += obj->targetZ;
 
@@ -174,7 +174,7 @@ static void ice_block_fly(struct Actor *obj)
     }
 }
 
-static void ice_snifit_shoot_approach(struct Actor *obj)
+static void ice_snifit_shoot_approach(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -196,10 +196,10 @@ static void ice_snifit_shoot_approach(struct Actor *obj)
     }
 }
 
-static void ice_snifit_shoot_fire(struct Actor *obj)
+static void ice_snifit_shoot_fire(Actor *obj)
 {
-    struct Actor *spawned;
-    struct Actor *tail;
+    Actor *spawned;
+    Actor *tail;
 
     if (obj->sprite->animDone)
     {
@@ -237,7 +237,7 @@ static void ice_snifit_shoot_fire(struct Actor *obj)
 }
 
 /* u.dx counts the frames until the next shot, timer the shots. */
-static void ice_snifit_shoot_next(struct Actor *obj)
+static void ice_snifit_shoot_next(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -266,13 +266,13 @@ static void ice_snifit_shoot_next(struct Actor *obj)
     }
 }
 
-u32 ice_snifit_toss(struct Actor *obj)
+u32 ice_snifit_toss(Actor *obj)
 {
     obj->state = ice_snifit_toss_start;
     return 1;
 }
 
-static void ice_snifit_toss_start(struct Actor *obj)
+static void ice_snifit_toss_start(Actor *obj)
 {
     if (!is_unpacking())
     {
@@ -281,7 +281,7 @@ static void ice_snifit_toss_start(struct Actor *obj)
     }
 }
 
-static void ice_snifit_toss_raise(struct Actor *obj)
+static void ice_snifit_toss_raise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -291,7 +291,7 @@ static void ice_snifit_toss_raise(struct Actor *obj)
 }
 
 /* The arguments: how many shots (0: 2) and the frames between them. */
-u32 ice_snifit_shoot(struct Actor *obj)
+u32 ice_snifit_shoot(Actor *obj)
 {
     if (obj->work[BURST_SHOTS] == 0)
     {
@@ -303,20 +303,20 @@ u32 ice_snifit_shoot(struct Actor *obj)
     return 1;
 }
 
-static void ice_snifit_toss_end(struct Actor *obj)
+static void ice_snifit_toss_end(Actor *obj)
 {
     if (obj->sprite->animDone)
         obj->state = enemy_go_home_when_there;
 }
 
-static void ice_block_slide(struct Actor *obj)
+static void ice_block_slide(Actor *obj)
 {
     obj->pos.x -= obj->targetX;
     if (obj->pos.x / ONE_PIXEL < -32)
         actor_release(obj);
 }
 
-static s32 ice_block_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
+static s32 ice_block_hit_by_hammer(Actor *obj, Actor *other, s32 face)
 {
     if (other != other->part->body.child)
         return CONTACT_HITS;
@@ -327,12 +327,12 @@ static s32 ice_block_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 f
     return CONTACT_PARRIED;
 }
 
-static void ice_block_remove(struct Actor *obj)
+static void ice_block_remove(Actor *obj)
 {
     actor_release(obj);
 }
 
-static void ice_snifit_shoot_arrive(struct Actor *obj)
+static void ice_snifit_shoot_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -342,7 +342,7 @@ static void ice_snifit_shoot_arrive(struct Actor *obj)
     }
 }
 
-static void ice_snifit_shoot_charge(struct Actor *obj)
+static void ice_snifit_shoot_charge(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->dx <= 0)
     {
@@ -351,28 +351,28 @@ static void ice_snifit_shoot_charge(struct Actor *obj)
     }
 }
 
-static void ice_shot_fly(struct Actor *obj)
+static void ice_shot_fly(Actor *obj)
 {
     obj->pos.x -= 0x133;
     if (obj->pos.x / ONE_PIXEL <= -32)
         actor_release(obj);
 }
 
-static s32 ice_shot_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 ice_shot_touch(Actor *obj, Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = ice_shot_burst;
     return 0;
 }
 
-static void ice_shot_burst(struct Actor *obj)
+static void ice_shot_burst(Actor *obj)
 {
     effect_spawn_at(EFFECT_ICE_SHOT_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
 }
 
-static s32 ice_shot_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 ice_shot_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     u32 result = jump_contact_check(obj, partner, face);
 
@@ -385,7 +385,7 @@ static s32 ice_shot_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 fa
     return CONTACT_PARRIED;
 }
 
-static void ice_shot_fall(struct Actor *obj)
+static void ice_shot_fall(Actor *obj)
 {
     obj->pos.x -= 0x133;
     obj->pos.z -= 2 * ONE_PIXEL;

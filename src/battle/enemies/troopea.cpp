@@ -40,21 +40,21 @@ enum ParatroopeaSound
     SE_PARATROOPEA_RISES = 0x112
 };
 
-static void troopea_charge_start(struct Actor *obj);
-static void paratroopea_dive_fly(struct Actor *obj);
-static void troopea_charge_arrive(struct Actor *obj);
-static void troopea_charge_missed(struct Actor *obj);
-static void troopea_charge_end(struct Actor *obj);
-static s32 troopea_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 troopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
-static void paratroopea_dive_start(struct Actor *obj);
-static void paratroopea_dive_rise(struct Actor *obj);
-static void paratroopea_dive_hover(struct Actor *obj);
-static void paratroopea_dive_end(struct Actor *obj);
-static s32 paratroopea_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 paratroopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
+static void troopea_charge_start(Actor *obj);
+static void paratroopea_dive_fly(Actor *obj);
+static void troopea_charge_arrive(Actor *obj);
+static void troopea_charge_missed(Actor *obj);
+static void troopea_charge_end(Actor *obj);
+static s32 troopea_touch(Actor *obj, Actor *partner, s32 face);
+static s32 troopea_hit_by_jump(Actor *obj, Actor *partner, s32 face);
+static void paratroopea_dive_start(Actor *obj);
+static void paratroopea_dive_rise(Actor *obj);
+static void paratroopea_dive_hover(Actor *obj);
+static void paratroopea_dive_end(Actor *obj);
+static s32 paratroopea_touch(Actor *obj, Actor *partner, s32 face);
+static s32 paratroopea_hit_by_jump(Actor *obj, Actor *partner, s32 face);
 
-static void troopea_charge_approach(struct Actor *obj)
+static void troopea_charge_approach(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -74,7 +74,7 @@ static void troopea_charge_approach(struct Actor *obj)
     }
 }
 
-static void troopea_charge_run(struct Actor *obj)
+static void troopea_charge_run(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -98,13 +98,13 @@ static void troopea_charge_run(struct Actor *obj)
 }
 
 /* The arguments: shortest wait, how much longer it can be, and the distance from the hero in pixels. */
-u32 troopea_charge(struct Actor *obj)
+u32 troopea_charge(Actor *obj)
 {
     obj->state = troopea_charge_start;
     return 1;
 }
 
-static void troopea_charge_start(struct Actor *obj)
+static void troopea_charge_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -113,7 +113,7 @@ static void troopea_charge_start(struct Actor *obj)
     }
 }
 
-static void paratroopea_dive_down(struct Actor *obj)
+static void paratroopea_dive_down(Actor *obj)
 {
     s32 spanX;
     s32 spanY;
@@ -155,7 +155,7 @@ static void paratroopea_dive_down(struct Actor *obj)
 }
 
 /* Down to the hero, up again and off the screen, then home from the right. */
-static void paratroopea_dive_fly(struct Actor *obj)
+static void paratroopea_dive_fly(Actor *obj)
 {
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
@@ -192,7 +192,7 @@ u32 attack_skip(void)
     return 1;
 }
 
-static void troopea_charge_arrive(struct Actor *obj)
+static void troopea_charge_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -203,7 +203,7 @@ static void troopea_charge_arrive(struct Actor *obj)
     }
 }
 
-static void troopea_charge_missed(struct Actor *obj)
+static void troopea_charge_missed(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -213,7 +213,7 @@ static void troopea_charge_missed(struct Actor *obj)
     }
 }
 
-static void troopea_charge_end(struct Actor *obj)
+static void troopea_charge_end(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -222,7 +222,7 @@ static void troopea_charge_end(struct Actor *obj)
     }
 }
 
-static s32 troopea_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 troopea_touch(Actor *obj, Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
@@ -231,25 +231,25 @@ static s32 troopea_touch(struct Actor *obj, struct Actor *partner, s32 face)
     return 0;
 }
 
-static s32 troopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 troopea_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
     return enemy_hit_by_jump(obj, partner, face);
 }
 
-u32 paratroopea_dive(struct Actor *obj)
+u32 paratroopea_dive(Actor *obj)
 {
     obj->state = paratroopea_dive_start;
     return 1;
 }
 
-static void paratroopea_dive_start(struct Actor *obj)
+static void paratroopea_dive_start(Actor *obj)
 {
     sprite_set_action(obj, PARATROOPEA_STARTS, SAME_SPRITE, 0);
     obj->state = paratroopea_dive_rise;
 }
 
-static void paratroopea_dive_rise(struct Actor *obj)
+static void paratroopea_dive_rise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -269,7 +269,7 @@ static void paratroopea_dive_rise(struct Actor *obj)
     }
 }
 
-static void paratroopea_dive_hover(struct Actor *obj)
+static void paratroopea_dive_hover(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -278,7 +278,7 @@ static void paratroopea_dive_hover(struct Actor *obj)
     }
 }
 
-static void paratroopea_dive_end(struct Actor *obj)
+static void paratroopea_dive_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -287,7 +287,7 @@ static void paratroopea_dive_end(struct Actor *obj)
     }
 }
 
-static void paratroopea_dive_fall(struct Actor *obj)
+static void paratroopea_dive_fall(Actor *obj)
 {
     obj->pos.z -= 2 * ONE_PIXEL;
     if (obj->pos.z <= 0)
@@ -297,14 +297,14 @@ static void paratroopea_dive_fall(struct Actor *obj)
     }
 }
 
-static s32 paratroopea_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 paratroopea_touch(Actor *obj, Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = paratroopea_dive_fly;
     return 0;
 }
 
-static s32 paratroopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 paratroopea_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     u32 result;
 

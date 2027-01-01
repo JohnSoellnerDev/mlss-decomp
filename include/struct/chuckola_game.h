@@ -5,11 +5,12 @@
 #include "struct/mini_obj.h"
 #include "struct/task.h"
 
-struct ChuckolaField;
-struct ChuckolaPair;
-struct Chuckorok;
-struct DialogWindow;
-struct TimeBar;
+class ChuckolaDrawTask;
+class ChuckolaField;
+class ChuckolaPair;
+class Chuckorok;
+class DialogWindow;
+class TimeBar;
 
 /* The field that the brothers stay in: it has no data of its own */
 class ChuckolaField
@@ -17,7 +18,7 @@ class ChuckolaField
 public:
     ChuckolaField();
     ~ChuckolaField();
-    void keep_inside(struct Vec3 *pos, struct Vec3 *vel);
+    void keep_inside(Vec3 *pos, Vec3 *vel);
 };
 
 /* ChuckolaGame.stage */
@@ -97,19 +98,19 @@ enum ChuckolaPlayStep
 class ChuckolaGame : public Task
 {
 public:
-    struct MiniObjList *objs;
-    struct ChuckolaPair *pair;
-    struct ChuckolaField *field;
-    struct Banner *banner;
-    struct ChuckolaDrawTask *drawTask;
-    struct Scroller *view;
+    MiniObjList *objs;
+    ChuckolaPair *pair;
+    ChuckolaField *field;
+    Banner *banner;
+    ChuckolaDrawTask *drawTask;
+    Scroller *view;
     u8 filler34[0x38 - 0x34];
 
-    struct DialogWindow *window;
-    struct TimeBar *timeBar;
-    struct Chuckorok *chuckoroks[CHUCKOROKS]; /* of the tutorial */
-    struct NumberLabel *scoreLabel;
-    struct Timer wait;    /* of the fades and of the score label */
+    DialogWindow *window;
+    TimeBar *timeBar;
+    Chuckorok *chuckoroks[CHUCKOROKS]; /* of the tutorial */
+    NumberLabel *scoreLabel;
+    Timer wait;           /* of the fades and of the score label */
     s16 scroll[0x100][2]; /* of BG3 in each line (x, y) */
 
     u32 stage;     /* enum ChuckolaGameStage */
@@ -137,7 +138,7 @@ public:
 class ChuckolaTrail : public MiniObj
 {
 public:
-    ChuckolaTrail(struct Vec3 *pos, s32 offX, s32 offZ);
+    ChuckolaTrail(Vec3 *pos, s32 offX, s32 offZ);
     virtual ~ChuckolaTrail();
 };
 

@@ -50,39 +50,39 @@ struct LayerTileTask
 {
     u8 filler0[4];
     u32 active; /* 0 ends the task */
-    struct Actor *owner;
+    Actor *owner;
 };
 
 #define WIGGLER_DISTANCE (80 * ONE_PIXEL)
 
-typedef void (*BodyFunc)(struct Actor *);
+typedef void (*BodyFunc)(Actor *);
 
-static void wiggler_run_slow_wait(struct Actor *self);
-static void wiggler_run_slow_over(struct Actor *self);
-static void wiggler_run_slow_approach(struct Actor *self);
-static s32 wiggler_part_contact_jump(struct Actor *body, struct Actor *partner, s32 face);
-static void wiggler_hurt_run(struct Actor *self);
-static void wiggler_run_approach(struct Actor *self);
-static void wiggler_stamp_rear_up(struct Actor *self);
-static void wiggler_stamp_wave_feet(struct Actor *self);
-static void wiggler_stamp_wave_feet_2(struct Actor *self);
-static void wiggler_stamp_wave_feet_3(struct Actor *self);
-static void wiggler_stamp_drop(struct Actor *self);
-static void wiggler_stamp_end(struct Actor *self);
-static void wiggler_run_come(struct Actor *self);
-static void wiggler_run_wait(struct Actor *self);
-static void wiggler_run_over(struct Actor *self);
-static void wiggler_wave_draw_task(struct LayerTileTask *task);
-static void wiggler_stamp_wave(struct Actor *self);
-static void wiggler_wave_spread(struct Actor *self);
+static void wiggler_run_slow_wait(Actor *self);
+static void wiggler_run_slow_over(Actor *self);
+static void wiggler_run_slow_approach(Actor *self);
+static s32 wiggler_part_contact_jump(Actor *body, Actor *partner, s32 face);
+static void wiggler_hurt_run(Actor *self);
+static void wiggler_run_approach(Actor *self);
+static void wiggler_stamp_rear_up(Actor *self);
+static void wiggler_stamp_wave_feet(Actor *self);
+static void wiggler_stamp_wave_feet_2(Actor *self);
+static void wiggler_stamp_wave_feet_3(Actor *self);
+static void wiggler_stamp_drop(Actor *self);
+static void wiggler_stamp_end(Actor *self);
+static void wiggler_run_come(Actor *self);
+static void wiggler_run_wait(Actor *self);
+static void wiggler_run_over(Actor *self);
+static void wiggler_wave_draw_task(LayerTileTask *task);
+static void wiggler_stamp_wave(Actor *self);
+static void wiggler_wave_spread(Actor *self);
 
-static void wiggler_run_slow_come(struct Actor *self)
+static void wiggler_run_slow_come(Actor *self)
 {
     /* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE
      * right of it. */
     s16 offset[2]; /* in quarters */
     s16 *offsetY;
-    struct Actor *target;
+    Actor *target;
     s32 fromX;
     s32 distance;
 
@@ -108,11 +108,11 @@ static void wiggler_run_slow_come(struct Actor *self)
     }
 }
 
-static void wiggler_run_slow_wait(struct Actor *self)
+static void wiggler_run_slow_wait(Actor *self)
 {
     /* After a moment all parts of the body run, and all of them can hit a bro and be jumped on. */
-    struct ActorPart *entry;
-    struct Actor *part;
+    ActorPart *entry;
+    Actor *part;
 
     if (++self->timer >= 32)
     {
@@ -149,11 +149,11 @@ static void wiggler_run_slow_wait(struct Actor *self)
     }
 }
 
-static void wiggler_run_slow_over(struct Actor *self)
+static void wiggler_run_slow_over(Actor *self)
 {
     /* Off to the left, then in again from the right to its place */
-    struct ActorPart *node;
-    struct Actor *part;
+    ActorPart *node;
+    Actor *part;
     s32 stopX;
 
     self->pos.x -= 0x2CC;
@@ -198,13 +198,13 @@ static void wiggler_run_slow_over(struct Actor *self)
     }
 }
 
-u32 wiggler_run_slow_start(struct Actor *self)
+u32 wiggler_run_slow_start(Actor *self)
 {
     self->state = wiggler_run_slow_approach;
     return 1;
 }
 
-static void wiggler_run_slow_approach(struct Actor *self)
+static void wiggler_run_slow_approach(Actor *self)
 {
     sprite_set_action(self, WIGGLER_WALKS_UP, SAME_SPRITE, 0);
     self->timer = 0;
@@ -214,19 +214,19 @@ static void wiggler_run_slow_approach(struct Actor *self)
     self->state = wiggler_run_slow_come;
 }
 
-u32 wiggler_run_start(struct Actor *self)
+u32 wiggler_run_start(Actor *self)
 {
     self->state = wiggler_run_approach;
     return 1;
 }
 
-u32 wiggler_stamp_start(struct Actor *self)
+u32 wiggler_stamp_start(Actor *self)
 {
     self->state = wiggler_stamp_rear_up;
     return 1;
 }
 
-static s32 wiggler_part_contact_jump(struct Actor *body, struct Actor *partner, s32 face)
+static s32 wiggler_part_contact_jump(Actor *body, Actor *partner, s32 face)
 {
     u32 found;
 
@@ -239,7 +239,7 @@ static s32 wiggler_part_contact_jump(struct Actor *body, struct Actor *partner, 
 }
 
 /* After a jump on it it goes on with the state it had (savedState). */
-static void wiggler_hurt_run(struct Actor *self)
+static void wiggler_hurt_run(Actor *self)
 {
     BodyFunc prevState = self->state;
 
@@ -258,7 +258,7 @@ static void wiggler_hurt_run(struct Actor *self)
     }
 }
 
-static void wiggler_run_approach(struct Actor *self)
+static void wiggler_run_approach(Actor *self)
 {
     sprite_set_action(self, WIGGLER_WALKS_UP, SAME_SPRITE, 0);
     self->timer = 0;
@@ -268,13 +268,13 @@ static void wiggler_run_approach(struct Actor *self)
     self->state = wiggler_run_come;
 }
 
-static void wiggler_stamp_rear_up(struct Actor *self)
+static void wiggler_stamp_rear_up(Actor *self)
 {
     sprite_set_action(self, WIGGLER_LIFTS_HEAD, SAME_SPRITE, 0);
     self->state = wiggler_stamp_wave_feet;
 }
 
-static void wiggler_stamp_wave_feet(struct Actor *self)
+static void wiggler_stamp_wave_feet(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -285,7 +285,7 @@ static void wiggler_stamp_wave_feet(struct Actor *self)
     }
 }
 
-static void wiggler_stamp_wave_feet_2(struct Actor *self)
+static void wiggler_stamp_wave_feet_2(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -294,7 +294,7 @@ static void wiggler_stamp_wave_feet_2(struct Actor *self)
     }
 }
 
-static void wiggler_stamp_wave_feet_3(struct Actor *self)
+static void wiggler_stamp_wave_feet_3(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -303,7 +303,7 @@ static void wiggler_stamp_wave_feet_3(struct Actor *self)
     }
 }
 
-static void wiggler_stamp_drop(struct Actor *self)
+static void wiggler_stamp_drop(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -313,7 +313,7 @@ static void wiggler_stamp_drop(struct Actor *self)
 }
 
 /* The ring takes the picture palette 15 while it is drawn from the tiles of the BG. */
-static void wiggler_wave_start_draw(struct Actor *self)
+static void wiggler_wave_start_draw(Actor *self)
 {
     MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], PALETTE_SIZE);
     gActiveObjList->palSlots[14] = gActiveObjList->palSlots[15];
@@ -323,7 +323,7 @@ static void wiggler_wave_start_draw(struct Actor *self)
     self->state = wiggler_stamp_end;
 }
 
-static void wiggler_stamp_end(struct Actor *self)
+static void wiggler_stamp_end(Actor *self)
 {
     if (self->sprite->animDone)
         actor_end_attack(self);
@@ -349,13 +349,13 @@ void load_obj_palette_picture(s32 entry, s32 picture)
     gSys.objPalDirty |= 1 << palette;
 }
 
-static void wiggler_run_come(struct Actor *self)
+static void wiggler_run_come(Actor *self)
 {
     /* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE
      * right of it. */
     s16 offset[2]; /* in quarters */
     s16 *offsetY;
-    struct Actor *target;
+    Actor *target;
     s32 fromX;
     s32 distance;
 
@@ -381,11 +381,11 @@ static void wiggler_run_come(struct Actor *self)
     }
 }
 
-static void wiggler_run_wait(struct Actor *self)
+static void wiggler_run_wait(Actor *self)
 {
     /* After a moment all parts of the body run, and all of them can hit a bro and be jumped on. */
-    struct ActorPart *entry;
-    struct Actor *part;
+    ActorPart *entry;
+    Actor *part;
 
     if (++self->timer >= 16)
     {
@@ -422,11 +422,11 @@ static void wiggler_run_wait(struct Actor *self)
     }
 }
 
-static void wiggler_run_over(struct Actor *self)
+static void wiggler_run_over(Actor *self)
 {
     /* Off to the left, then in again from the right to its place */
-    struct ActorPart *node;
-    struct Actor *part;
+    ActorPart *node;
+    Actor *part;
     s32 stopX;
 
     self->pos.x -= 0x2CC;
@@ -471,10 +471,10 @@ static void wiggler_run_over(struct Actor *self)
     }
 }
 
-static void wiggler_wave_draw_task(struct LayerTileTask *task)
+static void wiggler_wave_draw_task(LayerTileTask *task)
 {
-    struct Actor *owner = task->owner;
-    struct SpriteNode *node;
+    Actor *owner = task->owner;
+    SpriteNode *node;
     u32 tile;
     s32 i;
 
@@ -507,10 +507,10 @@ static void wiggler_wave_draw_task(struct LayerTileTask *task)
     }
 }
 
-static void wiggler_stamp_wave(struct Actor *self)
+static void wiggler_stamp_wave(Actor *self)
 {
-    struct Actor *trail;
-    struct SpriteNode *node;
+    Actor *trail;
+    SpriteNode *node;
     s32 i;
 
     if (self->sprite->animDone)
@@ -542,12 +542,12 @@ static void wiggler_stamp_wave(struct Actor *self)
     }
 }
 
-static void wiggler_wave_spread(struct Actor *self)
+static void wiggler_wave_spread(Actor *self)
 {
-    struct SpriteNode *node;
-    struct SpriteNode *prev;
-    struct Actor *bro;
-    struct ActorPart *other;
+    SpriteNode *node;
+    SpriteNode *prev;
+    Actor *bro;
+    ActorPart *other;
     s32 radius;
     s32 i;
     s32 angle;

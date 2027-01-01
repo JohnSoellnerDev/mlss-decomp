@@ -3,12 +3,13 @@
 
 #include "global.h"
 
+class Enemy;
 struct EnemySteps;
-struct FieldObj;
-struct Room;
+class FieldObj;
+class Room;
 
-void chuck_guy_start(struct Room *room, struct Enemy *enemy);
+void chuck_guy_start(Room *room, Enemy *enemy);
 
-void pestnut_start(struct Room *room, struct Enemy *enemy);
+void pestnut_start(Room *room, Enemy *enemy);
 
 #endif /* GUARD_FIELD_ENEMIES_PESTNUT_CHUCK_GUY_H */

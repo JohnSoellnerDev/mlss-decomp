@@ -4,8 +4,8 @@
 #include "global.h"
 
 #include "struct/task.h"
-struct ShopMenu;
-struct Task;
+class ShopMenu;
+class Task;
 
 /* Draws the sprites of the shop */
 class ShopDrawTask : public Task

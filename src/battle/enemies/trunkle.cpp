@@ -148,43 +148,43 @@ enum InhaledItem
     INHALED_SHARPEA
 };
 
-static void trunkle_shoot_fire(struct Actor *obj);
-static void trunkle_shot_1_approach(struct Actor *obj);
-static void trunkle_shot_1_pass(struct Actor *obj);
-static void trunkle_shot_2_approach(struct Actor *obj);
-static void trunkle_shot_2_pass(struct Actor *obj);
-static void inhaled_item_hop(struct Actor *obj);
-static s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 face);
-static void trunkle_punch_run(struct Actor *obj);
-static void trunkle_punch_run_home(struct Actor *obj);
-static void trunkle_roll_run(struct Actor *obj);
-static void trunkle_roll_turn(struct Actor *obj);
-static void trunkle_roll_back(struct Actor *obj);
-static void trunkle_shoot(struct Actor *obj);
-static void trunkle_shoot_aim(struct Actor *obj);
-static void trunkle_inhale_start(struct Actor *obj);
-static void trunkle_inhale_open(struct Actor *obj);
-static void trunkle_inhale_scroll_in(struct Actor *obj);
-static void trunkle_punch_start(struct Actor *obj);
-static void trunkle_roll_crouch(struct Actor *obj);
-static void trunkle_shoot_end(struct Actor *obj);
-static s32 trunkle_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void trunkle_shot_1_cross(struct Actor *obj);
-static void trunkle_shot_2_cross(struct Actor *obj);
-static void inhaled_item_vanish(struct Actor *obj);
-static void trunkle_inhale_swallow(struct Actor *obj);
-static void trunkle_inhale_scroll_out(struct Actor *obj);
-static void trunkle_punch_raise(struct Actor *obj);
-static void trunkle_punch_turn(struct Actor *obj);
-static void trunkle_punch_end(struct Actor *obj);
-static s32 trunkle_punch_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 trunkle_punch_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void trunkle_roll_end(struct Actor *obj);
-static s32 trunkle_roll_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 trunkle_roll_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
-static void trunkle_roll_walk_home(struct Actor *obj);
+static void trunkle_shoot_fire(Actor *obj);
+static void trunkle_shot_1_approach(Actor *obj);
+static void trunkle_shot_1_pass(Actor *obj);
+static void trunkle_shot_2_approach(Actor *obj);
+static void trunkle_shot_2_pass(Actor *obj);
+static void inhaled_item_hop(Actor *obj);
+static s32 inhaled_item_touch(Actor *obj, Actor *owner, s32 face);
+static void trunkle_punch_run(Actor *obj);
+static void trunkle_punch_run_home(Actor *obj);
+static void trunkle_roll_run(Actor *obj);
+static void trunkle_roll_turn(Actor *obj);
+static void trunkle_roll_back(Actor *obj);
+static void trunkle_shoot(Actor *obj);
+static void trunkle_shoot_aim(Actor *obj);
+static void trunkle_inhale_start(Actor *obj);
+static void trunkle_inhale_open(Actor *obj);
+static void trunkle_inhale_scroll_in(Actor *obj);
+static void trunkle_punch_start(Actor *obj);
+static void trunkle_roll_crouch(Actor *obj);
+static void trunkle_shoot_end(Actor *obj);
+static s32 trunkle_shot_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void trunkle_shot_1_cross(Actor *obj);
+static void trunkle_shot_2_cross(Actor *obj);
+static void inhaled_item_vanish(Actor *obj);
+static void trunkle_inhale_swallow(Actor *obj);
+static void trunkle_inhale_scroll_out(Actor *obj);
+static void trunkle_punch_raise(Actor *obj);
+static void trunkle_punch_turn(Actor *obj);
+static void trunkle_punch_end(Actor *obj);
+static s32 trunkle_punch_touch(Actor *obj, Actor *partner, s32 face);
+static s32 trunkle_punch_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void trunkle_roll_end(Actor *obj);
+static s32 trunkle_roll_touch(Actor *obj, Actor *partner, s32 face);
+static s32 trunkle_roll_hit_by_jump(Actor *obj, Actor *partner, s32 face);
+static void trunkle_roll_walk_home(Actor *obj);
 
-static void trunkle_shoot_charge(struct Actor *obj)
+static void trunkle_shoot_charge(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -223,11 +223,11 @@ static void trunkle_shoot_charge(struct Actor *obj)
 }
 
 /* A chance of 40 % for shots that change the row in front of the heroes; the others fly straight on. */
-static void trunkle_shoot_fire(struct Actor *obj)
+static void trunkle_shoot_fire(Actor *obj)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *child;
+    Actor *mario;
+    Actor *luigi;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -368,7 +368,7 @@ static void trunkle_shoot_fire(struct Actor *obj)
 }
 
 /* The dust behind the fist, every 10 frames */
-static void fist_dust(struct Actor *obj)
+static void fist_dust(Actor *obj)
 {
     if (obj->work[ROW_SHOT_CROSSES] == 0)
     {
@@ -384,7 +384,7 @@ static void fist_dust(struct Actor *obj)
     obj->timer = 10;
 }
 
-static void trunkle_shot_1_approach(struct Actor *obj)
+static void trunkle_shot_1_approach(Actor *obj)
 {
     if (obj->work[ROW_SHOT_CROSSES] == 0)
     {
@@ -404,7 +404,7 @@ static void trunkle_shot_1_approach(struct Actor *obj)
         }
         else
         {
-            struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
+            ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
 
             obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
             obj->targetY = luigiPart->body.part->homeY;
@@ -420,7 +420,7 @@ static void trunkle_shot_1_approach(struct Actor *obj)
     }
 }
 
-static void trunkle_shot_1_pass(struct Actor *obj)
+static void trunkle_shot_1_pass(Actor *obj)
 {
     if (obj->work[ROW_SHOT_CROSSES] == 0)
     {
@@ -440,7 +440,7 @@ static void trunkle_shot_1_pass(struct Actor *obj)
     }
 }
 
-static void trunkle_shot_2_approach(struct Actor *obj)
+static void trunkle_shot_2_approach(Actor *obj)
 {
     if (obj->work[ROW_SHOT_CROSSES] == 0)
     {
@@ -460,7 +460,7 @@ static void trunkle_shot_2_approach(struct Actor *obj)
         }
         else
         {
-            struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+            ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
 
             obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
             obj->targetY = marioPart->body.part->homeY;
@@ -476,7 +476,7 @@ static void trunkle_shot_2_approach(struct Actor *obj)
     }
 }
 
-static void trunkle_shot_2_pass(struct Actor *obj)
+static void trunkle_shot_2_pass(Actor *obj)
 {
     if (obj->work[ROW_SHOT_CROSSES] == 0)
     {
@@ -498,11 +498,11 @@ static void trunkle_shot_2_pass(struct Actor *obj)
 
 /* 30 % mushrooms, 10 % poison mushrooms, 60 % Sharpeas. They come from the left edge, on a line
  * through the place of one of the bros to Trunkle's mouth. (A third place, between them, is never chosen.) */
-static void trunkle_inhale_add_item(struct Actor *obj)
+static void trunkle_inhale_add_item(Actor *obj)
 {
     u8 roll = mt19937_next() % 100;
     s32 kind = INHALED_MUSHROOM;
-    struct Actor *child;
+    Actor *child;
     u8 row;
     s32 rowX;
     s32 rowY;
@@ -589,7 +589,7 @@ static void trunkle_inhale_add_item(struct Actor *obj)
     child->sprite->scaleX = child->sprite->scaleY = child->work[SPIN_SCALE] = 0x100;
 }
 
-static void inhaled_item_hop(struct Actor *obj)
+static void inhaled_item_hop(Actor *obj)
 {
     if (obj->work[SPIN_KIND] == INHALED_SHARPEA)
     {
@@ -632,10 +632,10 @@ static void inhaled_item_hop(struct Actor *obj)
 }
 
 /* Something new comes flying every second as long as no hero is on the move. */
-static void trunkle_inhale_pull(struct Actor *obj)
+static void trunkle_inhale_pull(Actor *obj)
 {
-    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
-    struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
+    ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
 
     if (marioPart->body.motionLeft == 0 && luigiPart->body.motionLeft == 0 && --obj->targetZ <= 0)
     {
@@ -657,7 +657,7 @@ static void trunkle_inhale_pull(struct Actor *obj)
     }
 }
 
-static void trunkle_inhale_heal(struct Actor *obj)
+static void trunkle_inhale_heal(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -672,7 +672,7 @@ static void trunkle_inhale_heal(struct Actor *obj)
     }
 }
 
-static s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 face)
+static s32 inhaled_item_touch(Actor *obj, Actor *owner, s32 face)
 {
     s32 newHp;
     s32 popupZ;
@@ -705,7 +705,7 @@ static s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 face)
     }
 }
 
-static void trunkle_punch_set_off(struct Actor *obj)
+static void trunkle_punch_set_off(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -727,7 +727,7 @@ static void trunkle_punch_set_off(struct Actor *obj)
     }
 }
 
-static void trunkle_punch_run(struct Actor *obj)
+static void trunkle_punch_run(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -748,7 +748,7 @@ static void trunkle_punch_run(struct Actor *obj)
     }
 }
 
-static void trunkle_punch_hit(struct Actor *obj)
+static void trunkle_punch_hit(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -764,7 +764,7 @@ static void trunkle_punch_hit(struct Actor *obj)
     }
 }
 
-static void trunkle_punch_leave(struct Actor *obj)
+static void trunkle_punch_leave(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -784,7 +784,7 @@ static void trunkle_punch_leave(struct Actor *obj)
     }
 }
 
-static void trunkle_punch_run_home(struct Actor *obj)
+static void trunkle_punch_run_home(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -804,9 +804,9 @@ static void trunkle_punch_run_home(struct Actor *obj)
 }
 
 /* The heroes in turn, as long as they are up. */
-static void trunkle_punch_next(struct Actor *obj)
+static void trunkle_punch_next(Actor *obj)
 {
-    struct Actor *target;
+    Actor *target;
     s32 down;
 
     if (--obj->timer <= 0)
@@ -845,7 +845,7 @@ static void trunkle_punch_next(struct Actor *obj)
     }
 }
 
-static void trunkle_roll_start(struct Actor *obj)
+static void trunkle_roll_start(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -872,7 +872,7 @@ static void trunkle_roll_start(struct Actor *obj)
     }
 }
 
-static void trunkle_roll_run(struct Actor *obj)
+static void trunkle_roll_run(Actor *obj)
 {
     obj->work[TUMBLE_ROTATION] += 0x1000;
     obj->sprite->rotation = obj->work[TUMBLE_ROTATION];
@@ -892,7 +892,7 @@ static void trunkle_roll_run(struct Actor *obj)
     }
 }
 
-static void trunkle_roll_turn(struct Actor *obj)
+static void trunkle_roll_turn(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -910,7 +910,7 @@ static void trunkle_roll_turn(struct Actor *obj)
     }
 }
 
-static void trunkle_roll_back(struct Actor *obj)
+static void trunkle_roll_back(Actor *obj)
 {
     obj->work[TUMBLE_ROTATION] -= 0x1000;
     obj->sprite->rotation = obj->work[TUMBLE_ROTATION];
@@ -931,7 +931,7 @@ static void trunkle_roll_back(struct Actor *obj)
     }
 }
 
-static void trunkle_roll_get_up(struct Actor *obj)
+static void trunkle_roll_get_up(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -950,14 +950,14 @@ static void trunkle_roll_get_up(struct Actor *obj)
     }
 }
 
-s32 trunkle_shoot_mario(struct Actor *obj)
+s32 trunkle_shoot_mario(Actor *obj)
 {
     obj->dx = TRUNKLE_AT_MARIO;
     obj->state = trunkle_shoot;
     return 1;
 }
 
-s32 trunkle_shoot_luigi(struct Actor *obj)
+s32 trunkle_shoot_luigi(Actor *obj)
 {
     obj->dx = TRUNKLE_AT_LUIGI;
     obj->state = trunkle_shoot;
@@ -965,14 +965,14 @@ s32 trunkle_shoot_luigi(struct Actor *obj)
 }
 
 /* The arguments: speed of the shots (0: 256) and how often he whirls his fists before. */
-s32 trunkle_shoot_both(struct Actor *obj)
+s32 trunkle_shoot_both(Actor *obj)
 {
     obj->dx = TRUNKLE_AT_BOTH;
     obj->state = trunkle_shoot;
     return 1;
 }
 
-static void trunkle_shoot(struct Actor *obj)
+static void trunkle_shoot(Actor *obj)
 {
     if (obj->work[SHOOT_SPEED] == 0)
         obj->work[SHOOT_SPEED] = 0x100;
@@ -993,7 +993,7 @@ static void trunkle_shoot(struct Actor *obj)
     obj->state = trunkle_shoot_aim;
 }
 
-static void trunkle_shoot_aim(struct Actor *obj)
+static void trunkle_shoot_aim(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1018,19 +1018,19 @@ static void trunkle_shoot_aim(struct Actor *obj)
     }
 }
 
-s32 trunkle_inhale(struct Actor *obj)
+s32 trunkle_inhale(Actor *obj)
 {
     obj->state = trunkle_inhale_start;
     return 1;
 }
 
-static void trunkle_inhale_start(struct Actor *obj)
+static void trunkle_inhale_start(Actor *obj)
 {
     sprite_set_action(obj, TRUNKLE_OPENS_MOUTH, SAME_SPRITE, 0);
     obj->state = trunkle_inhale_open;
 }
 
-static void trunkle_inhale_open(struct Actor *obj)
+static void trunkle_inhale_open(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1044,7 +1044,7 @@ static void trunkle_inhale_open(struct Actor *obj)
     }
 }
 
-static void trunkle_inhale_scroll_in(struct Actor *obj)
+static void trunkle_inhale_scroll_in(Actor *obj)
 {
     gWorld->battleMap->move_camera(-1, 0);
     if (--obj->frameCount <= 0)
@@ -1052,7 +1052,7 @@ static void trunkle_inhale_scroll_in(struct Actor *obj)
 }
 
 /* The argument is the number of blows (0: 3). */
-s32 trunkle_punch(struct Actor *obj)
+s32 trunkle_punch(Actor *obj)
 {
     if (obj->work[BLOWS_LEFT] == 0)
         obj->work[BLOWS_LEFT] = 3;
@@ -1066,7 +1066,7 @@ s32 trunkle_punch(struct Actor *obj)
     return 1;
 }
 
-static void trunkle_punch_start(struct Actor *obj)
+static void trunkle_punch_start(Actor *obj)
 {
     sprite_set_action(obj, LITTLE_TRUNKLE_DIGS_IN, SAME_SPRITE, 0);
     play_sound(SE_HEAVY_BLOW, -1);
@@ -1075,20 +1075,20 @@ static void trunkle_punch_start(struct Actor *obj)
     obj->state = trunkle_punch_set_off;
 }
 
-s32 trunkle_roll(struct Actor *obj)
+s32 trunkle_roll(Actor *obj)
 {
     obj->state = trunkle_roll_crouch;
     return 1;
 }
 
-static void trunkle_roll_crouch(struct Actor *obj)
+static void trunkle_roll_crouch(Actor *obj)
 {
     sprite_set_action(obj, LITTLE_TRUNKLE_CURLS_UP, SAME_SPRITE, 0);
     obj->state = trunkle_roll_start;
     play_sound(SE_SWING, -1);
 }
 
-static void trunkle_shoot_end(struct Actor *obj)
+static void trunkle_shoot_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1097,7 +1097,7 @@ static void trunkle_shoot_end(struct Actor *obj)
     }
 }
 
-static s32 trunkle_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 trunkle_shot_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = hammer_contact_check(obj, partner, face);
 
@@ -1112,7 +1112,7 @@ static s32 trunkle_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, 
     return CONTACT_PARRIED;
 }
 
-static void trunkle_shot_1_cross(struct Actor *obj)
+static void trunkle_shot_1_cross(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -1125,7 +1125,7 @@ static void trunkle_shot_1_cross(struct Actor *obj)
         obj->state = trunkle_shot_1_pass;
 }
 
-static void trunkle_shot_2_cross(struct Actor *obj)
+static void trunkle_shot_2_cross(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -1138,9 +1138,9 @@ static void trunkle_shot_2_cross(struct Actor *obj)
         obj->state = trunkle_shot_2_pass;
 }
 
-static void inhaled_item_vanish(struct Actor *obj)
+static void inhaled_item_vanish(Actor *obj)
 {
-    struct Sprite *pose;
+    Sprite *pose;
 
     if (obj->work[SPIN_KIND] == INHALED_SHARPEA)
     {
@@ -1159,7 +1159,7 @@ static void inhaled_item_vanish(struct Actor *obj)
         actor_release(obj);
 }
 
-static void trunkle_inhale_swallow(struct Actor *obj)
+static void trunkle_inhale_swallow(Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -1171,7 +1171,7 @@ static void trunkle_inhale_swallow(struct Actor *obj)
     }
 }
 
-static void trunkle_inhale_scroll_out(struct Actor *obj)
+static void trunkle_inhale_scroll_out(Actor *obj)
 {
     gWorld->battleMap->move_camera(1, 0);
     if (--obj->frameCount <= 0)
@@ -1181,7 +1181,7 @@ static void trunkle_inhale_scroll_out(struct Actor *obj)
     }
 }
 
-static void trunkle_punch_raise(struct Actor *obj)
+static void trunkle_punch_raise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1197,7 +1197,7 @@ static void trunkle_punch_raise(struct Actor *obj)
     }
 }
 
-static void trunkle_punch_turn(struct Actor *obj)
+static void trunkle_punch_turn(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1209,7 +1209,7 @@ static void trunkle_punch_turn(struct Actor *obj)
     }
 }
 
-static void trunkle_punch_end(struct Actor *obj)
+static void trunkle_punch_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1218,14 +1218,14 @@ static void trunkle_punch_end(struct Actor *obj)
     }
 }
 
-static s32 trunkle_punch_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 trunkle_punch_touch(Actor *obj, Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     obj->state = trunkle_punch_turn;
     return 0;
 }
 
-static s32 trunkle_punch_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 trunkle_punch_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 slot = enemy_hit_by_hammer(obj, partner, face);
 
@@ -1240,7 +1240,7 @@ static s32 trunkle_punch_hit_by_hammer(struct Actor *obj, struct Actor *partner,
     return CONTACT_PARRIED;
 }
 
-static void trunkle_roll_end(struct Actor *obj)
+static void trunkle_roll_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -1249,7 +1249,7 @@ static void trunkle_roll_end(struct Actor *obj)
     }
 }
 
-static s32 trunkle_roll_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 trunkle_roll_touch(Actor *obj, Actor *partner, s32 face)
 {
     sound_stop_song(SE_QUAKE);
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
@@ -1259,7 +1259,7 @@ static s32 trunkle_roll_touch(struct Actor *obj, struct Actor *partner, s32 face
     return 0;
 }
 
-static s32 trunkle_roll_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 trunkle_roll_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     s32 slot = enemy_hit_by_jump(obj, partner, face);
 
@@ -1276,7 +1276,7 @@ static s32 trunkle_roll_hit_by_jump(struct Actor *obj, struct Actor *partner, s3
     return CONTACT_PARRIED;
 }
 
-static void trunkle_roll_walk_home(struct Actor *obj)
+static void trunkle_roll_walk_home(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {

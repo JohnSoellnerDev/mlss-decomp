@@ -1,4 +1,4 @@
-/* The base class of the objects on the map (struct FieldObj): set-up, jumps, animation, boxes, shadow and
+/* The base class of the objects on the map (class FieldObj): set-up, jumps, animation, boxes, shadow and
  * contacts, the floor below it, scripted moves, tweens of its scale and rotation. */
 
 #include "global.h"
@@ -45,7 +45,7 @@ struct OamTemplate
     u16 attr2;
 };
 
-extern const struct OamTemplate gOamEntryTemplateTable[];
+extern const OamTemplate gOamEntryTemplateTable[];
 extern const u8 *const gTablePartRows[];
 
 /* The steps for each of the eight directions of the move */
@@ -124,7 +124,7 @@ void FieldObj::store_previous()
 
     if (!disabled)
     {
-        CpuCopy32(this, &prev, sizeof(struct FieldObjPose));
+        CpuCopy32(this, &prev, sizeof(FieldObjPose));
         moved = prev.posX != posX;
         if (prev.posY != posY)
             moved |= OBJ_MOVED_Y;
@@ -275,11 +275,11 @@ void FieldObj::update_action()
 
 /* Creates the object's sprite from what FieldObj::save_sprite has saved, else from its definition; 0x8006 is
  * the sprite of an object without one. */
-void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, struct PaletteFader *fader)
+void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *fader)
 {
-    struct Sprite *sprite;
+    Sprite *sprite;
 
-    const struct SpriteEntry *entry;
+    const SpriteEntry *entry;
     u8 anim;
     s32 frame;
     u32 flip;
@@ -411,7 +411,7 @@ void FieldObj::load_sprite()
 void FieldObj::restart_anim(u8 mode, s32 anim, s32 flip)
 {
     u8 attr;
-    const struct SpriteEntry *entry;
+    const SpriteEntry *entry;
 
     if (mode == 0)
     {
@@ -572,7 +572,7 @@ void FieldObj::sync_facing(u8 force)
 
 /* Places the sprite for a camera at (camX, camY). Outside the screen it is taken off the draw list, and most
  * objects stand still (disabled). */
-void FieldObj::place_sprite(s16 camX, s16 camY, struct FieldObj **objs)
+void FieldObj::place_sprite(s16 camX, s16 camY, FieldObj **objs)
 {
     s16 spriteX;
     s16 spriteY;
@@ -591,7 +591,7 @@ void FieldObj::place_sprite(s16 camX, s16 camY, struct FieldObj **objs)
 
     if (shadowKind <= SHADOW_LARGE)
     {
-        struct FieldObj *linked = linkIndex >= 0 ? objs[linkIndex] : NULL;
+        FieldObj *linked = linkIndex >= 0 ? objs[linkIndex] : NULL;
 
         if (linked != NULL)
             screenZ = (linked->zOffset - (posZ - linked->posZ) + linked->boxHeight) / ONE_PIXEL;
@@ -603,7 +603,7 @@ void FieldObj::place_sprite(s16 camX, s16 camY, struct FieldObj **objs)
         screenZ = 0;
     }
 
-    if (type == FIELD_OBJ_BLOCK && ((struct Block *)this)->fromMap)
+    if (type == FIELD_OBJ_BLOCK && ((Block *)this)->fromMap)
         return;
     if (alwaysOnScreen || (spriteX >= -16 - spriteWidth && spriteX <= spriteWidth + SCREEN_WIDTH + 16 &&
                            spriteY <= spriteHeight + SCREEN_HEIGHT + 48 &&
@@ -650,7 +650,7 @@ void FieldObj::update_priority()
     s32 upper;
     s32 lower;
     s32 tilePrio;
-    struct MapTile *tile;
+    MapTile *tile;
 
     if (!autoPriority || !visible)
         return;
@@ -751,10 +751,10 @@ void FieldObj::update_priority()
 
 /* Draws the object's shadow on the floor below it, smaller the higher it is, and right behind the object it
  * stands on. Returns the next free OAM node. */
-struct OamNode *FieldObj::emit_shadow(struct OamNode *node, struct FieldObj **list)
+OamNode *FieldObj::emit_shadow(OamNode *node, FieldObj **list)
 {
     s16 height;
-    struct Sprite *below;
+    Sprite *below;
     s32 prio;
 
     if (!active || !visible || disabled)
@@ -924,9 +924,9 @@ void FieldObj::set_box_size(u32 box, u8 width, u8 depth, u8 height)
 }
 
 /* Carries the object along with the one it stood on in the last frame. */
-void FieldObj::ride_platform(struct FieldObj **list)
+void FieldObj::ride_platform(FieldObj **list)
 {
-    struct FieldObj *platform;
+    FieldObj *platform;
     s32 objLeft;
     s32 platformLeft;
     s32 overlap;
@@ -992,7 +992,7 @@ void FieldObj::ride_platform(struct FieldObj **list)
 /* Stops the object at those of the list: from the side it is put back, from above it stands on the other,
  * from below it bounces off. The loop ends at the first object that is not touched, although others may
  * follow: the callers with long lists only test the first ones. */
-void FieldObj::resolve_contacts(struct FieldObj **list, s32 count, u8 buried)
+void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
 {
     s32 objLeft;
     s32 objPosY;
@@ -1021,7 +1021,7 @@ void FieldObj::resolve_contacts(struct FieldObj **list, s32 count, u8 buried)
 
     for (; remaining != 0; remaining--, list++)
     {
-        struct FieldObj *other = *list;
+        FieldObj *other = *list;
 
         if (index != other->index && (buried == 0 || other->stopsBuried) && other->active &&
             (!other->disabled || other->index == prev.standingOn) && other->prev.standingOn != index)
@@ -1375,7 +1375,7 @@ u8 FieldObj::stop_at_tiles()
                         {
                             s32 row;
                             s32 last;
-                            struct MapTile *tile;
+                            MapTile *tile;
                             s32 margin;
                             s32 blockLeft;
                             s32 blockRight;
@@ -1650,7 +1650,7 @@ u8 FieldObj::stop_at_tiles()
                         {
                             s32 row;
                             s32 last;
-                            struct MapTile *tile;
+                            MapTile *tile;
                             s32 margin;
                             s32 blockLeft;
                             s32 blockRight;
@@ -1919,7 +1919,7 @@ u8 FieldObj::stop_at_tiles()
                         {
                             s32 col = prevLeft / ONE_CELL - pass;
                             s32 last;
-                            struct MapTile *tile;
+                            MapTile *tile;
                             s32 margin;
                             s32 blockRight;
                             s32 blockBack;
@@ -2192,7 +2192,7 @@ u8 FieldObj::stop_at_tiles()
                         {
                             s32 col = (prevRight - 1) / ONE_CELL + pass;
                             s32 last;
-                            struct MapTile *tile;
+                            MapTile *tile;
                             s32 margin;
                             s32 blockLeft;
                             s32 blockBack;
@@ -2463,7 +2463,7 @@ u8 FieldObj::stop_at_tiles()
                         {
                             s32 col = prevLeft / ONE_CELL - 1;
                             s32 row = prevBack / ONE_CELL - 1;
-                            struct MapTile *tile;
+                            MapTile *tile;
                             s32 margin;
 
                             if ((col + 1) * ONE_CELL > left && (row + 1) * ONE_CELL > back)
@@ -2524,7 +2524,7 @@ u8 FieldObj::stop_at_tiles()
                         case STEP_BACK_RIGHT:
                         {
                             s32 col = (prevRight - ONE_PIXEL) / ONE_CELL + 1;
-                            struct MapTile *tile;
+                            MapTile *tile;
                             s32 margin;
                             s32 row = prevBack / ONE_CELL - 1;
 
@@ -2587,7 +2587,7 @@ u8 FieldObj::stop_at_tiles()
                         {
                             s32 col = prevLeft / ONE_CELL - 1;
                             s32 row = (prevFront - ONE_PIXEL) / ONE_CELL + 1;
-                            struct MapTile *tile;
+                            MapTile *tile;
                             s32 margin;
 
                             if ((col + 1) * ONE_CELL > left && row * ONE_CELL < front)
@@ -2648,7 +2648,7 @@ u8 FieldObj::stop_at_tiles()
                         case STEP_FRONT_RIGHT:
                         {
                             s32 col = (prevRight - ONE_PIXEL) / ONE_CELL + 1;
-                            struct MapTile *tile;
+                            MapTile *tile;
                             s32 margin;
                             s32 row = (prevFront - ONE_PIXEL) / ONE_CELL + 1;
 
@@ -2740,7 +2740,7 @@ u8 FieldObj::stop_at_tiles()
 }
 
 /* The tile the object stands on; one that nothing can stand on has no layers */
-static void obj_set_tile(struct FieldObj *obj, s32 x, s32 y, struct MapTile *tile)
+static void obj_set_tile(FieldObj *obj, s32 x, s32 y, MapTile *tile)
 {
     obj->cellX = x;
     obj->cellY = y;
@@ -2762,7 +2762,7 @@ static void obj_set_tile(struct FieldObj *obj, s32 x, s32 y, struct MapTile *til
  * if the object has not moved. */
 void FieldObj::settle_on_tiles(u8 cellStep)
 {
-    struct MapTile *topTile;
+    MapTile *topTile;
     s32 floorLimit;
     s32 topLimit;
     s32 floorX;
@@ -2774,9 +2774,9 @@ void FieldObj::settle_on_tiles(u8 cellStep)
     s32 prevBottom;
     s32 prevTop;
     s32 bottom;
-    struct MapTile *backTile;
-    struct MapTile *tile;
-    struct MapTile *floorTile;
+    MapTile *backTile;
+    MapTile *tile;
+    MapTile *floorTile;
     s32 bestFloor;
     s32 bestTop;
     s32 probeX;
@@ -3413,9 +3413,9 @@ void FieldObj::settle_on_tiles(u8 cellStep)
 
 /* The heights of the tile at (x, y) for the object: its floor, and the bottom and top of the block above it,
  * -1 without one. Returns the tile. */
-struct MapTile *FieldObj::tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop)
+MapTile *FieldObj::tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop)
 {
-    struct MapTile *tile = map->tile_at(x, y);
+    MapTile *tile = map->tile_at(x, y);
     s32 top;
 
     if (tile->kind != TILE_KIND_NONE)
@@ -3598,9 +3598,9 @@ void FieldObj::clear_contacts()
 
 /* Lets the object settle on the floor and works out its height in the draw order. One that is linked to
  * another counts as standing on it until it is above that one's top. */
-void FieldObj::update_depth(struct FieldObj **list, u8 index)
+void FieldObj::update_depth(FieldObj **list, u8 index)
 {
-    struct FieldObj *carrier;
+    FieldObj *carrier;
     s32 depth;
 
     settle_on_tiles(index);
@@ -3626,7 +3626,7 @@ void FieldObj::update_depth(struct FieldObj **list, u8 index)
 
 /* Compares two objects by height for the draw order. Objects on the same map layer with a slope below one of
  * them count as equal. */
-s32 FieldObj::compare_depth(struct FieldObj *b)
+s32 FieldObj::compare_depth(FieldObj *b)
 {
     if (depth != b->depth && ((slopeDir == 0 && b->slopeDir == 0) || !(tile->layers & b->tile->layers)))
     {
@@ -3853,8 +3853,8 @@ bool FieldObj::in_low_passage()
 
     for (i = 0; i < 10; i++)
     {
-        struct MapTile *tile = map->map_tile_heights(posX + gTableLedge[i * 2], posY + gTableLedge[i * 2 + 1],
-                                                     &floor, &blockBottom, &blockTop, false, stoppedByTiles);
+        MapTile *tile = map->map_tile_heights(posX + gTableLedge[i * 2], posY + gTableLedge[i * 2 + 1],
+                                              &floor, &blockBottom, &blockTop, false, stoppedByTiles);
 
         if ((tile->kind == TILE_KIND_LEDGE || tile->kind == TILE_KIND_LEDGE_SHOTS_PASS) && blockTop > posZ &&
             blockBottom <= posZ + tileBoxHeight)
@@ -4110,7 +4110,7 @@ bool FieldObj::start_swing_move(u32 kind, u32 relative, s32 pivotX, s32 pivotY, 
 }
 
 /* One frame of the object's move and jump. On a slope the height follows. */
-void FieldObj::step_move(struct FieldObj **entries)
+void FieldObj::step_move(FieldObj **entries)
 {
     s32 armX;
     s32 armY;
@@ -4711,9 +4711,9 @@ void FieldObj::save_anim(s32 slot)
 
 /* Puts the object one step in front of `src` in the draw order, or one behind it. Without `src` it goes to
  * the very front or back. */
-void FieldObj::set_depth_layer(struct FieldObj *src, u32 advance)
+void FieldObj::set_depth_layer(FieldObj *src, u32 advance)
 {
-    struct FieldObjDepthWord *depth = (struct FieldObjDepthWord *)this;
+    FieldObjDepthWord *depth = (FieldObjDepthWord *)this;
 
     if (src != NULL)
     {

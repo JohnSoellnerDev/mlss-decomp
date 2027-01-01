@@ -8,7 +8,15 @@
 #include "struct/text_printer.h"
 #include "struct/task.h"
 
-struct BattleMap;
+class BattleMap;
+class BattleScript;
+struct CellGrid;
+struct CommandRing;
+struct HintWindow;
+struct ListWindow;
+struct ResultCount;
+class TileWindow;
+class WipeTask;
 
 struct Actor;
 struct BattleParams;
@@ -147,8 +155,8 @@ struct World
     union
     {
         void *firstTiles; /* before the battle starts: of its first sprites (0x700A) */
-        struct Sprite *screenSprite;
-        struct WipeTask *screenWipe; /* game over: closes around the hero who fell last */
+        Sprite *screenSprite;
+        WipeTask *screenWipe; /* game over: closes around the hero who fell last */
     };
 
     u8 heroesLeft;  /* 0: the battle is lost */
@@ -205,55 +213,55 @@ struct World
     u16 coinGain;
     u8 filler1A[0x1C - 0x1A];
 
-    const struct BattleEntry *pickedBattle; /* its entry of gBattles */
-    struct TaskNode stateTask;              /* runs the state functions of the battle */
-    struct TaskNode *taskFree;              /* the pool of free nodes for the task lists and rasterList */
-    struct TaskNode *blockingTasks;         /* the battle waits until it is empty */
-    struct TaskNode *modelTasks;            /* point models */
-    struct TaskNode *drawTasks;             /* numbers, marks and icons */
-    struct TaskNode *lateTasks;             /* run at the end of the frame */
-    struct TaskNode *frameTasks;
-    struct Actor *objs;
+    const BattleEntry *pickedBattle; /* its entry of gBattles */
+    TaskNode stateTask;              /* runs the state functions of the battle */
+    TaskNode *taskFree;              /* the pool of free nodes for the task lists and rasterList */
+    TaskNode *blockingTasks;         /* the battle waits until it is empty */
+    TaskNode *modelTasks;            /* point models */
+    TaskNode *drawTasks;             /* numbers, marks and icons */
+    TaskNode *lateTasks;             /* run at the end of the frame */
+    TaskNode *frameTasks;
+    Actor *objs;
 
     /* 0-5: party slots (in battle the six enemy parts), SLOT_MARIO and SLOT_LUIGI: the two bros */
-    struct ActorPart *slots[8];
-    struct Actor *layers;        /* bodies of the parts in play, linked by next */
-    struct ActorPart *active;    /* the battler whose turn it is */
-    struct ActorPart *heroes[2]; /* the two heroes: slots[SLOT_MARIO] and [SLOT_LUIGI] */
-    struct ActorPart savedPart;  /* what place_part_in_slot keeps of a slot while it fills it anew */
+    ActorPart *slots[8];
+    Actor *layers;        /* bodies of the parts in play, linked by next */
+    ActorPart *active;    /* the battler whose turn it is */
+    ActorPart *heroes[2]; /* the two heroes: slots[SLOT_MARIO] and [SLOT_LUIGI] */
+    ActorPart savedPart;  /* what place_part_in_slot keeps of a slot while it fills it anew */
 
     /* gMarioBrosAttacks or gLuigiBrosAttacks, the bros attacks of the active hero */
-    struct BrosAttack *brosAttackRows;
-    struct Actor *target;
+    BrosAttack *brosAttackRows;
+    Actor *target;
     u16 *shadows[8]; /* pictures of the shadows on the ground (Actor.shadow) */
     u8 filler1E0[0x1F0 - 0x1E0];
     u8 *tileBank;
-    struct BlockListEntry *loadedBlocks;
-    struct DispEntry *uploadTop;
+    BlockListEntry *loadedBlocks;
+    DispEntry *uploadTop;
     u8 filler1FC[0x200 - 0x1FC];
-    struct Sprite *sprites[8];
-    struct Sprite *hammerSprites[2]; /* the hammers: their palette depends on the hammer level */
+    Sprite *sprites[8];
+    Sprite *hammerSprites[2]; /* the hammers: their palette depends on the hammer level */
 
     /* what hero_show_button shows */
-    struct Sprite *buttons[2];
-    struct Sprite *buttonGlows[2];
-    struct DrawNode *nodeFree;
-    struct DrawNode *nodeUsed;
+    Sprite *buttons[2];
+    Sprite *buttonGlows[2];
+    DrawNode *nodeFree;
+    DrawNode *nodeUsed;
 
-    struct SpriteNode *nodePool; /* the free ones (sprite_node_alloc) */
-    struct BattleScript *cur;
-    struct PaletteFader *fader; /* sprite slots of the menus, and the fade of the palettes */
-    struct BattleMap *battleMap;
-    struct TileWindow *tileWindow;
-    struct RasterNode *rasterList;
-    struct RasterNode *rasterCur;
+    SpriteNode *nodePool; /* the free ones (sprite_node_alloc) */
+    BattleScript *cur;
+    PaletteFader *fader; /* sprite slots of the menus, and the fade of the palettes */
+    BattleMap *battleMap;
+    TileWindow *tileWindow;
+    RasterNode *rasterList;
+    RasterNode *rasterCur;
     void (*frameHook)(void);
 
     /* the VBlank callback before light_shape_start or page_turn_start, NULL when both are off */
     void (*savedIrq)(void);
 
     /* each hero's state while it is parked (dodge_jump_try_float), by ~ActorPart.id */
-    void (*savedState[2])(struct Actor *);
+    void (*savedState[2])(Actor *);
 
     union
     {
@@ -265,15 +273,15 @@ struct World
     u8 pointCount; /* number of special-mode points (BattleWork.points) */
     u8 filler271[0x274 - 0x271];
 
-    struct TaskNode *scrollBlock;
-    struct Actor *cursor; /* cursor_place: the target cursor, or the arrow on the level-up screen */
-    struct TaskNode *hpPanels[2];
-    struct TaskNode *dodgeSigns[2]; /* over the bros in the enemies' turn */
-    struct ListWindow *listWindow;
-    struct HintWindow *hintWindow;
+    TaskNode *scrollBlock;
+    Actor *cursor; /* cursor_place: the target cursor, or the arrow on the level-up screen */
+    TaskNode *hpPanels[2];
+    TaskNode *dodgeSigns[2]; /* over the bros in the enemies' turn */
+    ListWindow *listWindow;
+    HintWindow *hintWindow;
     u8 filler294[0x29C - 0x294];
 
-    struct TextPrinter hintText;
+    TextPrinter hintText;
     u32 frameCount;
     u16 blockedKeys; /* keys that only buzz */
     u16 battle;      /* these five: see struct BattleParams */
@@ -319,20 +327,20 @@ struct World
 
     u16 tally;
     s16 drainDamage; /* dealt with gear that gives the hero a tenth of it back */
-    struct BattleParams *params;
-    const struct ItemEntry *usedItem; /* the item being used */
+    BattleParams *params;
+    const ItemEntry *usedItem; /* the item being used */
 
-    struct UnpackJob *partGfx[3];   /* the graphics of up to three kinds of enemies */
-    struct BattleGfxSizes gfxSizes; /* of partGfx */
-    struct CellGrid *cellGrid;      /* uncovers the screen (CellGrid::run) */
-    u32 pendingFlags;               /* script flags battle_raise_events_and_pause waits for */
-    u8 paused;                      /* nonzero: the state and the objects do not run */
-    u8 dodge;                       /* enum DodgeKind of the attack going on (Attack.dodge) */
+    UnpackJob *partGfx[3];   /* the graphics of up to three kinds of enemies */
+    BattleGfxSizes gfxSizes; /* of partGfx */
+    CellGrid *cellGrid;      /* uncovers the screen (CellGrid::run) */
+    u32 pendingFlags;        /* script flags battle_raise_events_and_pause waits for */
+    u8 paused;               /* nonzero: the state and the objects do not run */
+    u8 dodge;                /* enum DodgeKind of the attack going on (Attack.dodge) */
     u8 filler2FA[0x2FC - 0x2FA];
 
-    struct Actor *commandBlocks[4]; /* the blocks of the battle menu, on a ring over the hero */
-    struct Actor *takenBlock[1];    /* the one the hero picked, off the ring */
-    struct CommandRing *commandRing;
+    Actor *commandBlocks[4]; /* the blocks of the battle menu, on a ring over the hero */
+    Actor *takenBlock[1];    /* the one the hero picked, off the ring */
+    CommandRing *commandRing;
     s16 blockRadius;
     s16 blockAngle;
     u32 brosLevels; /* 2 bits per bros attack: the level picked for it */
@@ -371,15 +379,15 @@ struct World
     s16 scrollProgress;
     u8 filler360[0x364 - 0x360];
 
-    struct DrawNode *targetMarks;
-    struct Sprite *nameSign;
-    struct Sprite *levelUpSign;
-    struct TaskNode *levelNumber;
-    struct TaskNode *levelUpBorder;
-    struct Actor *ringObj; /* level-up screen: twelve sprites on a growing circle */
-    struct Actor *lakitu;  /* level-up screen: he brings the cursor for the bonus */
+    DrawNode *targetMarks;
+    Sprite *nameSign;
+    Sprite *levelUpSign;
+    TaskNode *levelNumber;
+    TaskNode *levelUpBorder;
+    Actor *ringObj; /* level-up screen: twelve sprites on a growing circle */
+    Actor *lakitu;  /* level-up screen: he brings the cursor for the bonus */
 
-    struct ResultCount *resultCounts[6];
+    ResultCount *resultCounts[6];
     void *hintTexts[3]; /* the texts about the active hero the voice window shows in turn (hint_texts_set) */
     u8 hintTextIndex;
     u8 hintMode;
@@ -387,7 +395,7 @@ struct World
     u8 filler3A7;
 };
 
-extern struct World *gWorld;
+extern World *gWorld;
 
 /* The end of a walk or jump: x and y count from the corner of the screen */
 inline void Actor::set_end_on_screen(s32 x, s32 y, s32 z)

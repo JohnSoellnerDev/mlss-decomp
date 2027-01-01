@@ -67,17 +67,17 @@ enum PiranhaAim
     PIRANHA_AT_LOWER_ROW = 4
 };
 
-static void piranha_seed_fly(struct Actor *obj);
-static void piranha_plant_spit_start(struct Actor *obj);
-static void piranha_plant_sow_start(struct Actor *obj);
-static void piranha_plant_clear_sprout_now(struct Actor *obj);
-static void piranha_plant_spit_aim(struct Actor *obj);
-static void piranha_plant_spit_end(struct Actor *obj);
-static void piranha_ball_fly(struct Actor *obj);
-static void piranha_plant_sow_wait(struct Actor *obj);
+static void piranha_seed_fly(Actor *obj);
+static void piranha_plant_spit_start(Actor *obj);
+static void piranha_plant_sow_start(Actor *obj);
+static void piranha_plant_clear_sprout_now(Actor *obj);
+static void piranha_plant_spit_aim(Actor *obj);
+static void piranha_plant_spit_end(Actor *obj);
+static void piranha_ball_fly(Actor *obj);
+static void piranha_plant_sow_wait(Actor *obj);
 
 /* The action shows who it aims at. For a row it is the one for Mario or Luigi in turn. */
-static void piranha_plant_spit_inhale(struct Actor *obj)
+static void piranha_plant_spit_inhale(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -105,9 +105,9 @@ static void piranha_plant_spit_inhale(struct Actor *obj)
     }
 }
 
-static void piranha_plant_spit_shoot(struct Actor *obj)
+static void piranha_plant_spit_shoot(Actor *obj)
 {
-    struct Actor *shot;
+    Actor *shot;
 
     if (obj->sprite->animDone)
     {
@@ -186,9 +186,9 @@ static void piranha_plant_spit_shoot(struct Actor *obj)
 }
 
 /* Spits a seed at (place.x, place.y); a farther throw is higher. */
-static void piranha_plant_sow_spit(struct Actor *obj)
+static void piranha_plant_sow_spit(Actor *obj)
 {
-    struct Actor *seed;
+    Actor *seed;
     s32 dx;
     s32 dy;
     s32 dist;
@@ -263,9 +263,9 @@ static void piranha_plant_sow_spit(struct Actor *obj)
 }
 
 /* The seed has landed: a sprout grows there. */
-static void piranha_plant_sow_grow(struct Actor *obj)
+static void piranha_plant_sow_grow(Actor *obj)
 {
-    struct Actor *sprout;
+    Actor *sprout;
 
     if (obj->child == NULL)
     {
@@ -290,7 +290,7 @@ static void piranha_plant_sow_grow(struct Actor *obj)
     }
 }
 
-static void piranha_seed_fly(struct Actor *obj)
+static void piranha_seed_fly(Actor *obj)
 {
     s32 fromPeak;
     s32 drop;
@@ -315,7 +315,7 @@ static void piranha_seed_fly(struct Actor *obj)
 
 /* The red Piranha Plant spits a fireball at the hero, the blue one (piranha_plant_spark) a ball of
  * lightning. */
-s32 piranha_plant_fire(struct Actor *obj)
+s32 piranha_plant_fire(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[AIM_HERO] = PARTY_MARIO;
@@ -329,14 +329,14 @@ s32 piranha_plant_fire(struct Actor *obj)
 }
 
 /* Spits a seed that grows into another Piranha Plant. */
-s32 piranha_plant_sow(struct Actor *obj)
+s32 piranha_plant_sow(Actor *obj)
 {
     obj->state = piranha_plant_sow_start;
     return 1;
 }
 
 /* Spits past the heroes: attack parameter 0 to 2 is the row. */
-s32 piranha_plant_fire_at_row(struct Actor *obj)
+s32 piranha_plant_fire_at_row(Actor *obj)
 {
     if (obj->work[AIM_HERO] < 0 || obj->work[AIM_HERO] > 2)
         obj->work[AIM_HERO] = PIRANHA_AT_UPPER_ROW;
@@ -349,13 +349,13 @@ s32 piranha_plant_fire_at_row(struct Actor *obj)
 }
 
 /* Lets the sprout wither. */
-s32 piranha_plant_clear_sprout(struct Actor *obj)
+s32 piranha_plant_clear_sprout(Actor *obj)
 {
     obj->state = piranha_plant_clear_sprout_now;
     return 1;
 }
 
-s32 piranha_plant_spark(struct Actor *obj)
+s32 piranha_plant_spark(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[AIM_HERO] = PARTY_MARIO;
@@ -368,7 +368,7 @@ s32 piranha_plant_spark(struct Actor *obj)
     return 1;
 }
 
-s32 piranha_plant_spark_at_row(struct Actor *obj)
+s32 piranha_plant_spark_at_row(Actor *obj)
 {
     if (obj->work[AIM_HERO] < 0 || obj->work[AIM_HERO] > 2)
         obj->work[AIM_HERO] = PIRANHA_AT_UPPER_ROW;
@@ -380,7 +380,7 @@ s32 piranha_plant_spark_at_row(struct Actor *obj)
     return 1;
 }
 
-static void piranha_plant_spit_start(struct Actor *obj)
+static void piranha_plant_spit_start(Actor *obj)
 {
     if (obj->child != NULL)
         actor_release(obj->child);
@@ -401,7 +401,7 @@ static void piranha_plant_spit_start(struct Actor *obj)
     }
 }
 
-static void piranha_plant_sow_start(struct Actor *obj)
+static void piranha_plant_sow_start(Actor *obj)
 {
     if (obj->child != NULL)
     {
@@ -414,14 +414,14 @@ static void piranha_plant_sow_start(struct Actor *obj)
     }
 }
 
-static void piranha_plant_clear_sprout_now(struct Actor *obj)
+static void piranha_plant_clear_sprout_now(Actor *obj)
 {
     if (obj->child != NULL)
         actor_release(obj->child);
     obj->state = enemy_go_home_when_there;
 }
 
-static void piranha_plant_spit_aim(struct Actor *obj)
+static void piranha_plant_spit_aim(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -434,7 +434,7 @@ static void piranha_plant_spit_aim(struct Actor *obj)
     }
 }
 
-static void piranha_plant_spit_end(struct Actor *obj)
+static void piranha_plant_spit_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -444,7 +444,7 @@ static void piranha_plant_spit_end(struct Actor *obj)
 }
 
 /* On the straight line from (dx, dy) over the target until it is off the screen. */
-static void piranha_ball_fly(struct Actor *obj)
+static void piranha_ball_fly(Actor *obj)
 {
     s32 newX;
 
@@ -458,7 +458,7 @@ static void piranha_ball_fly(struct Actor *obj)
         actor_release(obj);
 }
 
-static void piranha_plant_sow_wait(struct Actor *obj)
+static void piranha_plant_sow_wait(Actor *obj)
 {
     if (obj->sprite->animDone)
     {

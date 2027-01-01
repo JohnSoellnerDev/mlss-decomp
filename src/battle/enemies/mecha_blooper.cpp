@@ -48,18 +48,18 @@ enum MechaBlooperEffect
 
 extern const s8 gMechaBlooperPartOffsets[][3];
 
-static void mecha_blooper_set_up(struct Actor *obj);
-static void bullet_bill_launched(struct Actor *obj);
-static void mecha_blooper_launch_start(struct Actor *obj);
-static void mecha_blooper_launch_end(struct Actor *obj);
-static void bullet_bill_rise(struct Actor *obj);
-static void mecha_blooper_rebuild_start(struct Actor *obj);
-static void mecha_blooper_grow_parts(struct Actor *obj);
-static void mecha_blooper_rebuild_end(struct Actor *obj);
+static void mecha_blooper_set_up(Actor *obj);
+static void bullet_bill_launched(Actor *obj);
+static void mecha_blooper_launch_start(Actor *obj);
+static void mecha_blooper_launch_end(Actor *obj);
+static void bullet_bill_rise(Actor *obj);
+static void mecha_blooper_rebuild_start(Actor *obj);
+static void mecha_blooper_grow_parts(Actor *obj);
+static void mecha_blooper_rebuild_end(Actor *obj);
 
-static void mecha_blooper_add_parts(struct Actor *obj)
+static void mecha_blooper_add_parts(Actor *obj)
 {
-    struct Actor *part;
+    Actor *part;
 
     part = actor_spawn_child(obj, SPRITE_MECHA_BLOOPER_BULLETS, NULL);
     part->noShadow = 1;
@@ -87,12 +87,12 @@ static void mecha_blooper_add_parts(struct Actor *obj)
     part->drawDepth = obj->drawDepth - 5;
 }
 
-void mecha_blooper_init(struct Actor *obj)
+void mecha_blooper_init(Actor *obj)
 {
     obj->onHit = mecha_blooper_set_up;
 }
 
-static void mecha_blooper_set_up(struct Actor *obj)
+static void mecha_blooper_set_up(Actor *obj)
 {
     obj->drawDepth += 5;
     mecha_blooper_add_parts(obj);
@@ -100,7 +100,7 @@ static void mecha_blooper_set_up(struct Actor *obj)
     obj->state = NULL;
 }
 
-u32 bullet_bill_launch(struct Actor *obj)
+u32 bullet_bill_launch(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = bullet_bill_rise;
@@ -110,9 +110,9 @@ u32 bullet_bill_launch(struct Actor *obj)
 }
 
 /* Takes the last part that is still in place. */
-static void mecha_blooper_launch_part(struct Actor *obj)
+static void mecha_blooper_launch_part(Actor *obj)
 {
-    struct Actor *bullet;
+    Actor *bullet;
     s32 i;
 
     if (obj->sprite->animDone)
@@ -168,7 +168,7 @@ static void mecha_blooper_launch_part(struct Actor *obj)
     }
 }
 
-static void bullet_bill_get_ready(struct Actor *obj)
+static void bullet_bill_get_ready(Actor *obj)
 {
     path_step(obj);
     if (obj->work[BULLET_SMOKE_TIMER]++ > 5)
@@ -199,9 +199,9 @@ static void bullet_bill_get_ready(struct Actor *obj)
 }
 
 /* The last one ends the attack. */
-static void bullet_bill_launched(struct Actor *obj)
+static void bullet_bill_launched(Actor *obj)
 {
-    struct Actor *member;
+    Actor *member;
 
     path_accel_step(obj);
     if (obj->work[BULLET_SMOKE_TIMER]++ > 5)
@@ -230,13 +230,13 @@ static void bullet_bill_launched(struct Actor *obj)
 }
 
 /* The arguments go to the Bullet Bill, which does not read them. */
-u32 mecha_blooper_launch(struct Actor *obj)
+u32 mecha_blooper_launch(Actor *obj)
 {
     obj->state = mecha_blooper_launch_start;
     return 1;
 }
 
-static void mecha_blooper_launch_start(struct Actor *obj)
+static void mecha_blooper_launch_start(Actor *obj)
 {
     sprite_set_action(obj, MECHA_BLOOPER_BLINKS, OWN_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -244,15 +244,15 @@ static void mecha_blooper_launch_start(struct Actor *obj)
     obj->state = mecha_blooper_launch_part;
 }
 
-static void mecha_blooper_launch_end(struct Actor *obj)
+static void mecha_blooper_launch_end(Actor *obj)
 {
     if (obj->sprite->animDone)
         obj->state = NULL;
 }
 
-static void bullet_bill_rise(struct Actor *obj)
+static void bullet_bill_rise(Actor *obj)
 {
-    struct Actor *partner = obj->target;
+    Actor *partner = obj->target;
 
     if (obj->part->hp != 0)
     {
@@ -265,7 +265,7 @@ static void bullet_bill_rise(struct Actor *obj)
 }
 
 /* Only when all parts are gone. */
-bool mecha_blooper_rebuild(struct Actor *obj)
+bool mecha_blooper_rebuild(Actor *obj)
 {
     if (obj->child != NULL)
         return false;
@@ -274,12 +274,12 @@ bool mecha_blooper_rebuild(struct Actor *obj)
     return true;
 }
 
-static void mecha_blooper_rebuild_start(struct Actor *obj)
+static void mecha_blooper_rebuild_start(Actor *obj)
 {
     obj->state = mecha_blooper_grow_parts;
 }
 
-static void mecha_blooper_grow_parts(struct Actor *obj)
+static void mecha_blooper_grow_parts(Actor *obj)
 {
     mecha_blooper_add_parts(obj);
     sprite_set_action(obj, MECHA_BLOOPER_REBUILDS, OWN_SPRITE, 0);
@@ -291,7 +291,7 @@ static void mecha_blooper_grow_parts(struct Actor *obj)
     obj->state = mecha_blooper_rebuild_end;
 }
 
-static void mecha_blooper_rebuild_end(struct Actor *obj)
+static void mecha_blooper_rebuild_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {

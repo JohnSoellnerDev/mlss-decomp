@@ -3,10 +3,10 @@
 
 #include "global.h"
 
-struct Task;
+class Task;
 
 void run_tasks(void);
-bool task_is_linked(struct Task *task);
+bool task_is_linked(Task *task);
 void tasks_resume_all(void);
 void tasks_pause_all(void);
 

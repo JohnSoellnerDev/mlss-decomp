@@ -34,14 +34,14 @@ extern u8 irq_handler[];
 
 #define SLEEP_KEYS       (L_BUTTON | R_BUTTON | SELECT_BUTTON)
 #define WAITCNT_ROM_FAST (WAITCNT_PREFETCH | WAITCNT_ROM_3_1)
-#define DMA_QUEUE_SIZE   (DMA_QUEUE_ENTRIES * sizeof(struct DmaQueueEntry))
+#define DMA_QUEUE_SIZE   (DMA_QUEUE_ENTRIES * sizeof(DmaQueueEntry))
 
 /* Moves the next request behind the free entry e, number i of the queue, into it. Returns the number of the
    entry the request came from, or dmaCount if there is none. */
-static s32 dma_queue_fill_gap(struct DmaQueueEntry *e, s32 i)
+static s32 dma_queue_fill_gap(DmaQueueEntry *e, s32 i)
 {
     s32 j = i;
-    struct DmaQueueEntry *f = e;
+    DmaQueueEntry *f = e;
 
     while (j < gSys.dmaCount)
     {
@@ -141,7 +141,7 @@ void agb_main(void)
     mem_routines_init(gSys.memRoutines);
 
     if (gSys.mt == NULL)
-        gSys.mt = (struct Mt19937 *)new (1, "RAND", 0) u8[sizeof(struct Mt19937)];
+        gSys.mt = (Mt19937 *)new (1, "RAND", 0) u8[sizeof(Mt19937)];
     mt19937_seed(gSys.mt, 0x49895963);
 
     valid = save_init();
@@ -206,8 +206,8 @@ void agb_main(void)
    the other OAM buffer, which starts hidden but keeps its affine parameters. */
 void frame_update(void)
 {
-    struct OamSlot *dst;
-    struct OamSlot *src;
+    OamSlot *dst;
+    OamSlot *src;
     u32 i;
 
     rumble_tick();
@@ -277,8 +277,8 @@ void frame_update(void)
         gSys.oamBank ^= gSys.oamSwap;
         gSys.oamCur = (u16 *)gSys.oam[gSys.oamBank];
 
-        dst = (struct OamSlot *)gSys.oamCur;
-        src = (struct OamSlot *)gSys.oam[gSys.oamBank ^ gSys.oamSwap];
+        dst = (OamSlot *)gSys.oamCur;
+        src = (OamSlot *)gSys.oam[gSys.oamBank ^ gSys.oamSwap];
         for (i = 128; i != 0; i--, dst++, src++)
         {
             dst->attr01 = OAM_HIDDEN;
@@ -396,7 +396,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
     }
     else
     {
-        struct DmaQueueEntry *entry;
+        DmaQueueEntry *entry;
         u32 i;
         u32 is32;
 
@@ -458,7 +458,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
     }
     else
     {
-        struct DmaQueueEntry *entry;
+        DmaQueueEntry *entry;
         u32 i;
         u32 is32;
 
@@ -510,7 +510,7 @@ u32 dma_cancel_request(u32 dst)
     {
         if (gSys.dmaQueue[i].dst == dst)
         {
-            struct DmaQueueEntry *queue;
+            DmaQueueEntry *queue;
 
             REG_IME = 0;
 
@@ -535,9 +535,9 @@ u32 dma_cancel_request(u32 dst)
 /* Runs the queue as far as the VBlank lasts, drops the entries that are done and closes the gaps. */
 static void dma_queue_drain(void)
 {
-    struct DmaQueueEntry *e;
+    DmaQueueEntry *e;
     s32 i;
-    struct DmaQueueEntry *p;
+    DmaQueueEntry *p;
     s32 count;
 
     if (!gSys.cpuCopy)
@@ -720,7 +720,7 @@ void poll_keys(void)
    `delay` frames, then every `interval` frames. */
 static void update_key_state(u32 keys, u32 slot)
 {
-    struct KeyRecord *rec;
+    KeyRecord *rec;
     u32 now;
     u32 held;
     u32 fired;

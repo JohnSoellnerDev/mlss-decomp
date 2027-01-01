@@ -23,30 +23,30 @@
 /* Actor.dh when a body starts its fall: -0x1B3 in 8.8 fixed point, eased back toward 0 each frame */
 #define BODY_SPEED_Z_START -0x1B3
 
-static void mario_jump_step_forward(struct Actor *self);
-static void mario_jump_arrive(struct Actor *self);
-static void mario_jump_wind_up(struct Actor *self);
-static void mario_jump_leap(struct Actor *self);
-static void mario_jump_fly(struct Actor *self);
-static void mario_jump_weak_pause(struct Actor *self);
-static void mario_jump_weak_bounce(struct Actor *self);
-static void mario_jump_weak_land(struct Actor *self);
-static void mario_jump_weak_return(struct Actor *self);
-static void mario_jump_good_hit(struct Actor *self);
-static void mario_jump_good_pause(struct Actor *self);
-static void mario_jump_good_bounce(struct Actor *self);
-static void mario_jump_good_land(struct Actor *self);
-static void mario_jump_good_end(struct Actor *self);
-static void mario_jump_target_hit(struct Actor *self);
-static void mario_jump_target_sink(struct Actor *self);
-static void mario_jump_target_return(struct Actor *self);
+static void mario_jump_step_forward(Actor *self);
+static void mario_jump_arrive(Actor *self);
+static void mario_jump_wind_up(Actor *self);
+static void mario_jump_leap(Actor *self);
+static void mario_jump_fly(Actor *self);
+static void mario_jump_weak_pause(Actor *self);
+static void mario_jump_weak_bounce(Actor *self);
+static void mario_jump_weak_land(Actor *self);
+static void mario_jump_weak_return(Actor *self);
+static void mario_jump_good_hit(Actor *self);
+static void mario_jump_good_pause(Actor *self);
+static void mario_jump_good_bounce(Actor *self);
+static void mario_jump_good_land(Actor *self);
+static void mario_jump_good_end(Actor *self);
+static void mario_jump_target_hit(Actor *self);
+static void mario_jump_target_sink(Actor *self);
+static void mario_jump_target_return(Actor *self);
 
-u32 mario_jump_start(struct Actor *self)
+u32 mario_jump_start(Actor *self)
 {
-    struct BroStats *stats = gParty->bros - (self->part->id + 1);
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    BroStats *stats = gParty->bros - (self->part->id + 1);
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -69,9 +69,9 @@ u32 mario_jump_start(struct Actor *self)
     return 1;
 }
 
-static void mario_jump_step_forward(struct Actor *self)
+static void mario_jump_step_forward(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
 
@@ -111,9 +111,9 @@ static void mario_jump_step_forward(struct Actor *self)
     self->state = mario_jump_arrive;
 }
 
-static void mario_jump_arrive(struct Actor *self)
+static void mario_jump_arrive(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
@@ -125,9 +125,9 @@ static void mario_jump_arrive(struct Actor *self)
     }
 }
 
-static void mario_jump_wind_up(struct Actor *self)
+static void mario_jump_wind_up(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_advance_flagged(mario);
@@ -147,10 +147,10 @@ static void mario_jump_wind_up(struct Actor *self)
     }
 }
 
-static void mario_jump_leap(struct Actor *self)
+static void mario_jump_leap(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *target;
+    Actor *mario;
+    Actor *target;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
@@ -184,10 +184,10 @@ static void mario_jump_leap(struct Actor *self)
 
 /* On the way to the target, waiting for the A button. A target in the air (more than 8 px up) sinks under
  * Mario's weight. */
-static void mario_jump_fly(struct Actor *self)
+static void mario_jump_fly(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *target;
+    Actor *mario;
+    Actor *target;
     s32 pressStart;
     s32 pathEnd;
     s32 pressEnd;
@@ -301,9 +301,9 @@ static void mario_jump_fly(struct Actor *self)
         self->state = mario_jump_weak_pause;
 }
 
-static void mario_jump_weak_pause(struct Actor *self)
+static void mario_jump_weak_pause(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->sprite->animDone)
@@ -314,9 +314,9 @@ static void mario_jump_weak_pause(struct Actor *self)
     }
 }
 
-static void mario_jump_weak_bounce(struct Actor *self)
+static void mario_jump_weak_bounce(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_advance_flagged(mario);
@@ -335,9 +335,9 @@ static void mario_jump_weak_bounce(struct Actor *self)
     }
 }
 
-static void mario_jump_weak_land(struct Actor *self)
+static void mario_jump_weak_land(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
@@ -369,10 +369,10 @@ static void mario_jump_weak_land(struct Actor *self)
     }
 }
 
-static void mario_jump_weak_return(struct Actor *self)
+static void mario_jump_weak_return(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *mario;
+    Actor *luigi;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -381,7 +381,7 @@ static void mario_jump_weak_return(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x3CC);
@@ -402,7 +402,7 @@ static void mario_jump_weak_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x3CC);
@@ -423,10 +423,10 @@ static void mario_jump_weak_return(struct Actor *self)
     }
 }
 
-static void mario_jump_good_hit(struct Actor *self)
+static void mario_jump_good_hit(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *target;
+    Actor *mario;
+    Actor *target;
     s32 result;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -453,9 +453,9 @@ static void mario_jump_good_hit(struct Actor *self)
         self->state = mario_jump_good_pause;
 }
 
-static void mario_jump_good_pause(struct Actor *self)
+static void mario_jump_good_pause(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->sprite->animDone)
@@ -467,9 +467,9 @@ static void mario_jump_good_pause(struct Actor *self)
 }
 
 /* Mario jumps all the way back to his place. */
-static void mario_jump_good_bounce(struct Actor *self)
+static void mario_jump_good_bounce(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_advance_flagged(mario);
@@ -490,10 +490,10 @@ static void mario_jump_good_bounce(struct Actor *self)
 }
 
 /* Luigi goes home as soon as Mario starts to fall. */
-static void mario_jump_good_land(struct Actor *self)
+static void mario_jump_good_land(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *mario;
+    Actor *luigi;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -550,11 +550,11 @@ static void mario_jump_good_land(struct Actor *self)
     }
 }
 
-static void mario_jump_good_end(struct Actor *self)
+static void mario_jump_good_end(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -573,7 +573,7 @@ static void mario_jump_good_end(struct Actor *self)
     }
 }
 
-static void mario_jump_target_hit(struct Actor *self)
+static void mario_jump_target_hit(Actor *self)
 {
     self->dh = BODY_SPEED_Z_START;
     self->state = mario_jump_target_sink;
@@ -581,9 +581,9 @@ static void mario_jump_target_hit(struct Actor *self)
 
 /* A target in the air sinks, ever slower, and an enemy it stands on with it; then it goes back to its
  * place. */
-static void mario_jump_target_sink(struct Actor *self)
+static void mario_jump_target_sink(Actor *self)
 {
-    struct Actor *target;
+    Actor *target;
 
     target = self->target;
     self->dh += 0x26;
@@ -597,7 +597,7 @@ static void mario_jump_target_sink(struct Actor *self)
 
     if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
     {
-        struct ActorPart *home = self->part;
+        ActorPart *home = self->part;
         path_set_end(self, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL, -1);
         path_set_speed(self, 0x100);
     }
@@ -605,7 +605,7 @@ static void mario_jump_target_sink(struct Actor *self)
     self->state = mario_jump_target_return;
 }
 
-static void mario_jump_target_return(struct Actor *self)
+static void mario_jump_target_return(Actor *self)
 {
     path_step(self);
     if (self->arrived)

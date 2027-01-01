@@ -41,15 +41,15 @@ struct MeshFaceDef
 /* A triangle as spin_mesh_build gets it */
 struct MeshTri
 {
-    const struct Vec3 *v[3];
-    struct MeshFaceDef *def;
+    const Vec3 *v[3];
+    MeshFaceDef *def;
 };
 
 /* A vertex of a mesh: its position in the source triangles and as drawn */
 struct MeshVertex
 {
-    const struct Vec3 *src;
-    struct Vec3 pos;
+    const Vec3 *src;
+    Vec3 pos;
 };
 
 /* A triangle of a SpinMesh */
@@ -59,7 +59,7 @@ struct MeshFace
     u8 size; /* OBJ size */
     u16 tile;
     const u16 *palette;
-    struct Vec3 *v[3];
+    Vec3 *v[3];
 };
 
 /* A model built by spin_mesh_build, a node of a list: the header, then its vertices, then its faces */
@@ -68,8 +68,8 @@ struct SpinMesh
     s8 faceCount; /* -1: marked for removal */
     u32 vertexCount : 10;
     u8 shaded       : 1; /* the light shades its faces */
-    struct SpinMesh *next;
-    struct SpinMesh *parent; /* the mesh it moves and turns with */
+    SpinMesh *next;
+    SpinMesh *parent; /* the mesh it moves and turns with */
 
     s32 x;
     s32 y;
@@ -77,14 +77,14 @@ struct SpinMesh
     s32 angleX;
     s32 angleY;
     s32 angleZ;
-    struct MeshVertex verts[0];
+    MeshVertex verts[0];
 };
 
-extern struct LightCtx *gLightShadeCtx;
+extern LightCtx *gLightShadeCtx;
 
 /* Adds v to the list of distinct vertices (n of them so far) unless it is in it already; returns the
    new count. */
-static s32 mesh_add_vertex(const struct Vec3 **verts, const struct Vec3 *v, s32 n)
+static s32 mesh_add_vertex(const Vec3 **verts, const Vec3 *v, s32 n)
 {
     s32 i;
 
@@ -101,12 +101,12 @@ static s32 mesh_add_vertex(const struct Vec3 **verts, const struct Vec3 *v, s32 
     }
 }
 
-static void spin_mesh_mark_children(struct SpinMesh *head, struct SpinMesh *key);
-static s32 mesh_face_shade(struct MeshFace *face);
+static void spin_mesh_mark_children(SpinMesh *head, SpinMesh *key);
+static s32 mesh_face_shade(MeshFace *face);
 static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade);
 
 /* A link that is too far away from the one before is pulled closer. */
-static void chain_pull(struct ChainLink *prev, struct ChainLink *cur)
+static void chain_pull(ChainLink *prev, ChainLink *cur)
 {
     s32 dx;
     s32 dy;
@@ -136,12 +136,12 @@ static void chain_pull(struct ChainLink *prev, struct ChainLink *cur)
 }
 
 /* Moves the links by their speed, then pulls neighbours that are too far apart together. */
-void chain_links_step(struct ChainLink *links, s32 count)
+void chain_links_step(ChainLink *links, s32 count)
 {
     s32 i;
-    struct ChainLink *cur;
-    struct ChainLink *prev;
-    struct ChainLink *next;
+    ChainLink *cur;
+    ChainLink *prev;
+    ChainLink *next;
 
     if (links == NULL)
         return;
@@ -183,17 +183,16 @@ void chain_links_step(struct ChainLink *links, s32 count)
 }
 
 /* Builds a mesh from triangles and puts it behind `list`. It moves with its parent. */
-struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent, struct MeshTri *tris,
-                                 s32 count)
+SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 count)
 {
-    const struct Vec3 *verts[32];
+    const Vec3 *verts[32];
     s32 vertCount;
     s32 i;
     s32 j;
     u32 size;
-    struct SpinMesh *mesh;
-    struct MeshVertex *vtx;
-    struct MeshFace *faces;
+    SpinMesh *mesh;
+    MeshVertex *vtx;
+    MeshFace *faces;
 
     vertCount = 0;
     for (i = 0; i < count; i++)
@@ -203,10 +202,8 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent,
         vertCount = mesh_add_vertex(verts, tris[i].v[2], vertCount);
     }
 
-    mesh = heap_alloc_block(1,
-                            vertCount * sizeof(struct MeshVertex) +
-                                (size = count * sizeof(struct MeshFace) + sizeof(struct SpinMesh)),
-                            "OBJ3");
+    mesh = heap_alloc_block(
+        1, vertCount * sizeof(MeshVertex) + (size = count * sizeof(MeshFace) + sizeof(SpinMesh)), "OBJ3");
     mesh->faceCount = count;
     mesh->vertexCount = vertCount;
     mesh->parent = parent;
@@ -233,12 +230,12 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent,
     for (j = 0; j < vertCount; j++)
         vtx[j].src = verts[j];
 
-    faces = (struct MeshFace *)&vtx[vertCount];
+    faces = (MeshFace *)&vtx[vertCount];
     u8 halfWidths[4] = { 7, 15, 31, 63 };
 
     for (j = 0; j < count; j++)
     {
-        struct MeshFaceDef *def = tris[j].def;
+        MeshFaceDef *def = tris[j].def;
 
         faces[j].half = halfWidths[def->size];
         faces[j].size = def->size;
@@ -254,12 +251,12 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent,
 
 /* Draws the meshes of a list, seen from the front with perspective: each face that looks at the viewer is
  * an affine sprite with matrix n and up. Meshes that are too near or too far are left out. */
-struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s32 n)
+OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
 {
-    struct Vec3 pos;
-    struct SpinMesh *ancestor;
+    Vec3 pos;
+    SpinMesh *ancestor;
     s32 i;
-    struct MeshFace *face;
+    MeshFace *face;
     s32 count;
 
     if (gLightShadeCtx == NULL)
@@ -267,7 +264,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
 
     for (; mesh != NULL; mesh = mesh->next)
     {
-        struct MeshVertex *verts;
+        MeshVertex *verts;
 
         pos.x = mesh->x;
         pos.y = mesh->y;
@@ -319,7 +316,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
         i = mesh->vertexCount;
         while (i-- > 0)
         {
-            struct MeshVertex *v = &verts[i];
+            MeshVertex *v = &verts[i];
 
             v->pos = *v->src;
             for (ancestor = mesh; ancestor != NULL; ancestor = ancestor->parent)
@@ -359,12 +356,12 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
         count = mesh->faceCount;
 
         i = count;
-        face = (struct MeshFace *)&verts[mesh->vertexCount] + count;
+        face = (MeshFace *)&verts[mesh->vertexCount] + count;
         while (i-- > 0)
         {
-            struct Vec3 *a;
-            struct Vec3 *b;
-            struct Vec3 *c;
+            Vec3 *a;
+            Vec3 *b;
+            Vec3 *c;
             s32 x;
             s32 y;
             s32 bx;
@@ -437,7 +434,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             if (pd < -S16_MAX)
                 continue;
 
-            struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][n];
+            OamAffineParams *affine = &gSys.affine[gSys.oamBank][n];
 
             affine->pa = pa;
             affine->pb = pb;
@@ -463,12 +460,12 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
 }
 
 /* The light and its palettes, made on first use. */
-struct LightCtx *light_ctx_get_or_alloc(void)
+LightCtx *light_ctx_get_or_alloc(void)
 {
     if (gLightShadeCtx == NULL)
     {
-        gLightShadeCtx = heap_alloc_block(1, sizeof(struct LightCtx), "Ob3L");
-        gMemFill(0, gLightShadeCtx, sizeof(struct LightCtx));
+        gLightShadeCtx = heap_alloc_block(1, sizeof(LightCtx), "Ob3L");
+        gMemFill(0, gLightShadeCtx, sizeof(LightCtx));
         gLightShadeCtx->min = -16;
         gLightShadeCtx->max = 16;
         gLightShadeCtx->start = 0;
@@ -479,11 +476,11 @@ struct LightCtx *light_ctx_get_or_alloc(void)
 }
 
 /* Shade of a face: from min when it is turned away from the light to max when it looks at it. */
-static s32 mesh_face_shade(struct MeshFace *face)
+static s32 mesh_face_shade(MeshFace *face)
 {
-    struct Vec3 *a = face->v[0];
-    struct Vec3 *b = face->v[1];
-    struct Vec3 *c = face->v[2];
+    Vec3 *a = face->v[0];
+    Vec3 *b = face->v[1];
+    Vec3 *c = face->v[2];
     s32 abX = (b->x - a->x) / 128;
     s32 abY = (b->y - a->y) / 128;
     s32 abZ = (b->z - a->z) / 128;
@@ -575,9 +572,9 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
 }
 
 /* Marks a mesh and those that move with it for removal. */
-static void spin_mesh_mark_children(struct SpinMesh *head, struct SpinMesh *key)
+static void spin_mesh_mark_children(SpinMesh *head, SpinMesh *key)
 {
-    struct SpinMesh *node;
+    SpinMesh *node;
 
     for (node = head; node != NULL; node = node->next)
     {
@@ -590,15 +587,15 @@ static void spin_mesh_mark_children(struct SpinMesh *head, struct SpinMesh *key)
 
 /* Removes a mesh and those that move with it from the list; key NULL frees the whole list. Returns the
  * new head. */
-struct SpinMesh *spin_mesh_remove(struct SpinMesh *head, struct SpinMesh *key)
+SpinMesh *spin_mesh_remove(SpinMesh *head, SpinMesh *key)
 {
-    struct SpinMesh *node;
-    struct SpinMesh *next;
-    struct SpinMesh *prev;
+    SpinMesh *node;
+    SpinMesh *next;
+    SpinMesh *prev;
 
     if (key == NULL)
     {
-        struct SpinMesh *all;
+        SpinMesh *all;
 
         all = head;
         while (all != NULL)

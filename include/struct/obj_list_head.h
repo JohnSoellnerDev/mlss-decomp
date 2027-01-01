@@ -3,6 +3,8 @@
 
 #include "global.h"
 
+struct Sprite;
+
 #define OAM_NODE_UNUSED 1   /* OamNode.attr3 */
 #define OAM_NODE_COUNT  130 /* a head, the 128 entries of the OAM and an end */
 
@@ -26,20 +28,20 @@ struct OamNode
         } keyBits;
     };
 
-    struct OamNode *prev;
-    struct OamNode *next;
+    OamNode *prev;
+    OamNode *next;
 };
 
 /* The record of a block of the sprite heap. The heap grows downwards: the payload lies below its record, and
  * right below the payload is the record of the next block. */
 struct BlockRec
 {
-    struct BlockRec *prev; /* the block above */
-    struct BlockRec *next; /* the block below */
-    u32 size;              /* record + payload bytes */
-    u8 kind;               /* BLOCK_* */
-    u8 sub;                /* bank the block belongs to */
-    u16 id;                /* record index within that bank */
+    BlockRec *prev; /* the block above */
+    BlockRec *next; /* the block below */
+    u32 size;       /* record + payload bytes */
+    u8 kind;        /* BLOCK_* */
+    u8 sub;         /* bank the block belongs to */
+    u16 id;         /* record index within that bank */
 };
 
 /* What an OBJ palette holds (ObjListHead.palSlots): the number of a palette and its bank */
@@ -76,15 +78,15 @@ struct ObjListHead
     u16 initialVramEnd;
     u16 palSlots[16]; /* what each OBJ palette holds */
 
-    struct BlockRec *firstBlock;
-    struct Sprite *first;
-    struct Sprite *last;
-    struct OamNode *oamCur;   /* the next OAM node to fill this frame */
-    struct OamNode *oamNodes; /* OAM_NODE_COUNT of them; the first stays the head, the last the end */
+    BlockRec *firstBlock;
+    Sprite *first;
+    Sprite *last;
+    OamNode *oamCur;   /* the next OAM node to fill this frame */
+    OamNode *oamNodes; /* OAM_NODE_COUNT of them; the first stays the head, the last the end */
 };
 
 /* It has a fixed place at the end of EWRAM; the sprite heap lies below it. */
-#define gObjLists (*(struct ObjListHead *)0x0203FFB8)
-extern struct ObjListHead *gActiveObjList; /* gObjLists between sprites_init and sprites_free */
+#define gObjLists (*(ObjListHead *)0x0203FFB8)
+extern ObjListHead *gActiveObjList; /* gObjLists between sprites_init and sprites_free */
 
 #endif /* GUARD_STRUCT_OBJ_LIST_HEAD_H */

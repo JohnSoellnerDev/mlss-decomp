@@ -41,88 +41,88 @@ extern const s8 gChopperWindowFirst[][2];
 extern const s8 gChopperWindowRange[];
 extern const u8 gChopperMaxRounds[];
 
-static void chopper_bros_line_up(struct Actor *self);
-static void chopper_bros_mario_arrive(struct Actor *self);
-static void chopper_bros_wait_luigi(struct Actor *self);
-static void chopper_bros_get_ready(struct Actor *self);
-static void chopper_bros_raise_hammer(struct Actor *self);
-static void chopper_bros_hammer_luigi(struct Actor *self);
-static void chopper_bros_missed_start(struct Actor *self);
-static void chopper_bros_missed_dash(struct Actor *self);
-static void chopper_bros_missed_hit(struct Actor *self);
-static void chopper_bros_missed_recoil(struct Actor *self);
-static void chopper_bros_missed_land(struct Actor *self);
-static void chopper_bros_missed_return(struct Actor *self);
-static void chopper_bros_bury_luigi(struct Actor *self);
-static void chopper_bros_wait_buried(struct Actor *self);
-static void chopper_bros_jump(struct Actor *self);
-static void chopper_bros_fly(struct Actor *self);
-static void chopper_bros_weak_swing(struct Actor *self);
-static void chopper_bros_weak_hit(struct Actor *self);
-static void chopper_bros_weak_recoil(struct Actor *self);
-static void chopper_bros_weak_return(struct Actor *self);
-static void chopper_bros_luigi_dig_out(struct Actor *self);
-static void chopper_bros_luigi_hop(struct Actor *self);
-static void chopper_bros_luigi_return(struct Actor *self);
-static void chopper_bros_lift_off(struct Actor *self);
-static void chopper_bros_rise(struct Actor *self);
-static void chopper_bros_short_fall(struct Actor *self);
-static void chopper_bros_short_land(struct Actor *self);
-static void chopper_bros_short_return(struct Actor *self);
-static void chopper_bros_luigi_pop_out(struct Actor *self);
-static void chopper_bros_luigi_hop_off(struct Actor *self);
-static void chopper_bros_luigi_land(struct Actor *self);
-static void chopper_adv_start(struct Actor *self);
-static void chopper_adv_send_luigi(struct Actor *self);
-static void chopper_adv_burrow(struct Actor *self);
-static void chopper_adv_weak_hit(struct Actor *self);
-static void chopper_adv_weak_recoil(struct Actor *self);
-static void chopper_adv_weak_land(struct Actor *self);
-static void chopper_adv_weak_return(struct Actor *self);
-static void chopper_adv_luigi_look_out(struct Actor *self);
-static void chopper_adv_luigi_leave(struct Actor *self);
-static void chopper_adv_luigi_come_home(struct Actor *self);
-static void chopper_bros_whirl_start(struct Actor *self);
-static void chopper_bros_whirl_down(struct Actor *self);
-static void chopper_bros_whirl(struct Actor *self);
-static void chopper_bros_whirl_land(struct Actor *self);
-static void chopper_bros_whirl_return(struct Actor *self);
-static void chopper_adv_pop_up(struct Actor *self);
-static void chopper_adv_push(struct Actor *self);
-static void chopper_adv_luigi_jump(struct Actor *self);
-static void chopper_adv_hammer_luigi(struct Actor *self);
-static void chopper_adv_stop(struct Actor *self);
-static void chopper_adv_stop_land(struct Actor *self);
-static void chopper_adv_stop_return(struct Actor *self);
-static void chopper_adv_target_launch(struct Actor *self);
-static void chopper_adv_target_fly(struct Actor *self);
-static void chopper_adv_target_land(struct Actor *self);
-static void chopper_adv_luigi_stop(struct Actor *self);
-static void chopper_adv_luigi_walk_off(struct Actor *self);
-static void chopper_adv_bury_luigi(struct Actor *self);
-static void chopper_adv_sink(struct Actor *self);
-static void chopper_adv_pick_delay(struct Actor *self);
-static void chopper_adv_wait_fall(struct Actor *self);
-static void chopper_adv_wait_press(struct Actor *self);
-static void chopper_adv_slip(struct Actor *self);
-static void chopper_adv_slip_catch(struct Actor *self);
-static void chopper_adv_slip_carry(struct Actor *self);
-static void chopper_adv_slip_jump_off(struct Actor *self);
-static void chopper_adv_slip_dig_out(struct Actor *self);
-static void chopper_adv_pop_up_again(struct Actor *self);
-static void chopper_adv_push_again(struct Actor *self);
-static void chopper_adv_luigi_jump_again(struct Actor *self);
-static void chopper_adv_hammer_again(struct Actor *self);
-static void chopper_adv_mario_return(struct Actor *self);
-static void chopper_adv_finish(struct Actor *self);
+static void chopper_bros_line_up(Actor *self);
+static void chopper_bros_mario_arrive(Actor *self);
+static void chopper_bros_wait_luigi(Actor *self);
+static void chopper_bros_get_ready(Actor *self);
+static void chopper_bros_raise_hammer(Actor *self);
+static void chopper_bros_hammer_luigi(Actor *self);
+static void chopper_bros_missed_start(Actor *self);
+static void chopper_bros_missed_dash(Actor *self);
+static void chopper_bros_missed_hit(Actor *self);
+static void chopper_bros_missed_recoil(Actor *self);
+static void chopper_bros_missed_land(Actor *self);
+static void chopper_bros_missed_return(Actor *self);
+static void chopper_bros_bury_luigi(Actor *self);
+static void chopper_bros_wait_buried(Actor *self);
+static void chopper_bros_jump(Actor *self);
+static void chopper_bros_fly(Actor *self);
+static void chopper_bros_weak_swing(Actor *self);
+static void chopper_bros_weak_hit(Actor *self);
+static void chopper_bros_weak_recoil(Actor *self);
+static void chopper_bros_weak_return(Actor *self);
+static void chopper_bros_luigi_dig_out(Actor *self);
+static void chopper_bros_luigi_hop(Actor *self);
+static void chopper_bros_luigi_return(Actor *self);
+static void chopper_bros_lift_off(Actor *self);
+static void chopper_bros_rise(Actor *self);
+static void chopper_bros_short_fall(Actor *self);
+static void chopper_bros_short_land(Actor *self);
+static void chopper_bros_short_return(Actor *self);
+static void chopper_bros_luigi_pop_out(Actor *self);
+static void chopper_bros_luigi_hop_off(Actor *self);
+static void chopper_bros_luigi_land(Actor *self);
+static void chopper_adv_start(Actor *self);
+static void chopper_adv_send_luigi(Actor *self);
+static void chopper_adv_burrow(Actor *self);
+static void chopper_adv_weak_hit(Actor *self);
+static void chopper_adv_weak_recoil(Actor *self);
+static void chopper_adv_weak_land(Actor *self);
+static void chopper_adv_weak_return(Actor *self);
+static void chopper_adv_luigi_look_out(Actor *self);
+static void chopper_adv_luigi_leave(Actor *self);
+static void chopper_adv_luigi_come_home(Actor *self);
+static void chopper_bros_whirl_start(Actor *self);
+static void chopper_bros_whirl_down(Actor *self);
+static void chopper_bros_whirl(Actor *self);
+static void chopper_bros_whirl_land(Actor *self);
+static void chopper_bros_whirl_return(Actor *self);
+static void chopper_adv_pop_up(Actor *self);
+static void chopper_adv_push(Actor *self);
+static void chopper_adv_luigi_jump(Actor *self);
+static void chopper_adv_hammer_luigi(Actor *self);
+static void chopper_adv_stop(Actor *self);
+static void chopper_adv_stop_land(Actor *self);
+static void chopper_adv_stop_return(Actor *self);
+static void chopper_adv_target_launch(Actor *self);
+static void chopper_adv_target_fly(Actor *self);
+static void chopper_adv_target_land(Actor *self);
+static void chopper_adv_luigi_stop(Actor *self);
+static void chopper_adv_luigi_walk_off(Actor *self);
+static void chopper_adv_bury_luigi(Actor *self);
+static void chopper_adv_sink(Actor *self);
+static void chopper_adv_pick_delay(Actor *self);
+static void chopper_adv_wait_fall(Actor *self);
+static void chopper_adv_wait_press(Actor *self);
+static void chopper_adv_slip(Actor *self);
+static void chopper_adv_slip_catch(Actor *self);
+static void chopper_adv_slip_carry(Actor *self);
+static void chopper_adv_slip_jump_off(Actor *self);
+static void chopper_adv_slip_dig_out(Actor *self);
+static void chopper_adv_pop_up_again(Actor *self);
+static void chopper_adv_push_again(Actor *self);
+static void chopper_adv_luigi_jump_again(Actor *self);
+static void chopper_adv_hammer_again(Actor *self);
+static void chopper_adv_mario_return(Actor *self);
+static void chopper_adv_finish(Actor *self);
 
 /* The first state of the attack */
-s32 chopper_bros_start(struct Actor *self)
+s32 chopper_bros_start(Actor *self)
 {
-    struct BroStats *stats = gParty->bros - (self->part->id + 1);
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    BroStats *stats = gParty->bros - (self->part->id + 1);
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -145,10 +145,10 @@ s32 chopper_bros_start(struct Actor *self)
     return 1;
 }
 
-static void chopper_bros_line_up(struct Actor *self)
+static void chopper_bros_line_up(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *mario;
+    Actor *luigi;
 
     gWorld->brosMove = BROS_CHOPPER;
     gWorld->advance =
@@ -159,7 +159,7 @@ static void chopper_bros_line_up(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        struct ActorPart *part = luigi->part;
+        ActorPart *part = luigi->part;
 
         path_set_end(luigi, part->homeX / ONE_PIXEL + 20, part->homeY / ONE_PIXEL - 16,
                      part->homeZ / ONE_PIXEL, -1);
@@ -182,7 +182,7 @@ static void chopper_bros_line_up(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        struct ActorPart *part = mario->part;
+        ActorPart *part = mario->part;
 
         path_set_end(mario, part->homeX / ONE_PIXEL - 20, part->homeY / ONE_PIXEL + 16,
                      part->homeZ / ONE_PIXEL, -1);
@@ -204,9 +204,9 @@ static void chopper_bros_line_up(struct Actor *self)
     self->state = chopper_bros_mario_arrive;
 }
 
-static void chopper_bros_mario_arrive(struct Actor *self)
+static void chopper_bros_mario_arrive(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
@@ -223,9 +223,9 @@ static void chopper_bros_mario_arrive(struct Actor *self)
     }
 }
 
-static void chopper_bros_wait_luigi(struct Actor *self)
+static void chopper_bros_wait_luigi(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (gWorld->slots[SLOT_LUIGI]->body.state == 0)
     {
@@ -235,9 +235,9 @@ static void chopper_bros_wait_luigi(struct Actor *self)
     }
 }
 
-static void chopper_bros_get_ready(struct Actor *self)
+static void chopper_bros_get_ready(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_advance_flagged(mario);
@@ -254,9 +254,9 @@ static void chopper_bros_get_ready(struct Actor *self)
     }
 }
 
-static void chopper_bros_raise_hammer(struct Actor *self)
+static void chopper_bros_raise_hammer(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -273,11 +273,11 @@ static void chopper_bros_raise_hammer(struct Actor *self)
     }
 }
 
-static void chopper_bros_hammer_luigi(struct Actor *self)
+static void chopper_bros_hammer_luigi(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressStart;
     s32 pressEnd;
 
@@ -385,10 +385,10 @@ static void chopper_bros_hammer_luigi(struct Actor *self)
 }
 
 /* Mario only knocks Luigi over, who tumbles into the target. */
-static void chopper_bros_missed_start(struct Actor *self)
+static void chopper_bros_missed_start(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
@@ -409,10 +409,10 @@ static void chopper_bros_missed_start(struct Actor *self)
     }
 }
 
-static void chopper_bros_missed_dash(struct Actor *self)
+static void chopper_bros_missed_dash(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (luigi->sprite->animDone)
     {
@@ -435,10 +435,10 @@ static void chopper_bros_missed_dash(struct Actor *self)
     }
 }
 
-static void chopper_bros_missed_hit(struct Actor *self)
+static void chopper_bros_missed_hit(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(luigi);
     if (luigi->arrived)
@@ -468,9 +468,9 @@ static void chopper_bros_missed_hit(struct Actor *self)
     }
 }
 
-static void chopper_bros_missed_recoil(struct Actor *self)
+static void chopper_bros_missed_recoil(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -492,9 +492,9 @@ static void chopper_bros_missed_recoil(struct Actor *self)
     }
 }
 
-static void chopper_bros_missed_land(struct Actor *self)
+static void chopper_bros_missed_land(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
     if (luigi->arrived)
@@ -506,16 +506,16 @@ static void chopper_bros_missed_land(struct Actor *self)
     }
 }
 
-static void chopper_bros_missed_return(struct Actor *self)
+static void chopper_bros_missed_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -536,7 +536,7 @@ static void chopper_bros_missed_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -557,10 +557,10 @@ static void chopper_bros_missed_return(struct Actor *self)
     }
 }
 
-static void chopper_bros_bury_luigi(struct Actor *self)
+static void chopper_bros_bury_luigi(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
@@ -579,9 +579,9 @@ static void chopper_bros_bury_luigi(struct Actor *self)
     self->state = chopper_bros_wait_buried;
 }
 
-static void chopper_bros_wait_buried(struct Actor *self)
+static void chopper_bros_wait_buried(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -595,11 +595,11 @@ static void chopper_bros_wait_buried(struct Actor *self)
     }
 }
 
-static void chopper_bros_jump(struct Actor *self)
+static void chopper_bros_jump(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (mario->sprite->animDone)
     {
@@ -629,11 +629,11 @@ static void chopper_bros_jump(struct Actor *self)
     }
 }
 
-static void chopper_bros_fly(struct Actor *self)
+static void chopper_bros_fly(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 pathEnd;
     s32 perFrame;
@@ -799,10 +799,10 @@ static void chopper_bros_fly(struct Actor *self)
     self->state = chopper_bros_weak_swing;
 }
 
-static void chopper_bros_weak_swing(struct Actor *self)
+static void chopper_bros_weak_swing(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(mario);
     if (mario->arrived)
@@ -828,10 +828,10 @@ static void chopper_bros_weak_swing(struct Actor *self)
     }
 }
 
-static void chopper_bros_weak_hit(struct Actor *self)
+static void chopper_bros_weak_hit(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
 
     path_advance_flagged(mario);
     if (mario->arrived)
@@ -855,9 +855,9 @@ static void chopper_bros_weak_hit(struct Actor *self)
     }
 }
 
-static void chopper_bros_weak_recoil(struct Actor *self)
+static void chopper_bros_weak_recoil(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -883,10 +883,10 @@ static void chopper_bros_weak_recoil(struct Actor *self)
     }
 }
 
-static void chopper_bros_weak_return(struct Actor *self)
+static void chopper_bros_weak_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(mario);
     if (mario->arrived)
@@ -915,9 +915,9 @@ static void chopper_bros_weak_return(struct Actor *self)
     }
 }
 
-static void chopper_bros_luigi_dig_out(struct Actor *self)
+static void chopper_bros_luigi_dig_out(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     play_sound(SE_ENEMY_DIG, -1);
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -932,9 +932,9 @@ static void chopper_bros_luigi_dig_out(struct Actor *self)
     self->state = chopper_bros_luigi_hop;
 }
 
-static void chopper_bros_luigi_hop(struct Actor *self)
+static void chopper_bros_luigi_hop(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -964,9 +964,9 @@ static void chopper_bros_luigi_hop(struct Actor *self)
     }
 }
 
-static void chopper_bros_luigi_return(struct Actor *self)
+static void chopper_bros_luigi_return(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
     if (luigi->arrived)
@@ -993,11 +993,11 @@ static void chopper_bros_luigi_return(struct Actor *self)
     }
 }
 
-static void chopper_bros_lift_off(struct Actor *self)
+static void chopper_bros_lift_off(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         luigi->state = chopper_bros_luigi_pop_out;
@@ -1023,11 +1023,11 @@ static void chopper_bros_lift_off(struct Actor *self)
 }
 
 /* A at the top keeps Mario in the air for the whirl. */
-static void chopper_bros_rise(struct Actor *self)
+static void chopper_bros_rise(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 slowStart;
     s32 pressStart;
     s32 goOnFrom;
@@ -1140,10 +1140,10 @@ static void chopper_bros_rise(struct Actor *self)
 }
 
 /* One hit, when Mario passes the top of the target */
-static void chopper_bros_short_fall(struct Actor *self)
+static void chopper_bros_short_fall(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
     s32 hitZ;
 
     path_accel_step(mario);
@@ -1179,9 +1179,9 @@ static void chopper_bros_short_fall(struct Actor *self)
     }
 }
 
-static void chopper_bros_short_land(struct Actor *self)
+static void chopper_bros_short_land(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -1195,10 +1195,10 @@ static void chopper_bros_short_land(struct Actor *self)
     }
 }
 
-static void chopper_bros_short_return(struct Actor *self)
+static void chopper_bros_short_return(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *mario;
+    Actor *luigi;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1207,7 +1207,7 @@ static void chopper_bros_short_return(struct Actor *self)
     {
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -1228,7 +1228,7 @@ static void chopper_bros_short_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -1249,9 +1249,9 @@ static void chopper_bros_short_return(struct Actor *self)
     }
 }
 
-static void chopper_bros_luigi_pop_out(struct Actor *self)
+static void chopper_bros_luigi_pop_out(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     play_sound(SE_LIFT_OFF, -1);
     effect_spawn_at(EFFECT_DIRT, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL, luigi->pos.z / ONE_PIXEL,
@@ -1268,9 +1268,9 @@ static void chopper_bros_luigi_pop_out(struct Actor *self)
     self->state = chopper_bros_luigi_hop_off;
 }
 
-static void chopper_bros_luigi_hop_off(struct Actor *self)
+static void chopper_bros_luigi_hop_off(Actor *self)
 {
-    struct Actor *luigi;
+    Actor *luigi;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->animDone)
@@ -1293,9 +1293,9 @@ static void chopper_bros_luigi_hop_off(struct Actor *self)
     }
 }
 
-static void chopper_bros_luigi_land(struct Actor *self)
+static void chopper_bros_luigi_land(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     play_sound(SE_FALL_FLAT, -1);
     effect_spawn_at(EFFECT_LANDING, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
@@ -1303,9 +1303,9 @@ static void chopper_bros_luigi_land(struct Actor *self)
     luigi->state = NULL;
 }
 
-static void chopper_adv_start(struct Actor *self)
+static void chopper_adv_start(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     gWorld->advance = ADVANCE_RUNNING;
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1320,11 +1320,11 @@ static void chopper_adv_start(struct Actor *self)
     self->state = chopper_adv_send_luigi;
 }
 
-static void chopper_adv_send_luigi(struct Actor *self)
+static void chopper_adv_send_luigi(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1352,11 +1352,11 @@ static void chopper_adv_send_luigi(struct Actor *self)
 
 /* Luigi on his way: B when he is under the target. Too late, and he passes below it while Mario strikes it
  * once. */
-static void chopper_adv_burrow(struct Actor *self)
+static void chopper_adv_burrow(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 perFrame;
     s32 slowStart;
@@ -1476,10 +1476,10 @@ static void chopper_adv_burrow(struct Actor *self)
     }
 }
 
-static void chopper_adv_weak_hit(struct Actor *self)
+static void chopper_adv_weak_hit(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *target;
+    Actor *mario;
+    Actor *target;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
@@ -1506,9 +1506,9 @@ static void chopper_adv_weak_hit(struct Actor *self)
     }
 }
 
-static void chopper_adv_weak_recoil(struct Actor *self)
+static void chopper_adv_weak_recoil(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->sprite->animDone) /* animation done */
@@ -1535,9 +1535,9 @@ static void chopper_adv_weak_recoil(struct Actor *self)
     }
 }
 
-static void chopper_adv_weak_land(struct Actor *self)
+static void chopper_adv_weak_land(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
@@ -1559,9 +1559,9 @@ static void chopper_adv_weak_land(struct Actor *self)
     }
 }
 
-static void chopper_adv_weak_return(struct Actor *self)
+static void chopper_adv_weak_return(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->sprite->animDone)
@@ -1588,9 +1588,9 @@ static void chopper_adv_weak_return(struct Actor *self)
     }
 }
 
-static void chopper_adv_luigi_look_out(struct Actor *self)
+static void chopper_adv_luigi_look_out(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -1605,9 +1605,9 @@ static void chopper_adv_luigi_look_out(struct Actor *self)
 }
 
 /* Out of the picture on the right, to come home from the left */
-static void chopper_adv_luigi_leave(struct Actor *self)
+static void chopper_adv_luigi_leave(Actor *self)
 {
-    struct Actor *luigi;
+    Actor *luigi;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->animDone)
@@ -1633,9 +1633,9 @@ static void chopper_adv_luigi_leave(struct Actor *self)
     }
 }
 
-static void chopper_adv_luigi_come_home(struct Actor *self)
+static void chopper_adv_luigi_come_home(Actor *self)
 {
-    struct Actor *luigi;
+    Actor *luigi;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
@@ -1665,10 +1665,10 @@ static void chopper_adv_luigi_come_home(struct Actor *self)
     }
 }
 
-static void chopper_bros_whirl_start(struct Actor *self)
+static void chopper_bros_whirl_start(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *target;
+    Actor *mario;
+    Actor *target;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
@@ -1700,10 +1700,10 @@ static void chopper_bros_whirl_start(struct Actor *self)
     self->state = chopper_bros_whirl_down;
 }
 
-static void chopper_bros_whirl_down(struct Actor *self)
+static void chopper_bros_whirl_down(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *target;
+    Actor *mario;
+    Actor *target;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
@@ -1723,11 +1723,11 @@ static void chopper_bros_whirl_down(struct Actor *self)
 
 /* Every press of A is another hit; while the player's help slows things down it takes three. The whirl lasts
  * 50 frames at full speed: the limit for a pause (dash.until) is ten times as long and never reached. */
-static void chopper_bros_whirl(struct Actor *self)
+static void chopper_bros_whirl(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1781,7 +1781,7 @@ static void chopper_bros_whirl(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        struct ActorPart *home = luigi->part;
+        ActorPart *home = luigi->part;
         path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL, -1);
         path_set_speed(luigi, 0x400);
     }
@@ -1803,7 +1803,7 @@ static void chopper_bros_whirl(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -1844,9 +1844,9 @@ static void chopper_bros_whirl(struct Actor *self)
     }
 }
 
-static void chopper_bros_whirl_land(struct Actor *self)
+static void chopper_bros_whirl_land(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_accel_step(mario);
     if (mario->arrived)
@@ -1867,9 +1867,9 @@ static void chopper_bros_whirl_land(struct Actor *self)
     }
 }
 
-static void chopper_bros_whirl_return(struct Actor *self)
+static void chopper_bros_whirl_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -1895,10 +1895,10 @@ static void chopper_bros_whirl_return(struct Actor *self)
     }
 }
 
-static void chopper_adv_pop_up(struct Actor *self)
+static void chopper_adv_pop_up(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     target->part->staysUp = 1;
     target->work[PARTNER_JOINED] = 1;
@@ -1921,10 +1921,10 @@ static void chopper_adv_pop_up(struct Actor *self)
 }
 
 /* The target flies up as soon as Luigi's head reaches it. */
-static void chopper_adv_push(struct Actor *self)
+static void chopper_adv_push(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_advance_flagged(luigi);
     if (target->work[PARTNER_JOINED] != 0 && (target->baseZ << 6) < luigi->ofsZ * luigi->progress &&
@@ -1957,11 +1957,11 @@ static void chopper_adv_push(struct Actor *self)
     }
 }
 
-static void chopper_adv_luigi_jump(struct Actor *self)
+static void chopper_adv_luigi_jump(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(luigi);
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
@@ -2011,11 +2011,11 @@ static void chopper_adv_luigi_jump(struct Actor *self)
     }
 }
 
-static void chopper_adv_hammer_luigi(struct Actor *self)
+static void chopper_adv_hammer_luigi(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 pressStart;
 
@@ -2116,9 +2116,9 @@ static void chopper_adv_hammer_luigi(struct Actor *self)
     self->state = chopper_adv_stop;
 }
 
-static void chopper_adv_stop(struct Actor *self)
+static void chopper_adv_stop(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -2142,9 +2142,9 @@ static void chopper_adv_stop(struct Actor *self)
     }
 }
 
-static void chopper_adv_stop_land(struct Actor *self)
+static void chopper_adv_stop_land(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_accel_step(mario);
     if (mario->arrived)
@@ -2165,9 +2165,9 @@ static void chopper_adv_stop_land(struct Actor *self)
     }
 }
 
-static void chopper_adv_stop_return(struct Actor *self)
+static void chopper_adv_stop_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -2195,13 +2195,13 @@ static void chopper_adv_stop_return(struct Actor *self)
 
 /* State of the enemy: hit from below it flies up and back to its place, with the whole enemy if it is a part
  * of one. Enemies that dodge hammers do not mind. */
-static void chopper_adv_target_launch(struct Actor *self)
+static void chopper_adv_target_launch(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *owner;
-    struct ActorPart *part;
-    void (*next)(struct Actor *);
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *owner;
+    ActorPart *part;
+    void (*next)(Actor *);
 
     if (self->part->tmpl->reaction & AVOIDS_HAMMER)
     {
@@ -2259,9 +2259,9 @@ static void chopper_adv_target_launch(struct Actor *self)
     self->state = next;
 }
 
-static void chopper_adv_target_fly(struct Actor *self)
+static void chopper_adv_target_fly(Actor *self)
 {
-    struct Actor *target = self->target;
+    Actor *target = self->target;
 
     path_step(self);
     if (self->arrived)
@@ -2272,7 +2272,7 @@ static void chopper_adv_target_fly(struct Actor *self)
 }
 
 /* State of the enemy: waits until Luigi is done with it. */
-static void chopper_adv_target_land(struct Actor *self)
+static void chopper_adv_target_land(Actor *self)
 {
     if (self->work[PARTNER_JOINED] == 0)
     {
@@ -2284,9 +2284,9 @@ static void chopper_adv_target_land(struct Actor *self)
     }
 }
 
-static void chopper_adv_luigi_stop(struct Actor *self)
+static void chopper_adv_luigi_stop(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
@@ -2297,9 +2297,9 @@ static void chopper_adv_luigi_stop(struct Actor *self)
     self->state = chopper_adv_luigi_walk_off;
 }
 
-static void chopper_adv_luigi_walk_off(struct Actor *self)
+static void chopper_adv_luigi_walk_off(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -2328,9 +2328,9 @@ static void chopper_adv_luigi_walk_off(struct Actor *self)
     }
 }
 
-static void chopper_adv_bury_luigi(struct Actor *self)
+static void chopper_adv_bury_luigi(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     self->target->work[PARTNER_JOINED] = 1;
     effect_spawn_at(EFFECT_HIT_BRO, mario->pos.x / ONE_PIXEL + 28, mario->pos.y / ONE_PIXEL,
@@ -2346,10 +2346,10 @@ static void chopper_adv_bury_luigi(struct Actor *self)
     self->state = chopper_adv_sink;
 }
 
-static void chopper_adv_sink(struct Actor *self)
+static void chopper_adv_sink(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 remain;
     s32 newZ;
 
@@ -2376,9 +2376,9 @@ static void chopper_adv_sink(struct Actor *self)
 }
 
 /* How long this round waits: fixed for the first four, random after */
-static void chopper_adv_pick_delay(struct Actor *self)
+static void chopper_adv_pick_delay(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -2416,10 +2416,10 @@ static void chopper_adv_pick_delay(struct Actor *self)
 }
 
 /* Until the target has come down far enough; a press here is too early. */
-static void chopper_adv_wait_fall(struct Actor *self)
+static void chopper_adv_wait_fall(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
 
     if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0 &&
         (self->side == SIDE_HERO || self->side == SIDE_ENEMY))
@@ -2436,11 +2436,11 @@ static void chopper_adv_wait_fall(struct Actor *self)
     self->state = chopper_adv_wait_press;
 }
 
-static void chopper_adv_wait_press(struct Actor *self)
+static void chopper_adv_wait_press(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 pressStart;
 
@@ -2534,11 +2534,11 @@ static void chopper_adv_wait_press(struct Actor *self)
     self->state = chopper_adv_slip;
 }
 
-static void chopper_adv_slip(struct Actor *self)
+static void chopper_adv_slip(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_advance_flagged(mario);
     if (mario->arrived)
@@ -2578,12 +2578,12 @@ static void chopper_adv_slip(struct Actor *self)
     }
 }
 
-static void chopper_adv_slip_catch(struct Actor *self)
+static void chopper_adv_slip_catch(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
-    struct ActorPart *data = self->part;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    ActorPart *data = self->part;
 
     path_step(mario);
     path_step(luigi);
@@ -2600,11 +2600,11 @@ static void chopper_adv_slip_catch(struct Actor *self)
     }
 }
 
-static void chopper_adv_slip_carry(struct Actor *self)
+static void chopper_adv_slip_carry(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct ActorPart *data;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    ActorPart *data;
 
     path_step(mario);
     if (mario->arrived)
@@ -2635,10 +2635,10 @@ static void chopper_adv_slip_carry(struct Actor *self)
     }
 }
 
-static void chopper_adv_slip_jump_off(struct Actor *self)
+static void chopper_adv_slip_jump_off(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(mario);
     luigi->pos.x = mario->pos.x;
@@ -2678,9 +2678,9 @@ static void chopper_adv_slip_jump_off(struct Actor *self)
     }
 }
 
-static void chopper_adv_slip_dig_out(struct Actor *self)
+static void chopper_adv_slip_dig_out(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -2701,10 +2701,10 @@ static void chopper_adv_slip_dig_out(struct Actor *self)
     }
 }
 
-static void chopper_adv_pop_up_again(struct Actor *self)
+static void chopper_adv_pop_up_again(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     target->work[PARTNER_JOINED] = 1;
     if (target->baseZ == 0 && (target->side == SIDE_HERO || target->side == SIDE_ENEMY))
@@ -2727,11 +2727,11 @@ static void chopper_adv_pop_up_again(struct Actor *self)
 
 /* Picks the next window for Mario's hammer and ends the attack after the most rounds this Bros. level allows
  * (0: no end). */
-static void chopper_adv_push_again(struct Actor *self)
+static void chopper_adv_push_again(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     s32 limit;
 
     path_advance_flagged(luigi);
@@ -2806,11 +2806,11 @@ static void chopper_adv_push_again(struct Actor *self)
     }
 }
 
-static void chopper_adv_luigi_jump_again(struct Actor *self)
+static void chopper_adv_luigi_jump_again(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(luigi);
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
@@ -2863,11 +2863,11 @@ static void chopper_adv_luigi_jump_again(struct Actor *self)
     }
 }
 
-static void chopper_adv_hammer_again(struct Actor *self)
+static void chopper_adv_hammer_again(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressStart;
     s32 goOnFrom;
     s32 pressEnd;
@@ -2990,9 +2990,9 @@ static void chopper_adv_hammer_again(struct Actor *self)
     self->state = chopper_adv_mario_return;
 }
 
-static void chopper_adv_mario_return(struct Actor *self)
+static void chopper_adv_mario_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -3018,11 +3018,11 @@ static void chopper_adv_mario_return(struct Actor *self)
     }
 }
 
-static void chopper_adv_finish(struct Actor *self)
+static void chopper_adv_finish(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(luigi);
     if (luigi->arrived)
@@ -3031,7 +3031,7 @@ static void chopper_adv_finish(struct Actor *self)
         target->work[PARTNER_JOINED] = 0;
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -3052,7 +3052,7 @@ static void chopper_adv_finish(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);

@@ -1,4 +1,4 @@
-/* Fades of whole palettes, and moving palettes of the ROM in their slots (struct PaletteFader). */
+/* Fades of whole palettes, and moving palettes of the ROM in their slots (class PaletteFader). */
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
@@ -27,17 +27,17 @@ struct PaletteAnim
  * are. In extraTimer of the cycle modes: not started yet. */
 #define SLOT_TIMER_OFF 0xFFFF
 
-extern const struct PaletteAnim *const gPaletteAnims0[];
-extern const struct PaletteAnim *const gPaletteAnims1[];
-extern const struct PaletteAnim *const gPaletteAnims2[];
-extern const struct PaletteAnim *const gPaletteAnims3[];
-extern const struct PaletteAnim *const gPaletteAnims4[];
-extern const struct PaletteAnim *const gPaletteAnims5[];
-extern const struct PaletteAnim *const gPaletteAnims6[];
-extern const struct PaletteAnim *const gPaletteAnims7[];
-extern const struct PaletteAnim *const gPaletteAnims8[];
-extern const struct PaletteAnim *const gPaletteAnims9[];
-extern const struct PaletteAnim *const gPaletteAnimsA[];
+extern const PaletteAnim *const gPaletteAnims0[];
+extern const PaletteAnim *const gPaletteAnims1[];
+extern const PaletteAnim *const gPaletteAnims2[];
+extern const PaletteAnim *const gPaletteAnims3[];
+extern const PaletteAnim *const gPaletteAnims4[];
+extern const PaletteAnim *const gPaletteAnims5[];
+extern const PaletteAnim *const gPaletteAnims6[];
+extern const PaletteAnim *const gPaletteAnims7[];
+extern const PaletteAnim *const gPaletteAnims8[];
+extern const PaletteAnim *const gPaletteAnims9[];
+extern const PaletteAnim *const gPaletteAnimsA[];
 
 /* Sets up a palette fader: it fades all palettes and keeps `entryCount` palettes that animate. The blend
  * routines are copied to RAM. */
@@ -54,7 +54,7 @@ PaletteFader::PaletteFader(u8 prio, const char *tag, u8 entryCount) : Task(prio,
     slotCount = entryCount;
     takenRows = 0;
     slots = new (0, "TPDW", 0) PaletteSlot[entryCount];
-    CpuFill16(0, slots, entryCount * sizeof(struct PaletteSlot));
+    CpuFill16(0, slots, entryCount * sizeof(PaletteSlot));
 
     fadeFlags = 0;
     fadeColour = 0;
@@ -72,7 +72,7 @@ PaletteFader::~PaletteFader()
 {
     /* Frees the palettes of the slots and the buffers of the table, and removes the task (flags: see
      * ~Task()). */
-    struct PaletteSlot *entry;
+    PaletteSlot *entry;
     s32 i;
     entry = slots;
     for (i = 0; i < slotCount; i++, entry++)
@@ -98,16 +98,15 @@ PaletteFader::~PaletteFader()
  * attr: the palette it changes, + 16 for the sprites; OWN_PALETTE: its own. Returns the slot. */
 u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unused5)
 {
-    struct PaletteSlot *walk = slots;
-    const struct PaletteAnim *const *tables[11] = { gPaletteAnims0, gPaletteAnims1, gPaletteAnims2,
-                                                    gPaletteAnims3, gPaletteAnims4, gPaletteAnims5,
-                                                    gPaletteAnims6, gPaletteAnims7, gPaletteAnims8,
-                                                    gPaletteAnims9, gPaletteAnimsA };
+    PaletteSlot *walk = slots;
+    const PaletteAnim *const *tables[11] = { gPaletteAnims0, gPaletteAnims1, gPaletteAnims2, gPaletteAnims3,
+                                             gPaletteAnims4, gPaletteAnims5, gPaletteAnims6, gPaletteAnims7,
+                                             gPaletteAnims8, gPaletteAnims9, gPaletteAnimsA };
     u8 slot;
     s32 i;
     u32 tbl;
     u32 idx;
-    const struct PaletteAnim *const *anims;
+    const PaletteAnim *const *anims;
 
     if (useSlot == NO_PALETTE_SLOT)
     {
@@ -375,7 +374,7 @@ void PaletteFader::fade_resume(u32 fade)
 /* The number of the animated palette that a graphic (bank + 1 in bits 12-15, id) has, or NO_PALETTE_ANIM */
 u16 PaletteFader::anim_find(u16 spriteId)
 {
-    const struct PaletteAnim *const *entries;
+    const PaletteAnim *const *entries;
     u16 bank = (spriteId >> 12) - 1;
     s32 count;
     u32 table;
@@ -454,7 +453,7 @@ u16 PaletteFader::anim_find(u16 spriteId)
 }
 
 /* The row of a slot goes into the hardware at the next frame. */
-static void mark_palette_dirty(struct PaletteSlot *slot)
+static void mark_palette_dirty(PaletteSlot *slot)
 {
     if (slot->isObj)
         gSys.objPalDirty |= 1 << slot->row;
@@ -465,7 +464,7 @@ static void mark_palette_dirty(struct PaletteSlot *slot)
 /* One frame: moves the palettes in the slots on by their modes (enum PaletteSlotMode), then the fade. */
 void PaletteFader::run()
 {
-    struct PaletteSlot *slot;
+    PaletteSlot *slot;
     s32 i;
     bool release;
     u16 colors[2];

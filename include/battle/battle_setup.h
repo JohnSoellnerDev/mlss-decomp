@@ -6,20 +6,20 @@
 struct Actor;
 struct TaskNode;
 
-void battle_setup_start(struct TaskNode *task);
+void battle_setup_start(TaskNode *task);
 
 void load_all_slot_effects(void);
 
 void world_slot_cmd_nop(void);
-void load_attack_sprites(struct Actor *obj);
-void load_actor_sprites(struct Actor *obj);
+void load_attack_sprites(Actor *obj);
+void load_actor_sprites(Actor *obj);
 void load_attack_nop(void);
 void load_flee_sprites(void);
 void load_item_sprites(u32 index);
 void load_slot_effects(s32 slot);
 
-void battle_setup_load_effects(struct TaskNode *task);
-void battle_setup_swap_sprite(struct TaskNode *task);
+void battle_setup_load_effects(TaskNode *task);
+void battle_setup_swap_sprite(TaskNode *task);
 
 void battle_create_sprites(void);
 void battle_update_vram(u8 startLine);

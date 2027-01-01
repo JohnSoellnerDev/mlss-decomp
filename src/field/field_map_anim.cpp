@@ -46,15 +46,15 @@ struct MapBlendEntry
     u16 target2 : 6; /* BLDCNT second-target layers */
     u16 mode    : 4; /* a BLEND_ANIM_* mode */
     u16 filler2;
-    struct BlendKeyframe *keys; /* NULL: the map has none */
+    BlendKeyframe *keys; /* NULL: the map has none */
 };
 
 /* The scroll position (x, y) of the layer that waves on each of the 160 lines of the screen */
 extern u16 *gWaveLines;
 
 extern u16 *gWaveLinesShown; /* the copy for the frame on the screen */
-extern const struct MapWave gMapWaves[];
-extern struct MapBlendEntry gMapBlendAnims[];
+extern const MapWave gMapWaves[];
+extern MapBlendEntry gMapBlendAnims[];
 extern const u16 gMapGradientLineTable[]; /* 3 lines for each map: where the gradient has its 3 colours */
 
 /* The waves end at this line of the map. */
@@ -146,7 +146,7 @@ void FieldMap::load_tile_anims()
     u8 i;
     u8 j;
     u8 listIndex;
-    const struct MapAnimEntry *entries;
+    const MapAnimEntry *entries;
 
     for (i = 0; i < 16; i++)
     {
@@ -180,7 +180,7 @@ void FieldMap::load_tile_anims()
             }
             else
             {
-                const struct MapAnimFrame *frames;
+                const MapAnimFrame *frames;
 
                 anim[i].state = entries[i].mode + MAP_ANIM_NEXT_FRAME;
                 anim[i].vramTile = entries[i].vramTile;
@@ -217,7 +217,7 @@ void FieldMap::start_tile_anim(u16 animId)
     if (slot < 16)
     {
         u8 variant = gAreaLayerCfg.tileAnims;
-        const struct MapAnimEntry *list = gMapTileAnims[variant];
+        const MapAnimEntry *list = gMapTileAnims[variant];
 
         if (list != NULL)
         {
@@ -225,7 +225,7 @@ void FieldMap::start_tile_anim(u16 animId)
 
             if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
             {
-                const struct MapAnimFrame *frames;
+                const MapAnimFrame *frames;
 
                 anim[slot].state = list[animId].mode + MAP_ANIM_NEXT_FRAME;
                 anim[slot].vramTile = list[animId].vramTile;
@@ -254,7 +254,7 @@ void FieldMap::repeat_changes()
 
     if (variant != 0)
     {
-        const struct MapChange *list = gMapChanges[variant].list;
+        const MapChange *list = gMapChanges[variant].list;
         u8 i = 0;
 
         do
@@ -277,7 +277,7 @@ void FieldMap::make_change(u16 index)
 
     if (variant != 0)
     {
-        const struct MapChange *list = gMapChanges[variant].list;
+        const MapChange *list = gMapChanges[variant].list;
 
         if (list[index].rects[0] != NULL)
             put_rect(MAP_BG1, list[index].rects[0]);
@@ -424,7 +424,7 @@ void FieldMap::start_palette_anims()
     if (fader != NULL)
     {
         u8 listIndex = gAreaLayerCfg.paletteAnims;
-        const struct MapPaletteAnim *list = gMapPaletteAnims[listIndex];
+        const MapPaletteAnim *list = gMapPaletteAnims[listIndex];
 
         if (list != NULL)
         {
@@ -456,7 +456,7 @@ void FieldMap::make_changes_by_id(u16 id)
 
     if (variant != 0)
     {
-        const struct MapChange *list = gMapChanges[variant].list;
+        const MapChange *list = gMapChanges[variant].list;
         u16 index = 0;
 
         do
@@ -474,7 +474,7 @@ void FieldMap::make_change_group(u16 group)
 
     if (variant != 0)
     {
-        const struct MapChange *list = gMapChanges[variant].list;
+        const MapChange *list = gMapChanges[variant].list;
         u16 index = 0;
 
         do
@@ -511,7 +511,7 @@ void FieldMap::start_palette_anim(u8 slot)
     if (fader != NULL)
     {
         u8 listIndex = gAreaLayerCfg.paletteAnims;
-        const struct MapPaletteAnim *list = gMapPaletteAnims[listIndex];
+        const MapPaletteAnim *list = gMapPaletteAnims[listIndex];
 
         if (list != NULL && list[slot].flags & PALETTE_ANIM_ON_DEMAND)
             paletteAnims[slot] = fader->anim_start(NO_PALETTE_SLOT, list[slot].anim | 0x5000, OWN_PALETTE,
@@ -647,7 +647,7 @@ void FieldMap::start_waves()
     {
         u16 i;
         u32 slot = gAreaLayerCfg.lineScroll;
-        const struct MapWave *table;
+        const MapWave *table;
 
         slot &= 0x1F;
 

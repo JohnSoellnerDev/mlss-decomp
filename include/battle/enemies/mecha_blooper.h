@@ -5,11 +5,11 @@
 
 struct Actor;
 
-bool mecha_blooper_rebuild(struct Actor *obj);
+bool mecha_blooper_rebuild(Actor *obj);
 
-u32 mecha_blooper_launch(struct Actor *obj);
-u32 bullet_bill_launch(struct Actor *obj);
+u32 mecha_blooper_launch(Actor *obj);
+u32 bullet_bill_launch(Actor *obj);
 
-void mecha_blooper_init(struct Actor *obj);
+void mecha_blooper_init(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_MECHA_BLOOPER_H */

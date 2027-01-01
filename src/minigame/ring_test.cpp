@@ -19,7 +19,7 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-RingTestObj::RingTestObj(const struct RingTestObjInit *init, s32 gravity)
+RingTestObj::RingTestObj(const RingTestObjInit *init, s32 gravity)
 {
     u16 slotMask;
     s32 id;
@@ -47,7 +47,7 @@ RingTestObj::~RingTestObj()
         RingTestObj::removeSprite();
 }
 
-s32 RingTestObj::update(struct Vec2 *camera)
+s32 RingTestObj::update(Vec2 *camera)
 {
     return 0;
 }
@@ -76,13 +76,13 @@ void RingTestObj::refreshSprite(u32 show)
         sprite_turn_off(sprite);
 }
 
-void RingTestObj::placeSprite(struct Vec2 *camera)
+void RingTestObj::placeSprite(Vec2 *camera)
 {
     sprite->x = (pos.x - camera->x) >> 8;
     sprite->y = (pos.y - camera->y) >> 8;
 }
 
-void RingTestObj::setPos(struct Vec2 *pos)
+void RingTestObj::setPos(Vec2 *pos)
 {
     this->pos.x = prev.x = pos->x;
     this->pos.y = prev.y = pos->y;
@@ -103,13 +103,13 @@ void RingTestObj::updateSpeed()
     prev.y = pos.y;
 }
 
-RingTestGroundObj::RingTestGroundObj(const struct RingTestObjInit *init, struct TileRing *ground, s32 gravity)
+RingTestGroundObj::RingTestGroundObj(const RingTestObjInit *init, TileRing *ground, s32 gravity)
     : RingTestObj(init, gravity)
 {
     this->ground = ground;
 }
 
-s32 RingTestGroundObj::update(struct Vec2 *camera) {}
+s32 RingTestGroundObj::update(Vec2 *camera) {}
 
 /* It stops on the ground. */
 void RingTestGroundObj::moveBySpeed()
@@ -124,7 +124,7 @@ void RingTestGroundObj::moveBySpeed()
 
 RingTestDrawTask::RingTestDrawTask(u8 prio, const char *tag) : Task(prio, tag) {}
 
-bool RingTest::in_view(struct RingTestObj *child)
+bool RingTest::in_view(RingTestObj *child)
 {
     if (child->pos.x < camera.x - 32 * ONE_PIXEL)
         return false;

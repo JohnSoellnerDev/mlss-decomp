@@ -19,8 +19,8 @@
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 
-struct Room;
-struct FieldObj;
+class Room;
+class FieldObj;
 
 enum LaserSnifitAnim /* one for each side */
 {
@@ -38,33 +38,33 @@ enum VirusAnim
     VIRUS_ANIM_CROUCH
 };
 
-static void laser_snifit_face_bro(struct Room *room, struct Enemy *enemy);
-static void laser_snifit_line_up(struct Room *room, struct Enemy *enemy);
-static void laser_snifit_charge(struct Room *room, struct Enemy *enemy);
-static void laser_snifit_fire(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void laser_snifit_enter_wander(struct Room *room, struct Enemy *enemy);
-static void laser_snifit_enter_face_bro(struct Room *room, struct Enemy *enemy);
-static void laser_snifit_shoot(struct Room *room, struct Enemy *enemy);
-static void laser_snifit_fly_laser(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void virus_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void virus_notice(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void virus_follow(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void virus_start_ready(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void virus_ready(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void virus_start_leap(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void virus_leap(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void virus_land(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void virus_landed_wait(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void virus_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 z, u32 speed, bool relative,
-                             struct EnemySteps *steps, EnemyStep next);
-static void virus_move(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static bool virus_sees_bro(struct Room *room, struct Enemy *enemy);
+static void laser_snifit_face_bro(Room *room, Enemy *enemy);
+static void laser_snifit_line_up(Room *room, Enemy *enemy);
+static void laser_snifit_charge(Room *room, Enemy *enemy);
+static void laser_snifit_fire(Room *room, Enemy *enemy, EnemySteps *steps);
+static void laser_snifit_enter_wander(Room *room, Enemy *enemy);
+static void laser_snifit_enter_face_bro(Room *room, Enemy *enemy);
+static void laser_snifit_shoot(Room *room, Enemy *enemy);
+static void laser_snifit_fly_laser(Room *room, Enemy *enemy, EnemySteps *steps);
+static void virus_wander(Room *room, Enemy *enemy, EnemySteps *steps);
+static void virus_notice(Room *room, Enemy *enemy, EnemySteps *steps);
+static void virus_follow(Room *room, Enemy *enemy, EnemySteps *steps);
+static void virus_start_ready(Room *room, Enemy *enemy, EnemySteps *steps);
+static void virus_ready(Room *room, Enemy *enemy, EnemySteps *steps);
+static void virus_start_leap(Room *room, Enemy *enemy, EnemySteps *steps);
+static void virus_leap(Room *room, Enemy *enemy, EnemySteps *steps);
+static void virus_land(Room *room, Enemy *enemy, EnemySteps *steps);
+static void virus_landed_wait(Room *room, Enemy *enemy, EnemySteps *steps);
+static void virus_start_move(FieldObj *enemy, s32 x, s32 y, s32 z, u32 speed, bool relative,
+                             EnemySteps *steps, EnemyStep next);
+static void virus_move(Room *room, Enemy *enemy, EnemySteps *steps);
+static bool virus_sees_bro(Room *room, Enemy *enemy);
 
 /* Wanders and looks for the active bro every lookInterval frames. */
-static void laser_snifit_wander(struct Room *room, struct Enemy *enemy)
+static void laser_snifit_wander(Room *room, Enemy *enemy)
 {
-    struct FieldObjAi *bodyAi = &enemy->body->ai;
-    struct EnemySteps *steps;
+    FieldObjAi *bodyAi = &enemy->body->ai;
+    EnemySteps *steps;
 
     steps = &enemy->ai.steps;
     steps->now(room, enemy, steps);
@@ -79,8 +79,8 @@ static void laser_snifit_wander(struct Room *room, struct Enemy *enemy)
         if (room->find_able_bro(&broIndex))
         {
             s16 box[BOX_SIZE];
-            const struct HuntParams *params = enemy->ai.tables[AI_PARAMS];
-            struct FieldObj *bro = *(room->entries + broIndex);
+            const HuntParams *params = enemy->ai.tables[AI_PARAMS];
+            FieldObj *bro = *(room->entries + broIndex);
 
             /* hit box bytes: x0, y0, z above, x1, y1, z below */
 
@@ -106,12 +106,12 @@ static void laser_snifit_wander(struct Room *room, struct Enemy *enemy)
 
 /* Has seen a bro: keeps facing them. Once ready it lines up with them if they are close enough (attack),
  * else it wanders on. */
-static void laser_snifit_face_bro(struct Room *room, struct Enemy *enemy)
+static void laser_snifit_face_bro(Room *room, Enemy *enemy)
 {
     u8 broIndex;
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjAi *bodyAi = &enemy->body->ai;
-    struct FieldObj *bro;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObjAi *bodyAi = &enemy->body->ai;
+    FieldObj *bro;
     u16 dir;
 
     if (!room->find_able_bro(&broIndex))
@@ -132,7 +132,7 @@ static void laser_snifit_face_bro(struct Room *room, struct Enemy *enemy)
     if (ai->ready)
     {
         s16 box[BOX_SIZE];
-        const struct HuntParams *params = ai->tables[AI_PARAMS];
+        const HuntParams *params = ai->tables[AI_PARAMS];
         const s8 *edge = &params->attack.left;
 
         box[BOX_LEFT] = *edge * 16;
@@ -163,10 +163,10 @@ static void laser_snifit_face_bro(struct Room *room, struct Enemy *enemy)
 
 /* Walks until it is level with the bro. If it is, it shoots; if it was stopped it goes back to facing the
  * bro or wanders on. */
-static void laser_snifit_line_up(struct Room *room, struct Enemy *enemy)
+static void laser_snifit_line_up(Room *room, Enemy *enemy)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjAi *bodyAi = &enemy->body->ai;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObjAi *bodyAi = &enemy->body->ai;
     s16 areaBox[BOX_SIZE];
 
     enemy_load_box(areaBox, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
@@ -191,7 +191,7 @@ static void laser_snifit_line_up(struct Room *room, struct Enemy *enemy)
         }
         else if ((enemy->moved & OBJ_MOVED_XY) == 0)
         {
-            const struct HuntParams *params;
+            const HuntParams *params;
 
             enemy->state = OBJ_STATE_TURN_WALK;
             params = ai->tables[AI_PARAMS];
@@ -220,8 +220,8 @@ static void laser_snifit_line_up(struct Room *room, struct Enemy *enemy)
         /* in range: lose interest once the active bro leaves the sight box */
         s16 sightBox[BOX_SIZE];
         u8 broIndex;
-        struct FieldObj *bro;
-        const struct HuntParams *params = ai->tables[AI_PARAMS];
+        FieldObj *bro;
+        const HuntParams *params = ai->tables[AI_PARAMS];
         const s8 *edge = &params->attack.left;
 
         if (!room->find_able_bro(&broIndex))
@@ -246,10 +246,10 @@ static void laser_snifit_line_up(struct Room *room, struct Enemy *enemy)
 }
 
 /* Charges up: the animation runs six times, then the laser appears at its mouth. */
-static void laser_snifit_charge(struct Room *room, struct Enemy *enemy)
+static void laser_snifit_charge(Room *room, Enemy *enemy)
 {
-    struct FieldObj *body = enemy->body;
-    struct FieldObjAi *ai = &enemy->ai;
+    FieldObj *body = enemy->body;
+    FieldObjAi *ai = &enemy->ai;
     u16 broIndex;
     u16 speed;
     s32 dir;
@@ -273,7 +273,7 @@ static void laser_snifit_charge(struct Room *room, struct Enemy *enemy)
 
     ai->timer = 0;
     broIndex = rand_below(4, mt19937_next());
-    speed = *(((const struct HuntParams *)ai->tables[AI_PARAMS])->throwSpeed + broIndex);
+    speed = *(((const HuntParams *)ai->tables[AI_PARAMS])->throwSpeed + broIndex);
     enemy->allowsActions = 0;
     dir = gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8];
     facing = dir;
@@ -324,9 +324,9 @@ static void laser_snifit_charge(struct Room *room, struct Enemy *enemy)
 }
 
 /* Fires the laser straight ahead, as far as it gets; if it would start inside a wall it is put away. */
-static void laser_snifit_fire(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void laser_snifit_fire(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObj *body = enemy->body;
+    FieldObj *body = enemy->body;
     s32 moveX;
     s32 moveY;
 
@@ -379,7 +379,7 @@ static void laser_snifit_fire(struct Room *room, struct Enemy *enemy, struct Ene
 }
 
 /* Behaviour 28: a Laser Snifit; its body is the laser. */
-void laser_snifit_start(struct Room *room, struct Enemy *enemy)
+void laser_snifit_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
     enemy->body->allowsActions = 0;
@@ -389,7 +389,7 @@ void laser_snifit_start(struct Room *room, struct Enemy *enemy)
     laser_snifit_enter_wander(room, enemy);
 }
 
-static void laser_snifit_enter_wander(struct Room *room, struct Enemy *enemy)
+static void laser_snifit_enter_wander(Room *room, Enemy *enemy)
 {
     enemy_load_packed_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
@@ -400,7 +400,7 @@ static void laser_snifit_enter_wander(struct Room *room, struct Enemy *enemy)
     enemy->ai.state(room, enemy);
 }
 
-static void laser_snifit_enter_face_bro(struct Room *room, struct Enemy *enemy)
+static void laser_snifit_enter_face_bro(Room *room, Enemy *enemy)
 {
     enemy_load_wander(enemy, HUNT_CHASE);
     enemy->ai.state = laser_snifit_face_bro;
@@ -411,9 +411,9 @@ static void laser_snifit_enter_face_bro(struct Room *room, struct Enemy *enemy)
 }
 
 /* Runs the laser until the animation of the shot is over; then it wanders on. */
-static void laser_snifit_shoot(struct Room *room, struct Enemy *enemy)
+static void laser_snifit_shoot(Room *room, Enemy *enemy)
 {
-    struct EnemySteps *steps = &enemy->body->ai.steps;
+    EnemySteps *steps = &enemy->body->ai.steps;
 
     if (steps->now != NULL)
         steps->now(room, enemy, steps);
@@ -425,9 +425,9 @@ static void laser_snifit_shoot(struct Room *room, struct Enemy *enemy)
 }
 
 /* Flies the laser until it hits something or is off the screen. */
-static void laser_snifit_fly_laser(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void laser_snifit_fly_laser(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObj *body = enemy->body;
+    FieldObj *body = enemy->body;
 
     if (!body->active)
     {
@@ -451,14 +451,14 @@ static void laser_snifit_fly_laser(struct Room *room, struct Enemy *enemy, struc
 }
 
 /* Starts a wandering move near the bro: along one axis, diagonally, or either (VirusParams.mode). */
-static void virus_start_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void virus_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjWander *wander = &ai->params.wander;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObjWander *wander = &ai->params.wander;
     u16 distance = *(wander->length + rand_below(2, mt19937_next()));
     u16 speed = wander->speed[rand_below(4, mt19937_next())];
-    struct FieldObj *bro = room->target_bro();
-    const struct VirusParams *params = ai->tables[AI_PARAMS];
+    FieldObj *bro = room->target_bro();
+    const VirusParams *params = ai->tables[AI_PARAMS];
     s32 mode = params->mode;
 
     switch (mode)
@@ -503,10 +503,10 @@ static void virus_start_wander(struct Room *room, struct Enemy *enemy, struct En
 }
 
 /* Wanders and looks for a bro every lookInterval frames. */
-static void virus_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void virus_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    const struct VirusParams *params = ai->tables[AI_PARAMS];
+    FieldObjAi *ai = &enemy->ai;
+    const VirusParams *params = ai->tables[AI_PARAMS];
     s32 unused[4];
 
     if (!enemy_move_step_3(enemy))
@@ -534,9 +534,9 @@ static void virus_wander(struct Room *room, struct Enemy *enemy, struct EnemySte
 }
 
 /* Has seen a bro: picks a mood and drifts after them for noticeTime frames. */
-static void virus_notice(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void virus_notice(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    const struct VirusParams *params = enemy->ai.tables[AI_PARAMS];
+    const VirusParams *params = enemy->ai.tables[AI_PARAMS];
 
     enemy->ai.index = rand_below(4, mt19937_next());
     enemy->ai.waitTimer = *(params->noticeTime + enemy->ai.index);
@@ -548,10 +548,10 @@ static void virus_notice(struct Room *room, struct Enemy *enemy, struct EnemySte
 }
 
 /* Drifts after the active bro until noticeTime is over, then gets ready to leap. */
-static void virus_follow(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void virus_follow(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     u8 broIndex;
-    struct FieldObj *bro;
+    FieldObj *bro;
     s32 dx;
     s32 dy;
     s32 distance;
@@ -623,7 +623,7 @@ static void virus_follow(struct Room *room, struct Enemy *enemy, struct EnemySte
 }
 
 /* Stops and starts to crouch. */
-static void virus_start_ready(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void virus_start_ready(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy->state = OBJ_STATE_TURN_PLAY;
 
@@ -651,10 +651,10 @@ static void virus_start_ready(struct Room *room, struct Enemy *enemy, struct Ene
 }
 
 /* Turns to the bro for the leap and waits for both animations. */
-static void virus_ready(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void virus_ready(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     u8 broIndex;
-    struct FieldObj *bro;
+    FieldObj *bro;
 
     if (!virus_sees_bro(room, enemy))
     {
@@ -708,12 +708,12 @@ static void virus_ready(struct Room *room, struct Enemy *enemy, struct EnemyStep
 }
 
 /* Leaps at where the bro will be in 6 frames; the starting point is kept as the home to come back to. */
-static void virus_start_leap(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void virus_start_leap(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    const struct VirusParams *params = ai->tables[AI_PARAMS];
+    FieldObjAi *ai = &enemy->ai;
+    const VirusParams *params = ai->tables[AI_PARAMS];
     u8 height;
-    struct FieldObj *bro = room->target_bro();
+    FieldObj *bro = room->target_bro();
     u16 speed = *(params->leapSpeed + ai->index);
 
     /* the member's position 6 frames ahead */
@@ -733,7 +733,7 @@ static void virus_start_leap(struct Room *room, struct Enemy *enemy, struct Enem
 }
 
 /* Behaviour 29: a virus. */
-void virus_start(struct Room *room, struct Enemy *enemy)
+void virus_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
     enemy_load_wander_raw(enemy);
@@ -743,7 +743,7 @@ void virus_start(struct Room *room, struct Enemy *enemy)
 }
 
 /* Leaps until it is on the ground again. */
-static void virus_leap(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void virus_leap(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s32 unused[4];
 
@@ -758,9 +758,9 @@ static void virus_leap(struct Room *room, struct Enemy *enemy, struct EnemySteps
 }
 
 /* Has landed: waits 20 frames. */
-static void virus_land(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void virus_land(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
+    FieldObjAi *ai = &enemy->ai;
 
     enemy->sprite->flipX = 0; /* not mirrored */
 
@@ -790,9 +790,9 @@ static void virus_land(struct Room *room, struct Enemy *enemy, struct EnemySteps
 }
 
 /* Goes back to where the leap started if that has taken it out of its home, else waits and wanders on. */
-static void virus_landed_wait(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void virus_landed_wait(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    const struct VirusParams *params = enemy->ai.tables[AI_PARAMS];
+    const VirusParams *params = enemy->ai.tables[AI_PARAMS];
     s16 box[BOX_SIZE];
 
     enemy->ai.waitTimer--;
@@ -822,10 +822,10 @@ static void virus_landed_wait(struct Room *room, struct Enemy *enemy, struct Ene
 }
 
 /* Starts a move through the air; `next` follows on it. */
-static void virus_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 z, u32 speed, bool relative,
-                             struct EnemySteps *steps, EnemyStep next)
+static void virus_start_move(FieldObj *enemy, s32 x, s32 y, s32 z, u32 speed, bool relative,
+                             EnemySteps *steps, EnemyStep next)
 {
-    struct FieldObjAi *ai = &enemy->ai;
+    FieldObjAi *ai = &enemy->ai;
 
     enemy_start_move_xyz(enemy, x, y, z, speed, relative);
     enemy->heading = (enemy->speedX | enemy->speedY) != 0
@@ -836,17 +836,17 @@ static void virus_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 z, u32 sp
 }
 
 /* Runs the move of virus_start_move. */
-static void virus_move(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void virus_move(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (!enemy_move_step_xyz(enemy))
         steps->now = enemy->ai.steps.next;
 }
 
 /* Whether the bro is on a side that the enemy looks to. One that is not oneSided looks everywhere. */
-static bool virus_sees_bro(struct Room *room, struct Enemy *enemy)
+static bool virus_sees_bro(Room *room, Enemy *enemy)
 {
-    const struct VirusSensor *sensor = enemy->ai.tables[AI_SENSOR];
-    struct FieldObj *bro;
+    const VirusSensor *sensor = enemy->ai.tables[AI_SENSOR];
+    FieldObj *bro;
     u8 sides;
 
     if (sensor->oneSided == 0)

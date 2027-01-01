@@ -42,19 +42,19 @@ enum ChompBroAction
 /* His enemyState once the Chomp is gone */
 #define CHOMP_BRO_LOST_CHOMP 1
 
-static void chomp_bro_throw_release(struct Actor *obj);
-static void thrown_chomp_fly(struct Actor *obj);
-static void chomp_bro_throw_start(struct Actor *obj);
-static void chomp_bro_throw_approach(struct Actor *obj);
-static void chomp_bro_throw_take_aim(struct Actor *obj);
-static void chomp_bro_throw_released(struct Actor *obj);
-static void chomp_bro_throw_wait(struct Actor *obj);
-static void thrown_chomp_return(struct Actor *obj);
-static s32 thrown_chomp_hit(struct Actor *obj, struct Actor *partner, s32 face);
-static void thrown_chomp_deflected(struct Actor *obj);
+static void chomp_bro_throw_release(Actor *obj);
+static void thrown_chomp_fly(Actor *obj);
+static void chomp_bro_throw_start(Actor *obj);
+static void chomp_bro_throw_approach(Actor *obj);
+static void chomp_bro_throw_take_aim(Actor *obj);
+static void chomp_bro_throw_released(Actor *obj);
+static void chomp_bro_throw_wait(Actor *obj);
+static void thrown_chomp_return(Actor *obj);
+static s32 thrown_chomp_hit(Actor *obj, Actor *partner, s32 face);
+static void thrown_chomp_deflected(Actor *obj);
 
 /* He whirls the Chomp faster and faster. */
-static void chomp_bro_throw_whirl(struct Actor *obj)
+static void chomp_bro_throw_whirl(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -80,9 +80,9 @@ static void chomp_bro_throw_whirl(struct Actor *obj)
     }
 }
 
-static void chomp_bro_throw_release(struct Actor *obj)
+static void chomp_bro_throw_release(Actor *obj)
 {
-    struct Actor *shot;
+    Actor *shot;
 
     if (obj->sprite->animDone)
     {
@@ -123,7 +123,7 @@ static void chomp_bro_throw_release(struct Actor *obj)
 }
 
 /* It leaves the screen on the left and comes back from the right. */
-static void thrown_chomp_fly(struct Actor *obj)
+static void thrown_chomp_fly(Actor *obj)
 {
     s32 screen[3];
     s32 spanX = obj->work[LINE_X] - obj->targetX;
@@ -149,7 +149,7 @@ static void thrown_chomp_fly(struct Actor *obj)
     }
 }
 
-u32 chomp_bro_throw(struct Actor *obj)
+u32 chomp_bro_throw(Actor *obj)
 {
     obj->part->enemyState = 0;
 
@@ -163,7 +163,7 @@ u32 chomp_bro_throw(struct Actor *obj)
     return 1;
 }
 
-static void chomp_bro_throw_start(struct Actor *obj)
+static void chomp_bro_throw_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -172,7 +172,7 @@ static void chomp_bro_throw_start(struct Actor *obj)
     }
 }
 
-static void chomp_bro_throw_approach(struct Actor *obj)
+static void chomp_bro_throw_approach(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -191,7 +191,7 @@ static void chomp_bro_throw_approach(struct Actor *obj)
     }
 }
 
-static void chomp_bro_throw_take_aim(struct Actor *obj)
+static void chomp_bro_throw_take_aim(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -209,7 +209,7 @@ static void chomp_bro_throw_take_aim(struct Actor *obj)
     }
 }
 
-static void chomp_bro_throw_released(struct Actor *obj)
+static void chomp_bro_throw_released(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -218,7 +218,7 @@ static void chomp_bro_throw_released(struct Actor *obj)
     }
 }
 
-static void chomp_bro_throw_wait(struct Actor *obj)
+static void chomp_bro_throw_wait(Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -227,7 +227,7 @@ static void chomp_bro_throw_wait(struct Actor *obj)
     }
 }
 
-static void chomp_bro_throw_catch(struct Actor *owner)
+static void chomp_bro_throw_catch(Actor *owner)
 {
     if (owner->sprite->animDone)
     {
@@ -236,7 +236,7 @@ static void chomp_bro_throw_catch(struct Actor *owner)
     }
 }
 
-static void chomp_bro_throw_mourn(struct Actor *obj)
+static void chomp_bro_throw_mourn(Actor *obj)
 {
     if (!obj->sprite->animDone)
     {
@@ -251,7 +251,7 @@ static void chomp_bro_throw_mourn(struct Actor *obj)
     }
 }
 
-static void thrown_chomp_return(struct Actor *obj)
+static void thrown_chomp_return(Actor *obj)
 {
     obj->pos.x -= obj->dx;
     if (obj->pos.x <= obj->part->body.baseX - 10 * ONE_PIXEL)
@@ -264,7 +264,7 @@ static void thrown_chomp_return(struct Actor *obj)
 }
 
 /* A hit back takes the Chomp from its owner. */
-static s32 thrown_chomp_hit(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 thrown_chomp_hit(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = jump_contact_check(obj, partner, face);
     u32 ret;
@@ -289,7 +289,7 @@ static s32 thrown_chomp_hit(struct Actor *obj, struct Actor *partner, s32 face)
     return ret;
 }
 
-static void thrown_chomp_deflected(struct Actor *obj)
+static void thrown_chomp_deflected(Actor *obj)
 {
     /* A shot drops off the screen; dh is how far it has fallen in this frame, dx its speed to the left. */
     s32 screenX;

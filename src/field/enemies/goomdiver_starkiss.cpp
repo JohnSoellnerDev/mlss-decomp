@@ -21,8 +21,8 @@
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 
-struct Room;
-struct FieldObj;
+class Room;
+class FieldObj;
 
 #define GOOMDIVER_ANIM_BUBBLES 1 /* rise where it is going to come down */
 
@@ -38,12 +38,12 @@ enum StarkissAnim /* one for each side, but the heart */
 
 struct GoomdiverTables
 {
-    const struct GoomdiverParams *params;
-    const struct SharpeaSensor *sensor;
+    const GoomdiverParams *params;
+    const SharpeaSensor *sensor;
 };
 
 /* Moves the hovering height towards `target` above the ground, 0x60 a frame. */
-static void cheep_cheep_hover(s32 *hoverZ, struct FieldObj *enemy, s32 target)
+static void cheep_cheep_hover(s32 *hoverZ, FieldObj *enemy, s32 target)
 {
     s32 z;
 
@@ -68,34 +68,34 @@ static void cheep_cheep_hover(s32 *hoverZ, struct FieldObj *enemy, s32 target)
     }
 }
 
-static void goomdiver_wait(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void goomdiver_mark(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void goomdiver_mark_wait(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void goomdiver_start_dive(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void goomdiver_dive(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void goomdiver_start_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void goomdiver_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void goomdiver_reset_body(struct FieldObj *body);
-static void cheep_cheep_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void cheep_cheep_start_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void cheep_cheep_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void cheep_cheep_start_hop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void cheep_cheep_hop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void cheep_cheep_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static bool cheep_cheep_sees_bro(struct Room *room, struct Enemy *enemy);
-static void starkiss_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void starkiss_notice(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void starkiss_pose(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void starkiss_release_heart(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void starkiss_swing_heart(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void starkiss_star_rise(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void starkiss_place_heart(struct Enemy *heart);
-static void starkiss_reset_heart(struct FieldObj *body);
-static bool starkiss_sees_bro(struct Room *room, struct Enemy *enemy);
+static void goomdiver_wait(Room *room, Enemy *enemy, EnemySteps *steps);
+static void goomdiver_mark(Room *room, Enemy *enemy, EnemySteps *steps);
+static void goomdiver_mark_wait(Room *room, Enemy *enemy, EnemySteps *steps);
+static void goomdiver_start_dive(Room *room, Enemy *enemy, EnemySteps *steps);
+static void goomdiver_dive(Room *room, Enemy *enemy, EnemySteps *steps);
+static void goomdiver_start_return(Room *room, Enemy *enemy, EnemySteps *steps);
+static void goomdiver_return(Room *room, Enemy *enemy, EnemySteps *steps);
+static void goomdiver_reset_body(FieldObj *body);
+static void cheep_cheep_wander(Room *room, Enemy *enemy, EnemySteps *steps);
+static void cheep_cheep_start_chase(Room *room, Enemy *enemy, EnemySteps *steps);
+static void cheep_cheep_chase(Room *room, Enemy *enemy, EnemySteps *steps);
+static void cheep_cheep_start_hop(Room *room, Enemy *enemy, EnemySteps *steps);
+static void cheep_cheep_hop(Room *room, Enemy *enemy, EnemySteps *steps);
+static void cheep_cheep_return(Room *room, Enemy *enemy, EnemySteps *steps);
+static bool cheep_cheep_sees_bro(Room *room, Enemy *enemy);
+static void starkiss_wander(Room *room, Enemy *enemy, EnemySteps *steps);
+static void starkiss_notice(Room *room, Enemy *enemy, EnemySteps *steps);
+static void starkiss_pose(Room *room, Enemy *enemy, EnemySteps *steps);
+static void starkiss_release_heart(Room *room, Enemy *enemy, EnemySteps *steps);
+static void starkiss_swing_heart(Room *room, Enemy *enemy, EnemySteps *steps);
+static void starkiss_star_rise(Room *room, Enemy *enemy, EnemySteps *steps);
+static void starkiss_place_heart(Enemy *heart);
+static void starkiss_reset_heart(FieldObj *body);
+static bool starkiss_sees_bro(Room *room, Enemy *enemy);
 
 /* Behaviour 32: a Goomdiver; its body is the shadow that falls ahead of a bro. It is invisible until it
  * dives. */
-void goomdiver_start(struct Room *room, struct Enemy *enemy)
+void goomdiver_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 0;
     enemy_load_wander(enemy, 0);
@@ -115,12 +115,12 @@ void goomdiver_start(struct Room *room, struct Enemy *enemy)
 }
 
 /* Waits until a bro is in its zone. */
-static void goomdiver_wait(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void goomdiver_wait(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
     {
         u8 mood = rand_below(4, mt19937_next());
-        const struct GoomdiverParams *params = enemy->ai.tables[AI_PARAMS];
+        const GoomdiverParams *params = enemy->ai.tables[AI_PARAMS];
 
         enemy->ai.waitTimer = *(params->noticeTime + mood);
         enemy->ai.index = mood;
@@ -131,15 +131,15 @@ static void goomdiver_wait(struct Room *room, struct Enemy *enemy, struct EnemyS
 
 /* Puts the shadow on the ground ahead of the running bro (further ahead when both bros are in the air), if
  * there is room. */
-static void goomdiver_mark(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void goomdiver_mark(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->body->ai;
-    struct FieldObj *body = enemy->body;
+    FieldObjAi *ai = &enemy->body->ai;
+    FieldObj *body = enemy->body;
     s32 floor;
     s32 underside;
     s32 top;
     u8 broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
-    struct FieldObj *bro = *(room->entries + broIndex);
+    FieldObj *bro = *(room->entries + broIndex);
 
     if (room->front->action == BRO_SWIM && room->back->action == BRO_SWIM)
     {
@@ -194,9 +194,9 @@ static void goomdiver_mark(struct Room *room, struct Enemy *enemy, struct EnemyS
 }
 
 /* Shows the shadow for 60 frames. */
-static void goomdiver_mark_wait(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void goomdiver_mark_wait(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObj *body = enemy->body;
+    FieldObj *body = enemy->body;
 
     body->spriteOfsY = -16;
 
@@ -209,11 +209,11 @@ static void goomdiver_mark_wait(struct Room *room, struct Enemy *enemy, struct E
 }
 
 /* Appears high above the shadow and dives. */
-static void goomdiver_start_dive(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void goomdiver_start_dive(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    struct GoomdiverTables tables;
-    struct FieldObj *bro;
+    FieldObjAi *ai = &enemy->ai;
+    GoomdiverTables tables;
+    FieldObj *bro;
     u8 broIndex;
     s32 dy;
     u8 blocked;
@@ -258,7 +258,7 @@ static void goomdiver_start_dive(struct Room *room, struct Enemy *enemy, struct 
 }
 
 /* Falls faster and faster until it is on the ground. */
-static void goomdiver_dive(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void goomdiver_dive(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy->zOffset -= enemy->moveStepZ;
     enemy->body->ai.vecY = enemy->body->prevSpriteY;
@@ -271,16 +271,16 @@ static void goomdiver_dive(struct Room *room, struct Enemy *enemy, struct EnemyS
     }
 }
 
-static void goomdiver_start_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void goomdiver_start_return(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->endMode = ANIM_LOOP;
-    enemy->moveStepZ = ((const struct GoomdiverParams *)enemy->ai.tables[AI_PARAMS])->returnSpeed;
+    enemy->moveStepZ = ((const GoomdiverParams *)enemy->ai.tables[AI_PARAMS])->returnSpeed;
     steps->now = goomdiver_return;
 }
 
 /* Goes up until it is off the screen. */
-static void goomdiver_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void goomdiver_return(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s16 offY;
 
@@ -298,7 +298,7 @@ static void goomdiver_return(struct Room *room, struct Enemy *enemy, struct Enem
 }
 
 /* Lets the shadow lie anywhere and touch nothing. */
-static void goomdiver_reset_body(struct FieldObj *body)
+static void goomdiver_reset_body(FieldObj *body)
 {
     body->stoppedByTiles = 0;
     body->stoppedByBros = 0;
@@ -308,7 +308,7 @@ static void goomdiver_reset_body(struct FieldObj *body)
 }
 
 /* Runs the current step and lets the Cheep Cheep bob 32 pixels above the ground, except while it hops. */
-static void cheep_cheep_run(struct Room *room, struct Enemy *enemy)
+static void cheep_cheep_run(Room *room, Enemy *enemy)
 {
     EnemyStep current;
 
@@ -325,11 +325,11 @@ static void cheep_cheep_run(struct Room *room, struct Enemy *enemy)
 }
 
 /* Starts a wandering move near the bro. */
-static void cheep_cheep_start_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void cheep_cheep_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    FieldObjWander *wander = &enemy->ai.params.wander;
     u8 mood = rand_below(4, mt19937_next());
-    struct FieldObj *bro = room->target_bro();
+    FieldObj *bro = room->target_bro();
     u16 distance = *(wander->length + rand_below(2, mt19937_next()));
 
     enemy_wander_to(room, enemy, bro, distance, *(wander->speed + mood), wander->stepChance[0],
@@ -341,11 +341,11 @@ static void cheep_cheep_start_wander(struct Room *room, struct Enemy *enemy, str
 
 /* Wanders and looks for the active bro every lookInterval frames; one in its sight and near enough
  * (chaseReach) is chased. */
-static void cheep_cheep_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void cheep_cheep_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    const struct CheepCheepParams *params = ai->tables[AI_PARAMS];
-    struct FieldObjWander *wander = &ai->params.wander;
+    FieldObjAi *ai = &enemy->ai;
+    const CheepCheepParams *params = ai->tables[AI_PARAMS];
+    FieldObjWander *wander = &ai->params.wander;
     s16 box[BOX_SIZE];
     u8 broIndex;
 
@@ -353,7 +353,7 @@ static void cheep_cheep_wander(struct Room *room, struct Enemy *enemy, struct En
     {
         if (room->find_able_bro(&broIndex))
         {
-            struct FieldObj *bro = *(room->entries + broIndex);
+            FieldObj *bro = *(room->entries + broIndex);
 
             enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8, CHEEP_CHEEP_CHASE_REACH);
             if (obj_reaches(box, enemy, bro, 2047, S16_MAX) != 0 && cheep_cheep_sees_bro(room, enemy))
@@ -379,11 +379,11 @@ static void cheep_cheep_wander(struct Room *room, struct Enemy *enemy, struct En
 }
 
 /* Heads for where the bro is now, for chaseTime frames. */
-static void cheep_cheep_start_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void cheep_cheep_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    const struct CheepCheepParams *params = ai->tables[AI_PARAMS];
-    struct FieldObj *bro = room->target_bro();
+    FieldObjAi *ai = &enemy->ai;
+    const CheepCheepParams *params = ai->tables[AI_PARAMS];
+    FieldObj *bro = room->target_bro();
     u16 speed;
 
     enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
@@ -397,10 +397,10 @@ static void cheep_cheep_start_chase(struct Room *room, struct Enemy *enemy, stru
 }
 
 /* Chases until the bro gets out of hopReach, then hops at them. */
-static void cheep_cheep_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void cheep_cheep_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObj *bro;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObj *bro;
 
     s16 box[BOX_SIZE];
 
@@ -415,12 +415,12 @@ static void cheep_cheep_chase(struct Room *room, struct Enemy *enemy, struct Ene
 }
 
 /* Hops at the bro; the starting point is kept as the home to come back to. */
-static void cheep_cheep_start_hop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void cheep_cheep_start_hop(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    const struct CheepCheepParams *params = ai->tables[AI_PARAMS];
+    FieldObjAi *ai = &enemy->ai;
+    const CheepCheepParams *params = ai->tables[AI_PARAMS];
     u8 height;
-    struct FieldObj *bro = room->target_bro();
+    FieldObj *bro = room->target_bro();
     u16 speed = *(params->hopSpeed + ai->index);
 
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
@@ -443,10 +443,10 @@ static void cheep_cheep_start_hop(struct Room *room, struct Enemy *enemy, struct
     steps->now = cheep_cheep_hop;
 }
 
-static void cheep_cheep_start_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void cheep_cheep_start_return(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    const struct CheepCheepParams *params = ai->tables[AI_PARAMS];
+    FieldObjAi *ai = &enemy->ai;
+    const CheepCheepParams *params = ai->tables[AI_PARAMS];
 
     u16 speed;
 
@@ -461,7 +461,7 @@ static void cheep_cheep_start_return(struct Room *room, struct Enemy *enemy, str
 }
 
 /* Behaviour 33: a Cheep Cheep. */
-void cheep_cheep_start(struct Room *room, struct Enemy *enemy)
+void cheep_cheep_start(Room *room, Enemy *enemy)
 {
     u16 bobSpeed;
 
@@ -477,7 +477,7 @@ void cheep_cheep_start(struct Room *room, struct Enemy *enemy)
 }
 
 /* Hops until it is back at the height it started from. */
-static void cheep_cheep_hop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void cheep_cheep_hop(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy->posX += enemy->speedX;
     enemy->posY += enemy->speedY;
@@ -491,9 +491,9 @@ static void cheep_cheep_hop(struct Room *room, struct Enemy *enemy, struct Enemy
 }
 
 /* Flies home, then waits and goes on wandering. */
-static void cheep_cheep_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void cheep_cheep_return(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    const struct CheepCheepParams *params = enemy->ai.tables[AI_PARAMS];
+    const CheepCheepParams *params = enemy->ai.tables[AI_PARAMS];
 
     if (!enemy_move_step_xyz(enemy))
     {
@@ -507,11 +507,11 @@ static void cheep_cheep_return(struct Room *room, struct Enemy *enemy, struct En
 }
 
 /* Whether the active bro is in the enemy's sight. */
-static bool cheep_cheep_sees_bro(struct Room *room, struct Enemy *enemy)
+static bool cheep_cheep_sees_bro(Room *room, Enemy *enemy)
 {
     s16 box[BOX_SIZE];
     u8 broIndex;
-    struct FieldObj *bro;
+    FieldObj *bro;
 
     if (!room->find_able_bro(&broIndex))
         return false;
@@ -524,9 +524,9 @@ static bool cheep_cheep_sees_bro(struct Room *room, struct Enemy *enemy)
 }
 
 /* Starts a wandering move near the bro. */
-static void starkiss_start_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void starkiss_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    FieldObjWander *wander = &enemy->ai.params.wander;
     u8 mood = rand_below(4, mt19937_next());
 
     enemy_wander_to(room, enemy, room->target_bro(), *(wander->length + mood), wander->speed[mood],
@@ -540,11 +540,11 @@ static void starkiss_start_wander(struct Room *room, struct Enemy *enemy, struct
 
 /* Wanders and looks for the active bro every lookInterval frames. After a move it stands still, in 40 of 100
  * cases for a longer time with an animation of its own. */
-static void starkiss_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void starkiss_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    const struct StarkissParams *params = ai->tables[AI_PARAMS];
-    struct FieldObjWander *wander = &ai->params.wander;
+    FieldObjAi *ai = &enemy->ai;
+    const StarkissParams *params = ai->tables[AI_PARAMS];
+    FieldObjWander *wander = &ai->params.wander;
 
     u32 roll;
 
@@ -570,7 +570,7 @@ static void starkiss_wander(struct Room *room, struct Enemy *enemy, struct Enemy
     if (roll > 59)
     {
         ai->waitTimer =
-            *(((const struct StarkissParams *)ai->tables[AI_PARAMS])->wait + rand_below(4, mt19937_next()));
+            *(((const StarkissParams *)ai->tables[AI_PARAMS])->wait + rand_below(4, mt19937_next()));
         enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8] + STARKISS_ANIM_BOB, 0);
         enemy->state = OBJ_STATE_PLAY;
         enemy->sprite->endMode = ANIM_LOOP;
@@ -588,9 +588,9 @@ static void starkiss_wander(struct Room *room, struct Enemy *enemy, struct Enemy
 }
 
 /* Has seen a bro: picks a mood and strikes a pose. */
-static void starkiss_notice(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void starkiss_notice(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    const struct StarkissParams *params = enemy->ai.tables[AI_PARAMS];
+    const StarkissParams *params = enemy->ai.tables[AI_PARAMS];
 
     enemy->ai.index = rand_below(4, mt19937_next());
     enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8] + STARKISS_ANIM_LEAN, 0);
@@ -603,9 +603,9 @@ static void starkiss_notice(struct Room *room, struct Enemy *enemy, struct Enemy
 }
 
 /* Holds the pose for poseTime frames, then turns to the bro and starts to blow a kiss. */
-static void starkiss_pose(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void starkiss_pose(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    const struct StarkissParams *params = enemy->ai.tables[AI_PARAMS];
+    const StarkissParams *params = enemy->ai.tables[AI_PARAMS];
 
     s32 down;
 
@@ -622,7 +622,7 @@ static void starkiss_pose(struct Room *room, struct Enemy *enemy, struct EnemySt
     }
     else if (--enemy->ai.waitTimer == 0)
     {
-        struct FieldObj *bro = room->target_bro();
+        FieldObj *bro = room->target_bro();
         s32 dx = bro->posX - enemy->posX;
         s32 dy = bro->posY - enemy->posY;
 
@@ -648,12 +648,12 @@ static void starkiss_pose(struct Room *room, struct Enemy *enemy, struct EnemySt
 }
 
 /* At the end of the animation the heart (its body) appears in front of it and starts to circle. */
-static void starkiss_release_heart(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void starkiss_release_heart(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    const struct StarkissParams *params = ai->tables[AI_PARAMS];
-    struct FieldObjWander *wander = &ai->params.wander;
-    struct Enemy *body = (struct Enemy *)enemy->body;
+    FieldObjAi *ai = &enemy->ai;
+    const StarkissParams *params = ai->tables[AI_PARAMS];
+    FieldObjWander *wander = &ai->params.wander;
+    Enemy *body = (Enemy *)enemy->body;
 
     if (!enemy->sprite->animDone)
         return;
@@ -707,14 +707,14 @@ static void starkiss_release_heart(struct Room *room, struct Enemy *enemy, struc
 
 /* The heart circles on an ellipse that grows and shrinks, and the middle of the ellipse follows the bro. When
  * it has hit one, or after swingTime, it goes back up; without an active bro the enemy just waits. */
-static void starkiss_swing_heart(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void starkiss_swing_heart(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     bool relative = false;
-    struct FieldObjAi *ai = &enemy->ai;
-    const struct StarkissParams *params = ai->tables[AI_PARAMS];
-    struct FieldObjWander *wander = &ai->params.wander;
-    struct FieldObj *body = enemy->body;
-    struct FieldObj *bro;
+    FieldObjAi *ai = &enemy->ai;
+    const StarkissParams *params = ai->tables[AI_PARAMS];
+    FieldObjWander *wander = &ai->params.wander;
+    FieldObj *body = enemy->body;
+    FieldObj *bro;
     u8 broIndex;
     u16 speed;
     s32 targetZ;
@@ -852,16 +852,16 @@ static void starkiss_swing_heart(struct Room *room, struct Enemy *enemy, struct 
 
 /* The heart circles upwards around a fixed centre with a growing radius and disappears at a height of 320
  * pixels. */
-static void starkiss_star_rise(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void starkiss_star_rise(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObj *body = enemy->body;
+    FieldObj *body = enemy->body;
     s32 cos = gCosineTable[(body->rotationOffset / 256) & 0xFF] / 64;
     s32 sin = gSineTable[(body->rotationTarget / 256) & 0xFF] / 64;
     u16 step;
 
     body->posX = body->pivotX + cos * DIV(body->arcPos, 256);
     body->posY = body->pivotY + sin * DIV(body->arcAngle, 256);
-    step = *(((const struct StarkissParams *)body->ai.tables[AI_PARAMS])->shrinkStep + body->ai.index);
+    step = *(((const StarkissParams *)body->ai.tables[AI_PARAMS])->shrinkStep + body->ai.index);
     body->zOffset += step;
     body->scaleXStep = step;
     body->scaleYStep = step + 128;
@@ -894,9 +894,9 @@ static void starkiss_star_rise(struct Room *room, struct Enemy *enemy, struct En
 }
 
 /* Puts the heart next to the Starkiss, on the side it faces. */
-static void starkiss_place_heart(struct Enemy *heart)
+static void starkiss_place_heart(Enemy *heart)
 {
-    struct FieldObj *enemy = heart->body;
+    FieldObj *enemy = heart->body;
 
     switch (gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8])
     {
@@ -920,7 +920,7 @@ static void starkiss_place_heart(struct Enemy *heart)
 }
 
 /* Behaviour 37: a Starkiss; its body is the heart it blows. */
-void starkiss_start(struct Room *room, struct Enemy *enemy)
+void starkiss_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
 
@@ -934,7 +934,7 @@ void starkiss_start(struct Room *room, struct Enemy *enemy)
 }
 
 /* Puts the heart away and sets how it meets the map. */
-static void starkiss_reset_heart(struct FieldObj *body)
+static void starkiss_reset_heart(FieldObj *body)
 {
     body->set_active(0);
     body->set_visible(0);
@@ -948,11 +948,11 @@ static void starkiss_reset_heart(struct FieldObj *body)
 }
 
 /* Whether the active bro is in the enemy's sight. */
-static bool starkiss_sees_bro(struct Room *room, struct Enemy *enemy)
+static bool starkiss_sees_bro(Room *room, Enemy *enemy)
 {
     s16 box[BOX_SIZE];
     u8 broIndex;
-    struct FieldObj *bro;
+    FieldObj *bro;
 
     if (!room->find_able_bro(&broIndex))
         return false;

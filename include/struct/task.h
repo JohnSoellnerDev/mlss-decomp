@@ -26,9 +26,9 @@ public:
 
     u32 runCount; /* times run */
     u8 tag[4];
-    struct Task *prev;
-    struct Task *next;
-    struct Task *parent; /* the task that was running when this one was inserted */
+    Task *prev;
+    Task *next;
+    Task *parent; /* the task that was running when this one was inserted */
 
     Task(u8 prio, const char *tag);
     ~Task();
@@ -43,8 +43,8 @@ public:
  * use of it have their own struct that starts with next and fn. */
 struct TaskNode
 {
-    struct TaskNode *next;
-    void (*fn)(struct TaskNode *);
+    TaskNode *next;
+    void (*fn)(TaskNode *);
 
     union
     {
@@ -69,14 +69,14 @@ struct TaskNode
 /* An effect run by a script of halfwords (effect_spawn_at), on a node of the same pool */
 struct EffectTask
 {
-    struct EffectTask *next;
-    void (*fn)(struct EffectTask *); /* NULL ends the effect */
+    EffectTask *next;
+    void (*fn)(EffectTask *); /* NULL ends the effect */
 
     union
     {
-        struct Actor *owner;
-        struct Sprite *sprite;    /* one the effect made itself */
-        struct SpriteNode *nodes; /* the points of a node effect */
+        Actor *owner;
+        Sprite *sprite;    /* one the effect made itself */
+        SpriteNode *nodes; /* the points of a node effect */
     };
 
     s16 *script;
@@ -92,10 +92,10 @@ struct EffectTask
  * `line`, `fn` once per frame like a TaskNode's. The list is sorted by line. */
 struct RasterNode
 {
-    struct RasterNode *next;
-    void (*fn)(struct RasterNode *); /* NULL frees the node */
-    struct RasterNode *link;         /* the node whose slide this one follows */
-    void (*handler)(struct RasterNode *);
+    RasterNode *next;
+    void (*fn)(RasterNode *); /* NULL frees the node */
+    RasterNode *link;         /* the node whose slide this one follows */
+    void (*handler)(RasterNode *);
     s16 line;
     s16 ticks;  /* since the voice message ended */
     s16 slide;  /* how far the background or the window has slid, in lines */

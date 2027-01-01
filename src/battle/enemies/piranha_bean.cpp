@@ -45,24 +45,24 @@ enum PiranhaBeanEffect
     EFFECT_PIRANHA_BEAN_SPITS_BEANISH = 0x217F
 };
 
-static void piranha_bean_spit_start(struct Actor *obj);
-static void piranha_bean_spit_aim(struct Actor *obj);
-static void piranha_bean_spit_aiming(struct Actor *obj);
-static void bean_ball_fly(struct Actor *shot);
-static void bean_boomerang_fly(struct Actor *shot);
-static void bean_boomerang_bounce(struct Actor *shot);
-static void bean_boomerang_return(struct Actor *shot);
-static void piranha_bean_boomerang_start(struct Actor *obj);
-static void piranha_bean_boomerang_gape(struct Actor *obj);
-static void piranha_bean_boomerang_gaping(struct Actor *obj);
-static void piranha_bean_spit_end(struct Actor *obj);
-static void piranha_bean_boomerang_wait(struct Actor *obj);
-static void piranha_bean_boomerang_catch(struct Actor *obj);
-static void bean_ball_bounce(struct Actor *obj);
+static void piranha_bean_spit_start(Actor *obj);
+static void piranha_bean_spit_aim(Actor *obj);
+static void piranha_bean_spit_aiming(Actor *obj);
+static void bean_ball_fly(Actor *shot);
+static void bean_boomerang_fly(Actor *shot);
+static void bean_boomerang_bounce(Actor *shot);
+static void bean_boomerang_return(Actor *shot);
+static void piranha_bean_boomerang_start(Actor *obj);
+static void piranha_bean_boomerang_gape(Actor *obj);
+static void piranha_bean_boomerang_gaping(Actor *obj);
+static void piranha_bean_spit_end(Actor *obj);
+static void piranha_bean_boomerang_wait(Actor *obj);
+static void piranha_bean_boomerang_catch(Actor *obj);
+static void bean_ball_bounce(Actor *obj);
 
-static void piranha_bean_spit_release(struct Actor *obj)
+static void piranha_bean_spit_release(Actor *obj)
 {
-    struct Actor *shot;
+    Actor *shot;
 
     if (obj->sprite->animDone)
     {
@@ -107,13 +107,13 @@ static void piranha_bean_spit_release(struct Actor *obj)
 }
 
 /* The argument: how long it takes aim, in frames. */
-u32 piranha_bean_spit(struct Actor *obj)
+u32 piranha_bean_spit(Actor *obj)
 {
     obj->state = piranha_bean_spit_start;
     return 1;
 }
 
-static void piranha_bean_spit_start(struct Actor *obj)
+static void piranha_bean_spit_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -122,7 +122,7 @@ static void piranha_bean_spit_start(struct Actor *obj)
     }
 }
 
-static void piranha_bean_spit_aim(struct Actor *obj)
+static void piranha_bean_spit_aim(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -133,7 +133,7 @@ static void piranha_bean_spit_aim(struct Actor *obj)
     }
 }
 
-static void piranha_bean_spit_aiming(struct Actor *obj)
+static void piranha_bean_spit_aiming(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -142,9 +142,9 @@ static void piranha_bean_spit_aiming(struct Actor *obj)
     }
 }
 
-static void piranha_bean_boomerang_release(struct Actor *obj)
+static void piranha_bean_boomerang_release(Actor *obj)
 {
-    struct Actor *shot;
+    Actor *shot;
 
     if (obj->sprite->animDone)
     {
@@ -187,7 +187,7 @@ static void piranha_bean_boomerang_release(struct Actor *obj)
     }
 }
 
-static void bean_ball_fly(struct Actor *shot)
+static void bean_ball_fly(Actor *shot)
 {
     shot->sprite->rotation += 0x1200;
     shot->pos.x -= 4 * ONE_PIXEL;
@@ -206,7 +206,7 @@ static void bean_ball_fly(struct Actor *shot)
     }
 }
 
-static void bean_boomerang_fly(struct Actor *shot)
+static void bean_boomerang_fly(Actor *shot)
 {
     shot->sprite->rotation += 0x1000;
     shot->pos.x -= 0x280;
@@ -225,7 +225,7 @@ static void bean_boomerang_fly(struct Actor *shot)
 }
 
 /* Once it has left the screen on the left it comes back from the right to the Piranha Bean. */
-static void bean_boomerang_bounce(struct Actor *shot)
+static void bean_boomerang_bounce(Actor *shot)
 {
     shot->sprite->rotation += 0x1000;
     shot->dh += shot->dhStep;
@@ -249,7 +249,7 @@ static void bean_boomerang_bounce(struct Actor *shot)
     }
 }
 
-static void bean_boomerang_return(struct Actor *shot)
+static void bean_boomerang_return(Actor *shot)
 {
     shot->sprite->rotation += 0x1000;
     shot->dh += shot->dhStep;
@@ -269,13 +269,13 @@ static void bean_boomerang_return(struct Actor *shot)
 }
 
 /* It spits a Beanish who flies all round the screen and lands in its mouth again. */
-u32 piranha_bean_boomerang(struct Actor *obj)
+u32 piranha_bean_boomerang(Actor *obj)
 {
     obj->state = piranha_bean_boomerang_start;
     return 1;
 }
 
-static void piranha_bean_boomerang_start(struct Actor *obj)
+static void piranha_bean_boomerang_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -284,7 +284,7 @@ static void piranha_bean_boomerang_start(struct Actor *obj)
     }
 }
 
-static void piranha_bean_boomerang_gape(struct Actor *obj)
+static void piranha_bean_boomerang_gape(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -294,7 +294,7 @@ static void piranha_bean_boomerang_gape(struct Actor *obj)
     }
 }
 
-static void piranha_bean_boomerang_gaping(struct Actor *obj)
+static void piranha_bean_boomerang_gaping(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -304,7 +304,7 @@ static void piranha_bean_boomerang_gaping(struct Actor *obj)
     }
 }
 
-static void piranha_bean_spit_end(struct Actor *obj)
+static void piranha_bean_spit_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -313,7 +313,7 @@ static void piranha_bean_spit_end(struct Actor *obj)
     }
 }
 
-static void piranha_bean_boomerang_wait(struct Actor *obj)
+static void piranha_bean_boomerang_wait(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -322,7 +322,7 @@ static void piranha_bean_boomerang_wait(struct Actor *obj)
     }
 }
 
-static void piranha_bean_boomerang_catch(struct Actor *obj)
+static void piranha_bean_boomerang_catch(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -331,7 +331,7 @@ static void piranha_bean_boomerang_catch(struct Actor *obj)
     }
 }
 
-static void bean_ball_bounce(struct Actor *obj)
+static void bean_ball_bounce(Actor *obj)
 {
     obj->sprite->rotation += 0x1200;
     obj->dh += obj->dhStep;

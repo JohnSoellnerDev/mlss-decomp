@@ -3,12 +3,13 @@
 
 #include "global.h"
 
+class Enemy;
 struct EnemySteps;
-struct FieldObj;
-struct Room;
+class FieldObj;
+class Room;
 
-void anuboo_start(struct Room *room, struct Enemy *enemy);
+void anuboo_start(Room *room, Enemy *enemy);
 
-void gritty_goomba_start(struct Room *room, struct Enemy *enemy);
+void gritty_goomba_start(Room *room, Enemy *enemy);
 
 #endif /* GUARD_FIELD_ENEMIES_ANUBOO_GRITTY_GOOMBA_H */

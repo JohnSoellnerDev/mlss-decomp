@@ -8,12 +8,12 @@
 #include "struct/room.h"
 
 struct EnemySteps;
-struct FieldObj;
+class FieldObj;
 
-void dry_bones_zone_start(struct Room *room, struct Enemy *enemy);
-void dry_bones_start(struct Room *room, struct Enemy *enemy);
+void dry_bones_zone_start(Room *room, Enemy *enemy);
+void dry_bones_start(Room *room, Enemy *enemy);
 
-void beanie_zone_start(struct Room *room, struct Enemy *enemy);
-void beanie_start(struct Room *room, struct Enemy *enemy);
+void beanie_zone_start(Room *room, Enemy *enemy);
+void beanie_start(Room *room, Enemy *enemy);
 
 #endif /* GUARD_FIELD_ENEMIES_BEANIE_DRY_BONES_H */

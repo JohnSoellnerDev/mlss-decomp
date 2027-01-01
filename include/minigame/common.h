@@ -5,13 +5,13 @@
 #include "system/fade_task.h"
 #include "system/heap.h"
 
-struct Banner;
-struct MiniObj;
-struct MiniObjList;
-struct MissMarks;
-struct NumberLabel;
-struct Scroller;
-struct Timer;
+class Banner;
+class MiniObj;
+class MiniObjList;
+class MissMarks;
+class NumberLabel;
+class Scroller;
+class Timer;
 
 u32 *game_flag_word(u16 flagId);
 bool game_flag_get(u16 flagId);

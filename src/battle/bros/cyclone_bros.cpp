@@ -24,52 +24,52 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-static void cyclone_bros_line_up(struct Actor *self);
-static void cyclone_bros_luigi_arrive(struct Actor *self);
-static void cyclone_bros_wait_mario(struct Actor *self);
-static void cyclone_bros_get_ready(struct Actor *self);
-static void cyclone_bros_raise_hammer(struct Actor *self);
-static void cyclone_bros_hammer_mario(struct Actor *self);
-static void cyclone_bros_missed_start(struct Actor *self);
-static void cyclone_bros_missed_swing(struct Actor *self);
-static void cyclone_bros_missed_push(struct Actor *self);
-static void cyclone_bros_missed_hit(struct Actor *self);
-static void cyclone_bros_missed_recoil(struct Actor *self);
-static void cyclone_bros_missed_fall(struct Actor *self);
-static void cyclone_bros_missed_land(struct Actor *self);
-static void cyclone_bros_missed_return(struct Actor *self);
-static void cyclone_bros_strike(struct Actor *self);
-static void cyclone_bros_strike_wait(struct Actor *self);
-static void cyclone_bros_flatten(struct Actor *self);
-static void cyclone_bros_wind_up(struct Actor *self);
-static void cyclone_bros_unroll(struct Actor *self);
-static void cyclone_bros_spin(struct Actor *self);
-static void cyclone_bros_pick_next(struct Actor *self);
-static void cyclone_bros_slow_down(struct Actor *self);
-static void cyclone_bros_dizzy(struct Actor *self);
-static void cyclone_bros_luigi_fall(struct Actor *self);
-static void cyclone_bros_luigi_return(struct Actor *self);
-static void cyclone_bros_mario_drop(struct Actor *self);
-static void cyclone_bros_mario_land(struct Actor *self);
-static void cyclone_bros_mario_return(struct Actor *self);
-static void cyclone_bros_pick_target(struct Actor *self);
-static u32 cyclone_bros_target_keys(struct Actor *self);
-static void cyclone_adv_start(struct Actor *self);
-static void cyclone_adv_get_ready(struct Actor *self);
-static void cyclone_adv_swing(struct Actor *self);
-static void cyclone_adv_weak_hit(struct Actor *self);
-static void cyclone_adv_weak_return(struct Actor *self);
-static void cyclone_adv_good_swing(struct Actor *self);
-static void cyclone_adv_good_hit(struct Actor *self);
-static void cyclone_adv_good_return(struct Actor *self);
+static void cyclone_bros_line_up(Actor *self);
+static void cyclone_bros_luigi_arrive(Actor *self);
+static void cyclone_bros_wait_mario(Actor *self);
+static void cyclone_bros_get_ready(Actor *self);
+static void cyclone_bros_raise_hammer(Actor *self);
+static void cyclone_bros_hammer_mario(Actor *self);
+static void cyclone_bros_missed_start(Actor *self);
+static void cyclone_bros_missed_swing(Actor *self);
+static void cyclone_bros_missed_push(Actor *self);
+static void cyclone_bros_missed_hit(Actor *self);
+static void cyclone_bros_missed_recoil(Actor *self);
+static void cyclone_bros_missed_fall(Actor *self);
+static void cyclone_bros_missed_land(Actor *self);
+static void cyclone_bros_missed_return(Actor *self);
+static void cyclone_bros_strike(Actor *self);
+static void cyclone_bros_strike_wait(Actor *self);
+static void cyclone_bros_flatten(Actor *self);
+static void cyclone_bros_wind_up(Actor *self);
+static void cyclone_bros_unroll(Actor *self);
+static void cyclone_bros_spin(Actor *self);
+static void cyclone_bros_pick_next(Actor *self);
+static void cyclone_bros_slow_down(Actor *self);
+static void cyclone_bros_dizzy(Actor *self);
+static void cyclone_bros_luigi_fall(Actor *self);
+static void cyclone_bros_luigi_return(Actor *self);
+static void cyclone_bros_mario_drop(Actor *self);
+static void cyclone_bros_mario_land(Actor *self);
+static void cyclone_bros_mario_return(Actor *self);
+static void cyclone_bros_pick_target(Actor *self);
+static u32 cyclone_bros_target_keys(Actor *self);
+static void cyclone_adv_start(Actor *self);
+static void cyclone_adv_get_ready(Actor *self);
+static void cyclone_adv_swing(Actor *self);
+static void cyclone_adv_weak_hit(Actor *self);
+static void cyclone_adv_weak_return(Actor *self);
+static void cyclone_adv_good_swing(Actor *self);
+static void cyclone_adv_good_hit(Actor *self);
+static void cyclone_adv_good_return(Actor *self);
 
 /* The first state of Cyclone Bros. */
-u32 cyclone_bros_start(struct Actor *self)
+u32 cyclone_bros_start(Actor *self)
 {
-    struct BroStats *stats = gParty->bros - (self->part->id + 1);
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    BroStats *stats = gParty->bros - (self->part->id + 1);
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -92,10 +92,10 @@ u32 cyclone_bros_start(struct Actor *self)
     return 1;
 }
 
-static void cyclone_bros_line_up(struct Actor *self)
+static void cyclone_bros_line_up(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *mario;
+    Actor *luigi;
 
     gWorld->brosMove = BROS_CYCLONE;
     gWorld->advance = ((gParty->bros[PARTY_LUIGI].hintHammer >> 1) & 1) +
@@ -108,7 +108,7 @@ static void cyclone_bros_line_up(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        struct ActorPart *part = mario->part;
+        ActorPart *part = mario->part;
 
         path_set_end(mario, part->homeX / ONE_PIXEL + 8, part->homeY / ONE_PIXEL + 16,
                      part->homeZ / ONE_PIXEL, -1);
@@ -130,7 +130,7 @@ static void cyclone_bros_line_up(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        struct ActorPart *part = luigi->part;
+        ActorPart *part = luigi->part;
 
         path_set_end(luigi, part->homeX / ONE_PIXEL - 10, part->homeY / ONE_PIXEL - 16,
                      part->homeZ / ONE_PIXEL, -1);
@@ -147,19 +147,19 @@ static void cyclone_bros_line_up(struct Actor *self)
     self->state = cyclone_bros_luigi_arrive;
 }
 
-static void cyclone_bros_luigi_arrive(struct Actor *self)
+static void cyclone_bros_luigi_arrive(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
     if (luigi->arrived)
         self->state = cyclone_bros_wait_mario;
 }
 
-static void cyclone_bros_wait_mario(struct Actor *self)
+static void cyclone_bros_wait_mario(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->state == 0)
     {
@@ -169,10 +169,10 @@ static void cyclone_bros_wait_mario(struct Actor *self)
     }
 }
 
-static void cyclone_bros_get_ready(struct Actor *self)
+static void cyclone_bros_get_ready(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -195,9 +195,9 @@ static void cyclone_bros_get_ready(struct Actor *self)
     }
 }
 
-static void cyclone_bros_raise_hammer(struct Actor *self)
+static void cyclone_bros_raise_hammer(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -216,11 +216,11 @@ static void cyclone_bros_raise_hammer(struct Actor *self)
     }
 }
 
-static void cyclone_bros_hammer_mario(struct Actor *self)
+static void cyclone_bros_hammer_mario(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 pressStart;
 
@@ -320,10 +320,10 @@ static void cyclone_bros_hammer_mario(struct Actor *self)
 }
 
 /* Luigi knocks Mario over, then sideways into the target. */
-static void cyclone_bros_missed_start(struct Actor *self)
+static void cyclone_bros_missed_start(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -341,9 +341,9 @@ static void cyclone_bros_missed_start(struct Actor *self)
     }
 }
 
-static void cyclone_bros_missed_swing(struct Actor *self)
+static void cyclone_bros_missed_swing(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -360,11 +360,11 @@ static void cyclone_bros_missed_swing(struct Actor *self)
     }
 }
 
-static void cyclone_bros_missed_push(struct Actor *self)
+static void cyclone_bros_missed_push(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -388,10 +388,10 @@ static void cyclone_bros_missed_push(struct Actor *self)
     }
 }
 
-static void cyclone_bros_missed_hit(struct Actor *self)
+static void cyclone_bros_missed_hit(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
 
     path_step(mario);
     if (mario->arrived)
@@ -421,9 +421,9 @@ static void cyclone_bros_missed_hit(struct Actor *self)
     }
 }
 
-static void cyclone_bros_missed_recoil(struct Actor *self)
+static void cyclone_bros_missed_recoil(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -448,9 +448,9 @@ static void cyclone_bros_missed_recoil(struct Actor *self)
     }
 }
 
-static void cyclone_bros_missed_fall(struct Actor *self)
+static void cyclone_bros_missed_fall(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
@@ -480,9 +480,9 @@ static void cyclone_bros_missed_fall(struct Actor *self)
     }
 }
 
-static void cyclone_bros_missed_land(struct Actor *self)
+static void cyclone_bros_missed_land(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -496,17 +496,17 @@ static void cyclone_bros_missed_land(struct Actor *self)
     }
 }
 
-static void cyclone_bros_missed_return(struct Actor *self)
+static void cyclone_bros_missed_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -527,7 +527,7 @@ static void cyclone_bros_missed_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -548,9 +548,9 @@ static void cyclone_bros_missed_return(struct Actor *self)
     }
 }
 
-static void cyclone_bros_strike(struct Actor *self)
+static void cyclone_bros_strike(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
@@ -563,10 +563,10 @@ static void cyclone_bros_strike(struct Actor *self)
     self->state = cyclone_bros_strike_wait;
 }
 
-static void cyclone_bros_strike_wait(struct Actor *self)
+static void cyclone_bros_strike_wait(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -580,10 +580,10 @@ static void cyclone_bros_strike_wait(struct Actor *self)
     }
 }
 
-static void cyclone_bros_flatten(struct Actor *self)
+static void cyclone_bros_flatten(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(mario);
 
@@ -627,11 +627,11 @@ static void cyclone_bros_flatten(struct Actor *self)
 
 /* Luigi's jump onto the flat Mario. Each press of A counts, but the turns it winds up get ever more expensive
  * and end at 3, 6 or 9 by the level of the attack. */
-static void cyclone_bros_wind_up(struct Actor *self)
+static void cyclone_bros_wind_up(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressStart;
     s32 pressEnd;
     s32 result;
@@ -780,11 +780,11 @@ static void cyclone_bros_wind_up(struct Actor *self)
     }
 }
 
-static void cyclone_bros_unroll(struct Actor *self)
+static void cyclone_bros_unroll(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (mario->sprite->scaleY < 0x100)
     {
@@ -812,12 +812,12 @@ static void cyclone_bros_unroll(struct Actor *self)
 
 /* The flight to the target and the hit. When no other enemy can be attacked, or the turns are over, the
  * target stays up even without HP. */
-static void cyclone_bros_spin(struct Actor *self)
+static void cyclone_bros_spin(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
-    struct Actor *other;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    Actor *other;
     s32 first;
     s32 last;
     s32 i;
@@ -959,10 +959,10 @@ static void cyclone_bros_spin(struct Actor *self)
 }
 
 /* They drift back from the hit, slower and slower, while the D-pad picks the next target. */
-static void cyclone_bros_pick_next(struct Actor *self)
+static void cyclone_bros_pick_next(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->work[1] != 0)
         hero_show_button(luigi, mario->work[1], 0, -48, BUTTON_TAP);
@@ -1002,11 +1002,11 @@ static void cyclone_bros_pick_next(struct Actor *self)
     }
 }
 
-static void cyclone_bros_slow_down(struct Actor *self)
+static void cyclone_bros_slow_down(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     s32 stopX = mario->baseX + 60 * ONE_PIXEL;
     s32 pull = (target->baseX - stopX) * 25 / 256;
 
@@ -1039,11 +1039,11 @@ static void cyclone_bros_slow_down(struct Actor *self)
 }
 
 /* Both are dizzy; in the advanced form B starts the last blow. */
-static void cyclone_bros_dizzy(struct Actor *self)
+static void cyclone_bros_dizzy(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressStart;
     s32 pressEnd;
 
@@ -1169,9 +1169,9 @@ static void cyclone_bros_dizzy(struct Actor *self)
     }
 }
 
-static void cyclone_bros_luigi_fall(struct Actor *self)
+static void cyclone_bros_luigi_fall(Actor *self)
 {
-    struct Actor *luigi;
+    Actor *luigi;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
@@ -1206,9 +1206,9 @@ static void cyclone_bros_luigi_fall(struct Actor *self)
     }
 }
 
-static void cyclone_bros_luigi_return(struct Actor *self)
+static void cyclone_bros_luigi_return(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -1235,9 +1235,9 @@ static void cyclone_bros_luigi_return(struct Actor *self)
     }
 }
 
-static void cyclone_bros_mario_drop(struct Actor *self)
+static void cyclone_bros_mario_drop(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_advance_flagged(mario);
     if (mario->arrived)
@@ -1262,9 +1262,9 @@ static void cyclone_bros_mario_drop(struct Actor *self)
     }
 }
 
-static void cyclone_bros_mario_land(struct Actor *self)
+static void cyclone_bros_mario_land(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(mario);
     if (mario->arrived)
@@ -1280,9 +1280,9 @@ static void cyclone_bros_mario_land(struct Actor *self)
     }
 }
 
-static void cyclone_bros_mario_return(struct Actor *self)
+static void cyclone_bros_mario_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -1311,9 +1311,9 @@ static void cyclone_bros_mario_return(struct Actor *self)
 
 /* Moves self's target to the nearest enemy in the direction held on the D-pad; without a target, any
  * enemy. */
-static void cyclone_bros_pick_target(struct Actor *self)
+static void cyclone_bros_pick_target(Actor *self)
 {
-    struct Actor *target = self->target;
+    Actor *target = self->target;
     s32 along;
     s32 across;
     s32 fromX;
@@ -1328,7 +1328,7 @@ static void cyclone_bros_pick_target(struct Actor *self)
 
         for (k = 0; k < 6; k++)
         {
-            struct Actor *cand = &gWorld->slots[k]->body;
+            Actor *cand = &gWorld->slots[k]->body;
 
             if (cand->side == SIDE_ENEMY && !cand->part->untargetable)
             {
@@ -1348,7 +1348,7 @@ static void cyclone_bros_pick_target(struct Actor *self)
         bestScore = S32_MAX;
         for (slot = 0; slot <= 5; slot++)
         {
-            struct ActorPart *obj = gWorld->slots[slot];
+            ActorPart *obj = gWorld->slots[slot];
             s32 dpad = gSys.keys[1].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN);
 
             switch (dpad)
@@ -1393,10 +1393,10 @@ static void cyclone_bros_pick_target(struct Actor *self)
 }
 
 /* The D-pad keys that lead from self's target to another enemy */
-static u32 cyclone_bros_target_keys(struct Actor *self)
+static u32 cyclone_bros_target_keys(Actor *self)
 {
     u32 keys = 0;
-    struct Actor *best = self->target;
+    Actor *best = self->target;
     s32 fromX = best->baseX / ONE_PIXEL + best->part->setup->ofsX;
     s32 fromY = best->baseY / ONE_PIXEL + best->part->setup->ofsY;
     s32 bestScore;
@@ -1405,7 +1405,7 @@ static u32 cyclone_bros_target_keys(struct Actor *self)
     best = self->target;
     for (s32 i = 0; i < 6; i++)
     {
-        struct ActorPart *cand = gWorld->slots[i];
+        ActorPart *cand = gWorld->slots[i];
         s32 ahead = fromY - (cand->body.baseY / ONE_PIXEL + cand->setup->ofsY);
         s32 side = cand->body.baseX / ONE_PIXEL + cand->setup->ofsX - fromX;
         s32 score;
@@ -1434,7 +1434,7 @@ static u32 cyclone_bros_target_keys(struct Actor *self)
     best = self->target;
     for (s32 i = 0; i < 6; i++)
     {
-        struct ActorPart *cand = gWorld->slots[i];
+        ActorPart *cand = gWorld->slots[i];
         s32 ahead = cand->body.baseY / ONE_PIXEL + cand->setup->ofsY - fromY;
         s32 side = cand->body.baseX / ONE_PIXEL + cand->setup->ofsX - fromX;
         s32 score;
@@ -1463,7 +1463,7 @@ static u32 cyclone_bros_target_keys(struct Actor *self)
     best = self->target;
     for (s32 i = 0; i < 6; i++)
     {
-        struct ActorPart *cand = gWorld->slots[i];
+        ActorPart *cand = gWorld->slots[i];
         s32 ahead = fromX - (cand->body.baseX / ONE_PIXEL + cand->setup->ofsX);
         s32 side = cand->body.baseY / ONE_PIXEL + cand->setup->ofsY - fromY;
         s32 score;
@@ -1492,7 +1492,7 @@ static u32 cyclone_bros_target_keys(struct Actor *self)
     best = self->target;
     for (s32 i = 0; i < 6; i++)
     {
-        struct ActorPart *cand = gWorld->slots[i];
+        ActorPart *cand = gWorld->slots[i];
         s32 ahead = cand->body.baseX / ONE_PIXEL + cand->setup->ofsX - fromX;
         s32 side = cand->body.baseY / ONE_PIXEL + cand->setup->ofsY - fromY;
         s32 score;
@@ -1520,10 +1520,10 @@ static u32 cyclone_bros_target_keys(struct Actor *self)
     return keys;
 }
 
-static void cyclone_adv_start(struct Actor *self)
+static void cyclone_adv_start(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *mario;
+    Actor *luigi;
 
     gWorld->advance = ADVANCE_RUNNING;
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1544,10 +1544,10 @@ static void cyclone_adv_start(struct Actor *self)
     self->state = cyclone_adv_get_ready;
 }
 
-static void cyclone_adv_get_ready(struct Actor *self)
+static void cyclone_adv_get_ready(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -1572,11 +1572,11 @@ static void cyclone_adv_get_ready(struct Actor *self)
     }
 }
 
-static void cyclone_adv_swing(struct Actor *self)
+static void cyclone_adv_swing(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressStart;
     s32 pressEnd;
 
@@ -1682,10 +1682,10 @@ static void cyclone_adv_swing(struct Actor *self)
     }
 }
 
-static void cyclone_adv_weak_hit(struct Actor *self)
+static void cyclone_adv_weak_hit(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -1712,10 +1712,10 @@ static void cyclone_adv_weak_hit(struct Actor *self)
     }
 }
 
-static void cyclone_adv_weak_return(struct Actor *self)
+static void cyclone_adv_weak_return(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *mario;
+    Actor *luigi;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1726,7 +1726,7 @@ static void cyclone_adv_weak_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -1747,7 +1747,7 @@ static void cyclone_adv_weak_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -1768,10 +1768,10 @@ static void cyclone_adv_weak_return(struct Actor *self)
     }
 }
 
-static void cyclone_adv_good_swing(struct Actor *self)
+static void cyclone_adv_good_swing(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
@@ -1790,10 +1790,10 @@ static void cyclone_adv_good_swing(struct Actor *self)
     self->state = cyclone_adv_good_hit;
 }
 
-static void cyclone_adv_good_hit(struct Actor *self)
+static void cyclone_adv_good_hit(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     u32 effectId;
 
     path_advance_flagged(luigi);
@@ -1827,10 +1827,10 @@ static void cyclone_adv_good_hit(struct Actor *self)
     }
 }
 
-static void cyclone_adv_good_return(struct Actor *self)
+static void cyclone_adv_good_return(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *mario;
+    Actor *luigi;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1841,7 +1841,7 @@ static void cyclone_adv_good_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -1862,7 +1862,7 @@ static void cyclone_adv_good_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);

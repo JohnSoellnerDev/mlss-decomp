@@ -42,14 +42,14 @@ u8 OverlayObj::stop_at_tiles() {}
 void nop_method_1(void) {}
 
 /* Creates the object's sprite in front of everything. */
-void OverlayObj::create_sprite(const u16 *spriteIds, const u16 *animIds, struct PaletteFader *codes)
+void OverlayObj::create_sprite(const u16 *spriteIds, const u16 *animIds, PaletteFader *codes)
 {
     FieldObj::create_sprite(spriteIds, animIds, codes);
     sprite->prio0 = sprite->prio1 = 0;
 }
 
 /* The object's position is one on the screen. */
-void OverlayObj::place_sprite(s16 camX, s16 camY, struct FieldObj **entries)
+void OverlayObj::place_sprite(s16 camX, s16 camY, FieldObj **entries)
 {
     if (visible)
     {

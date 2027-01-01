@@ -60,21 +60,21 @@ enum SniperBillSound
     SE_SNIPER_BILL_AIMS = 0x3A
 };
 
-static void sniper_bill_fire_shoot(struct Actor *obj);
-static void sniper_bill_fire_fly(struct Actor *obj);
-static void sniper_shot_fly_fast(struct Actor *obj);
-static void sniper_shot_fly_slow(struct Actor *obj);
-static void sniper_bill_fire_start(struct Actor *obj);
-static void sniper_bill_fire_lean(struct Actor *obj);
-static void sniper_bill_fire_return(struct Actor *obj);
-static void sniper_bill_fire_end(struct Actor *obj);
-static void sniper_bill_gun_wait(struct Actor *obj);
-static void sniper_bill_fire_stomped(struct Actor *obj);
-static s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face);
-static void sniper_shot_fall(struct Actor *obj);
+static void sniper_bill_fire_shoot(Actor *obj);
+static void sniper_bill_fire_fly(Actor *obj);
+static void sniper_shot_fly_fast(Actor *obj);
+static void sniper_shot_fly_slow(Actor *obj);
+static void sniper_bill_fire_start(Actor *obj);
+static void sniper_bill_fire_lean(Actor *obj);
+static void sniper_bill_fire_return(Actor *obj);
+static void sniper_bill_fire_end(Actor *obj);
+static void sniper_bill_gun_wait(Actor *obj);
+static void sniper_bill_fire_stomped(Actor *obj);
+static s32 sniper_shot_hit_by_jump(Actor *obj, Actor *other, s32 face);
+static void sniper_shot_fall(Actor *obj);
 
 /* The sights on the hero tell which of the two shots comes. */
-static void sniper_bill_fire_aim(struct Actor *obj)
+static void sniper_bill_fire_aim(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -93,9 +93,9 @@ static void sniper_bill_fire_aim(struct Actor *obj)
 }
 
 /* The shot flies along the line from the muzzle to the hero. */
-static void sniper_bill_fire_shoot(struct Actor *obj)
+static void sniper_bill_fire_shoot(Actor *obj)
 {
-    struct Actor *shot;
+    Actor *shot;
 
     if (obj->sprite->animDone)
     {
@@ -145,9 +145,9 @@ static void sniper_bill_fire_shoot(struct Actor *obj)
 }
 
 /* Now the Bill itself takes off; the gun it leaves behind is an actor of its own. dh: it is out of the gun */
-static void sniper_bill_fire_launch(struct Actor *obj)
+static void sniper_bill_fire_launch(Actor *obj)
 {
-    struct Actor *gun;
+    Actor *gun;
 
     if (obj->sprite->animDone)
     {
@@ -178,7 +178,7 @@ static void sniper_bill_fire_launch(struct Actor *obj)
 }
 
 /* Past the hero and off the left edge, then in again from the right. */
-static void sniper_bill_fire_fly(struct Actor *obj)
+static void sniper_bill_fire_fly(Actor *obj)
 {
     s32 lineDX = obj->work[LINE_HOME_X] - obj->targetX;
     s32 lineDY = obj->work[LINE_HOME_Y] - obj->targetY;
@@ -208,7 +208,7 @@ static void sniper_bill_fire_fly(struct Actor *obj)
     }
 }
 
-static void sniper_shot_fly_fast(struct Actor *obj)
+static void sniper_shot_fly_fast(Actor *obj)
 {
     /* x speeds up, y follows the line. */
     s32 screen[3];
@@ -237,7 +237,7 @@ static void sniper_shot_fly_fast(struct Actor *obj)
     }
 }
 
-static void sniper_shot_fly_slow(struct Actor *obj)
+static void sniper_shot_fly_slow(Actor *obj)
 {
     /* x speeds up, y follows the line. */
     s32 screen[3];
@@ -266,7 +266,7 @@ static void sniper_shot_fly_slow(struct Actor *obj)
     }
 }
 
-s32 sniper_bill_fire_fast(struct Actor *obj)
+s32 sniper_bill_fire_fast(Actor *obj)
 {
     obj->dx = 0x100;
     obj->targetX = obj->target->part->homeX;
@@ -280,7 +280,7 @@ s32 sniper_bill_fire_fast(struct Actor *obj)
 }
 
 /* dy tells the two attacks apart (enum SniperShot). line.home is where the Bill stands. */
-s32 sniper_bill_fire_slow(struct Actor *obj)
+s32 sniper_bill_fire_slow(Actor *obj)
 {
     obj->dx = 0x100;
     obj->targetX = obj->target->part->homeX;
@@ -293,7 +293,7 @@ s32 sniper_bill_fire_slow(struct Actor *obj)
     return 1;
 }
 
-static void sniper_bill_fire_start(struct Actor *obj)
+static void sniper_bill_fire_start(Actor *obj)
 {
     if (!is_unpacking())
     {
@@ -302,7 +302,7 @@ static void sniper_bill_fire_start(struct Actor *obj)
     }
 }
 
-static void sniper_bill_fire_lean(struct Actor *obj)
+static void sniper_bill_fire_lean(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -311,7 +311,7 @@ static void sniper_bill_fire_lean(struct Actor *obj)
     }
 }
 
-static void sniper_bill_fire_return(struct Actor *obj)
+static void sniper_bill_fire_return(Actor *obj)
 {
     if (obj->dy != SNIPER_SHOT_FAST)
         obj->dx += 0x10;
@@ -328,11 +328,11 @@ static void sniper_bill_fire_return(struct Actor *obj)
     }
 }
 
-static void sniper_bill_fire_end(struct Actor *obj)
+static void sniper_bill_fire_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        void (*onArrive)(struct Actor *) = obj->onEnd;
+        void (*onArrive)(Actor *) = obj->onEnd;
 
         if (onArrive != NULL)
             onArrive(obj);
@@ -341,14 +341,14 @@ static void sniper_bill_fire_end(struct Actor *obj)
 }
 
 /* The gun stands there until the Bill is back in it (its dh is 0 then). */
-static void sniper_bill_gun_wait(struct Actor *obj)
+static void sniper_bill_gun_wait(Actor *obj)
 {
     if (obj->part->body.dh == 0)
         actor_release(obj);
 }
 
 /* A jump on the flying Bill sends it home at once. */
-s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+s32 sniper_bill_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     s32 contact = jump_contact_check(obj, partner, face);
 
@@ -369,7 +369,7 @@ s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
     return CONTACT_PARRIED;
 }
 
-static void sniper_bill_fire_stomped(struct Actor *obj)
+static void sniper_bill_fire_stomped(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -382,7 +382,7 @@ static void sniper_bill_fire_stomped(struct Actor *obj)
     }
 }
 
-static s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
+static s32 sniper_shot_hit_by_jump(Actor *obj, Actor *other, s32 face)
 {
     s32 contact = jump_contact_check(obj, other, face);
 
@@ -398,7 +398,7 @@ static s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 f
     return CONTACT_PARRIED;
 }
 
-static void sniper_shot_fall(struct Actor *obj)
+static void sniper_shot_fall(Actor *obj)
 {
     /* A shot drops off the screen; dh is how far it has fallen in this frame, dx its speed to the left. */
     s32 screenX;

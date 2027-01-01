@@ -95,7 +95,7 @@ enum CreditsCommand
 
 #define CREDITS_BANK_SIZE (256 * TILE_SIZE_4BPP)
 
-extern struct CreditsBands *gCreditsBands;
+extern CreditsBands *gCreditsBands;
 extern u8 *gCreditsEndTiles[];
 extern const u8 gCreditsBank0Gfx[];
 extern const u8 gCreditsBank1Gfx[];
@@ -1358,7 +1358,7 @@ void Credits::run()
 
             if (spriteAction[i] == HERMIE_ACTS)
             {
-                struct Sprite *s = sprites[i];
+                Sprite *s = sprites[i];
 
                 if (s->anim == 0 || s->anim == 3)
                     sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
@@ -1380,7 +1380,7 @@ void Credits::run()
 
             case SURFER_FALLS:
             {
-                struct Sprite *s = sprites[i];
+                Sprite *s = sprites[i];
                 u8 phase = s->anim % 3;
 
                 if (phase == 0)
@@ -1463,11 +1463,11 @@ void Credits::run()
 /* Draws the credits' sprites, and one for each spark that has frames left. */
 void CreditsDrawTask::run()
 {
-    struct Credits *credits = (struct Credits *)parent;
+    Credits *credits = (Credits *)parent;
     u16 *oamPos;
-    struct ObjListHead *list;
-    struct CreditsSpark *spark;
-    struct OamNode *sprite;
+    ObjListHead *list;
+    CreditsSpark *spark;
+    OamNode *sprite;
     s32 i;
 
     sprites_draw();

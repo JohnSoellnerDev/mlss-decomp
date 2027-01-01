@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 gold_beanie_flee(struct Actor *obj);
+u32 gold_beanie_flee(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_GOLD_BEANIE_H */

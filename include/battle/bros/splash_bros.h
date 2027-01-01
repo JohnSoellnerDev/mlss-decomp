@@ -5,6 +5,6 @@
 
 struct Actor;
 
-s32 splash_bros_start(struct Actor *self);
+s32 splash_bros_start(Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_SPLASH_BROS_H */

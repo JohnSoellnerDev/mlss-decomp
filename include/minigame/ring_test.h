@@ -23,34 +23,34 @@ struct RingTestObjInit
 class RingTestObj
 {
 public:
-    struct RingTestObjInit init;
-    struct Sprite *sprite;
+    RingTestObjInit init;
+    Sprite *sprite;
     s32 gravity;
-    struct Vec2 pos;
-    struct Vec2 prev; /* the position one frame ago */
+    Vec2 pos;
+    Vec2 prev; /* the position one frame ago */
     s32 speedX;
     s32 speedY;
 
-    RingTestObj(const struct RingTestObjInit *init, s32 gravity);
+    RingTestObj(const RingTestObjInit *init, s32 gravity);
     virtual ~RingTestObj();
-    virtual s32 update(struct Vec2 *camera);
+    virtual s32 update(Vec2 *camera);
     virtual void createSprite(u32 withSize);
     virtual void removeSprite();
     virtual void refreshSprite(u32 show);
-    virtual void placeSprite(struct Vec2 *camera);
+    virtual void placeSprite(Vec2 *camera);
     virtual void moveBySpeed();
     virtual void updateSpeed();
-    void setPos(struct Vec2 *pos);
+    void setPos(Vec2 *pos);
 };
 
 /* One that stops on the ground of BG1 */
 class RingTestGroundObj : public RingTestObj
 {
 public:
-    struct TileRing *ground;
+    TileRing *ground;
 
-    RingTestGroundObj(const struct RingTestObjInit *init, struct TileRing *ground, s32 gravity);
-    virtual s32 update(struct Vec2 *camera);
+    RingTestGroundObj(const RingTestObjInit *init, TileRing *ground, s32 gravity);
+    virtual s32 update(Vec2 *camera);
     virtual void moveBySpeed();
 };
 
@@ -64,7 +64,7 @@ public:
 
     RingTestState();
     virtual ~RingTestState();
-    virtual s32 step(class RingTest *scene); /* nonzero: the scene is over */
+    virtual s32 step(RingTest *scene); /* nonzero: the scene is over */
 };
 
 class RingTestIdleState : public RingTestState
@@ -72,7 +72,7 @@ class RingTestIdleState : public RingTestState
 public:
     RingTestIdleState();
     virtual ~RingTestIdleState();
-    virtual s32 step(class RingTest *scene);
+    virtual s32 step(RingTest *scene);
 };
 
 class RingTestMainState : public RingTestState
@@ -80,29 +80,29 @@ class RingTestMainState : public RingTestState
 public:
     RingTestMainState();
     virtual ~RingTestMainState();
-    virtual s32 step(class RingTest *scene);
+    virtual s32 step(RingTest *scene);
 };
 
 /* The test: a task with two scrolling backgrounds and one object */
 class RingTest : public Task
 {
 public:
-    struct Task *frameTask; /* runs RingTestDrawTask::run */
-    struct RingTestState *state;
+    Task *frameTask; /* runs RingTestDrawTask::run */
+    RingTestState *state;
 
-    struct Vec2 camera;      /* 24.8 fixed point */
-    struct TileRing *tilesA; /* BG1 */
-    struct TileRing *tilesB; /* BG3 */
+    Vec2 camera;      /* 24.8 fixed point */
+    TileRing *tilesA; /* BG1 */
+    TileRing *tilesB; /* BG3 */
     u8 filler34[8];
 
-    class RingTestObj *child;
+    RingTestObj *child;
     u32 unused;
     u32 unused2;
 
     RingTest(u8 prio, const char *tag);
     ~RingTest();
     void load_bg();
-    bool in_view(struct RingTestObj *child);
+    bool in_view(RingTestObj *child);
     virtual void run();
 };
 

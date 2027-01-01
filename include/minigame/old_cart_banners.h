@@ -3,10 +3,10 @@
 
 #include "global.h"
 
-struct OldCartCounter;
-struct OldCartEndBanner;
-struct OldCartFinalBanner;
-struct OldCartPopBanner;
-struct OldCartTitle;
+class OldCartCounter;
+class OldCartEndBanner;
+class OldCartFinalBanner;
+class OldCartPopBanner;
+class OldCartTitle;
 
 #endif /* GUARD_MINIGAME_OLD_CART_BANNERS_H */

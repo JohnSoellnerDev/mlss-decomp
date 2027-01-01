@@ -35,23 +35,23 @@ enum HopHomeWork
     HOP_HOME_LEFT = 3 /* hops, then the frames until it gets up */
 };
 
-static void actor_walk_home_step(struct Actor *obj);
-static void hero_hop_home(struct Actor *obj);
-static void hero_hop_home_step(struct Actor *obj);
+static void actor_walk_home_step(Actor *obj);
+static void hero_hop_home(Actor *obj);
+static void hero_hop_home_step(Actor *obj);
 static s32 fall_frames(s32 speed, s32 accel, s32 distance);
-static void actor_set_glide_frames(struct Actor *obj, s32 frames);
-static void enemy_wait_attack(struct Actor *obj);
-static void enemy_go_home_wait(struct Actor *obj);
-static void enemy_defeat_when_down(struct TaskNode *task);
-static void enemy_defeated_wait(struct Actor *obj);
-static void enemy_defeat_land(struct TaskNode *task);
-static void enemy_defeat_effect(struct TaskNode *task);
-static void actor_play_timed_wait(struct Actor *obj);
-static void hero_hop_home_wait(struct Actor *obj);
-static void hero_defeated_wait(struct Actor *obj);
-static void hero_drop_back(struct Actor *obj);
-static void hero_drop_back_land(struct Actor *obj);
-static void heroes_in_front_start(struct TaskNode *task);
+static void actor_set_glide_frames(Actor *obj, s32 frames);
+static void enemy_wait_attack(Actor *obj);
+static void enemy_go_home_wait(Actor *obj);
+static void enemy_defeat_when_down(TaskNode *task);
+static void enemy_defeated_wait(Actor *obj);
+static void enemy_defeat_land(TaskNode *task);
+static void enemy_defeat_effect(TaskNode *task);
+static void actor_play_timed_wait(Actor *obj);
+static void hero_hop_home_wait(Actor *obj);
+static void hero_defeated_wait(Actor *obj);
+static void hero_drop_back(Actor *obj);
+static void hero_drop_back_land(Actor *obj);
+static void heroes_in_front_start(TaskNode *task);
 
 s32 jump_velocity(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, s32 height, s32 rise, s32 speed,
                   s32 damping, s32 *outLandFrame)
@@ -167,7 +167,7 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
 
 /* One frame of a straight line: the part progress / motionLeft of the way that is left. Returns 1 at its
  * end. */
-bool motion_step(struct Actor *m)
+bool motion_step(Actor *m)
 {
     s32 left = m->motionLeft;
     s32 dx = m->targetX - m->pos.x;
@@ -192,7 +192,7 @@ bool motion_step(struct Actor *m)
 
 /* Starts a straight line to the target, which is an offset unless arrived is set. It takes motionStart
  * frames, or as many as motionSpeed needs. */
-void start_motion(struct Actor *m)
+void start_motion(Actor *m)
 {
     s32 index = m->motionStart << 8;
     s32 tx = m->targetX;
@@ -274,7 +274,7 @@ s32 set_velocity_3d(s16 *outX, s16 *outY, s16 *outH, s32 dx, s32 dy, s32 dh, s32
     return dist;
 }
 
-s32 actor_fall_frames(struct Actor *obj)
+s32 actor_fall_frames(Actor *obj)
 {
     return fall_frames(obj->dh, obj->dhStep, obj->ground - obj->baseZ);
 }
@@ -351,7 +351,7 @@ s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
 
 /* One frame of a jump that start_jump_to_point has set up; progress counts down from PATH_END. Returns true
  * at its end. */
-bool glide_step_to_base(struct Actor *mover)
+bool glide_step_to_base(Actor *mover)
 {
     mover->progress -= mover->motionSpeed;
     if (mover->progress > 0)
@@ -379,7 +379,7 @@ bool glide_step_to_base(struct Actor *mover)
 /* Starts a jump of 32 frames to (x, y, z), in pixels, over the height peakH; with a lower peakH it is a
  * straight line. The shape of the arc: ground is the square root of the rise, dhStep that of the rise plus
  * that of the fall (0: a straight line). */
-void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
+void start_jump_to_point(Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
 {
     x <<= 8;
     y *= ONE_PIXEL;
@@ -410,7 +410,7 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
 
 /* Where the hit box of the other one touches one's own (enum ContactFace). Each axis gives the gap between
  * the boxes and how fast they close; the axis with the shortest time to contact wins. */
-static s32 contact_face(struct Actor *obj, struct Actor *other)
+static s32 contact_face(Actor *obj, Actor *other)
 {
     s8 *selfBox = &obj->boxMinX;
     s8 *otherBox = &other->boxMinX;
@@ -527,7 +527,7 @@ static s32 contact_face(struct Actor *obj, struct Actor *other)
 }
 
 /* Swings back to its home position (x and height) on a damped spring. */
-static void actor_spring_home(struct Actor *obj)
+static void actor_spring_home(Actor *obj)
 {
     s32 pullX = (obj->part->homeX - obj->baseX) / 32;
     s32 pullH = (obj->part->homeZ - obj->baseZ) / 32;
@@ -549,10 +549,10 @@ static void actor_spring_home(struct Actor *obj)
 
 /* Starts attack `index` of the enemy's template on `target`. Everything attached to the enemy and the
  * other parts of its ring do the attack's damage, too. */
-void enemy_start_attack(struct Actor *obj, struct Actor *target, u32 index)
+void enemy_start_attack(Actor *obj, Actor *target, u32 index)
 {
-    struct EnemyAttack *attack;
-    struct ActorPart *part;
+    EnemyAttack *attack;
+    ActorPart *part;
 
     if (obj->side != SIDE_ENEMY)
         return;
@@ -574,9 +574,9 @@ void enemy_start_attack(struct Actor *obj, struct Actor *target, u32 index)
     part = obj->part;
     if (part != NULL && (&part->body == obj || obj->attached))
     {
-        struct ActorPart *cur;
+        ActorPart *cur;
 
-        struct Actor *child2 = part->body.child;
+        Actor *child2 = part->body.child;
         for (; child2 != NULL; child2 = child2->child)
         {
             if (child2->attached)
@@ -623,9 +623,9 @@ void enemy_start_attack(struct Actor *obj, struct Actor *target, u32 index)
 }
 
 /* The same for this object only: the rest of the enemy stays as it is. */
-void enemy_start_attack_alone(struct Actor *obj, struct Actor *target, s32 index)
+void enemy_start_attack_alone(Actor *obj, Actor *target, s32 index)
 {
-    struct EnemyAttack *attack;
+    EnemyAttack *attack;
 
     if (obj->side != SIDE_ENEMY)
         return;
@@ -666,7 +666,7 @@ void enemy_start_attack_alone(struct Actor *obj, struct Actor *target, s32 index
 
 /* Turns towards its home position and walks there; when it is there already, goes back to the state it had
  * before. */
-void actor_walk_home(struct Actor *obj)
+void actor_walk_home(Actor *obj)
 {
     set_velocity_3d(&obj->dx, &obj->dy, &obj->dh, obj->part->homeX - obj->baseX,
                     obj->part->homeY - obj->baseY, obj->part->homeZ - obj->baseZ, 0x200);
@@ -695,9 +695,9 @@ void actor_walk_home(struct Actor *obj)
 
 /* One step home. It is there once a step no longer brings it closer (the distances are in 1/16 units, their
  * squares would overflow). */
-static void actor_walk_home_step(struct Actor *obj)
+static void actor_walk_home_step(Actor *obj)
 {
-    struct ActorPart *part;
+    ActorPart *part;
     s32 nextH;
     s32 targetX;
     s32 nextDx;
@@ -739,9 +739,9 @@ static void actor_walk_home_step(struct Actor *obj)
 
 /* Takes an enemy out of the battle. Does nothing for heroes, for what is out already and while the part stays
  * up in spite of its last hit. Returns true when it is out. */
-bool enemy_defeat(struct Actor *obj)
+bool enemy_defeat(Actor *obj)
 {
-    struct ActorPart *part;
+    ActorPart *part;
 
     if (obj->side == SIDE_OUT)
         return false;
@@ -765,10 +765,10 @@ bool enemy_defeat(struct Actor *obj)
 
 /* Starts a hero's way back after a bros attack. The partner goes home as well: on foot when it is on the
  * ground, else it drops off the hero when both are to return. */
-void hero_start_return(struct Actor *obj)
+void hero_start_return(Actor *obj)
 {
-    struct ActorPart *luigi;
-    struct ActorPart *mario;
+    ActorPart *luigi;
+    ActorPart *mario;
 
     if (obj->part->id == PART_ID_MARIO)
     {
@@ -811,11 +811,11 @@ void hero_start_return(struct Actor *obj)
 
 /* Spawns an invisible object that does the attack's damage where obj's current action has its weapon. The row
  * of gLightShapePoints gives its box and its offset from obj for every picture of the action. */
-struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
+Actor *actor_spawn_hitbox(Actor *obj, u32 row)
 {
     s32 i;
-    struct Actor *follower;
-    void (*follow)(struct Actor *);
+    Actor *follower;
+    void (*follow)(Actor *);
     const s16 *header;
 
     follower = actor_spawn(obj->part, 0, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -856,10 +856,10 @@ struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
 
 /* Stays with the picture its actor shows; gone once the actor plays another action or no other attack object
  * is left. */
-void hitbox_follow(struct Actor *obj)
+void hitbox_follow(Actor *obj)
 {
-    struct Sprite *pose = obj->child->sprite;
-    struct Actor *cur;
+    Sprite *pose = obj->child->sprite;
+    Actor *cur;
     const s16 *offset;
     s32 anchorX;
     s32 x;
@@ -901,7 +901,7 @@ void hitbox_follow(struct Actor *obj)
 }
 
 /* A hero goes home in three hops. */
-static void hero_hop_home(struct Actor *obj)
+static void hero_hop_home(Actor *obj)
 {
     s32 spriteId = gHeroPoseSprites[0][1][HURT_UPWARDS];
 
@@ -922,7 +922,7 @@ static void hero_hop_home(struct Actor *obj)
 }
 
 /* Each hop covers an equal part of the way that is left. */
-static void hero_hop_home_step(struct Actor *obj)
+static void hero_hop_home_step(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -946,11 +946,11 @@ static void hero_hop_home_step(struct Actor *obj)
 }
 
 /* Gets up and walks home. */
-static void hero_drop_back_walk(struct Actor *obj)
+static void hero_drop_back_walk(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct ActorPart *hero = obj->part;
+        ActorPart *hero = obj->part;
 
         path_set_end(obj, hero->homeX / ONE_PIXEL, hero->homeY / ONE_PIXEL, hero->homeZ / ONE_PIXEL, 0x100);
         path_set_speed(obj, 0x400);
@@ -964,7 +964,7 @@ static void hero_drop_back_walk(struct Actor *obj)
 }
 
 /* One frame of a fall: returns 1 once it has landed on `ground`. */
-bool actor_fall_step(struct Actor *obj)
+bool actor_fall_step(Actor *obj)
 {
     obj->arcHeight += obj->dhStep;
     obj->pos.z = obj->baseZ + obj->arcHeight;
@@ -977,20 +977,20 @@ bool actor_fall_step(struct Actor *obj)
 }
 
 /* Speed of a glide that takes `frames` frames. */
-static void actor_set_glide_frames(struct Actor *obj, s32 frames)
+static void actor_set_glide_frames(Actor *obj, s32 frames)
 {
     obj->motionSpeed = DIV(PATH_END, frames);
 }
 
 /* Speed of a glide (glide_step_to_base) that covers `speed` a frame of the way (dx, dy, dh). */
-void actor_set_glide_speed(struct Actor *obj, s32 speed)
+void actor_set_glide_speed(Actor *obj, s32 speed)
 {
     s32 len = gSqrt(obj->dx * obj->dx + obj->dy * obj->dy + obj->dh * obj->dh);
 
     obj->motionSpeed = DIV(speed << 12, len);
 }
 
-bool actor_progress_done(struct Actor *obj)
+bool actor_progress_done(Actor *obj)
 {
     if (obj->progress != 0)
         return false;
@@ -998,7 +998,7 @@ bool actor_progress_done(struct Actor *obj)
 }
 
 /* Counts down; returns 1 at the end. */
-u32 actor_tick_progress(struct Actor *obj)
+u32 actor_tick_progress(Actor *obj)
 {
     s32 value;
     u32 done;
@@ -1013,14 +1013,14 @@ u32 actor_tick_progress(struct Actor *obj)
     return done;
 }
 
-void actor_set_progress(struct Actor *obj, s32 progress)
+void actor_set_progress(Actor *obj, s32 progress)
 {
     obj->progress = progress;
 }
 
-void actor_carry_other_hero(struct Actor *obj)
+void actor_carry_other_hero(Actor *obj)
 {
-    struct Actor *body = &other_active_hero(obj->part)->body;
+    Actor *body = &other_active_hero(obj->part)->body;
 
     body->pos.x = obj->pos.x;
     body->pos.y = obj->pos.y;
@@ -1028,7 +1028,7 @@ void actor_carry_other_hero(struct Actor *obj)
 }
 
 /* Height of the top of the actor's sprite as it is scaled at the moment (8.8). */
-s32 actor_top_z(struct Actor *obj)
+s32 actor_top_z(Actor *obj)
 {
     s32 height = obj->part->setup->ofsZ;
 
@@ -1042,9 +1042,9 @@ s32 actor_top_z(struct Actor *obj)
 }
 
 /* The other hero when it can still act, else NULL. For an enemy's part: Mario, or whoever leads. */
-struct ActorPart *other_active_hero(struct ActorPart *rec)
+ActorPart *other_active_hero(ActorPart *rec)
 {
-    struct ActorPart *cand = gWorld->heroes[0];
+    ActorPart *cand = gWorld->heroes[0];
 
     if (cand == rec)
         cand = gWorld->heroes[1];
@@ -1054,7 +1054,7 @@ struct ActorPart *other_active_hero(struct ActorPart *rec)
 }
 
 /* The other hero, NULL when there is only one. */
-struct ActorPart *other_hero(struct ActorPart *obj)
+ActorPart *other_hero(ActorPart *obj)
 {
     if (gWorld->heroes[1] != NULL)
         return gWorld->slots[obj->id + SLOT_LUIGI + 1];
@@ -1062,7 +1062,7 @@ struct ActorPart *other_hero(struct ActorPart *obj)
 }
 
 /* The face on which one of self's boxes touches one of other's, 0: none do. */
-u32 actors_touch(struct Actor *obj, struct Actor *other)
+u32 actors_touch(Actor *obj, Actor *other)
 {
     s32 selfIdx = 0;
     s32 otherIdx;
@@ -1084,7 +1084,7 @@ u32 actors_touch(struct Actor *obj, struct Actor *other)
     return 0;
 }
 
-void actor_spring_home_delayed(struct Actor *obj)
+void actor_spring_home_delayed(Actor *obj)
 {
     if (obj->timer > 0)
         obj->timer--;
@@ -1093,16 +1093,16 @@ void actor_spring_home_delayed(struct Actor *obj)
 }
 
 /* Runs the routine of the attack as soon as the battle is not busy. */
-static void enemy_wait_attack(struct Actor *obj)
+static void enemy_wait_attack(Actor *obj)
 {
     if (is_unpacking() == 0)
         obj->attack->routine(obj);
 }
 
 /* Ends an attack: the actor stands again, touches nobody any more and is ready for its next action. */
-void actor_end_attack(struct Actor *obj)
+void actor_end_attack(Actor *obj)
 {
-    struct ActorPart *part = obj->part;
+    ActorPart *part = obj->part;
 
     if (part != NULL && obj == &part->body && obj->sprite != NULL)
     {
@@ -1122,21 +1122,21 @@ void actor_end_attack(struct Actor *obj)
 }
 
 /* Goes home once the enemy stands (action 0) again after a hit. */
-static void enemy_go_home_when_standing(struct Actor *obj)
+static void enemy_go_home_when_standing(Actor *obj)
 {
     if (obj->sprite->anim == 0)
         obj->state = enemy_go_home;
 }
 
 /* Goes home once the move under way has ended. */
-void enemy_go_home_when_there(struct Actor *obj)
+void enemy_go_home_when_there(Actor *obj)
 {
     if (obj->motionLeft == 0)
         obj->state = enemy_go_home;
 }
 
 /* Slides back to its home position; that ends the attack. */
-void enemy_go_home(struct Actor *obj)
+void enemy_go_home(Actor *obj)
 {
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
@@ -1150,7 +1150,7 @@ void enemy_go_home(struct Actor *obj)
     obj->state = enemy_go_home_wait;
 }
 
-static void enemy_go_home_wait(struct Actor *obj)
+static void enemy_go_home_wait(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1161,10 +1161,10 @@ static void enemy_go_home_wait(struct Actor *obj)
 }
 
 /* Defeats all parts of an enemy, those that stay up in spite of their last hit when that ends. */
-bool enemy_defeat_all_parts(struct Actor *obj)
+bool enemy_defeat_all_parts(Actor *obj)
 {
-    struct ActorPart *head = obj->part;
-    struct ActorPart *cur;
+    ActorPart *head = obj->part;
+    ActorPart *cur;
 
     if (head->link != NULL)
     {
@@ -1189,9 +1189,9 @@ bool enemy_defeat_all_parts(struct Actor *obj)
 }
 
 /* Task: waits until the part no longer stays up, then defeats it. */
-static void enemy_defeat_when_down(struct TaskNode *task)
+static void enemy_defeat_when_down(TaskNode *task)
 {
-    struct ActorPart *part = task->obj;
+    ActorPart *part = task->obj;
 
     if (!part->staysUp)
     {
@@ -1200,21 +1200,21 @@ static void enemy_defeat_when_down(struct TaskNode *task)
     }
 }
 
-static void enemy_defeated_wait(struct Actor *obj) {}
+static void enemy_defeated_wait(Actor *obj) {}
 
 /* Task of a defeated enemy, first frame. */
-static void enemy_defeat_land(struct TaskNode *task)
+static void enemy_defeat_land(TaskNode *task)
 {
-    struct ActorPart *part = task->obj;
+    ActorPart *part = task->obj;
 
     part->body.dh = 0;
     task->fn = enemy_defeat_effect;
 }
 
 /* Second frame: the enemy bursts. */
-static void enemy_defeat_effect(struct TaskNode *task)
+static void enemy_defeat_effect(TaskNode *task)
 {
-    struct ActorPart *part = task->obj;
+    ActorPart *part = task->obj;
 
     if (part->setup->defeatEffect != 0)
     {
@@ -1228,9 +1228,9 @@ static void enemy_defeat_effect(struct TaskNode *task)
 
 /* Plays an action for obj->timer frames and then goes on to savedState. With a duration the action is
  * stretched to it and played once, else it is repeated. */
-void actor_play_timed(struct Actor *obj, s32 action, s32 duration)
+void actor_play_timed(Actor *obj, s32 action, s32 duration)
 {
-    struct Sprite *pose;
+    Sprite *pose;
 
     sprite_set_action(obj, action, SAME_SPRITE, 0);
     pose = obj->sprite;
@@ -1254,7 +1254,7 @@ void actor_play_timed(struct Actor *obj, s32 action, s32 duration)
     obj->state = actor_play_timed_wait;
 }
 
-static void actor_play_timed_wait(struct Actor *obj)
+static void actor_play_timed_wait(Actor *obj)
 {
     if (--obj->timer <= 1)
     {
@@ -1265,7 +1265,7 @@ static void actor_play_timed_wait(struct Actor *obj)
 }
 
 /* Takes a part out of the battle for good; the copy of its template is free again. */
-void part_remove(struct ActorPart *obj)
+void part_remove(ActorPart *obj)
 {
     if (obj != NULL)
     {
@@ -1286,7 +1286,7 @@ void bros_start_fleeing(void)
 }
 
 /* Jumps up and lands on the same spot. */
-void hero_jump_in_place(struct Actor *obj, u32 peak, u32 speed)
+void hero_jump_in_place(Actor *obj, u32 peak, u32 speed)
 {
     path_set_end(obj, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, 0, 0x100);
     path_set_jump(obj, speed, peak);
@@ -1295,7 +1295,7 @@ void hero_jump_in_place(struct Actor *obj, u32 peak, u32 speed)
 }
 
 /* Stands up after the hops; a hero without HP is taken out of the battle instead. */
-static void hero_hop_home_wait(struct Actor *obj)
+static void hero_hop_home_wait(Actor *obj)
 {
     if (obj->part->hp == 0)
     {
@@ -1319,10 +1319,10 @@ static void hero_hop_home_wait(struct Actor *obj)
     }
 }
 
-static void hero_defeated_wait(struct Actor *obj) {}
+static void hero_defeated_wait(Actor *obj) {}
 
 /* The hero on top of the other falls off backwards and lands on the ground. */
-static void hero_drop_back(struct Actor *obj)
+static void hero_drop_back(Actor *obj)
 {
     path_set_end(obj, obj->baseX / ONE_PIXEL - 64, obj->baseY / ONE_PIXEL, 0, 0x100);
     path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 24);
@@ -1332,7 +1332,7 @@ static void hero_drop_back(struct Actor *obj)
     obj->state = hero_drop_back_land;
 }
 
-static void hero_drop_back_land(struct Actor *obj)
+static void hero_drop_back_land(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -1346,7 +1346,7 @@ static void hero_drop_back_land(struct Actor *obj)
 }
 
 /* Whether a hero comes down on obj while obj's attack can be jumped on. */
-u32 jump_contact_check(struct Actor *obj, struct Actor *other, u32 face)
+u32 jump_contact_check(Actor *obj, Actor *other, u32 face)
 {
     if (face != FACE_TOP)
         return CONTACT_HITS;
@@ -1364,10 +1364,10 @@ u32 jump_contact_check(struct Actor *obj, struct Actor *other, u32 face)
 
 /* Contact handler of an attack that can be jumped on: the enemy takes the counter hit and breaks off its
  * attack. */
-s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+s32 enemy_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     s32 result = jump_contact_check(obj, partner, face);
-    struct ActorPart *part;
+    ActorPart *part;
     u8 found;
 
     if (result != 0)
@@ -1387,7 +1387,7 @@ s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (obj != &part->body)
     {
-        struct Actor *cur;
+        Actor *cur;
 
         for (cur = part->body.child; cur != NULL; cur = cur->child)
         {
@@ -1416,10 +1416,10 @@ s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 }
 
 /* Contact handler of an attack that can be hit back with the hammer. */
-s32 enemy_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+s32 enemy_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     s32 result = hammer_contact_check(obj, partner, face);
-    struct ActorPart *part;
+    ActorPart *part;
 
     if (result != CONTACT_PARRIED)
         return result;
@@ -1437,7 +1437,7 @@ s32 enemy_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 
         if (obj != &part->body)
         {
-            struct Actor *cur;
+            Actor *cur;
 
             for (cur = part->body.child; cur != NULL; cur = cur->child)
             {
@@ -1461,7 +1461,7 @@ s32 enemy_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 
 /* Whether a hero's hammer (partner) hits obj: only in the half circle in front of
  * it (else CONTACT_IGNORED). */
-s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 face)
+s32 hammer_contact_check(Actor *obj, Actor *partner, s32 face)
 {
     s32 partnerX;
     s32 partnerH;
@@ -1499,12 +1499,12 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 face)
 }
 
 /* The sprite drawn in front of all others of an enemy that consists of several. */
-struct Sprite *enemy_front_sprite(struct Actor *obj)
+Sprite *enemy_front_sprite(Actor *obj)
 {
-    struct Sprite *lowest = obj->sprite;
-    struct Actor *child;
-    struct ActorPart *head;
-    struct ActorPart *part;
+    Sprite *lowest = obj->sprite;
+    Actor *child;
+    ActorPart *head;
+    ActorPart *part;
 
     for (child = obj->child; child != NULL; child = child->child)
     {
@@ -1537,11 +1537,11 @@ struct Sprite *enemy_front_sprite(struct Actor *obj)
 
 /* Keeps the heroes in front of the sprite task->obj, the lower one on the screen before the other, until both
  * have finished what they do. */
-static void heroes_in_front_step(struct TaskNode *task)
+static void heroes_in_front_step(TaskNode *task)
 {
-    struct Sprite *sprite = task->obj;
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Sprite *sprite = task->obj;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->side == SIDE_HERO)
         mario->sprite->depth = sprite->depth - 2;
@@ -1583,10 +1583,10 @@ static void heroes_in_front_step(struct TaskNode *task)
 }
 
 /* Gives the heroes their normal depth back once both have finished what they do. */
-static void heroes_in_front_end(struct TaskNode *task)
+static void heroes_in_front_end(TaskNode *task)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->side == SIDE_HERO && mario->state != NULL)
         return;
@@ -1604,7 +1604,7 @@ static void heroes_in_front_end(struct TaskNode *task)
 }
 
 /* Routine of an attack that does nothing. */
-s32 attack_routine_none(struct Actor *obj)
+s32 attack_routine_none(Actor *obj)
 {
     obj->state = NULL;
     return 1;
@@ -1612,10 +1612,10 @@ s32 attack_routine_none(struct Actor *obj)
 
 /* Draws the heroes in front of an enemy they touch. Only an enemy of several sprites needs the task that
  * watches its frontmost one. */
-void heroes_draw_in_front(struct Actor *obj)
+void heroes_draw_in_front(Actor *obj)
 {
-    struct ActorPart *part;
-    struct Actor *child;
+    ActorPart *part;
+    Actor *child;
     s32 single; /* bit 0: no other parts, bit 1: no attached objects */
 
     if (obj == NULL)
@@ -1646,10 +1646,10 @@ void heroes_draw_in_front(struct Actor *obj)
         late_task_add(heroes_in_front_start, enemy_front_sprite(obj));
 }
 
-static void heroes_in_front_start(struct TaskNode *task)
+static void heroes_in_front_start(TaskNode *task)
 {
-    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
-    struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
+    ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
 
     if (marioPart->body.side == SIDE_HERO)
         marioPart->body.ownDepth = 1;

@@ -29,61 +29,61 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-static void thunder_bros_line_up(struct Actor *self);
-static void thunder_bros_luigi_back(struct Actor *obj);
-static void thunder_bros_wait_mario(struct Actor *self);
-static void thunder_bros_spark(struct Actor *self);
-static void thunder_bros_charge(struct Actor *self);
-static void thunder_bros_missed_touch(struct Actor *self);
-static void thunder_bros_missed_hit(struct Actor *self);
-static void thunder_bros_missed_return(struct Actor *self);
-static void thunder_bros_glow(struct Actor *self);
-static void thunder_bros_jump_on_mario(struct Actor *self);
-static void thunder_bros_mario_fall(struct Actor *self);
-static void thunder_bros_mario_bounce(struct Actor *self);
-static void thunder_bros_weak_hit(struct Actor *self);
-static void thunder_bros_weak_hop(struct Actor *self);
-static void thunder_bros_weak_return(struct Actor *self);
-static void thunder_bros_high_jump(struct Actor *self);
-static void thunder_bros_high_rise(struct Actor *self);
-static void thunder_bros_fizzled_hit(struct Actor *self);
-static void thunder_bros_fizzled_return(struct Actor *self);
-static void thunder_bros_strike(struct Actor *self);
-static void thunder_bros_strike_wait(struct Actor *self);
-static void thunder_bros_strike_all(struct Actor *self);
-static void thunder_bros_strike_fall(struct Actor *self);
-static void thunder_bros_strike_return(struct Actor *self);
-static void thunder_adv_start(struct Actor *self);
-static void thunder_adv_luigi_lands(struct Actor *obj);
-static void thunder_adv_wait_mario(struct Actor *self);
-static void thunder_adv_swing(struct Actor *self);
-static void thunder_adv_weak_start(struct Actor *self);
-static void thunder_adv_weak_hit(struct Actor *self);
-static void thunder_adv_weak_wait(struct Actor *self);
-static void thunder_adv_weak_return(struct Actor *self);
-static void thunder_adv_bat(struct Actor *self);
-static void thunder_adv_bat_wait(struct Actor *self);
-static void thunder_adv_launch(struct Actor *self);
-static void thunder_adv_fly(struct Actor *self);
-static void thunder_adv_toss_rise(struct Actor *self);
-static void thunder_adv_toss_fly(struct Actor *self);
-static void thunder_adv_toss_return(struct Actor *self);
-static void thunder_adv_enemy_tossed(struct Actor *self);
-static void thunder_adv_tossed_land(struct Actor *self);
-static void thunder_adv_blast(struct Actor *self);
-static void thunder_adv_blast_hop(struct Actor *self);
-static void thunder_adv_blast_land(struct Actor *self);
-static void thunder_adv_blast_return(struct Actor *self);
-static void thunder_adv_enemy_blasted(struct Actor *self);
-static void thunder_adv_blasted_land(struct Actor *self);
+static void thunder_bros_line_up(Actor *self);
+static void thunder_bros_luigi_back(Actor *obj);
+static void thunder_bros_wait_mario(Actor *self);
+static void thunder_bros_spark(Actor *self);
+static void thunder_bros_charge(Actor *self);
+static void thunder_bros_missed_touch(Actor *self);
+static void thunder_bros_missed_hit(Actor *self);
+static void thunder_bros_missed_return(Actor *self);
+static void thunder_bros_glow(Actor *self);
+static void thunder_bros_jump_on_mario(Actor *self);
+static void thunder_bros_mario_fall(Actor *self);
+static void thunder_bros_mario_bounce(Actor *self);
+static void thunder_bros_weak_hit(Actor *self);
+static void thunder_bros_weak_hop(Actor *self);
+static void thunder_bros_weak_return(Actor *self);
+static void thunder_bros_high_jump(Actor *self);
+static void thunder_bros_high_rise(Actor *self);
+static void thunder_bros_fizzled_hit(Actor *self);
+static void thunder_bros_fizzled_return(Actor *self);
+static void thunder_bros_strike(Actor *self);
+static void thunder_bros_strike_wait(Actor *self);
+static void thunder_bros_strike_all(Actor *self);
+static void thunder_bros_strike_fall(Actor *self);
+static void thunder_bros_strike_return(Actor *self);
+static void thunder_adv_start(Actor *self);
+static void thunder_adv_luigi_lands(Actor *obj);
+static void thunder_adv_wait_mario(Actor *self);
+static void thunder_adv_swing(Actor *self);
+static void thunder_adv_weak_start(Actor *self);
+static void thunder_adv_weak_hit(Actor *self);
+static void thunder_adv_weak_wait(Actor *self);
+static void thunder_adv_weak_return(Actor *self);
+static void thunder_adv_bat(Actor *self);
+static void thunder_adv_bat_wait(Actor *self);
+static void thunder_adv_launch(Actor *self);
+static void thunder_adv_fly(Actor *self);
+static void thunder_adv_toss_rise(Actor *self);
+static void thunder_adv_toss_fly(Actor *self);
+static void thunder_adv_toss_return(Actor *self);
+static void thunder_adv_enemy_tossed(Actor *self);
+static void thunder_adv_tossed_land(Actor *self);
+static void thunder_adv_blast(Actor *self);
+static void thunder_adv_blast_hop(Actor *self);
+static void thunder_adv_blast_land(Actor *self);
+static void thunder_adv_blast_return(Actor *self);
+static void thunder_adv_enemy_blasted(Actor *self);
+static void thunder_adv_blasted_land(Actor *self);
 
 /* Starts a bros move with thunder_bros_line_up. */
-u32 thunder_bros_start(struct Actor *self)
+u32 thunder_bros_start(Actor *self)
 {
-    struct BroStats *stats = gParty->bros - (self->part->id + 1);
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    BroStats *stats = gParty->bros - (self->part->id + 1);
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -106,10 +106,10 @@ u32 thunder_bros_start(struct Actor *self)
     return 1;
 }
 
-static void thunder_bros_line_up(struct Actor *self)
+static void thunder_bros_line_up(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     gWorld->brosMove = BROS_THUNDER;
     gWorld->advance =
@@ -155,9 +155,9 @@ static void thunder_bros_line_up(struct Actor *self)
     self->state = thunder_bros_luigi_back;
 }
 
-static void thunder_bros_luigi_back(struct Actor *obj)
+static void thunder_bros_luigi_back(Actor *obj)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
     if (luigi->arrived)
@@ -173,10 +173,10 @@ static void thunder_bros_luigi_back(struct Actor *obj)
     }
 }
 
-static void thunder_bros_wait_mario(struct Actor *self)
+static void thunder_bros_wait_mario(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->state == NULL)
     {
@@ -186,10 +186,10 @@ static void thunder_bros_wait_mario(struct Actor *self)
     }
 }
 
-static void thunder_bros_spark(struct Actor *self)
+static void thunder_bros_spark(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *spawned;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *spawned;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -223,11 +223,11 @@ static void thunder_bros_spark(struct Actor *self)
     }
 }
 
-static void thunder_bros_charge(struct Actor *self)
+static void thunder_bros_charge(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressStart;
     s32 pressEnd;
     s32 perFrame;
@@ -356,11 +356,11 @@ static void thunder_bros_charge(struct Actor *self)
 }
 
 /* Luigi has shocked himself and staggers into Mario, then both into the target. */
-static void thunder_bros_missed_touch(struct Actor *self)
+static void thunder_bros_missed_touch(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(luigi);
     if (luigi->arrived)
@@ -387,11 +387,11 @@ static void thunder_bros_missed_touch(struct Actor *self)
     }
 }
 
-static void thunder_bros_missed_hit(struct Actor *self)
+static void thunder_bros_missed_hit(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(luigi);
     mario->pos.x += luigi->pos.x - luigi->baseX;
@@ -421,10 +421,10 @@ static void thunder_bros_missed_hit(struct Actor *self)
     }
 }
 
-static void thunder_bros_missed_return(struct Actor *self)
+static void thunder_bros_missed_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -433,7 +433,7 @@ static void thunder_bros_missed_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -454,7 +454,7 @@ static void thunder_bros_missed_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -475,9 +475,9 @@ static void thunder_bros_missed_return(struct Actor *self)
     }
 }
 
-static void thunder_bros_glow(struct Actor *self)
+static void thunder_bros_glow(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     actor_release(luigi->child->child);
 
@@ -499,10 +499,10 @@ static void thunder_bros_glow(struct Actor *self)
     self->state = thunder_bros_jump_on_mario;
 }
 
-static void thunder_bros_jump_on_mario(struct Actor *self)
+static void thunder_bros_jump_on_mario(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -532,11 +532,11 @@ static void thunder_bros_jump_on_mario(struct Actor *self)
 }
 
 /* Until Luigi comes down on Mario, A starts the advanced form. */
-static void thunder_bros_mario_fall(struct Actor *self)
+static void thunder_bros_mario_fall(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s16 perFrame;
     s32 pressStart;
@@ -653,11 +653,11 @@ static void thunder_bros_mario_fall(struct Actor *self)
     self->state = thunder_bros_mario_bounce;
 }
 
-static void thunder_bros_mario_bounce(struct Actor *self)
+static void thunder_bros_mario_bounce(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 perFrame;
     s32 slowStart;
@@ -808,11 +808,11 @@ static void thunder_bros_mario_bounce(struct Actor *self)
     }
 }
 
-static void thunder_bros_weak_hit(struct Actor *self)
+static void thunder_bros_weak_hit(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(luigi);
 
@@ -870,9 +870,9 @@ static void thunder_bros_weak_hit(struct Actor *self)
     }
 }
 
-static void thunder_bros_weak_hop(struct Actor *self)
+static void thunder_bros_weak_hop(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -902,10 +902,10 @@ static void thunder_bros_weak_hop(struct Actor *self)
     }
 }
 
-static void thunder_bros_weak_return(struct Actor *self)
+static void thunder_bros_weak_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
     if (luigi->arrived)
@@ -913,7 +913,7 @@ static void thunder_bros_weak_return(struct Actor *self)
         play_sound(SE_BRO_HURRY, -1);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -934,7 +934,7 @@ static void thunder_bros_weak_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -955,9 +955,9 @@ static void thunder_bros_weak_return(struct Actor *self)
     }
 }
 
-static void thunder_bros_high_jump(struct Actor *self)
+static void thunder_bros_high_jump(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     effect_spawn_at(EFFECT_ON_BRO, self->pos.x / ONE_PIXEL, self->pos.y / ONE_PIXEL, self->pos.z / ONE_PIXEL,
                     self);
@@ -987,11 +987,11 @@ static void thunder_bros_high_jump(struct Actor *self)
     self->state = thunder_bros_high_rise;
 }
 
-static void thunder_bros_high_rise(struct Actor *self)
+static void thunder_bros_high_rise(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 perFrame;
     s32 slowStart;
     s32 pressStart;
@@ -1144,9 +1144,9 @@ static void thunder_bros_high_rise(struct Actor *self)
 }
 
 /* Too late: Luigi falls to the ground, which still hits all enemies, only weaker. */
-static void thunder_bros_fizzled_hit(struct Actor *self)
+static void thunder_bros_fizzled_hit(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 i;
 
     path_accel_step(luigi);
@@ -1172,7 +1172,7 @@ static void thunder_bros_fizzled_hit(struct Actor *self)
 
         for (i = 0; i < 6; i++)
         {
-            struct Actor *targetBody = &gWorld->slots[i]->body;
+            Actor *targetBody = &gWorld->slots[i]->body;
 
             if (targetBody->side == SIDE_ENEMY && !targetBody->part->untargetable)
             {
@@ -1197,10 +1197,10 @@ static void thunder_bros_fizzled_hit(struct Actor *self)
     }
 }
 
-static void thunder_bros_fizzled_return(struct Actor *self)
+static void thunder_bros_fizzled_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -1208,7 +1208,7 @@ static void thunder_bros_fizzled_return(struct Actor *self)
         play_sound(SE_BRO_HURRY, -1);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -1229,7 +1229,7 @@ static void thunder_bros_fizzled_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -1250,9 +1250,9 @@ static void thunder_bros_fizzled_return(struct Actor *self)
     }
 }
 
-static void thunder_bros_strike(struct Actor *self)
+static void thunder_bros_strike(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     play_sound(SE_LIGHTNING, -1);
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -1274,9 +1274,9 @@ static void thunder_bros_strike(struct Actor *self)
     self->state = thunder_bros_strike_wait;
 }
 
-static void thunder_bros_strike_wait(struct Actor *self)
+static void thunder_bros_strike_wait(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -1286,10 +1286,10 @@ static void thunder_bros_strike_wait(struct Actor *self)
     }
 }
 
-static void thunder_bros_strike_all(struct Actor *self)
+static void thunder_bros_strike_all(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target;
     s32 i;
 
     path_advance_flagged(luigi);
@@ -1332,9 +1332,9 @@ static void thunder_bros_strike_all(struct Actor *self)
     }
 }
 
-static void thunder_bros_strike_fall(struct Actor *self)
+static void thunder_bros_strike_fall(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -1361,10 +1361,10 @@ static void thunder_bros_strike_fall(struct Actor *self)
     }
 }
 
-static void thunder_bros_strike_return(struct Actor *self)
+static void thunder_bros_strike_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
     if (luigi->arrived)
@@ -1373,7 +1373,7 @@ static void thunder_bros_strike_return(struct Actor *self)
         play_sound(SE_BRO_HURRY, -1);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -1394,7 +1394,7 @@ static void thunder_bros_strike_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -1415,9 +1415,9 @@ static void thunder_bros_strike_return(struct Actor *self)
     }
 }
 
-static void thunder_adv_start(struct Actor *self)
+static void thunder_adv_start(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     gWorld->advance = ADVANCE_RUNNING;
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1444,9 +1444,9 @@ static void thunder_adv_start(struct Actor *self)
     self->state = thunder_adv_luigi_lands;
 }
 
-static void thunder_adv_luigi_lands(struct Actor *obj)
+static void thunder_adv_luigi_lands(Actor *obj)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_jump_step(luigi);
     luigi->child->pos.x = luigi->pos.x;
@@ -1457,10 +1457,10 @@ static void thunder_adv_luigi_lands(struct Actor *obj)
         obj->state = thunder_adv_wait_mario;
 }
 
-static void thunder_adv_wait_mario(struct Actor *self)
+static void thunder_adv_wait_mario(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->state == 0)
     {
@@ -1479,11 +1479,11 @@ static void thunder_adv_wait_mario(struct Actor *self)
     }
 }
 
-static void thunder_adv_swing(struct Actor *self)
+static void thunder_adv_swing(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressStart;
     s32 pressEnd;
     s32 perFrame;
@@ -1597,10 +1597,10 @@ static void thunder_adv_swing(struct Actor *self)
     self->state = thunder_adv_weak_start;
 }
 
-static void thunder_adv_weak_start(struct Actor *self)
+static void thunder_adv_weak_start(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -1628,10 +1628,10 @@ static void thunder_adv_weak_start(struct Actor *self)
     }
 }
 
-static void thunder_adv_weak_hit(struct Actor *self)
+static void thunder_adv_weak_hit(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(luigi);
 
@@ -1670,9 +1670,9 @@ static void thunder_adv_weak_hit(struct Actor *self)
     }
 }
 
-static void thunder_adv_weak_wait(struct Actor *self)
+static void thunder_adv_weak_wait(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -1682,10 +1682,10 @@ static void thunder_adv_weak_wait(struct Actor *self)
     }
 }
 
-static void thunder_adv_weak_return(struct Actor *self)
+static void thunder_adv_weak_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -1693,7 +1693,7 @@ static void thunder_adv_weak_return(struct Actor *self)
         play_sound(SE_BRO_HURRY, -1);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -1714,7 +1714,7 @@ static void thunder_adv_weak_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -1735,10 +1735,10 @@ static void thunder_adv_weak_return(struct Actor *self)
     }
 }
 
-static void thunder_adv_bat(struct Actor *self)
+static void thunder_adv_bat(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     effect_spawn_at(EFFECT_HIT_BRO, self->pos.x / ONE_PIXEL, self->pos.y / ONE_PIXEL, self->pos.z / ONE_PIXEL,
                     self);
@@ -1764,10 +1764,10 @@ static void thunder_adv_bat(struct Actor *self)
     self->state = thunder_adv_bat_wait;
 }
 
-static void thunder_adv_bat_wait(struct Actor *self)
+static void thunder_adv_bat_wait(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
@@ -1784,10 +1784,10 @@ static void thunder_adv_bat_wait(struct Actor *self)
     }
 }
 
-static void thunder_adv_launch(struct Actor *self)
+static void thunder_adv_launch(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     s32 x;
     s32 y;
 
@@ -1823,11 +1823,11 @@ static void thunder_adv_launch(struct Actor *self)
     }
 }
 
-static void thunder_adv_fly(struct Actor *self)
+static void thunder_adv_fly(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 pressStart;
     s32 perFrame;
@@ -1950,10 +1950,10 @@ static void thunder_adv_fly(struct Actor *self)
 }
 
 /* Luigi rises under the target and tosses it up as soon as he reaches it. */
-static void thunder_adv_toss_rise(struct Actor *self)
+static void thunder_adv_toss_rise(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_advance_flagged(luigi);
     if (target->work[PARTNER_JOINED] != 0 && (target->baseZ << 6) < luigi->ofsZ * luigi->progress &&
@@ -1987,10 +1987,10 @@ static void thunder_adv_toss_rise(struct Actor *self)
     }
 }
 
-static void thunder_adv_toss_fly(struct Actor *self)
+static void thunder_adv_toss_fly(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(luigi);
 
@@ -2014,10 +2014,10 @@ static void thunder_adv_toss_fly(struct Actor *self)
     }
 }
 
-static void thunder_adv_toss_return(struct Actor *self)
+static void thunder_adv_toss_return(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *mario;
+    Actor *luigi;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -2028,7 +2028,7 @@ static void thunder_adv_toss_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -2049,7 +2049,7 @@ static void thunder_adv_toss_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -2072,11 +2072,11 @@ static void thunder_adv_toss_return(struct Actor *self)
 
 /* The state of the target: it gets the hit and flies back to its place. An enemy that hammers can't hit stays
  * where it is. */
-static void thunder_adv_enemy_tossed(struct Actor *self)
+static void thunder_adv_enemy_tossed(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *hitObj = self;
-    struct ActorPart *part;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *hitObj = self;
+    ActorPart *part;
 
     if (self->part->tmpl->reaction & AVOIDS_HAMMER)
     {
@@ -2102,7 +2102,7 @@ static void thunder_adv_enemy_tossed(struct Actor *self)
 
     if (self->part->link != NULL)
     {
-        struct ActorPart *root;
+        ActorPart *root;
 
         self->state = NULL;
         root = self->part;
@@ -2127,9 +2127,9 @@ static void thunder_adv_enemy_tossed(struct Actor *self)
     self->state = thunder_adv_tossed_land;
 }
 
-static void thunder_adv_tossed_land(struct Actor *self)
+static void thunder_adv_tossed_land(Actor *self)
 {
-    struct Actor *target = self->target;
+    Actor *target = self->target;
 
     path_step(self);
     if (self->arrived)
@@ -2145,10 +2145,10 @@ static void thunder_adv_tossed_land(struct Actor *self)
     }
 }
 
-static void thunder_adv_blast(struct Actor *self)
+static void thunder_adv_blast(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     play_sound(SE_LIGHTNING, -1);
     actor_release(luigi->child);
@@ -2174,9 +2174,9 @@ static void thunder_adv_blast(struct Actor *self)
     self->state = thunder_adv_blast_hop;
 }
 
-static void thunder_adv_blast_hop(struct Actor *self)
+static void thunder_adv_blast_hop(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -2204,9 +2204,9 @@ static void thunder_adv_blast_hop(struct Actor *self)
     }
 }
 
-static void thunder_adv_blast_land(struct Actor *self)
+static void thunder_adv_blast_land(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
     if (luigi->arrived)
@@ -2231,10 +2231,10 @@ static void thunder_adv_blast_land(struct Actor *self)
     }
 }
 
-static void thunder_adv_blast_return(struct Actor *self)
+static void thunder_adv_blast_return(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *mario;
+    Actor *luigi;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -2244,7 +2244,7 @@ static void thunder_adv_blast_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -2265,7 +2265,7 @@ static void thunder_adv_blast_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -2286,11 +2286,11 @@ static void thunder_adv_blast_return(struct Actor *self)
     }
 }
 
-static void thunder_adv_enemy_blasted(struct Actor *self)
+static void thunder_adv_enemy_blasted(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *hitObj = self;
-    struct ActorPart *part;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *hitObj = self;
+    ActorPart *part;
 
     if (self->part->tmpl->reaction & AVOIDS_HAMMER)
     {
@@ -2325,7 +2325,7 @@ static void thunder_adv_enemy_blasted(struct Actor *self)
 
     if (self->part->link != NULL)
     {
-        struct ActorPart *walk;
+        ActorPart *walk;
 
         self->state = NULL;
         walk = self->part;
@@ -2350,9 +2350,9 @@ static void thunder_adv_enemy_blasted(struct Actor *self)
     self->state = thunder_adv_blasted_land;
 }
 
-static void thunder_adv_blasted_land(struct Actor *self)
+static void thunder_adv_blasted_land(Actor *self)
 {
-    struct Actor *target = self->target;
+    Actor *target = self->target;
 
     path_step(self);
     if (self->arrived)

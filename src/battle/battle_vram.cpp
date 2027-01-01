@@ -55,14 +55,14 @@
 /* Makes the sprites of the battlers, the fixed actors and the pool of actors, all hidden. */
 void battle_create_sprites(void)
 {
-    struct ActorPart *parts;
-    struct Actor *objs;
+    ActorPart *parts;
+    Actor *objs;
     s32 i;
 
     parts = gWorkBuf->parts;
     for (i = 0; i < 8; i++)
     {
-        struct Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
+        Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
 
         sprite->ownPalette = 1;
         parts[i].sprite = sprite;
@@ -73,7 +73,7 @@ void battle_create_sprites(void)
     objs = gWorkBuf->fixedObjs;
     for (i = 0; i < 8; i++)
     {
-        struct Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
+        Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
 
         objs[i].sprite = sprite;
         sprite_list_remove(sprite);
@@ -82,7 +82,7 @@ void battle_create_sprites(void)
     objs = gWorkBuf->objPool;
     for (i = 0; i < 16; i++)
     {
-        struct Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
+        Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
 
         objs[i].sprite = sprite;
         sprite_list_remove(sprite);
@@ -96,7 +96,7 @@ void battle_update_vram(u8 startLine)
     u32 dirty;
     u16 *palDst;
     u16 *palSrc;
-    struct DispEntry *upload;
+    DispEntry *upload;
     s32 state;
     s32 i;
 
@@ -174,8 +174,8 @@ bool is_unpacking(void)
 /* Loads the tiles of a sprite, unless they are there. */
 void load_sprite_tiles(u32 key)
 {
-    struct BlockListEntry *entry;
-    struct UnpackJob *block;
+    BlockListEntry *entry;
+    UnpackJob *block;
 
     if (key != 0)
     {
@@ -250,7 +250,7 @@ void load_listed_tile_maps(u16 *list)
  * being unpacked. */
 bool mark_loaded_tiles(void)
 {
-    struct BlockListEntry *freeEntry;
+    BlockListEntry *freeEntry;
 
     if (gWorld->unpackBusy)
         return true;
@@ -267,8 +267,8 @@ bool mark_loaded_tiles(void)
  * were. */
 bool release_sprite_tiles(u32 code)
 {
-    struct BlockListEntry *entry;
-    struct BlockListEntry *head = gWorld->loadedBlocks;
+    BlockListEntry *entry;
+    BlockListEntry *head = gWorld->loadedBlocks;
 
     if (head != NULL)
     {
@@ -276,7 +276,7 @@ bool release_sprite_tiles(u32 code)
         {
             if (entry->id == code)
             {
-                struct BlockListEntry *prev;
+                BlockListEntry *prev;
 
                 sprite_block_free(entry->block);
                 while (entry->id != 0)
@@ -303,7 +303,7 @@ s32 always_true(void)
 /* Releases the tiles loaded since mark_loaded_tiles. */
 void release_added_tiles(void)
 {
-    struct BlockListEntry *entry = gWorld->loadedBlocks;
+    BlockListEntry *entry = gWorld->loadedBlocks;
 
     if (entry != NULL && entry->id != 0)
     {
@@ -356,7 +356,7 @@ void load_effect_sprites(u16 code)
  * negative size means all of it. */
 void queue_tile_upload(u32 mode, void *packed, void *dst, s32 size, void *unpackBuf, u32 srcOffset)
 {
-    struct DispEntry *entry;
+    DispEntry *entry;
 
     gWorld->uploadTop = gWorld->uploadTop != NULL ? gWorld->uploadTop + 1 : gWorkBuf->uploads;
     entry = gWorld->uploadTop;

@@ -69,28 +69,28 @@ enum TanoombaHitbox
     HITBOX_TANOOMBA_TAIL = 0x1810
 };
 
-static void tanoomba_strike_hop_up(struct Actor *obj);
-static void tanoomba_mimic_ready(struct Actor *obj);
-static void tanoomba_mimic_next_hop(struct Actor *obj);
-static void tanoomba_mimic_hop_closer(struct Actor *obj);
-static void tanoomba_mimic_hop_in_front(struct Actor *obj);
-static void tanoomba_mimic_hop_fly(struct Actor *obj);
-static void tanoomba_mimic_stomp(struct Actor *obj);
-static void tanoomba_mimic_jump_home(struct Actor *obj);
-static void tanoomba_mimic_fly_home(struct Actor *obj);
-static void tanoomba_mimic_fall(struct Actor *obj);
-static void tanoomba_strike_choose_wait(struct Actor *obj);
-static void tanoomba_strike_run(struct Actor *obj);
-static void tanoomba_strike_arrive(struct Actor *obj);
-static void tanoomba_strike_hit(struct Actor *obj);
-static void tanoomba_strike_end(struct Actor *obj);
-static s32 tanoomba_strike_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 tanoomba_strike_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face);
-static void tanoomba_mimic_end(struct Actor *obj);
-static s32 tanoomba_tail_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void tanoomba_mimic_unmasked(struct Actor *obj);
+static void tanoomba_strike_hop_up(Actor *obj);
+static void tanoomba_mimic_ready(Actor *obj);
+static void tanoomba_mimic_next_hop(Actor *obj);
+static void tanoomba_mimic_hop_closer(Actor *obj);
+static void tanoomba_mimic_hop_in_front(Actor *obj);
+static void tanoomba_mimic_hop_fly(Actor *obj);
+static void tanoomba_mimic_stomp(Actor *obj);
+static void tanoomba_mimic_jump_home(Actor *obj);
+static void tanoomba_mimic_fly_home(Actor *obj);
+static void tanoomba_mimic_fall(Actor *obj);
+static void tanoomba_strike_choose_wait(Actor *obj);
+static void tanoomba_strike_run(Actor *obj);
+static void tanoomba_strike_arrive(Actor *obj);
+static void tanoomba_strike_hit(Actor *obj);
+static void tanoomba_strike_end(Actor *obj);
+static s32 tanoomba_strike_touch(Actor *obj, Actor *partner, s32 face);
+static s32 tanoomba_strike_hit_by_jump(Actor *obj, Actor *other, s32 face);
+static void tanoomba_mimic_end(Actor *obj);
+static s32 tanoomba_tail_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void tanoomba_mimic_unmasked(Actor *obj);
 
-static void tanoomba_strike_hop_down(struct Actor *obj)
+static void tanoomba_strike_hop_down(Actor *obj)
 {
     obj->pos.z += obj->targetZ;
     obj->targetZ -= obj->work[STRIKE_TIMER];
@@ -117,7 +117,7 @@ static void tanoomba_strike_hop_down(struct Actor *obj)
     }
 }
 
-static void tanoomba_strike_step_back(struct Actor *obj)
+static void tanoomba_strike_step_back(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -142,7 +142,7 @@ static void tanoomba_strike_step_back(struct Actor *obj)
 }
 
 /* The arguments: how many strikes (0: 1 to 4) and the shortest and longest wait before each. */
-u32 tanoomba_strike(struct Actor *obj)
+u32 tanoomba_strike(Actor *obj)
 {
     if (obj->work[STRIKE_COUNT] == 0)
     {
@@ -155,7 +155,7 @@ u32 tanoomba_strike(struct Actor *obj)
     return 1;
 }
 
-static void tanoomba_strike_hop_up(struct Actor *obj)
+static void tanoomba_strike_hop_up(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -166,7 +166,7 @@ static void tanoomba_strike_hop_up(struct Actor *obj)
     }
 }
 
-static void tanoomba_mimic_start(struct Actor *obj)
+static void tanoomba_mimic_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -191,9 +191,9 @@ static void tanoomba_mimic_start(struct Actor *obj)
 
 /* Its tail is an actor of its own: the hammer has to hit it. targetX counts the hops left, targetY is the
  * hero it attacks (PARTY_*); it looks like the other one. */
-static void tanoomba_mimic_ready(struct Actor *obj)
+static void tanoomba_mimic_ready(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -229,7 +229,7 @@ static void tanoomba_mimic_ready(struct Actor *obj)
 }
 
 /* A hop of 40 frames. */
-static void mimic_hop_start(struct Actor *obj, s32 distX, s32 distY, s32 peak)
+static void mimic_hop_start(Actor *obj, s32 distX, s32 distY, s32 peak)
 {
     s32 curve;
 
@@ -245,7 +245,7 @@ static void mimic_hop_start(struct Actor *obj, s32 distX, s32 distY, s32 peak)
 }
 
 /* He is hit and falls down. */
-static void mimic_start_fall(struct Actor *obj, struct Actor *shadow)
+static void mimic_start_fall(Actor *obj, Actor *shadow)
 {
     obj->work[FALL_SPEED] = 0x300;
     obj->work[FALL_GRAVITY] = 0x66;
@@ -253,9 +253,9 @@ static void mimic_start_fall(struct Actor *obj, struct Actor *shadow)
     actor_release(shadow);
 }
 
-static void tanoomba_mimic_next_hop(struct Actor *obj)
+static void tanoomba_mimic_next_hop(Actor *obj)
 {
-    struct Actor *child = obj->child;
+    Actor *child = obj->child;
 
     if (child->work[TAIL_WAS_HIT] != 0)
     {
@@ -307,9 +307,9 @@ static void tanoomba_mimic_next_hop(struct Actor *obj)
 }
 
 /* A part of the way, into a row that chance picks. */
-static void tanoomba_mimic_hop_closer(struct Actor *obj)
+static void tanoomba_mimic_hop_closer(Actor *obj)
 {
-    struct Actor *child = obj->child;
+    Actor *child = obj->child;
     s32 landY;
 
     if (child->work[TAIL_WAS_HIT] != 0)
@@ -346,9 +346,9 @@ static void tanoomba_mimic_hop_closer(struct Actor *obj)
     }
 }
 
-static void tanoomba_mimic_hop_in_front(struct Actor *obj)
+static void tanoomba_mimic_hop_in_front(Actor *obj)
 {
-    struct Actor *child = obj->child;
+    Actor *child = obj->child;
 
     if (child->work[TAIL_WAS_HIT] != 0)
     {
@@ -380,9 +380,9 @@ static void tanoomba_mimic_hop_in_front(struct Actor *obj)
     }
 }
 
-static void tanoomba_mimic_hop_fly(struct Actor *obj)
+static void tanoomba_mimic_hop_fly(Actor *obj)
 {
-    struct Actor *child = obj->child;
+    Actor *child = obj->child;
     s32 fromPeak;
 
     if (child->work[TAIL_WAS_HIT] != 0)
@@ -433,7 +433,7 @@ static void tanoomba_mimic_hop_fly(struct Actor *obj)
     }
 }
 
-static void tanoomba_mimic_stomp(struct Actor *obj)
+static void tanoomba_mimic_stomp(Actor *obj)
 {
     if (obj->child->work[TAIL_WAS_HIT] != 0)
     {
@@ -490,7 +490,7 @@ static void tanoomba_mimic_stomp(struct Actor *obj)
     }
 }
 
-static void tanoomba_mimic_jump_home(struct Actor *obj)
+static void tanoomba_mimic_jump_home(Actor *obj)
 {
     s32 targetX;
     s32 targetY;
@@ -540,9 +540,9 @@ static void tanoomba_mimic_jump_home(struct Actor *obj)
     }
 }
 
-static void tanoomba_mimic_fly_home(struct Actor *obj)
+static void tanoomba_mimic_fly_home(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     s32 fromMiddle;
 
@@ -592,7 +592,7 @@ static void tanoomba_mimic_fly_home(struct Actor *obj)
     }
 }
 
-static void tanoomba_mimic_fall(struct Actor *obj)
+static void tanoomba_mimic_fall(Actor *obj)
 {
     if (obj->pos.z > 0)
     {
@@ -621,7 +621,7 @@ static void tanoomba_mimic_fall(struct Actor *obj)
     }
 }
 
-u32 tanoomba_mimic(struct Actor *obj)
+u32 tanoomba_mimic(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[AIM_HERO] = PARTY_MARIO;
@@ -632,7 +632,7 @@ u32 tanoomba_mimic(struct Actor *obj)
     return 1;
 }
 
-static void tanoomba_strike_choose_wait(struct Actor *obj)
+static void tanoomba_strike_choose_wait(Actor *obj)
 {
     s32 range;
 
@@ -645,7 +645,7 @@ static void tanoomba_strike_choose_wait(struct Actor *obj)
     }
 }
 
-static void tanoomba_strike_run(struct Actor *obj)
+static void tanoomba_strike_run(Actor *obj)
 {
     if (--obj->work[STRIKE_TIMER] <= 0)
     {
@@ -664,7 +664,7 @@ static void tanoomba_strike_run(struct Actor *obj)
     }
 }
 
-static void tanoomba_strike_arrive(struct Actor *obj)
+static void tanoomba_strike_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -673,7 +673,7 @@ static void tanoomba_strike_arrive(struct Actor *obj)
     }
 }
 
-static void tanoomba_strike_hit(struct Actor *obj)
+static void tanoomba_strike_hit(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -684,7 +684,7 @@ static void tanoomba_strike_hit(struct Actor *obj)
     }
 }
 
-static void tanoomba_strike_end(struct Actor *obj)
+static void tanoomba_strike_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -693,14 +693,14 @@ static void tanoomba_strike_end(struct Actor *obj)
     }
 }
 
-static s32 tanoomba_strike_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 tanoomba_strike_touch(Actor *obj, Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = tanoomba_strike_arrive;
     return 0;
 }
 
-static s32 tanoomba_strike_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
+static s32 tanoomba_strike_hit_by_jump(Actor *obj, Actor *other, s32 face)
 {
     u32 result = jump_contact_check(obj, other, face);
 
@@ -711,7 +711,7 @@ static s32 tanoomba_strike_hit_by_jump(struct Actor *obj, struct Actor *other, s
     return CONTACT_PARRIED;
 }
 
-static void tanoomba_mimic_end(struct Actor *obj)
+static void tanoomba_mimic_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -720,7 +720,7 @@ static void tanoomba_mimic_end(struct Actor *obj)
     }
 }
 
-static s32 tanoomba_tail_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 tanoomba_tail_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = hammer_contact_check(obj, partner, face);
 
@@ -731,11 +731,11 @@ static s32 tanoomba_tail_hit_by_hammer(struct Actor *obj, struct Actor *partner,
     return CONTACT_PARRIED;
 }
 
-static void tanoomba_mimic_unmasked(struct Actor *obj)
+static void tanoomba_mimic_unmasked(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct Actor *target = obj->target;
+        Actor *target = obj->target;
 
         bro_attack_hit(target, obj, obj->pos.x / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                        (target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |

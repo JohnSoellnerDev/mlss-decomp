@@ -36,15 +36,15 @@ enum PaletteLoad
     PALETTES_FOUND /* they were there already */
 };
 
-void sprite_turn_on(struct Sprite *obj);
-void sprite_delist(struct Sprite *obj);
-struct Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTiles, s32 mapSize,
-                          s32 paletteId);
-void sprite_change(struct Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTiles,
-                   s32 mapSize, s32 paletteId);
-void sprite_delete(struct Sprite *obj);
+void sprite_turn_on(Sprite *obj);
+void sprite_delist(Sprite *obj);
+Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTiles, s32 mapSize,
+                   s32 paletteId);
+void sprite_change(Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTiles, s32 mapSize,
+                   s32 paletteId);
+void sprite_delete(Sprite *obj);
 
-struct UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse);
+UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse);
 void *sprite_load_tile_map(u32 bank, s32 index, s32 mapSize, u8 reuse);
 u32 obj_palettes_load(u32 bank, s32 index, u32 own, u32 noCopy, u32 autoFree, u16 *outMask, s32 slot);
 u16 obj_palettes_free_at(u32 slotIndex);
@@ -53,9 +53,9 @@ void *sprite_block_alloc(s32 kind, s32 size, u8 sub, u16 id);
 void sprite_block_free(void *node);
 u16 obj_palettes_free(u32 bank, u32 id);
 
-const struct SpriteEntry *sprite_entry(u32 bank, s32 index);
-void sprite_enlist(struct Sprite *obj);
-void sprite_turn_off(struct Sprite *obj);
+const SpriteEntry *sprite_entry(u32 bank, s32 index);
+void sprite_enlist(Sprite *obj);
+void sprite_turn_off(Sprite *obj);
 void sprites_step_anims(void);
 
 void sprites_free(void);

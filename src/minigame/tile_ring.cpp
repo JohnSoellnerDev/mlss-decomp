@@ -27,7 +27,7 @@
  * columns and fills the ring from the camera position (x, y in pixels) on. surfaces is not used, as that
  * table is made here. */
 void TileRing::init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32 y, s32 vramDest,
-                           struct Surface *surfaces)
+                           Surface *surfaces)
 {
     s32 row;
     s32 col;
@@ -52,7 +52,7 @@ void TileRing::init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32
 
     scan_surfaces();
 
-    struct RingCursor cursor = this->cursor;
+    RingCursor cursor = this->cursor;
     for (row = 0; row < 32; row++)
     {
         for (col = 0; col < 32; col++)
@@ -66,7 +66,7 @@ void TileRing::init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32
 }
 
 /* Sets up a tile ring for a map that is unpacked already, with the caller's table of its columns' ground. */
-void TileRing::init(u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest, struct Surface *surfaces)
+void TileRing::init(u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest, Surface *surfaces)
 {
     s32 row;
     s32 col;
@@ -85,7 +85,7 @@ void TileRing::init(u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest,
     this->cursor.col = tileCol;
     this->cursor.row = tileRow;
 
-    struct RingCursor cursor = this->cursor;
+    RingCursor cursor = this->cursor;
     for (row = 0; row < 32; row++)
     {
         for (col = 0; col < 32; col++)
@@ -111,7 +111,7 @@ void TileRing::scroll(u32 x, u32 y)
             s16 srcCol = (tileCol + 32) % mapW;
             s16 srcRow = tileRow % mapH;
 
-            struct RingCursor cursor = this->cursor;
+            RingCursor cursor = this->cursor;
             cursor.col += 32;
 
             /* Copies a column of the map into the ring's column at the cursor */
@@ -133,7 +133,7 @@ void TileRing::scroll(u32 x, u32 y)
             s16 srcCol = (tileCol - 1) % mapW;
             s16 srcRow = tileRow % mapH;
 
-            struct RingCursor cursor = this->cursor;
+            RingCursor cursor = this->cursor;
             cursor.col--;
 
             for (i = 0; i < 32; i++)
@@ -155,7 +155,7 @@ void TileRing::scroll(u32 x, u32 y)
             s16 srcCol = tileCol % mapW;
             s16 srcRow = (tileRow + 32) % mapH;
 
-            struct RingCursor cursor = this->cursor;
+            RingCursor cursor = this->cursor;
             cursor.row += 32;
 
             for (i = 0; i < 32; i++)
@@ -176,7 +176,7 @@ void TileRing::scroll(u32 x, u32 y)
             s16 srcCol = tileCol % mapW;
             s16 srcRow = (tileRow - 1) % mapH;
 
-            struct RingCursor cursor = this->cursor;
+            RingCursor cursor = this->cursor;
             cursor.row--;
 
             for (i = 0; i < 32; i++)
@@ -199,9 +199,9 @@ void TileRing::scroll(u32 x, u32 y)
 
 /* The surface of a tile in map row `row`: solid or a slope, which its horizontal flip mirrors. A tile
  * that is no ground gives row TILEMAP_ROWS. Knows fewer ground tiles than TileRing::scan_column. */
-struct Surface TileRing::tile_surface(u16 tile, s32 row)
+Surface TileRing::tile_surface(u16 tile, s32 row)
 {
-    struct Surface result;
+    Surface result;
 
     switch (tile & TILE_NUM_MASK)
     {
@@ -251,9 +251,9 @@ struct Surface TileRing::tile_surface(u16 tile, s32 row)
 }
 
 /* The surface of the topmost ground tile in map column col, or row TILEMAP_ROWS when there is none. */
-struct Surface TileRing::scan_column(u32 col)
+Surface TileRing::scan_column(u32 col)
 {
-    struct Surface result;
+    Surface result;
     s32 row;
 
     for (row = 0; row < TILEMAP_ROWS; row++)
@@ -355,7 +355,7 @@ void TileRing::copy_to_vram()
 }
 
 /* The ground of the map column at x. */
-struct Surface TileRing::column_surface(u32 x)
+Surface TileRing::column_surface(u32 x)
 {
     s16 col = (x >> 3) % mapW;
 
@@ -363,10 +363,10 @@ struct Surface TileRing::column_surface(u32 x)
 }
 
 /* The first ground tile from (x, y) on down. */
-struct Surface TileRing::surface_below(u32 x, u32 y)
+Surface TileRing::surface_below(u32 x, u32 y)
 {
     s32 row;
-    struct Surface result;
+    Surface result;
     s16 col = (x >> 3) % mapW;
 
     for (row = y >> 3; row < TILEMAP_ROWS; row++)
@@ -383,10 +383,10 @@ struct Surface TileRing::surface_below(u32 x, u32 y)
 
 /* The first ground tile from (x, y) on up. The flip bit is masked out, so every slope counts as not
  * flipped. */
-struct Surface TileRing::surface_above(u32 x, u32 y)
+Surface TileRing::surface_above(u32 x, u32 y)
 {
     s32 row;
-    struct Surface result;
+    Surface result;
     s16 col = (x >> 3) % mapW;
 
     for (row = y >> 3; row > 0; row--)
@@ -414,7 +414,7 @@ void TileRing::scan_surfaces()
 s16 TileRing::ground_y(s32 pos)
 {
     s32 x = pos >> 8;
-    struct Surface surface = column_surface(x);
+    Surface surface = column_surface(x);
 
     /* Returns the y in pixels of the surface's top at x within its tile */
     switch (surface.kind)
@@ -449,7 +449,7 @@ s16 TileRing::ground_y(s32 pos)
 s16 TileRing::ground_y_below(s32 xpos, s32 ypos)
 {
     s32 x = xpos >> 8;
-    struct Surface surface;
+    Surface surface;
 
     surface = surface_below(x, (ypos >> 8) - 24);
 
@@ -494,7 +494,7 @@ s32 TileRing::ground_angle(s32 x, s32 y)
  * positive when it goes down to the right. */
 s32 TileRing::slope_step(s32 pos)
 {
-    struct Surface entry;
+    Surface entry;
     s32 kind;
 
     entry = column_surface(pos >> 8);

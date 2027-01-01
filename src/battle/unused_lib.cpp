@@ -14,7 +14,7 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 
-bool unused_motion_step(struct Actor *obj)
+bool unused_motion_step(Actor *obj)
 {
     s32 remaining = obj->motionLeft;
     s32 dx = obj->targetX - obj->pos.x;
@@ -37,7 +37,7 @@ bool unused_motion_step(struct Actor *obj)
     return true;
 }
 
-void unused_motion_start(struct Actor *m)
+void unused_motion_start(Actor *m)
 {
     s32 motionIndex = m->motionStart << 8;
     s32 tx = m->targetX;
@@ -73,9 +73,9 @@ void unused_motion_start(struct Actor *m)
     m->progress = 0x100;
 }
 
-void unused_other_hero_go_home(struct Actor *obj)
+void unused_other_hero_go_home(Actor *obj)
 {
-    struct ActorPart *part = obj->part;
+    ActorPart *part = obj->part;
 
     if (part->id == PART_ID_MARIO)
     {
@@ -88,7 +88,7 @@ void unused_other_hero_go_home(struct Actor *obj)
     }
 }
 
-bool unused_fall_step(struct Actor *obj)
+bool unused_fall_step(Actor *obj)
 {
     obj->arcHeight += obj->dhStep;
     obj->pos.z = obj->baseZ + obj->arcHeight;

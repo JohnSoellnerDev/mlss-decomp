@@ -29,26 +29,25 @@
 #define BATTLE_BG_SPEED_DOUBLE  0x30
 #define BATTLE_BG_DRIFTS        0x80
 
-extern const struct BattleBg gBattleBgs[];
+extern const BattleBg gBattleBgs[];
 extern const u32 gBattleBgPalettesGbp[];
 extern const u32 gBattleBgPalettes[];
 extern const u8 gBattleBgPaletteNumbers[];
 extern const u16 gBattleBgPriorities[];
 extern const u32 gBattleBgTilesets[];
-extern const struct TilesetParts gBattleBgTilesetParts[];
+extern const TilesetParts gBattleBgTilesetParts[];
 extern const u32 gBattleBgMetatileSets[];
 extern const u16 gBattleBgMetatilePairs[][2];
 extern const u16 gBattleBgLayoutSets[][2];
 
 /* The lists of the rectangle animations, NULL: none */
-extern const struct MapTileAnimDef *const gBattleBgRectAnims[];
+extern const MapTileAnimDef *const gBattleBgRectAnims[];
 
 extern const u32 gBattleBgLayouts[];
 
 /* Constructor of a battle's background. BG1 is the ground, which follows the camera at (x, y), and BG0
  * the layer behind it, which can be slower or faster. */
-BattleBackground::BattleBackground(u8 prio, const char *tag, u16 selector, s16 x, s16 y,
-                                   struct PaletteFader *fader)
+BattleBackground::BattleBackground(u8 prio, const char *tag, u16 selector, s16 x, s16 y, PaletteFader *fader)
     : Task(prio, tag)
 {
     u8 backPriority;

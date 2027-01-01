@@ -44,18 +44,18 @@ enum DodgeKind
  * (Mario) and gLuigiSoloAttacks (Luigi), indexed by World.soloAttack. */
 struct Attack
 {
-    const u16 *codes; /* the reaction codes of a target that is hit, [0]: the kind of the attack */
-    void (*routine)(struct Actor *); /* the attacker's first state */
-    u8 hitFlags;                     /* ATTACK_* */
-    u8 openFlags;                    /* ATTACK_OPEN */
-    u8 dodge;                        /* enum DodgeKind */
+    const u16 *codes;         /* the reaction codes of a target that is hit, [0]: the kind of the attack */
+    void (*routine)(Actor *); /* the attacker's first state */
+    u8 hitFlags;              /* ATTACK_* */
+    u8 openFlags;             /* ATTACK_OPEN */
+    u8 dodge;                 /* enum DodgeKind */
     u8 fillerB;
 };
 
 /* An attack in an enemy's list; the enemy runs its routine once it is attached to it (enemy_start_attack). */
 struct EnemyAttack
 {
-    struct Attack attack;
+    Attack attack;
     u16 power;
 
     /* what the routine finds in Actor.work (enum ArgsWork) */
@@ -96,10 +96,10 @@ struct PartTemplate
     u8 level;
     u8 filler5;
     u16 hp;
-    struct PartSetup *setup;
+    PartSetup *setup;
 
-    struct EnemyAttack *attacks;
-    void (*init)(struct ActorPart *); /* run once the part is in its slot, if any */
+    EnemyAttack *attacks;
+    void (*init)(ActorPart *); /* run once the part is in its slot, if any */
     u16 *sequence; /* load_template_sprites: three id groups, the first two 0xFFFF-ended, the last 0-ended */
     s16 def;
 
@@ -121,8 +121,8 @@ struct PartTemplate
     u16 dropItem1   : 11;
 };
 
-extern struct PartSetup gMarioSetup;
-extern struct PartSetup gLuigiSetup;
-extern const struct PartTemplate gPartTemplates[];
+extern PartSetup gMarioSetup;
+extern PartSetup gLuigiSetup;
+extern const PartTemplate gPartTemplates[];
 
 #endif /* GUARD_STRUCT_PART_TEMPLATE_H */

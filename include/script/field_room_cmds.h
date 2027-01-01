@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct FieldObj;
-struct ScriptTask;
+class FieldObj;
+class ScriptTask;
 struct ScriptThread;
 
 #endif /* GUARD_SCRIPT_FIELD_ROOM_CMDS_H */

@@ -24,15 +24,15 @@ enum JojoraEffect
     EFFECT_ICE_BREAKS = 0xE8 /* five times as many drops */
 };
 
-static void jojora_breath_end(struct Actor *obj);
-static void ice_block_grow(struct Actor *obj);
-static void jojora_breath_inhale(struct Actor *obj);
-static void ice_block_land(struct Actor *obj);
+static void jojora_breath_end(Actor *obj);
+static void ice_block_grow(Actor *obj);
+static void jojora_breath_inhale(Actor *obj);
+static void ice_block_land(Actor *obj);
 
-static void jojora_breath_walk(struct Actor *obj)
+static void jojora_breath_walk(Actor *obj)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 y;
 
     sprite_set_action(obj, JOJORA_FLOATS_TO_HEROES, SAME_SPRITE, 0);
@@ -50,7 +50,7 @@ static void jojora_breath_walk(struct Actor *obj)
     obj->state = jojora_breath_inhale;
 }
 
-static void jojora_breath_blow(struct Actor *obj)
+static void jojora_breath_blow(Actor *obj)
 {
     s32 slot;
 
@@ -64,11 +64,11 @@ static void jojora_breath_blow(struct Actor *obj)
     {
         for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
         {
-            struct Actor *hero = &gWorld->slots[slot]->body;
+            Actor *hero = &gWorld->slots[slot]->body;
 
             if (hero->side == SIDE_HERO)
             {
-                struct Actor *child = actor_spawn_child(hero, FX_SPRITE_ICE, NULL);
+                Actor *child = actor_spawn_child(hero, FX_SPRITE_ICE, NULL);
 
                 child->noShadow = 1;
                 child->drawDepth = hero->drawDepth - 1;
@@ -83,14 +83,14 @@ static void jojora_breath_blow(struct Actor *obj)
 }
 
 /* Hurts every hero whose ice has reached its full height. */
-static void jojora_breath_end(struct Actor *obj)
+static void jojora_breath_end(Actor *obj)
 {
     s32 slot;
 
     if (--obj->timer > 0)
     {
-        struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-        struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+        Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+        Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
         if (mario->side == SIDE_HERO && mario->child->state != NULL)
             return;
@@ -102,7 +102,7 @@ static void jojora_breath_end(struct Actor *obj)
 
     for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
     {
-        struct Actor *hero = &gWorld->slots[slot]->body;
+        Actor *hero = &gWorld->slots[slot]->body;
 
         if (hero->side == SIDE_HERO)
         {
@@ -131,7 +131,7 @@ static void jojora_breath_end(struct Actor *obj)
 }
 
 /* Each press of the hero's button takes away 24 of the 256 and makes the hero hop. */
-static void ice_block_grow(struct Actor *obj)
+static void ice_block_grow(Actor *obj)
 {
     u16 scale;
     s32 fullScale;
@@ -171,7 +171,7 @@ static void ice_block_grow(struct Actor *obj)
     obj->state = ice_block_land;
 }
 
-u32 jojora_breath(struct Actor *obj)
+u32 jojora_breath(Actor *obj)
 {
     s32 slot;
 
@@ -184,7 +184,7 @@ u32 jojora_breath(struct Actor *obj)
     obj->state = jojora_breath_walk;
 }
 
-static void jojora_breath_inhale(struct Actor *obj)
+static void jojora_breath_inhale(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -199,10 +199,10 @@ static void jojora_breath_inhale(struct Actor *obj)
     }
 }
 
-static void ice_block_land(struct Actor *obj)
+static void ice_block_land(Actor *obj)
 {
     s32 height = obj->pos.z - 0xCC;
-    struct ActorPart *part;
+    ActorPart *part;
 
     if (height < 0)
         height = 0;

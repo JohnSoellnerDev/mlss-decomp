@@ -21,54 +21,54 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-static void splash_bros_line_up(struct Actor *self);
-static void splash_bros_mario_arrive(struct Actor *self);
-static void splash_bros_wait_luigi(struct Actor *self);
-static void splash_bros_wind_up(struct Actor *self);
-static void splash_bros_leap(struct Actor *self);
-static void splash_bros_land_on_luigi(struct Actor *self);
-static void splash_bros_spring(struct Actor *self);
-static void splash_bros_low_drop(struct Actor *self);
-static void splash_bros_low_return(struct Actor *self);
-static void splash_bros_soar(struct Actor *self);
-static void splash_bros_reach_top(struct Actor *self);
-static void splash_bros_glide(struct Actor *self);
-static void splash_bros_over_target(struct Actor *self);
-static void splash_bros_solo_dive_start(struct Actor *self);
-static void splash_bros_solo_dive(struct Actor *self);
-static void splash_bros_solo_return(struct Actor *self);
-static void splash_bros_luigi_walk(struct Actor *self);
-static void splash_bros_luigi_stop(struct Actor *self);
-static void splash_bros_luigi_join(struct Actor *self);
-static void splash_bros_idle(struct Actor *self);
-static void splash_bros_luigi_wind_up(struct Actor *self);
-static void splash_bros_pair_dive_start(struct Actor *self);
-static void splash_bros_pair_dive(struct Actor *self);
-static void splash_bros_pair_return(struct Actor *self);
-static void splash_bros_luigi_leap(struct Actor *self);
-static void splash_bros_luigi_catch(struct Actor *self);
-static void splash_bros_pair_hang(struct Actor *self);
-static void splash_adv_turn_back(struct Actor *self);
-static void splash_adv_drop_start(struct Actor *self);
-static void splash_adv_land_on_luigi(struct Actor *self);
-static void splash_adv_low_hit(struct Actor *self);
-static void splash_adv_low_bounce(struct Actor *self);
-static void splash_adv_low_land(struct Actor *self);
-static void splash_adv_low_return(struct Actor *self);
-static void splash_adv_launch(struct Actor *self);
-static void splash_adv_rise(struct Actor *self);
-static void splash_adv_dive_start(struct Actor *self);
-static void splash_adv_dive(struct Actor *self);
-static void splash_adv_bounce_off(struct Actor *self);
-static void splash_adv_tumble(struct Actor *self);
-static void splash_adv_return(struct Actor *self);
+static void splash_bros_line_up(Actor *self);
+static void splash_bros_mario_arrive(Actor *self);
+static void splash_bros_wait_luigi(Actor *self);
+static void splash_bros_wind_up(Actor *self);
+static void splash_bros_leap(Actor *self);
+static void splash_bros_land_on_luigi(Actor *self);
+static void splash_bros_spring(Actor *self);
+static void splash_bros_low_drop(Actor *self);
+static void splash_bros_low_return(Actor *self);
+static void splash_bros_soar(Actor *self);
+static void splash_bros_reach_top(Actor *self);
+static void splash_bros_glide(Actor *self);
+static void splash_bros_over_target(Actor *self);
+static void splash_bros_solo_dive_start(Actor *self);
+static void splash_bros_solo_dive(Actor *self);
+static void splash_bros_solo_return(Actor *self);
+static void splash_bros_luigi_walk(Actor *self);
+static void splash_bros_luigi_stop(Actor *self);
+static void splash_bros_luigi_join(Actor *self);
+static void splash_bros_idle(Actor *self);
+static void splash_bros_luigi_wind_up(Actor *self);
+static void splash_bros_pair_dive_start(Actor *self);
+static void splash_bros_pair_dive(Actor *self);
+static void splash_bros_pair_return(Actor *self);
+static void splash_bros_luigi_leap(Actor *self);
+static void splash_bros_luigi_catch(Actor *self);
+static void splash_bros_pair_hang(Actor *self);
+static void splash_adv_turn_back(Actor *self);
+static void splash_adv_drop_start(Actor *self);
+static void splash_adv_land_on_luigi(Actor *self);
+static void splash_adv_low_hit(Actor *self);
+static void splash_adv_low_bounce(Actor *self);
+static void splash_adv_low_land(Actor *self);
+static void splash_adv_low_return(Actor *self);
+static void splash_adv_launch(Actor *self);
+static void splash_adv_rise(Actor *self);
+static void splash_adv_dive_start(Actor *self);
+static void splash_adv_dive(Actor *self);
+static void splash_adv_bounce_off(Actor *self);
+static void splash_adv_tumble(Actor *self);
+static void splash_adv_return(Actor *self);
 
-s32 splash_bros_start(struct Actor *self)
+s32 splash_bros_start(Actor *self)
 {
-    struct BroStats *stats = gParty->bros - (self->part->id + 1);
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    BroStats *stats = gParty->bros - (self->part->id + 1);
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -91,10 +91,10 @@ s32 splash_bros_start(struct Actor *self)
     return 1;
 }
 
-static void splash_bros_line_up(struct Actor *self)
+static void splash_bros_line_up(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *mario;
+    Actor *luigi;
 
     gWorld->brosMove = BROS_SPLASH;
     gWorld->advance =
@@ -106,7 +106,7 @@ static void splash_bros_line_up(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        struct ActorPart *part = luigi->part;
+        ActorPart *part = luigi->part;
 
         path_set_end(luigi, part->homeX / ONE_PIXEL + 20, part->homeY / ONE_PIXEL - 16,
                      part->homeZ / ONE_PIXEL, -1);
@@ -129,7 +129,7 @@ static void splash_bros_line_up(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        struct ActorPart *part = mario->part;
+        ActorPart *part = mario->part;
 
         path_set_end(mario, part->homeX / ONE_PIXEL - 34, part->homeY / ONE_PIXEL + 16,
                      part->homeZ / ONE_PIXEL, -1);
@@ -151,9 +151,9 @@ static void splash_bros_line_up(struct Actor *self)
     self->state = splash_bros_mario_arrive;
 }
 
-static void splash_bros_mario_arrive(struct Actor *self)
+static void splash_bros_mario_arrive(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(mario);
     if (mario->arrived)
@@ -169,9 +169,9 @@ static void splash_bros_mario_arrive(struct Actor *self)
     }
 }
 
-static void splash_bros_wait_luigi(struct Actor *self)
+static void splash_bros_wait_luigi(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (gWorld->slots[SLOT_LUIGI]->body.state == NULL)
     {
@@ -181,10 +181,10 @@ static void splash_bros_wait_luigi(struct Actor *self)
     }
 }
 
-static void splash_bros_wind_up(struct Actor *self)
+static void splash_bros_wind_up(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(mario);
     if (mario->arrived)
@@ -206,10 +206,10 @@ static void splash_bros_wind_up(struct Actor *self)
     }
 }
 
-static void splash_bros_leap(struct Actor *self)
+static void splash_bros_leap(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
+    Actor *mario;
+    Actor *luigi;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -239,10 +239,10 @@ static void splash_bros_leap(struct Actor *self)
 }
 
 /* Mario falls on Luigi's head and squeezes him; A on time takes him high up. */
-static void splash_bros_land_on_luigi(struct Actor *self)
+static void splash_bros_land_on_luigi(Actor *self)
 {
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *luigi;
+    Actor *target;
     s32 slowStart;
     s32 pressStart;
     s32 pathEnd;
@@ -250,7 +250,7 @@ static void splash_bros_land_on_luigi(struct Actor *self)
     s32 pressEnd;
     s32 ofs;
 
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     pressStart = PATH_END;
@@ -355,11 +355,11 @@ static void splash_bros_land_on_luigi(struct Actor *self)
 }
 
 /* Luigi stretches again. Without the press Mario only gets a low jump onto the target out of it. */
-static void splash_bros_spring(struct Actor *self)
+static void splash_bros_spring(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (luigi->sprite->scaleY < 0x100)
     {
@@ -395,11 +395,11 @@ static void splash_bros_spring(struct Actor *self)
     self->state = splash_bros_low_drop;
 }
 
-static void splash_bros_low_drop(struct Actor *self)
+static void splash_bros_low_drop(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 pathEnd;
     s32 perFrame;
@@ -539,10 +539,10 @@ static void splash_bros_low_drop(struct Actor *self)
         self->state = splash_bros_low_return;
 }
 
-static void splash_bros_low_return(struct Actor *self)
+static void splash_bros_low_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
@@ -581,10 +581,10 @@ static void splash_bros_low_return(struct Actor *self)
     }
 }
 
-static void splash_bros_soar(struct Actor *self)
+static void splash_bros_soar(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         luigi->state = splash_bros_luigi_walk;
@@ -607,9 +607,9 @@ static void splash_bros_soar(struct Actor *self)
     self->state = splash_bros_reach_top;
 }
 
-static void splash_bros_reach_top(struct Actor *self)
+static void splash_bros_reach_top(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(mario);
     if (mario->step_reached_at(parabola_top(mario->dhStep, mario->ground)))
@@ -621,10 +621,10 @@ static void splash_bros_reach_top(struct Actor *self)
     }
 }
 
-static void splash_bros_glide(struct Actor *self)
+static void splash_bros_glide(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
     s32 z;
 
     path_advance_flagged(mario);
@@ -646,11 +646,11 @@ static void splash_bros_glide(struct Actor *self)
 
 /* Mario floats over to the target. B brings Luigi up to him, A (once the advanced form is known) takes Mario
  * back to Luigi, without a press he drops alone. */
-static void splash_bros_over_target(struct Actor *self)
+static void splash_bros_over_target(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 perFrame;
     s32 slowStart;
@@ -801,10 +801,10 @@ static void splash_bros_over_target(struct Actor *self)
     }
 }
 
-static void splash_bros_solo_dive_start(struct Actor *self)
+static void splash_bros_solo_dive_start(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
 
     path_advance_flagged(mario);
     if (mario->arrived)
@@ -820,11 +820,11 @@ static void splash_bros_solo_dive_start(struct Actor *self)
     }
 }
 
-static void splash_bros_solo_dive(struct Actor *self)
+static void splash_bros_solo_dive(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 pathEnd;
     s32 perFrame;
@@ -964,10 +964,10 @@ static void splash_bros_solo_dive(struct Actor *self)
         self->state = splash_bros_solo_return;
 }
 
-static void splash_bros_solo_return(struct Actor *self)
+static void splash_bros_solo_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
@@ -1007,10 +1007,10 @@ static void splash_bros_solo_return(struct Actor *self)
 }
 
 /* Meanwhile Luigi walks towards the target; he stops half way (splash_bros_luigi_stop). */
-static void splash_bros_luigi_walk(struct Actor *self)
+static void splash_bros_luigi_walk(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
@@ -1032,9 +1032,9 @@ static void splash_bros_luigi_walk(struct Actor *self)
     self->state = splash_bros_luigi_stop;
 }
 
-static void splash_bros_luigi_stop(struct Actor *self)
+static void splash_bros_luigi_stop(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
     if (luigi->progress >= PATH_END / 2)
@@ -1051,9 +1051,9 @@ static void splash_bros_luigi_stop(struct Actor *self)
     }
 }
 
-static void splash_bros_luigi_join(struct Actor *self)
+static void splash_bros_luigi_join(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         luigi->state = splash_bros_luigi_wind_up;
@@ -1061,11 +1061,11 @@ static void splash_bros_luigi_join(struct Actor *self)
 }
 
 /* Luigi's states run the attack until he has reached Mario. */
-static void splash_bros_idle(struct Actor *self) {}
+static void splash_bros_idle(Actor *self) {}
 
-static void splash_bros_luigi_wind_up(struct Actor *self)
+static void splash_bros_luigi_wind_up(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
@@ -1081,10 +1081,10 @@ static void splash_bros_luigi_wind_up(struct Actor *self)
 }
 
 /* Luigi hangs 30 px below Mario. */
-static void splash_bros_pair_rise(struct Actor *self)
+static void splash_bros_pair_rise(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(mario);
     luigi->pos.x = mario->pos.x;
@@ -1117,11 +1117,11 @@ static void splash_bros_pair_rise(struct Actor *self)
     }
 }
 
-static void splash_bros_pair_dive_start(struct Actor *self)
+static void splash_bros_pair_dive_start(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (mario->sprite->animDone)
     {
@@ -1148,11 +1148,11 @@ static void splash_bros_pair_dive_start(struct Actor *self)
     }
 }
 
-static void splash_bros_pair_dive(struct Actor *self)
+static void splash_bros_pair_dive(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 pathEnd;
     s32 perFrame;
@@ -1307,10 +1307,10 @@ static void splash_bros_pair_dive(struct Actor *self)
         self->state = splash_bros_pair_return;
 }
 
-static void splash_bros_pair_return(struct Actor *self)
+static void splash_bros_pair_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
@@ -1340,10 +1340,10 @@ static void splash_bros_pair_return(struct Actor *self)
     }
 }
 
-static void splash_bros_luigi_leap(struct Actor *self)
+static void splash_bros_luigi_leap(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->animDone)
     {
@@ -1369,11 +1369,11 @@ static void splash_bros_luigi_leap(struct Actor *self)
     }
 }
 
-static void splash_bros_luigi_catch(struct Actor *self)
+static void splash_bros_luigi_catch(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Sprite *spriteA;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Sprite *spriteA;
 
     path_step(luigi);
     if (luigi->arrived)
@@ -1392,10 +1392,10 @@ static void splash_bros_luigi_catch(struct Actor *self)
     }
 }
 
-static void splash_bros_pair_hang(struct Actor *self)
+static void splash_bros_pair_hang(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
     if (luigi->arrived)
@@ -1407,11 +1407,11 @@ static void splash_bros_pair_hang(struct Actor *self)
 }
 
 /* Mario flies on until he is over Luigi, or back the way he came when Luigi is behind him. */
-static void splash_adv_turn_back(struct Actor *self)
+static void splash_adv_turn_back(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
-    struct Actor *luigi;
+    Actor *luigi;
 
     gWorld->advance = ADVANCE_RUNNING;
 
@@ -1439,10 +1439,10 @@ static void splash_adv_turn_back(struct Actor *self)
     }
 }
 
-static void splash_adv_drop_start(struct Actor *self)
+static void splash_adv_drop_start(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(mario);
     if (mario->arrived)
@@ -1467,11 +1467,11 @@ static void splash_adv_drop_start(struct Actor *self)
 }
 
 /* Luigi has to throw Mario back up with B. */
-static void splash_adv_land_on_luigi(struct Actor *self)
+static void splash_adv_land_on_luigi(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 zLimit;
     s32 perFrame;
     s32 slowStart;
@@ -1600,11 +1600,11 @@ static void splash_adv_land_on_luigi(struct Actor *self)
     self->state = splash_adv_low_hit;
 }
 
-static void splash_adv_low_hit(struct Actor *self)
+static void splash_adv_low_hit(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     s32 result;
 
     path_step(mario);
@@ -1656,9 +1656,9 @@ static void splash_adv_low_hit(struct Actor *self)
     }
 }
 
-static void splash_adv_low_bounce(struct Actor *self)
+static void splash_adv_low_bounce(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_advance_flagged(mario);
     if (mario->arrived)
@@ -1683,9 +1683,9 @@ static void splash_adv_low_bounce(struct Actor *self)
     }
 }
 
-static void splash_adv_low_land(struct Actor *self)
+static void splash_adv_low_land(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(mario);
     if (mario->arrived)
@@ -1705,17 +1705,17 @@ static void splash_adv_low_land(struct Actor *self)
     }
 }
 
-static void splash_adv_low_return(struct Actor *self)
+static void splash_adv_low_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -1736,7 +1736,7 @@ static void splash_adv_low_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);
@@ -1757,11 +1757,11 @@ static void splash_adv_low_return(struct Actor *self)
     }
 }
 
-static void splash_adv_launch(struct Actor *self)
+static void splash_adv_launch(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     play_sound(SE_LIFT_OFF, -1);
     effect_spawn_at(EFFECT_TOSS, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL, mario->pos.z / ONE_PIXEL,
@@ -1789,10 +1789,10 @@ static void splash_adv_launch(struct Actor *self)
     self->state = splash_adv_rise;
 }
 
-static void splash_adv_rise(struct Actor *self)
+static void splash_adv_rise(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(mario);
 
@@ -1817,10 +1817,10 @@ static void splash_adv_rise(struct Actor *self)
     }
 }
 
-static void splash_adv_dive_start(struct Actor *self)
+static void splash_adv_dive_start(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
 
     path_advance_flagged(mario);
     if (mario->arrived)
@@ -1836,11 +1836,11 @@ static void splash_adv_dive_start(struct Actor *self)
     }
 }
 
-static void splash_adv_dive(struct Actor *self)
+static void splash_adv_dive(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 pressEnd;
     s32 pathEnd;
     s32 perFrame;
@@ -1986,9 +1986,9 @@ static void splash_adv_dive(struct Actor *self)
     self->state = splash_adv_bounce_off;
 }
 
-static void splash_adv_bounce_off(struct Actor *self)
+static void splash_adv_bounce_off(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -2011,9 +2011,9 @@ static void splash_adv_bounce_off(struct Actor *self)
     }
 }
 
-static void splash_adv_tumble(struct Actor *self)
+static void splash_adv_tumble(Actor *self)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
@@ -2045,10 +2045,10 @@ static void splash_adv_tumble(struct Actor *self)
     }
 }
 
-static void splash_adv_return(struct Actor *self)
+static void splash_adv_return(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
@@ -2056,7 +2056,7 @@ static void splash_adv_return(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
+            ActorPart *home = luigi->part;
             path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(luigi, 0x400);
@@ -2077,7 +2077,7 @@ static void splash_adv_return(struct Actor *self)
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
+            ActorPart *home = mario->part;
             path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
                          -1);
             path_set_speed(mario, 0x400);

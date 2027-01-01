@@ -5,7 +5,7 @@
 
 struct Actor;
 
-u32 anuboo_beam(struct Actor *obj);
-u32 anuboo_beam_series(struct Actor *obj);
+u32 anuboo_beam(Actor *obj);
+u32 anuboo_beam_series(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_ANUBOO_H */

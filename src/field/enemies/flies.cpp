@@ -12,15 +12,15 @@
 #include "struct/map_units.h"
 #include "struct/room.h"
 
-static void fighter_fly_enter_wander(struct Room *room, struct Enemy *enemy);
-static void fly_start_hop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void super_fly_enter_wander(struct Room *room, struct Enemy *enemy);
-static void super_fly_enter_chase(struct Room *room, struct Enemy *enemy);
-static void super_fly_start_chase_hop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+static void fighter_fly_enter_wander(Room *room, Enemy *enemy);
+static void fly_start_hop(Room *room, Enemy *enemy, EnemySteps *steps);
+static void super_fly_enter_wander(Room *room, Enemy *enemy);
+static void super_fly_enter_chase(Room *room, Enemy *enemy);
+static void super_fly_start_chase_hop(Room *room, Enemy *enemy, EnemySteps *steps);
 
 /* Hops until both the move and the jump are over, then waits one of the four times and goes on with
  * steps->next. A bro is only noticed while it waits (ai.ready). */
-static void fly_hop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void fly_hop(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s32 done = 0;
 
@@ -64,7 +64,7 @@ static void fly_hop(struct Room *room, struct Enemy *enemy, struct EnemySteps *s
 }
 
 /* Wanders in hops. Goes for the bro once the active one is in its reach. */
-static void super_fly_wander(struct Room *room, struct Enemy *enemy)
+static void super_fly_wander(Room *room, Enemy *enemy)
 {
     s16 box[BOX_SIZE];
     u8 broIndex;
@@ -73,11 +73,11 @@ static void super_fly_wander(struct Room *room, struct Enemy *enemy)
 
     if (enemy->ai.ready)
     {
-        struct FieldObjWander *wander = &enemy->ai.params.wander;
+        FieldObjWander *wander = &enemy->ai.params.wander;
 
         if (room->find_able_bro(&broIndex))
         {
-            struct FieldObj *bro = *(room->entries + broIndex);
+            FieldObj *bro = *(room->entries + broIndex);
 
             box[BOX_LEFT] = wander->areaLeft;
             box[BOX_RIGHT] = wander->areaRight;
@@ -90,7 +90,7 @@ static void super_fly_wander(struct Room *room, struct Enemy *enemy)
 }
 
 /* Hops after the active bro until they have left its reach. */
-static void super_fly_chase(struct Room *room, struct Enemy *enemy)
+static void super_fly_chase(Room *room, Enemy *enemy)
 {
     s16 box[BOX_SIZE];
     u8 broIndex;
@@ -100,7 +100,7 @@ static void super_fly_chase(struct Room *room, struct Enemy *enemy)
     if (enemy->ai.ready && room->find_able_bro(&broIndex))
     {
         s16 *edge = enemy->ai.tables[AI_SENSOR];
-        struct FieldObj *bro = *(room->entries + broIndex);
+        FieldObj *bro = *(room->entries + broIndex);
 
         box[BOX_LEFT] = *edge * 16 + 8;
         edge++;
@@ -115,7 +115,7 @@ static void super_fly_chase(struct Room *room, struct Enemy *enemy)
 }
 
 /* Behaviour 10: a Fighter Fly. It hops around and never looks for a bro. */
-void fighter_fly_start(struct Room *room, struct Enemy *enemy)
+void fighter_fly_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
     enemy->ai.params.wander.edgeMargin = 1;
@@ -124,7 +124,7 @@ void fighter_fly_start(struct Room *room, struct Enemy *enemy)
     fighter_fly_enter_wander(room, enemy);
 }
 
-static void fighter_fly_enter_wander(struct Room *room, struct Enemy *enemy)
+static void fighter_fly_enter_wander(Room *room, Enemy *enemy)
 {
     enemy_load_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
@@ -135,7 +135,7 @@ static void fighter_fly_enter_wander(struct Room *room, struct Enemy *enemy)
 }
 
 /* Starts a hop, more often towards the bro (enemy_pick_dir_to_bro). */
-static void fly_start_hop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void fly_start_hop(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy_pick_wander_move(enemy, enemy_pick_dir_to_bro(room, enemy));
@@ -149,7 +149,7 @@ static void fly_start_hop(struct Room *room, struct Enemy *enemy, struct EnemySt
 }
 
 /* Behaviour 11: a Super Fly. */
-void super_fly_start(struct Room *room, struct Enemy *enemy)
+void super_fly_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
 
@@ -157,7 +157,7 @@ void super_fly_start(struct Room *room, struct Enemy *enemy)
     super_fly_enter_wander(room, enemy);
 }
 
-static void super_fly_enter_wander(struct Room *room, struct Enemy *enemy)
+static void super_fly_enter_wander(Room *room, Enemy *enemy)
 {
     enemy_load_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
@@ -167,7 +167,7 @@ static void super_fly_enter_wander(struct Room *room, struct Enemy *enemy)
     enemy->ai.state(room, enemy);
 }
 
-static void super_fly_enter_chase(struct Room *room, struct Enemy *enemy)
+static void super_fly_enter_chase(Room *room, Enemy *enemy)
 {
     enemy_load_wander(enemy, 21);
     enemy_load_area_bytes(enemy, 40);
@@ -177,7 +177,7 @@ static void super_fly_enter_chase(struct Room *room, struct Enemy *enemy)
     enemy->ai.state(room, enemy);
 }
 
-static void super_fly_start_chase_hop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void super_fly_start_chase_hop(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy_pick_move_around(enemy, room->entry_or_bro(ROOM_ACTIVE_BRO));

@@ -5,6 +5,6 @@
 
 struct Actor;
 
-s32 fawful_laser(struct Actor *obj);
+s32 fawful_laser(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_FAWFUL_LASER_H */

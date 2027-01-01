@@ -4,18 +4,18 @@
 #include "global.h"
 
 #include "struct/task.h"
-struct ChuckolaBro;
-struct ChuckolaGame;
-struct ChuckolaPair;
-struct ChuckolaRock;
-struct Chuckorok;
-struct ChuckolaDrawTask;
-struct MiniObj;
-struct MiniObjList;
-struct TimeBar;
+class ChuckolaBro;
+class ChuckolaGame;
+class ChuckolaPair;
+class ChuckolaRock;
+class Chuckorok;
+class ChuckolaDrawTask;
+class MiniObj;
+class MiniObjList;
+class TimeBar;
 struct Vec3;
 
-void chuckola_trail_step(struct MiniObj *trail, struct MiniObjList *list);
+void chuckola_trail_step(MiniObj *trail, MiniObjList *list);
 
 /* Draws the sprites of "Chuckola Bounce" each frame, whatever the game itself does; the game is its parent. */
 class ChuckolaDrawTask : public Task

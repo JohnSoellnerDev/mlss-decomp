@@ -24,27 +24,27 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-static void cackletta_bats_send(struct Actor *obj);
-static void bat_mario_start(struct Actor *obj);
-static void bat_luigi_start(struct Actor *obj);
-static void bat_middle_start(struct Actor *obj);
-static void cackletta_bats_start(struct Actor *obj);
-static void cackletta_bats_dissolve(struct Actor *obj);
-static void cackletta_bats_end(struct Actor *obj);
-static void bat_mario_hover(struct Actor *obj);
-static void bat_mario_near(struct Actor *obj);
-static void bat_mario_leave(struct Actor *obj);
-static void bat_luigi_hover(struct Actor *obj);
-static void bat_luigi_near(struct Actor *obj);
-static void bat_luigi_leave(struct Actor *obj);
-static void bat_middle_hover(struct Actor *obj);
-static void bat_middle_near(struct Actor *obj);
-static void bat_middle_dive(struct Actor *obj);
-static void bat_middle_leave(struct Actor *obj);
+static void cackletta_bats_send(Actor *obj);
+static void bat_mario_start(Actor *obj);
+static void bat_luigi_start(Actor *obj);
+static void bat_middle_start(Actor *obj);
+static void cackletta_bats_start(Actor *obj);
+static void cackletta_bats_dissolve(Actor *obj);
+static void cackletta_bats_end(Actor *obj);
+static void bat_mario_hover(Actor *obj);
+static void bat_mario_near(Actor *obj);
+static void bat_mario_leave(Actor *obj);
+static void bat_luigi_hover(Actor *obj);
+static void bat_luigi_near(Actor *obj);
+static void bat_luigi_leave(Actor *obj);
+static void bat_middle_hover(Actor *obj);
+static void bat_middle_near(Actor *obj);
+static void bat_middle_dive(Actor *obj);
+static void bat_middle_leave(Actor *obj);
 
 /* vx counts for the bats that fly at Mario, vy for those at Luigi: bats left << 8 | frames to the next. vz is
  * the time to the next bat that flies between them. */
-static void cackletta_bats_prepare(struct Actor *obj)
+static void cackletta_bats_prepare(Actor *obj)
 {
     s32 period;
     s32 phase;
@@ -77,11 +77,11 @@ static void cackletta_bats_prepare(struct Actor *obj)
     }
 }
 
-static void cackletta_bats_send(struct Actor *obj)
+static void cackletta_bats_send(Actor *obj)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *shot;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *shot;
     s32 delay;
 
     path_advance_flagged(obj);
@@ -141,7 +141,7 @@ static void cackletta_bats_send(struct Actor *obj)
     }
 }
 
-static void bat_mario_start(struct Actor *obj)
+static void bat_mario_start(Actor *obj)
 {
     obj->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL;
     obj->baseX = obj->pos.x;
@@ -161,11 +161,11 @@ static void bat_mario_start(struct Actor *obj)
     obj->state = bat_mario_hover;
 }
 
-static void bat_mario_dive(struct Actor *obj)
+static void bat_mario_dive(Actor *obj)
 {
     /* Down at the hero it is meant for; without one it only passes. */
-    struct Actor *const mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *partner = obj->target;
+    Actor *const mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *partner = obj->target;
 
     path_step(obj);
     if (obj->arrived)
@@ -183,7 +183,7 @@ static void bat_mario_dive(struct Actor *obj)
     }
 }
 
-static void bat_luigi_start(struct Actor *obj)
+static void bat_luigi_start(Actor *obj)
 {
     obj->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL;
     obj->baseX = obj->pos.x;
@@ -202,11 +202,11 @@ static void bat_luigi_start(struct Actor *obj)
     obj->state = bat_luigi_hover;
 }
 
-static void bat_luigi_dive(struct Actor *obj)
+static void bat_luigi_dive(Actor *obj)
 {
     /* Down at the hero it is meant for; without one it only passes. */
-    struct Actor *const luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *partner = obj->target;
+    Actor *const luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *partner = obj->target;
 
     path_step(obj);
     if (obj->arrived)
@@ -224,7 +224,7 @@ static void bat_luigi_dive(struct Actor *obj)
     }
 }
 
-static void bat_middle_start(struct Actor *obj)
+static void bat_middle_start(Actor *obj)
 {
     obj->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL;
     obj->baseX = obj->pos.x;
@@ -243,7 +243,7 @@ static void bat_middle_start(struct Actor *obj)
     obj->state = bat_middle_hover;
 }
 
-u32 cackletta_bats(struct Actor *obj)
+u32 cackletta_bats(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_bats_start;
@@ -252,7 +252,7 @@ u32 cackletta_bats(struct Actor *obj)
     return 1;
 }
 
-static void cackletta_bats_start(struct Actor *obj)
+static void cackletta_bats_start(Actor *obj)
 {
     sprite_set_action(obj, CACKLETTA_WRAPS_UP, SPRITE_CACKLETTA_FRONT, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -260,7 +260,7 @@ static void cackletta_bats_start(struct Actor *obj)
     obj->state = cackletta_bats_dissolve;
 }
 
-static void cackletta_bats_dissolve(struct Actor *obj)
+static void cackletta_bats_dissolve(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -275,7 +275,7 @@ static void cackletta_bats_dissolve(struct Actor *obj)
 }
 
 /* She does not come back. */
-static void cackletta_bats_end(struct Actor *obj)
+static void cackletta_bats_end(Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -284,9 +284,9 @@ static void cackletta_bats_end(struct Actor *obj)
     }
 }
 
-static void bat_mario_hover(struct Actor *obj)
+static void bat_mario_hover(Actor *obj)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(obj);
     if (obj->arrived)
@@ -301,9 +301,9 @@ static void bat_mario_hover(struct Actor *obj)
     }
 }
 
-static void bat_mario_near(struct Actor *obj)
+static void bat_mario_near(Actor *obj)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(obj);
     if (obj->arrived)
@@ -318,16 +318,16 @@ static void bat_mario_near(struct Actor *obj)
     }
 }
 
-static void bat_mario_leave(struct Actor *obj)
+static void bat_mario_leave(Actor *obj)
 {
     path_coarse_step(obj);
     if (obj->sprite->x + obj->boxMaxX <= 0)
         actor_release(obj);
 }
 
-static void bat_luigi_hover(struct Actor *obj)
+static void bat_luigi_hover(Actor *obj)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(obj);
     if (obj->arrived)
@@ -342,9 +342,9 @@ static void bat_luigi_hover(struct Actor *obj)
     }
 }
 
-static void bat_luigi_near(struct Actor *obj)
+static void bat_luigi_near(Actor *obj)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(obj);
     if (obj->arrived)
@@ -359,17 +359,17 @@ static void bat_luigi_near(struct Actor *obj)
     }
 }
 
-static void bat_luigi_leave(struct Actor *obj)
+static void bat_luigi_leave(Actor *obj)
 {
     path_coarse_step(obj);
     if (obj->sprite->x + obj->boxMaxX <= 0)
         actor_release(obj);
 }
 
-static void bat_middle_hover(struct Actor *obj)
+static void bat_middle_hover(Actor *obj)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(obj);
     if (obj->arrived)
@@ -384,10 +384,10 @@ static void bat_middle_hover(struct Actor *obj)
     }
 }
 
-static void bat_middle_near(struct Actor *obj)
+static void bat_middle_near(Actor *obj)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(obj);
     if (obj->arrived)
@@ -402,10 +402,10 @@ static void bat_middle_near(struct Actor *obj)
     }
 }
 
-static void bat_middle_dive(struct Actor *obj)
+static void bat_middle_dive(Actor *obj)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(obj);
     if (obj->arrived)
@@ -420,7 +420,7 @@ static void bat_middle_dive(struct Actor *obj)
     }
 }
 
-static void bat_middle_leave(struct Actor *obj)
+static void bat_middle_leave(Actor *obj)
 {
     path_coarse_step(obj);
     if (obj->sprite->x + obj->boxMaxX <= 0)

@@ -47,14 +47,14 @@ extern const u32 gFxPuffRing5TurnSmallStart[];
 extern const u32 gFxPuffRing5TurnLargeStart[];
 extern const u32 gFxPuffRing6TurnStart[];
 
-static void fx_puff_pair_tiny(struct PointModel *obj)
+static void fx_puff_pair_tiny(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -112,14 +112,14 @@ static void fx_puff_pair_tiny(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_puff_pair_small(struct PointModel *obj)
+static void fx_puff_pair_small(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -172,14 +172,14 @@ static void fx_puff_pair_small(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_puff_pair_medium(struct PointModel *obj)
+static void fx_puff_pair_medium(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -232,14 +232,14 @@ static void fx_puff_pair_medium(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_puff_pair_large(struct PointModel *obj)
+static void fx_puff_pair_large(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -292,15 +292,15 @@ static void fx_puff_pair_large(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_star_toss_shrink(struct PointModel *obj)
+static void fx_star_toss_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -346,15 +346,15 @@ static void fx_star_toss_shrink(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_toss_shrink_flip(struct PointModel *obj)
+static void fx_star_toss_shrink_flip(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -399,16 +399,16 @@ static void fx_star_toss_shrink_flip(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_circle4_spread(struct PointModel *obj)
+static void fx_star_circle4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -468,14 +468,14 @@ static void fx_star_circle4_spread(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_pair_spread(struct PointModel *obj)
+static void fx_star_pair_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -526,12 +526,12 @@ static void fx_star_pair_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_flame_wisp(struct PointModel *obj)
+static void fx_flame_wisp(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -567,12 +567,12 @@ static void fx_flame_wisp(struct PointModel *obj)
     *data = unused;
 }
 
-static void fx_star_fork(struct PointModel *obj)
+static void fx_star_fork(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -608,12 +608,12 @@ static void fx_star_fork(struct PointModel *obj)
     *data = unused;
 }
 
-static void fx_star_fork_flip(struct PointModel *obj)
+static void fx_star_fork_flip(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -649,12 +649,12 @@ static void fx_star_fork_flip(struct PointModel *obj)
     *data = unused;
 }
 
-static void fx_ice_drops(struct PointModel *obj)
+static void fx_ice_drops(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -690,14 +690,14 @@ static void fx_ice_drops(struct PointModel *obj)
     *data = unused;
 }
 
-static void fx_puff_ring5_spread(struct PointModel *obj)
+static void fx_puff_ring5_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -750,7 +750,7 @@ static void fx_puff_ring5_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_star_hoop5_spin_100(struct PointModel *obj)
+static void fx_star_hoop5_spin_100(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -758,10 +758,10 @@ static void fx_star_hoop5_spin_100(struct PointModel *obj)
     s32 shrink = *data++;
     s32 shrinkSpeed = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -830,7 +830,7 @@ static void fx_star_hoop5_spin_100(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_star_hoop5_spin_150(struct PointModel *obj)
+static void fx_star_hoop5_spin_150(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -838,10 +838,10 @@ static void fx_star_hoop5_spin_150(struct PointModel *obj)
     s32 shrink = *data++;
     s32 shrinkSpeed = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -910,7 +910,7 @@ static void fx_star_hoop5_spin_150(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_star_hoop6_spin_200(struct PointModel *obj)
+static void fx_star_hoop6_spin_200(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -918,10 +918,10 @@ static void fx_star_hoop6_spin_200(struct PointModel *obj)
     s32 shrink = *data++;
     s32 shrinkSpeed = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -990,14 +990,14 @@ static void fx_star_hoop6_spin_200(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_star_slide_100(struct PointModel *obj)
+static void fx_star_slide_100(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1041,14 +1041,14 @@ static void fx_star_slide_100(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_slide_100_flip(struct PointModel *obj)
+static void fx_star_slide_100_flip(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1092,14 +1092,14 @@ static void fx_star_slide_100_flip(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_slide_150(struct PointModel *obj)
+static void fx_star_slide_150(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1143,14 +1143,14 @@ static void fx_star_slide_150(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_slide_150_flip(struct PointModel *obj)
+static void fx_star_slide_150_flip(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1194,14 +1194,14 @@ static void fx_star_slide_150_flip(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_slide_200(struct PointModel *obj)
+static void fx_star_slide_200(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1245,14 +1245,14 @@ static void fx_star_slide_200(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_slide_200_flip(struct PointModel *obj)
+static void fx_star_slide_200_flip(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1296,11 +1296,11 @@ static void fx_star_slide_200_flip(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_rise(struct PointModel *obj)
+static void fx_star_rise(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1334,14 +1334,14 @@ static void fx_star_rise(struct PointModel *obj)
         gActiveObjList->oamCur = oam;
 }
 
-static void fx_star_rise_shrink(struct PointModel *obj)
+static void fx_star_rise_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1384,7 +1384,7 @@ static void fx_star_rise_shrink(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_puff_ring4_spin_125(struct PointModel *obj)
+static void fx_puff_ring4_spin_125(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -1392,10 +1392,10 @@ static void fx_puff_ring4_spin_125(struct PointModel *obj)
     s32 shrink = *data++;
     s32 shrinkSpeed = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1464,7 +1464,7 @@ static void fx_puff_ring4_spin_125(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_puff_ring6_spin(struct PointModel *obj)
+static void fx_puff_ring6_spin(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -1472,7 +1472,7 @@ static void fx_puff_ring6_spin(struct PointModel *obj)
     s32 spin = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1530,14 +1530,14 @@ static void fx_puff_ring6_spin(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_puff_shrink_100(struct PointModel *obj)
+static void fx_puff_shrink_100(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1581,14 +1581,14 @@ static void fx_puff_shrink_100(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_puff_shrink_125(struct PointModel *obj)
+static void fx_puff_shrink_125(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1632,14 +1632,14 @@ static void fx_puff_shrink_125(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_puff_shrink_150(struct PointModel *obj)
+static void fx_puff_shrink_150(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1683,14 +1683,14 @@ static void fx_puff_shrink_150(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_puff_shrink_175(struct PointModel *obj)
+static void fx_puff_shrink_175(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1734,7 +1734,7 @@ static void fx_puff_shrink_175(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_ring5_spin_100(struct PointModel *obj)
+static void fx_star_ring5_spin_100(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -1742,10 +1742,10 @@ static void fx_star_ring5_spin_100(struct PointModel *obj)
     s32 shrink = *data++;
     s32 shrinkSpeed = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1814,7 +1814,7 @@ static void fx_star_ring5_spin_100(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_star_ring5_spin_175(struct PointModel *obj)
+static void fx_star_ring5_spin_175(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -1822,10 +1822,10 @@ static void fx_star_ring5_spin_175(struct PointModel *obj)
     s32 shrink = *data++;
     s32 shrinkSpeed = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1894,7 +1894,7 @@ static void fx_star_ring5_spin_175(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_star_ring5_spin_200(struct PointModel *obj)
+static void fx_star_ring5_spin_200(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -1902,10 +1902,10 @@ static void fx_star_ring5_spin_200(struct PointModel *obj)
     s32 shrink = *data++;
     s32 shrinkSpeed = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1974,7 +1974,7 @@ static void fx_star_ring5_spin_200(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_puff_ring5_spin_125(struct PointModel *obj)
+static void fx_puff_ring5_spin_125(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -1982,10 +1982,10 @@ static void fx_puff_ring5_spin_125(struct PointModel *obj)
     s32 shrink = *data++;
     s32 shrinkSpeed = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2054,7 +2054,7 @@ static void fx_puff_ring5_spin_125(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_puff_ring4_spin_150(struct PointModel *obj)
+static void fx_puff_ring4_spin_150(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -2062,10 +2062,10 @@ static void fx_puff_ring4_spin_150(struct PointModel *obj)
     s32 shrink = *data++;
     s32 shrinkSpeed = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2134,7 +2134,7 @@ static void fx_puff_ring4_spin_150(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_puff_ring5_spin_175(struct PointModel *obj)
+static void fx_puff_ring5_spin_175(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -2142,10 +2142,10 @@ static void fx_puff_ring5_spin_175(struct PointModel *obj)
     s32 shrink = *data++;
     s32 shrinkSpeed = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2214,7 +2214,7 @@ static void fx_puff_ring5_spin_175(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_puff_ring5_turn_small(struct PointModel *obj)
+static void fx_puff_ring5_turn_small(PointModel *obj)
 {
     /* A ring that turns slowly as it spreads. */
     u32 *data = obj->data;
@@ -2223,7 +2223,7 @@ static void fx_puff_ring5_turn_small(struct PointModel *obj)
     s32 spin = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2282,7 +2282,7 @@ static void fx_puff_ring5_turn_small(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_puff_ring5_turn_large(struct PointModel *obj)
+static void fx_puff_ring5_turn_large(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -2290,7 +2290,7 @@ static void fx_puff_ring5_turn_large(struct PointModel *obj)
     s32 spin = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2349,7 +2349,7 @@ static void fx_puff_ring5_turn_large(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_puff_ring6_turn(struct PointModel *obj)
+static void fx_puff_ring6_turn(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -2357,7 +2357,7 @@ static void fx_puff_ring6_turn(struct PointModel *obj)
     s32 spin = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;

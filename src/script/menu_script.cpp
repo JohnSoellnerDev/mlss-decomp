@@ -57,11 +57,11 @@ enum MenuSpriteValue
  * MENU_VAR_SLOT), the texts and the emotes over the sprites. */
 void MenuScript::run()
 {
-    struct MenuScriptState *state = this->state;
+    MenuScriptState *state = this->state;
     u8 *cur = &state->curThread;
-    struct ScriptThread *thread;
-    struct ScriptThread *end;
-    struct Emote *emote;
+    ScriptThread *thread;
+    ScriptThread *end;
+    Emote *emote;
     s16 i;
 
     state->spriteAdded = 0;
@@ -93,7 +93,7 @@ void MenuScript::run()
             {
                 if (emote->follow != 0)
                 {
-                    struct TweenEntry *tween = &((struct PauseMenu *)parent)->tweens[emote->object];
+                    TweenEntry *tween = &((PauseMenu *)parent)->tweens[emote->object];
 
                     emote->offsetX = tween->x / ONE_PIXEL;
                     emote->offsetY = tween->y / ONE_PIXEL - tween->height;
@@ -111,14 +111,14 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
 {
     s16 tailX = x;
     u16 flags = 9; /* frame style 1, tail style 1 */
-    u32 number = ((struct Room *)parent)->leader;
-    struct FieldObj *leader = *(((struct Room *)parent)->entries + number);
+    u32 number = ((Room *)parent)->leader;
+    FieldObj *leader = *(((Room *)parent)->entries + number);
     s32 leadX;
     s32 leadY;
     s32 cols;
     s32 tailOfs;
 
-    ((struct Room *)parent)->entry_screen_pos(number, &leadX, &leadY);
+    ((Room *)parent)->entry_screen_pos(number, &leadX, &leadY);
 
     /* Puts the box on the side of the speaker away from the leader at (leadX, leadY). When there is no room,
      * it is on the leader's side, and its tail slanted when it would be over the leader. */
@@ -250,7 +250,7 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
 /* Makes the script's task; from now on scripts are read with the menu's command table. */
 MenuScript::MenuScript(u32 prio, const char *tag) : Task(prio, tag)
 {
-    struct MenuScriptState *state;
+    MenuScriptState *state;
 
     text = NULL;
     emotes = NULL;
@@ -290,11 +290,11 @@ MenuScript::~MenuScript()
 
 /* Sets up the texts (their graphics at vramAddr) and emotes of the script. Unless keepTweens is set the
  * screen's sprites belong to the script and are cleared. Returns the heap of the texts. */
-struct TileHeap *MenuScript::init_text(u8 layer, u8 pal, u32 vramAddr, u32 textSize, u16 *gfx, u16 bgArg,
-                                       u32 timerTile, u8 timerPalette, u8 keepTweens)
+TileHeap *MenuScript::init_text(u8 layer, u8 pal, u32 vramAddr, u32 textSize, u16 *gfx, u16 bgArg,
+                                u32 timerTile, u8 timerPalette, u8 keepTweens)
 {
-    struct MenuScriptState *state = this->state;
-    struct TextLayer *text;
+    MenuScriptState *state = this->state;
+    TextLayer *text;
 
     gScreenTimer->tile = timerTile;
     gScreenTimer->palette = timerPalette;
@@ -307,10 +307,10 @@ struct TileHeap *MenuScript::init_text(u8 layer, u8 pal, u32 vramAddr, u32 textS
 
     if (keepTweens == 0)
     {
-        struct TweenEntry *slot;
+        TweenEntry *slot;
         s16 count;
 
-        for (count = 12, slot = ((struct PauseMenu *)parent)->tweens; count > 0; count--, slot++)
+        for (count = 12, slot = ((PauseMenu *)parent)->tweens; count > 0; count--, slot++)
         {
             slot->sprite = NULL;
             slot->speed = 0x100;
@@ -325,7 +325,7 @@ struct TileHeap *MenuScript::init_text(u8 layer, u8 pal, u32 vramAddr, u32 textS
 void MenuScript::update_waits()
 {
     s16 i;
-    struct ScriptThread *thread;
+    ScriptThread *thread;
 
     for (i = 1, thread = state->threads; i > 0; i--, thread++)
     {
@@ -353,7 +353,7 @@ void MenuScript::reset()
     if (state->usesTweens)
     {
         s16 count = 12;
-        struct TweenEntry *tween = ((struct PauseMenu *)parent)->tweens;
+        TweenEntry *tween = ((PauseMenu *)parent)->tweens;
 
         for (; count > 0; tween++, count--)
         {
@@ -398,7 +398,7 @@ void MenuScript::freeze()
     if (state->usesTweens)
     {
         s16 count = 12;
-        struct TweenEntry *tween = ((struct PauseMenu *)parent)->tweens;
+        TweenEntry *tween = ((PauseMenu *)parent)->tweens;
 
         for (; count > 0; tween++, count--)
         {
@@ -424,16 +424,16 @@ u8 MenuScript::mode()
     return state->mode;
 }
 
-void MenuScript::step_move(struct ScriptThread *thread, u8 slot)
+void MenuScript::step_move(ScriptThread *thread, u8 slot)
 {
-    if (((struct PauseMenu *)parent)->tween_step(slot) == 1)
+    if (((PauseMenu *)parent)->tween_step(slot) == 1)
         thread->flags ^= SCRIPT_WAIT_MOVE;
 }
 
 /* SCRIPT_WAIT_ANIM: once the animation has played waitTimer times the sprite stands still. */
-void MenuScript::count_anim(struct ScriptThread *thread, u8 index)
+void MenuScript::count_anim(ScriptThread *thread, u8 index)
 {
-    struct Sprite *obj = ((struct PauseMenu *)parent)->tweens[index].sprite;
+    Sprite *obj = ((PauseMenu *)parent)->tweens[index].sprite;
 
     obj->endMode = ANIM_HOLD_LAST;
 
@@ -452,7 +452,7 @@ void MenuScript::count_anim(struct ScriptThread *thread, u8 index)
 void MenuScript::clear_threads()
 {
     s16 count = 13;
-    struct ScriptThread *thread = state->threads;
+    ScriptThread *thread = state->threads;
 
     for (; count > 0; thread++, count--)
         gMemFill(0, thread, sizeof *thread);
@@ -462,7 +462,7 @@ void MenuScript::clear_threads()
 void MenuScript::free_sprites()
 {
     s16 count = state->spriteCount;
-    struct Sprite **sprite = state->sprites;
+    Sprite **sprite = state->sprites;
 
     for (; count > 0; count--, sprite++)
     {
@@ -478,7 +478,7 @@ void MenuScript::free_sprites()
 }
 
 /* Runs commands of a thread until one waits. Returns false when it has no script. */
-bool MenuScript::run_thread(struct ScriptThread *thread)
+bool MenuScript::run_thread(ScriptThread *thread)
 {
     s32 args[13];
 
@@ -499,8 +499,8 @@ bool MenuScript::run_thread(struct ScriptThread *thread)
  * there is none. */
 void MenuScript::menu_slot_save_sprite(u8 index)
 {
-    struct TweenEntry *entry = &((struct PauseMenu *)parent)->tweens[index];
-    struct Sprite *sprite = entry->sprite;
+    TweenEntry *entry = &((PauseMenu *)parent)->tweens[index];
+    Sprite *sprite = entry->sprite;
 
     if (sprite != NULL)
     {
@@ -524,8 +524,8 @@ void MenuScript::menu_slot_save_sprite(u8 index)
 
 void MenuScript::menu_slot_restore_sprite(u8 idx)
 {
-    struct TweenEntry *entry = &((struct PauseMenu *)parent)->tweens[idx];
-    struct Sprite *node = entry->sprite;
+    TweenEntry *entry = &((PauseMenu *)parent)->tweens[idx];
+    Sprite *node = entry->sprite;
 
     node->depth = entry->savedDepth;
     node->animSpeed = entry->savedAnimSpeed;
@@ -537,16 +537,16 @@ void MenuScript::menu_slot_restore_sprite(u8 idx)
 
 /* Returns 0 when the thread has a command to run. At the end of its script its caller goes on and the queued
  * script starts; without one the thread stops. */
-bool MenuScript::next_command(struct ScriptThread *thread)
+bool MenuScript::next_command(ScriptThread *thread)
 {
-    struct MenuScriptState *state;
+    MenuScriptState *state;
 
     if (thread->pc != thread->end)
         return false;
 
     if (thread->flags & SCRIPT_RESUME_CALLER)
     {
-        struct ScriptThread *caller = &this->state->threads[thread->caller];
+        ScriptThread *caller = &this->state->threads[thread->caller];
 
         caller->flags &= ~SCRIPT_PAUSED;
         thread->flags &= ~SCRIPT_RESUME_CALLER;
@@ -578,7 +578,7 @@ bool MenuScript::next_command(struct ScriptThread *thread)
 }
 
 /* Runs the command the thread has read. Returns 0 when the thread waits. */
-s8 MenuScript::run_command(struct ScriptThread *thread, s32 *args)
+s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
 {
     switch (thread->command)
     {
@@ -755,9 +755,9 @@ s8 MenuScript::run_command(struct ScriptThread *thread, s32 *args)
 
 /* Starts a script in the thread of sprite args[1] (args[0]: enum ScriptStart, args[2]: its address, or the
  * end of what is here). */
-u32 MenuScript::cmd_menu_start_slot_script(struct ScriptThread *thread, s32 *args, u8 caller)
+u32 MenuScript::cmd_menu_start_slot_script(ScriptThread *thread, s32 *args, u8 caller)
 {
-    struct ScriptThread *slot = &(state->threads + args[1])[1];
+    ScriptThread *slot = &(state->threads + args[1])[1];
     u32 flags = SCRIPT_RUNNING;
 
     if (args[0] & START_AND_WAIT)
@@ -811,16 +811,16 @@ u32 MenuScript::cmd_own_set_shown(void *unused, s32 *args)
     {
     case MENU_SPRITE_HIDDEN:
     case MENU_SPRITE_SHOWN:
-        ((struct PauseMenu *)parent)->tweens[state->curThread - 1].shown = args[0] & 1;
+        ((PauseMenu *)parent)->tweens[state->curThread - 1].shown = args[0] & 1;
         break;
     case MENU_SPRITE_FRONT:
-        ((struct PauseMenu *)parent)->tweens[state->curThread - 1].sprite->depth = 0;
+        ((PauseMenu *)parent)->tweens[state->curThread - 1].sprite->depth = 0;
         break;
     case MENU_SPRITE_BACK:
-        ((struct PauseMenu *)parent)->tweens[state->curThread - 1].sprite->depth = DEPTH_BACK;
+        ((PauseMenu *)parent)->tweens[state->curThread - 1].sprite->depth = DEPTH_BACK;
         break;
     case MENU_SPRITE_MIDDLE:
-        ((struct PauseMenu *)parent)->tweens[state->curThread - 1].sprite->depth = DEPTH_MIDDLE;
+        ((PauseMenu *)parent)->tweens[state->curThread - 1].sprite->depth = DEPTH_MIDDLE;
         break;
     }
 
@@ -838,26 +838,26 @@ u32 MenuScript::cmd_menu_own_set_value(void *unused, s32 *args)
     case MENU_SPRITE_SPEED:
 
         if (*args & ARG_FRACTION)
-            (((struct PauseMenu *)parent)->tweens[index]).speed = (*args & ARG_FRACTION_MASK) << 4;
+            (((PauseMenu *)parent)->tweens[index]).speed = (*args & ARG_FRACTION_MASK) << 4;
         else
-            ((struct PauseMenu *)parent)->tweens[index].speed = *args * ONE_PIXEL;
+            ((PauseMenu *)parent)->tweens[index].speed = *args * ONE_PIXEL;
 
         break;
 
     case MENU_SPRITE_ANIM_SPEED:
 
         if (*args & ARG_FRACTION)
-            (((struct PauseMenu *)parent)->tweens[index]).sprite->animSpeed = *args & ARG_FRACTION_MASK;
+            (((PauseMenu *)parent)->tweens[index]).sprite->animSpeed = *args & ARG_FRACTION_MASK;
         else
-            ((struct PauseMenu *)parent)->tweens[index].sprite->animSpeed = *args << 4;
+            ((PauseMenu *)parent)->tweens[index].sprite->animSpeed = *args << 4;
 
         break;
 
     case MENU_SPRITE_BEFORE:
     {
-        struct Sprite *sprite = ((struct PauseMenu *)parent)->tweens[index].sprite;
+        Sprite *sprite = ((PauseMenu *)parent)->tweens[index].sprite;
 
-        depth = ((struct PauseMenu *)parent)->tweens[*args].sprite->depth;
+        depth = ((PauseMenu *)parent)->tweens[*args].sprite->depth;
         if (depth != 0)
             sprite->depth = depth - 1;
         break;
@@ -865,21 +865,21 @@ u32 MenuScript::cmd_menu_own_set_value(void *unused, s32 *args)
 
     case MENU_SPRITE_BEHIND:
     {
-        struct Sprite *sprite = ((struct PauseMenu *)parent)->tweens[index].sprite;
+        Sprite *sprite = ((PauseMenu *)parent)->tweens[index].sprite;
 
-        depth = ((struct PauseMenu *)parent)->tweens[*args].sprite->depth;
+        depth = ((PauseMenu *)parent)->tweens[*args].sprite->depth;
         if (depth > DEPTH_BACK) /* BUG: probably meant was < */
             sprite->depth = depth + 1;
         break;
     }
 
     case MENU_SPRITE_HEIGHT:
-        ((struct PauseMenu *)parent)->tweens[index].height = *args;
+        ((PauseMenu *)parent)->tweens[index].height = *args;
         break;
 
     case MENU_SPRITE_PRIORITY:
     {
-        struct Sprite *sprite = ((struct PauseMenu *)parent)->tweens[index].sprite;
+        Sprite *sprite = ((PauseMenu *)parent)->tweens[index].sprite;
 
         sprite->prio0 = sprite->prio1 = *args;
         break;
@@ -899,17 +899,17 @@ u32 MenuScript::cmd_menu_slot_set_value(void *unused, s32 *args)
     case 0:
 
         if (*args & ARG_FRACTION)
-            (((struct PauseMenu *)parent)->tweens[index]).speed = (*args & ARG_FRACTION_MASK) << 4;
+            (((PauseMenu *)parent)->tweens[index]).speed = (*args & ARG_FRACTION_MASK) << 4;
         else
-            ((struct PauseMenu *)parent)->tweens[index].speed = *args * ONE_PIXEL;
+            ((PauseMenu *)parent)->tweens[index].speed = *args * ONE_PIXEL;
 
         break;
     case 1:
 
         if (*args & ARG_FRACTION)
-            (((struct PauseMenu *)parent)->tweens[index]).sprite->animSpeed = *args & ARG_FRACTION_MASK;
+            (((PauseMenu *)parent)->tweens[index]).sprite->animSpeed = *args & ARG_FRACTION_MASK;
         else
-            ((struct PauseMenu *)parent)->tweens[index].sprite->animSpeed = *args << 4;
+            ((PauseMenu *)parent)->tweens[index].sprite->animSpeed = *args << 4;
 
         break;
     }
@@ -919,18 +919,18 @@ u32 MenuScript::cmd_menu_slot_set_value(void *unused, s32 *args)
 
 /* Gives sprite args[0] graphics args[1] and animation args[2], mirrored with args[3]; it plays args[4] times
  * while the script waits (0: the script goes on). */
-u32 MenuScript::cmd_menu_slot_play_sprite_anim(struct ScriptThread *thread, s32 *args)
+u32 MenuScript::cmd_menu_slot_play_sprite_anim(ScriptThread *thread, s32 *args)
 {
-    struct Sprite *sprite;
+    Sprite *sprite;
 
     menu_slot_save_sprite(args[0]);
-    ((struct PauseMenu *)parent)->tween_set_sprite(args[0], args[1]);
-    ((struct PauseMenu *)parent)->tween_set_anim(args[0], args[2], 0);
+    ((PauseMenu *)parent)->tween_set_sprite(args[0], args[1]);
+    ((PauseMenu *)parent)->tween_set_anim(args[0], args[2], 0);
     menu_slot_restore_sprite(args[0]);
-    sprite = ((struct PauseMenu *)parent)->tweens[args[0]].sprite;
+    sprite = ((PauseMenu *)parent)->tweens[args[0]].sprite;
     sprite->hold = 0;
 
-    struct Sprite *spr = sprite;
+    Sprite *spr = sprite;
     u32 flag = args[3];
     spr->flipX = flag;
 
@@ -940,7 +940,7 @@ u32 MenuScript::cmd_menu_slot_play_sprite_anim(struct ScriptThread *thread, s32 
 /* Moves the sprite; the thread waits until it is there.
  * args: inCells, flags (bit 0: relative, above it: enum MenuTweenMode), x, y, speed (a speed argument
  * (TWEEN_AT_SPEED) or the number of frames) */
-u32 MenuScript::cmd_menu_own_move(struct ScriptThread *thread, s32 *args)
+u32 MenuScript::cmd_menu_own_move(ScriptThread *thread, s32 *args)
 {
     s32 mode = (args[1] >> 1) & 3;
     s32 relative = args[1] & 1;
@@ -960,10 +960,10 @@ u32 MenuScript::cmd_menu_own_move(struct ScriptThread *thread, s32 *args)
             args[4] *= ONE_PIXEL;
 
         if (args[4] != 0)
-            (((struct PauseMenu *)parent)->tweens[index]).speed = args[4];
+            (((PauseMenu *)parent)->tweens[index]).speed = args[4];
     }
 
-    ((struct PauseMenu *)parent)->tween_move_to(index, mode, relative, args[2], args[3], args[4]);
+    ((PauseMenu *)parent)->tween_move_to(index, mode, relative, args[2], args[3], args[4]);
     thread->flags |= SCRIPT_WAIT_MOVE;
     return 0;
 }
@@ -991,25 +991,25 @@ u32 MenuScript::cmd_menu_own_set_position(void *unused, s32 *args)
 
     if (args[0] & 1)
     {
-        baseX = ((struct PauseMenu *)parent)->tweens[index].x;
-        baseY = ((struct PauseMenu *)parent)->tweens[index].y;
+        baseX = ((PauseMenu *)parent)->tweens[index].x;
+        baseY = ((PauseMenu *)parent)->tweens[index].y;
     }
     else
     {
         baseX = baseY = 0;
     }
 
-    ((struct PauseMenu *)parent)->tweens[index].x = args[1] * ONE_PIXEL + baseX;
-    ((struct PauseMenu *)parent)->tweens[index].y = args[2] * ONE_PIXEL + baseY;
-    ((struct PauseMenu *)parent)->tweens[index].sprite->x = args[1] + baseX / ONE_PIXEL;
-    ((struct PauseMenu *)parent)->tweens[index].sprite->y = args[2] + baseY / ONE_PIXEL;
+    ((PauseMenu *)parent)->tweens[index].x = args[1] * ONE_PIXEL + baseX;
+    ((PauseMenu *)parent)->tweens[index].y = args[2] * ONE_PIXEL + baseY;
+    ((PauseMenu *)parent)->tweens[index].sprite->x = args[1] + baseX / ONE_PIXEL;
+    ((PauseMenu *)parent)->tweens[index].sprite->y = args[2] + baseY / ONE_PIXEL;
 
     return 0;
 }
 
 /* Text args[0] in a box that points at sprite args[1]. args[2]: height and width (0: as wide as the text),
  * args[3]: its frame, tail and side. */
-u32 MenuScript::cmd_speech_box(struct TextLayer *unused1, void *unused2, s32 *args)
+u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
 {
     s32 x;
     s32 y;
@@ -1018,9 +1018,9 @@ u32 MenuScript::cmd_speech_box(struct TextLayer *unused1, void *unused2, s32 *ar
     u8 rows;
     u16 flags;
 
-    x = ((struct PauseMenu *)parent)->tweens[args[1]].x / ONE_PIXEL;
-    y = ((struct PauseMenu *)parent)->tweens[args[1]].y / ONE_PIXEL;
-    height = ((struct PauseMenu *)parent)->tweens[args[1]].height;
+    x = ((PauseMenu *)parent)->tweens[args[1]].x / ONE_PIXEL;
+    y = ((PauseMenu *)parent)->tweens[args[1]].y / ONE_PIXEL;
+    height = ((PauseMenu *)parent)->tweens[args[1]].height;
     tailX = x;
     rows = gTextBoxHeights[args[2] & 0xFF];
 
@@ -1182,9 +1182,8 @@ u32 MenuScript::cmd_own_show_emote(void *unused, s32 *args)
 
     if (args[2] != 0)
     {
-        x = ((struct PauseMenu *)parent)->tweens[index].x / ONE_PIXEL;
-        y = ((struct PauseMenu *)parent)->tweens[index].y / ONE_PIXEL -
-            ((struct PauseMenu *)parent)->tweens[index].height;
+        x = ((PauseMenu *)parent)->tweens[index].x / ONE_PIXEL;
+        y = ((PauseMenu *)parent)->tweens[index].y / ONE_PIXEL - ((PauseMenu *)parent)->tweens[index].height;
     }
 
     if (args[5] == EMOTE_USUAL_TIME)
@@ -1194,7 +1193,7 @@ u32 MenuScript::cmd_own_show_emote(void *unused, s32 *args)
     /* always: without a free slot it is NO_EMOTE */
     if (slot != 0x3F)
     {
-        struct Emote *emote = &emotes->entries[slot];
+        Emote *emote = &emotes->entries[slot];
 
         emote->offsetX = x;
         emote->offsetY = y;
@@ -1207,7 +1206,7 @@ u32 MenuScript::cmd_own_show_emote(void *unused, s32 *args)
 /* Pauses the script of sprite args[1] (args[0] = 0) or lets it go on (1). */
 u32 MenuScript::cmd_menu_pause_slot_script(void *unused, s32 *args)
 {
-    struct ScriptThread *slot = &state->threads[args[1]];
+    ScriptThread *slot = &state->threads[args[1]];
 
     switch (args[0])
     {
@@ -1223,9 +1222,9 @@ u32 MenuScript::cmd_menu_pause_slot_script(void *unused, s32 *args)
 }
 
 /* Waits until the script this thread started for sprite args[1] is over; args[0] != 0: for all sprites. */
-u32 MenuScript::cmd_menu_wait_slot_script(struct ScriptThread *thread, s32 *args, u8 caller)
+u32 MenuScript::cmd_menu_wait_slot_script(ScriptThread *thread, s32 *args, u8 caller)
 {
-    struct ScriptThread *slot = &state->threads[1];
+    ScriptThread *slot = &state->threads[1];
     u32 count = 12;
     s16 i;
 
@@ -1249,7 +1248,7 @@ u32 MenuScript::cmd_menu_wait_slot_script(struct ScriptThread *thread, s32 *args
 
 u32 MenuScript::cmd_slot_set_shown(void *unused, s32 *args)
 {
-    ((struct PauseMenu *)parent)->tweens[args[0]].shown = args[1];
+    ((PauseMenu *)parent)->tweens[args[0]].shown = args[1];
     return 1;
 }
 
@@ -1257,8 +1256,8 @@ u32 MenuScript::cmd_slot_set_shown(void *unused, s32 *args)
 u32 MenuScript::cmd_menu_stop_slot_script(void *unused, s32 *args)
 {
     u32 slot = args[0];
-    struct ScriptThread *thread = &(&state->threads[slot])[1];
-    struct Sprite *sprite = ((struct PauseMenu *)parent)->tweens[slot].sprite;
+    ScriptThread *thread = &(&state->threads[slot])[1];
+    Sprite *sprite = ((PauseMenu *)parent)->tweens[slot].sprite;
 
     thread->flags = 0;
     thread->pc = thread->end;
@@ -1274,16 +1273,16 @@ u32 MenuScript::cmd_start_side_script(void *unused, s32 *args)
     return 1;
 }
 
-u32 MenuScript::cmd_menu_own_play_sprite_anim(struct ScriptThread *thread, s32 *args)
+u32 MenuScript::cmd_menu_own_play_sprite_anim(ScriptThread *thread, s32 *args)
 {
     u8 slot = state->curThread - 1;
-    struct Sprite *spr;
+    Sprite *spr;
 
     menu_slot_save_sprite(slot);
-    ((struct PauseMenu *)parent)->tween_set_sprite(slot, args[0]);
-    ((struct PauseMenu *)parent)->tween_set_anim(slot, args[1], 0);
+    ((PauseMenu *)parent)->tween_set_sprite(slot, args[0]);
+    ((PauseMenu *)parent)->tween_set_anim(slot, args[1], 0);
     menu_slot_restore_sprite(slot);
-    spr = ((struct PauseMenu *)parent)->tweens[slot].sprite;
+    spr = ((PauseMenu *)parent)->tweens[slot].sprite;
     spr->hold = 0;
     u32 flag = args[2];
     spr->flipX = flag;
@@ -1296,26 +1295,26 @@ u32 MenuScript::cmd_menu_own_show_sprite_anim(void *unused, s32 *args)
     u8 index = state->curThread - 1;
 
     menu_slot_save_sprite(index);
-    ((struct PauseMenu *)parent)->tween_set_sprite(index, args[0]);
-    ((struct PauseMenu *)parent)->tween_set_anim(index, args[1], args[2]);
+    ((PauseMenu *)parent)->tween_set_sprite(index, args[0]);
+    ((PauseMenu *)parent)->tween_set_anim(index, args[1], args[2]);
     menu_slot_restore_sprite(index);
 
-    struct Sprite *spr = ((struct PauseMenu *)parent)->tweens[index].sprite;
+    Sprite *spr = ((PauseMenu *)parent)->tweens[index].sprite;
     u32 flag = args[3];
     spr->flipX = flag;
 
-    ((struct PauseMenu *)parent)->tweens[index].sprite->hold = 1;
+    ((PauseMenu *)parent)->tweens[index].sprite->hold = 1;
 
     return 1;
 }
 
-u32 MenuScript::cmd_menu_own_play_anim(struct ScriptThread *thread, s32 *args)
+u32 MenuScript::cmd_menu_own_play_anim(ScriptThread *thread, s32 *args)
 {
     u8 slot = state->curThread - 1;
-    struct Sprite *spr;
+    Sprite *spr;
 
-    ((struct PauseMenu *)parent)->tween_set_anim(slot, args[0], 0);
-    spr = ((struct PauseMenu *)parent)->tweens[slot].sprite;
+    ((PauseMenu *)parent)->tween_set_anim(slot, args[0], 0);
+    spr = ((PauseMenu *)parent)->tweens[slot].sprite;
     spr->hold = 0;
     u32 flag = args[1];
     spr->flipX = flag;
@@ -1328,13 +1327,13 @@ u32 MenuScript::cmd_menu_own_show_anim(void *unused, s32 *args)
 {
     u8 slot = state->curThread - 1;
 
-    ((struct PauseMenu *)parent)->tween_set_anim(slot, args[0], args[1]);
+    ((PauseMenu *)parent)->tween_set_anim(slot, args[0], args[1]);
 
-    struct Sprite *spr = ((struct PauseMenu *)parent)->tweens[slot].sprite;
+    Sprite *spr = ((PauseMenu *)parent)->tweens[slot].sprite;
     u32 flag = args[2];
     spr->flipX = flag;
 
-    ((struct PauseMenu *)parent)->tweens[slot].sprite->hold = 1;
+    ((PauseMenu *)parent)->tweens[slot].sprite->hold = 1;
 
     return 1;
 }
@@ -1343,26 +1342,26 @@ u32 MenuScript::cmd_menu_own_show_anim(void *unused, s32 *args)
 u32 MenuScript::cmd_menu_slot_show_sprite_anim(void *unused, s32 *args)
 {
     menu_slot_save_sprite(args[0]);
-    ((struct PauseMenu *)parent)->tween_set_sprite(args[0], args[1]);
-    ((struct PauseMenu *)parent)->tween_set_anim(args[0], args[2], args[3]);
+    ((PauseMenu *)parent)->tween_set_sprite(args[0], args[1]);
+    ((PauseMenu *)parent)->tween_set_anim(args[0], args[2], args[3]);
     menu_slot_restore_sprite(args[0]);
 
-    struct Sprite *spr = ((struct PauseMenu *)parent)->tweens[args[0]].sprite;
+    Sprite *spr = ((PauseMenu *)parent)->tweens[args[0]].sprite;
     u32 flag = args[4];
     spr->flipX = flag;
 
-    ((struct PauseMenu *)parent)->tweens[args[0]].sprite->hold = 1;
+    ((PauseMenu *)parent)->tweens[args[0]].sprite->hold = 1;
 
     return 1;
 }
 
 /* Sprite args[0] plays animation args[1], args[3] times while the script waits. */
-u32 MenuScript::cmd_menu_slot_play_anim(struct ScriptThread *thread, s32 *args)
+u32 MenuScript::cmd_menu_slot_play_anim(ScriptThread *thread, s32 *args)
 {
-    struct Sprite *spr;
+    Sprite *spr;
 
-    ((struct PauseMenu *)parent)->tween_set_anim(args[0], args[1], 0);
-    spr = ((struct PauseMenu *)parent)->tweens[args[0]].sprite;
+    ((PauseMenu *)parent)->tween_set_anim(args[0], args[1], 0);
+    spr = ((PauseMenu *)parent)->tweens[args[0]].sprite;
     u32 flag = args[2];
     spr->flipX = flag;
 
@@ -1374,13 +1373,13 @@ u32 MenuScript::cmd_menu_slot_play_anim(struct ScriptThread *thread, s32 *args)
 /* Sprite args[0] stands still in frame args[2] of animation args[1]. */
 u32 MenuScript::cmd_menu_slot_show_anim(void *unused, s32 *args)
 {
-    ((struct PauseMenu *)parent)->tween_set_anim(args[0], args[1], args[2]);
+    ((PauseMenu *)parent)->tween_set_anim(args[0], args[1], args[2]);
 
-    struct Sprite *spr = ((struct PauseMenu *)parent)->tweens[args[0]].sprite;
+    Sprite *spr = ((PauseMenu *)parent)->tweens[args[0]].sprite;
     u32 flag = args[3];
     spr->flipX = flag;
 
-    ((struct PauseMenu *)parent)->tweens[args[0]].sprite->hold = 1;
+    ((PauseMenu *)parent)->tweens[args[0]].sprite->hold = 1;
 
     return 1;
 }
@@ -1388,14 +1387,14 @@ u32 MenuScript::cmd_menu_slot_show_anim(void *unused, s32 *args)
 /* Sprite args[0] stands still in frame args[1] of its animation. */
 u32 MenuScript::cmd_menu_slot_show_frame(void *unused, s32 *args)
 {
-    ((struct PauseMenu *)parent)
-        ->tween_set_anim(args[0], ((struct PauseMenu *)parent)->tweens[args[0]].sprite->animCount, args[1]);
+    ((PauseMenu *)parent)
+        ->tween_set_anim(args[0], ((PauseMenu *)parent)->tweens[args[0]].sprite->animCount, args[1]);
 
-    struct Sprite *spr = ((struct PauseMenu *)parent)->tweens[args[0]].sprite;
+    Sprite *spr = ((PauseMenu *)parent)->tweens[args[0]].sprite;
     u32 flag = args[2];
     spr->flipX = flag;
 
-    ((struct PauseMenu *)parent)->tweens[args[0]].sprite->hold = 1;
+    ((PauseMenu *)parent)->tweens[args[0]].sprite->hold = 1;
 
     return 1;
 }
@@ -1403,7 +1402,7 @@ u32 MenuScript::cmd_menu_slot_show_frame(void *unused, s32 *args)
 /* Makes sprite args[0] so that its graphics are unpacked before they are needed. */
 u32 MenuScript::cmd_load_sprite(void *unused, s32 *args)
 {
-    struct Sprite *sprite = sprite_new(0, args[0], 1, -1, -1, -1, -1);
+    Sprite *sprite = sprite_new(0, args[0], 1, -1, -1, -1, -1);
 
     sprite_set_anim(sprite, 0, -1, NULL, 0);
     this->state->sprites[this->state->spriteCount++] = sprite;
@@ -1413,7 +1412,7 @@ u32 MenuScript::cmd_load_sprite(void *unused, s32 *args)
 }
 
 /* Waits until all graphics are unpacked. */
-u32 MenuScript::cmd_menu_wait_unpacking(struct ScriptThread *thread)
+u32 MenuScript::cmd_menu_wait_unpacking(ScriptThread *thread)
 {
     if (state->spriteAdded | gUnpackQueueCount)
     {
@@ -1425,7 +1424,7 @@ u32 MenuScript::cmd_menu_wait_unpacking(struct ScriptThread *thread)
 }
 
 /* Gives the screen back to the menu and returns from the script. */
-u32 MenuScript::cmd_menu_return(struct ScriptThread *thread, s32 *args)
+u32 MenuScript::cmd_menu_return(ScriptThread *thread, s32 *args)
 {
     state->mode = MENU_SCRIPT_RETURNED;
     return cmd_return(thread);
@@ -1436,10 +1435,10 @@ u32 MenuScript::cmd_show_cursor(void *unused, s32 *args)
     switch (*args)
     {
     case 0:
-        ((struct PauseMenu *)parent)->cursor_hide();
+        ((PauseMenu *)parent)->cursor_hide();
         break;
     case 1:
-        ((struct PauseMenu *)parent)->cursor_show();
+        ((PauseMenu *)parent)->cursor_show();
         break;
     }
 
@@ -1448,7 +1447,7 @@ u32 MenuScript::cmd_show_cursor(void *unused, s32 *args)
 
 /* Moves the sprite in a direction (ScriptCommands::direction_offset); args[3] is the mode, args[4] the speed or
  * time. */
-u32 MenuScript::cmd_menu_own_move_in_direction(struct ScriptThread *thread, s32 *args)
+u32 MenuScript::cmd_menu_own_move_in_direction(ScriptThread *thread, s32 *args)
 {
     s32 x;
     s32 y;
@@ -1457,16 +1456,16 @@ u32 MenuScript::cmd_menu_own_move_in_direction(struct ScriptThread *thread, s32 
 
     direction_offset(args, &x, &y, &z);
     args += 3;
-    ((struct PauseMenu *)parent)->tween_move_to(index, args[0] & 3, 1, x, y, args[1]);
+    ((PauseMenu *)parent)->tween_move_to(index, args[0] & 3, 1, x, y, args[1]);
     thread->flags |= SCRIPT_WAIT_MOVE;
 
     return 0;
 }
 
 /* Would wait for the screen and then let the script run again, but PauseMenu::return_0 never returns 1. */
-u32 MenuScript::cmd_wait_and_resume(struct ScriptThread *thread)
+u32 MenuScript::cmd_wait_and_resume(ScriptThread *thread)
 {
-    if (((struct PauseMenu *)parent)->return_0() != 1)
+    if (((PauseMenu *)parent)->return_0() != 1)
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -1480,17 +1479,17 @@ u32 MenuScript::cmd_wait_and_resume(struct ScriptThread *thread)
 u32 MenuScript::cmd_fade(void *unused, s32 *args)
 {
     if (*args & 1)
-        ((struct PauseMenu *)parent)->fade_out();
+        ((PauseMenu *)parent)->fade_out();
     else
-        ((struct PauseMenu *)parent)->fade_in();
+        ((PauseMenu *)parent)->fade_in();
 
     return 1;
 }
 
 /* Waits until the screen has faded. */
-u32 MenuScript::cmd_menu_wait_fade(struct ScriptThread *thread)
+u32 MenuScript::cmd_menu_wait_fade(ScriptThread *thread)
 {
-    if (((struct PauseMenu *)parent)->fade_busy())
+    if (((PauseMenu *)parent)->fade_busy())
     {
         thread->pc = thread->cmdStart;
         return 0;

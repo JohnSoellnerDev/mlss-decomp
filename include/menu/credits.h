@@ -4,8 +4,8 @@
 #include "global.h"
 
 #include "struct/task.h"
-struct Credits;
-struct Task;
+class Credits;
+class Task;
 
 /* Draws the sprites of the credits */
 class CreditsDrawTask : public Task

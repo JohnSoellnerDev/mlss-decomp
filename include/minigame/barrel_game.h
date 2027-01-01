@@ -8,6 +8,8 @@
 #include "struct/mini_obj.h"
 #include "struct/task.h"
 
+class BarrelDrawTask;
+
 /* The BG map with the board and the marks of the two cursors; off screen it has the arrows for the marks. */
 #define BOARD_MAP ((u16 *)BG_MAP(13))
 
@@ -101,22 +103,22 @@ enum BarrelPlayStep
 class BarrelGame : public Task
 {
 public:
-    struct MiniObjList *objs;
-    struct DialogWindow *window;
-    struct BarrelDrawTask *drawTask;
+    MiniObjList *objs;
+    DialogWindow *window;
+    BarrelDrawTask *drawTask;
 
-    struct BarrelMario *mario; /* slides columns */
-    struct BarrelLuigi *luigi; /* slides rows */
-    struct BarrelBoard *board;
-    struct BarrelMarks *marks;
-    struct Scroller *view;
-    struct BarrelClock *clock;
+    BarrelMario *mario; /* slides columns */
+    BarrelLuigi *luigi; /* slides rows */
+    BarrelBoard *board;
+    BarrelMarks *marks;
+    Scroller *view;
+    BarrelClock *clock;
 
-    struct Timer timer; /* of the fades */
-    u32 state;          /* enum BarrelGameState */
-    u32 step;           /* within the state: enum BarrelMenuStep, ... */
-    s32 bestScore;      /* since the minigame was entered */
-    u16 flags;          /* BARREL_GAME_* */
+    Timer timer;   /* of the fades */
+    u32 state;     /* enum BarrelGameState */
+    u32 step;      /* within the state: enum BarrelMenuStep, ... */
+    s32 bestScore; /* since the minigame was entered */
+    u16 flags;     /* BARREL_GAME_* */
 
     BarrelGame(u8 prio, const char *tag);
     virtual ~BarrelGame();

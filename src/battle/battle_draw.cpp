@@ -34,7 +34,7 @@ extern const s16 gEnemyBoxOffsets[];
 extern const s8 gEnemyBoxes[];
 
 /* Starts an action of a sprite; the depth, which sprite_set_anim changes, stays. */
-static void sprite_restart(struct Sprite *sprite, s32 action, s32 frame, s32 flip, s32 animSpeed, s32 hold)
+static void sprite_restart(Sprite *sprite, s32 action, s32 frame, s32 flip, s32 animSpeed, s32 hold)
 {
     u16 depth = sprite->depth;
 
@@ -51,12 +51,12 @@ static void sprite_restart(struct Sprite *sprite, s32 action, s32 frame, s32 fli
  * place of his usual one, and a bro at less than 15% of his HP stands differently. While one bro carries the
  * other both change to their sprites for that. An actor that is one of several parts changes all of them,
  * with their attached children. */
-void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
+void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
 {
-    struct Sprite *sprite;
-    struct ActorPart *node;
-    struct ActorPart *scan;
-    struct Actor *child;
+    Sprite *sprite;
+    ActorPart *node;
+    ActorPart *scan;
+    Actor *child;
     s32 animSpeed;
     s32 shownId;
     s32 restAction;
@@ -65,7 +65,7 @@ void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
     s32 ownId;
     s32 trippedId;
     s32 downId;
-    struct ActorPart *ring;
+    ActorPart *ring;
 
     if (obj->hold && obj->part->id < 0)
         return;
@@ -388,8 +388,8 @@ void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
     sprite_restart(sprite, action, frame, flip, animSpeed, hold);
 }
 
-static void sprite_set_pose(struct Sprite *sprite, s32 scaleX, s32 scaleY, s32 stretchX, s32 stretchY,
-                            s32 rotation, s32 flip, s32 endMode, s32 hold, s32 animSpeed)
+static void sprite_set_pose(Sprite *sprite, s32 scaleX, s32 scaleY, s32 stretchX, s32 stretchY, s32 rotation,
+                            s32 flip, s32 endMode, s32 hold, s32 animSpeed)
 {
     sprite->scaleX = scaleX;
     sprite->scaleY = scaleY;
@@ -403,12 +403,12 @@ static void sprite_set_pose(struct Sprite *sprite, s32 scaleX, s32 scaleY, s32 s
 }
 
 /* Gives the actor's scale, rotation, flip and speed to all parts of its ring and their attached children. */
-void sprite_copy_pose_to_ring(struct Actor *obj)
+void sprite_copy_pose_to_ring(Actor *obj)
 {
-    struct Sprite *part;
-    struct ActorPart *ring;
-    struct ActorPart *node;
-    struct Actor *child;
+    Sprite *part;
+    ActorPart *ring;
+    ActorPart *node;
+    Actor *child;
     s32 scaleX;
     s32 scaleY;
     s32 stretchX;
@@ -476,9 +476,9 @@ void sprite_copy_pose_to_ring(struct Actor *obj)
 
 /* Makes a sprite that shows animation `variant` of sprite id, with priority attr. mode 1: it is not put
  * on the active list. */
-struct Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode)
+Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode)
 {
-    struct Sprite *obj;
+    Sprite *obj;
 
     obj = sprite_new(0, id, mode, -1, -1, -1, -1);
     sprite_set_anim(obj, variant, -1, NULL, 0);
@@ -493,10 +493,10 @@ struct Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode)
 }
 
 /* Takes a sprite off the active list. */
-void sprite_list_remove(struct Sprite *node)
+void sprite_list_remove(Sprite *node)
 {
-    struct Sprite *next;
-    struct Sprite *prev;
+    Sprite *next;
+    Sprite *prev;
 
     if (node == NULL)
         return;
@@ -524,9 +524,9 @@ void sprite_list_remove(struct Sprite *node)
 }
 
 /* Puts a sprite at the front of the active list. */
-void sprite_list_push(struct Sprite *node)
+void sprite_list_push(Sprite *node)
 {
-    struct Sprite *head;
+    Sprite *head;
 
     if (node == NULL)
         return;
@@ -547,9 +547,9 @@ void sprite_list_push(struct Sprite *node)
 }
 
 /* Puts a sprite at the end of the active list. */
-void sprite_list_append(struct Sprite *node)
+void sprite_list_append(Sprite *node)
 {
-    struct Sprite *tail;
+    Sprite *tail;
 
     if (node == NULL)
         return;
@@ -571,9 +571,9 @@ void sprite_list_append(struct Sprite *node)
 
 /* Puts a sprite on the active list in front of `other`. This and the two functions below do nothing when
  * it is on the list already. */
-void sprite_list_insert_before(struct Sprite *node, struct Sprite *other)
+void sprite_list_insert_before(Sprite *node, Sprite *other)
 {
-    struct Sprite *prev;
+    Sprite *prev;
 
     if (node == NULL)
         return;
@@ -595,10 +595,10 @@ void sprite_list_insert_before(struct Sprite *node, struct Sprite *other)
 }
 
 /* Puts a sprite in the place of another one on the active list. */
-void sprite_list_replace(struct Sprite *node, struct Sprite *replacement)
+void sprite_list_replace(Sprite *node, Sprite *replacement)
 {
-    struct Sprite *next = node->next;
-    struct Sprite *prev = node->prev;
+    Sprite *next = node->next;
+    Sprite *prev = node->prev;
 
     node->next = NULL;
     node->prev = NULL;
@@ -617,7 +617,7 @@ void sprite_list_replace(struct Sprite *node, struct Sprite *replacement)
 }
 
 /* How many OBJs the current picture of a sprite has. */
-u32 sprite_count_parts(struct Sprite *sprite)
+u32 sprite_count_parts(Sprite *sprite)
 {
     u8 *cell = sprite->cellData;
     u8 count = cell[0];
@@ -628,7 +628,7 @@ u32 sprite_count_parts(struct Sprite *sprite)
 }
 
 /* Puts an OBJ at a place on the screen, or marks it as not visible (attr3 = 1) when it lies outside. */
-void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
+void oam_node_set_position(OamNode *node, s32 x, s32 y)
 {
     s32 w;
     s32 h;
@@ -648,7 +648,7 @@ void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
 }
 
 /* Puts an OBJ at a point of the battle. */
-void oam_node_place_at(struct OamNode *node, s32 x, s32 y, s32 h)
+void oam_node_place_at(OamNode *node, s32 x, s32 y, s32 h)
 {
     s32 pos[3];
 
@@ -786,9 +786,9 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
 /* Gives the actor its box for touching others in the current frame of its sprite. A frame can have
  * several boxes: index 0 is the first one, and the function returns the index of the next, or -1 after
  * the last. Only the sprites of the bros and the enemies have boxes. */
-s32 actor_load_touch_box(struct Actor *obj, s32 index)
+s32 actor_load_touch_box(Actor *obj, s32 index)
 {
-    struct Sprite *sprite;
+    Sprite *sprite;
     const s8 *row;
     s32 sx;
     s32 sy;
@@ -880,7 +880,7 @@ s32 actor_load_touch_box(struct Actor *obj, s32 index)
 void menu_palette_give_back(void)
 {
     s32 i;
-    struct Sprite *obj;
+    Sprite *obj;
 
     if (gWorld->refreshPalette)
     {
@@ -989,7 +989,7 @@ s32 measure_text(u32 index, u8 *text, s32 spacing)
 
 /* How an enemy takes a jump, a hammer or a hand attack of the bros (enum SoloAttack): enum PartReaction, -1
  * for other kinds. */
-s32 part_reaction_to(struct ActorPart *part, s32 kind)
+s32 part_reaction_to(ActorPart *part, s32 kind)
 {
     s32 reaction = part->tmpl->reaction;
 
@@ -1008,7 +1008,7 @@ s32 part_reaction_to(struct ActorPart *part, s32 kind)
 
 /* Copies tiles within a sprite's graphics, as the three numbers at gLightShapePoints[row] say: count,
  * source, destination. A negative source clears the destination instead. */
-void sprite_move_tiles(struct Sprite *sprite, u32 row)
+void sprite_move_tiles(Sprite *sprite, u32 row)
 {
     u8 *tiles;
     const s16 *entry;
@@ -1039,7 +1039,7 @@ void sprite_move_tiles(struct Sprite *sprite, u32 row)
 }
 
 /* The height of the top of a battler, in pixels. */
-s32 part_height(struct ActorPart *part)
+s32 part_height(ActorPart *part)
 {
     return part->setup->ofsZ;
 }

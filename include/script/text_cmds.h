@@ -3,6 +3,6 @@
 
 #include "global.h"
 
-struct TextLayer;
+class TextLayer;
 
 #endif /* GUARD_SCRIPT_TEXT_CMDS_H */

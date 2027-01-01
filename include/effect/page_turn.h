@@ -5,6 +5,6 @@
 
 struct TaskNode;
 
-struct TaskNode *page_turn_start_swapped(s32 dir);
+TaskNode *page_turn_start_swapped(s32 dir);
 
 #endif /* GUARD_EFFECT_PAGE_TURN_H */

@@ -41,44 +41,44 @@ enum PoppleSound
 #define STOLEN_ITEM_MASK 0x7F
 #define STOLEN_NOTHING   0xFF
 
-static void popple_steal_show_loot(struct Actor *obj);
-static void popple_steal_walk_home(struct Actor *obj);
-static s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 face);
-static void popple_steal_wait(struct Actor *obj);
-static void popple_use_item_take(struct Actor *obj);
-static void popple_use_item_wind_up(struct Actor *obj);
-static void popple_use_item_swing(struct Actor *obj);
-static void popple_use_item_toss(struct Actor *obj);
-static void popple_use_item_end(struct Actor *obj);
-static void actor_toss_used_item(struct Actor *obj);
-static void used_item_fly(struct Actor *item);
-static void popple_throw_item_take(struct Actor *obj);
-static void popple_throw_item_wind_up(struct Actor *obj);
-static void popple_throw_item_swing(struct Actor *obj);
-static void popple_steal_wind_up(struct Actor *obj);
-static s32 popple_steal_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void popple_steal_dash_end(struct Actor *obj);
-static void popple_steal_end(struct Actor *obj);
-static void hero_robbed_sink(struct Actor *obj);
-static void popple_throw_item_end(struct Actor *obj);
-static void thrown_item_start(struct Actor *obj);
-static void thrown_item_fly(struct Actor *obj);
-static s32 thrown_item_caught(struct Actor *obj, struct Actor *partner, s32 face);
-static void thrown_item_remove(struct Actor *obj);
-static void popple_rush_wait(struct Actor *obj);
-static void popple_rush_walk_up(struct Actor *obj);
-static void popple_rush_wind_up(struct Actor *obj);
-static void popple_rush_dash(struct Actor *obj);
-static void popple_rush_step_back(struct Actor *obj);
-static s32 popple_rush_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 popple_rush_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
-static void popple_rush_end(struct Actor *obj);
+static void popple_steal_show_loot(Actor *obj);
+static void popple_steal_walk_home(Actor *obj);
+static s32 popple_steal_touch(Actor *obj, Actor *hit, s32 face);
+static void popple_steal_wait(Actor *obj);
+static void popple_use_item_take(Actor *obj);
+static void popple_use_item_wind_up(Actor *obj);
+static void popple_use_item_swing(Actor *obj);
+static void popple_use_item_toss(Actor *obj);
+static void popple_use_item_end(Actor *obj);
+static void actor_toss_used_item(Actor *obj);
+static void used_item_fly(Actor *item);
+static void popple_throw_item_take(Actor *obj);
+static void popple_throw_item_wind_up(Actor *obj);
+static void popple_throw_item_swing(Actor *obj);
+static void popple_steal_wind_up(Actor *obj);
+static s32 popple_steal_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void popple_steal_dash_end(Actor *obj);
+static void popple_steal_end(Actor *obj);
+static void hero_robbed_sink(Actor *obj);
+static void popple_throw_item_end(Actor *obj);
+static void thrown_item_start(Actor *obj);
+static void thrown_item_fly(Actor *obj);
+static s32 thrown_item_caught(Actor *obj, Actor *partner, s32 face);
+static void thrown_item_remove(Actor *obj);
+static void popple_rush_wait(Actor *obj);
+static void popple_rush_walk_up(Actor *obj);
+static void popple_rush_wind_up(Actor *obj);
+static void popple_rush_dash(Actor *obj);
+static void popple_rush_step_back(Actor *obj);
+static s32 popple_rush_touch(Actor *obj, Actor *partner, s32 face);
+static s32 popple_rush_hit_by_jump(Actor *obj, Actor *partner, s32 face);
+static void popple_rush_end(Actor *obj);
 
 /* A place at that distance from the middle between the bros, or from the only one who is there */
-static inline void aim_off_bros(struct Actor *obj, s32 dx, s32 dy, s32 dz)
+static inline void aim_off_bros(Actor *obj, s32 dx, s32 dy, s32 dz)
 {
-    struct ActorPart *mario;
-    struct ActorPart *luigi;
+    ActorPart *mario;
+    ActorPart *luigi;
 
     if (obj->target->part->id == PART_ID_MARIO)
     {
@@ -116,7 +116,7 @@ static inline void aim_off_bros(struct Actor *obj, s32 dx, s32 dy, s32 dz)
 }
 
 /* Popple walks up to the bros. */
-static void popple_steal_walk_up(struct Actor *obj)
+static void popple_steal_walk_up(Actor *obj)
 {
     aim_off_bros(obj, 64 * ONE_PIXEL, 0, 0);
 
@@ -131,7 +131,7 @@ static void popple_steal_walk_up(struct Actor *obj)
 }
 
 /* Runs through that hero. */
-static void popple_steal_dash(struct Actor *obj)
+static void popple_steal_dash(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -155,7 +155,7 @@ static void popple_steal_dash(struct Actor *obj)
 }
 
 /* Goes back a few steps. The picture of what he stole is loaded meanwhile. */
-static void popple_steal_step_back(struct Actor *obj)
+static void popple_steal_step_back(Actor *obj)
 {
     u32 held;
 
@@ -190,9 +190,9 @@ static void popple_steal_step_back(struct Actor *obj)
 }
 
 /* Holds up the item he stole, if he got one. */
-static void popple_steal_show_loot(struct Actor *obj)
+static void popple_steal_show_loot(Actor *obj)
 {
-    struct Actor *itemSprite;
+    Actor *itemSprite;
 
     if (is_unpacking())
         return;
@@ -224,7 +224,7 @@ static void popple_steal_show_loot(struct Actor *obj)
 }
 
 /* Puts the item away and walks home. */
-static void popple_steal_walk_home(struct Actor *obj)
+static void popple_steal_walk_home(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -249,7 +249,7 @@ static void popple_steal_walk_home(struct Actor *obj)
 
 /* Steals a mushroom, super mushroom or ultra mushroom from the bros, whichever they have, with the odds
  * 70 : 25 : 5. He keeps it in enemyState: STOLEN_ITEM | item, or STOLEN_NOTHING when they have none. */
-static s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 face)
+static s32 popple_steal_touch(Actor *obj, Actor *hit, s32 face)
 {
     s32 item = -1;
     u32 totalWeight = 0;
@@ -296,7 +296,7 @@ static s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 face)
 }
 
 /* One of his four attacks at random. */
-s32 popple_random_attack(struct Actor *obj)
+s32 popple_random_attack(Actor *obj)
 {
     u32 pick = rand_below(4, mt19937_next());
 
@@ -320,28 +320,28 @@ s32 popple_random_attack(struct Actor *obj)
 }
 
 /* Popple steals an item. */
-s32 popple_steal(struct Actor *obj)
+s32 popple_steal(Actor *obj)
 {
     obj->state = popple_steal_wait;
     return 1;
 }
 
 /* Waits until nothing else is going on in the battle. */
-static void popple_steal_wait(struct Actor *obj)
+static void popple_steal_wait(Actor *obj)
 {
     if (is_unpacking() == 0)
         obj->state = popple_steal_walk_up;
 }
 
 /* Popple uses the item he stole on himself or his partner. */
-s32 popple_use_item(struct Actor *obj)
+s32 popple_use_item(Actor *obj)
 {
     obj->state = popple_use_item_take;
     return 1;
 }
 
 /* Without an item he does nothing. */
-static void popple_use_item_take(struct Actor *obj)
+static void popple_use_item_take(Actor *obj)
 {
     u32 held = obj->part->enemyState;
 
@@ -361,7 +361,7 @@ static void popple_use_item_take(struct Actor *obj)
     }
 }
 
-static void popple_use_item_wind_up(struct Actor *obj)
+static void popple_use_item_wind_up(Actor *obj)
 {
     sprite_set_action(obj, POPPLE_REACHES_BACK, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -369,7 +369,7 @@ static void popple_use_item_wind_up(struct Actor *obj)
     obj->state = popple_use_item_swing;
 }
 
-static void popple_use_item_swing(struct Actor *obj)
+static void popple_use_item_swing(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -381,7 +381,7 @@ static void popple_use_item_swing(struct Actor *obj)
     }
 }
 
-static void popple_use_item_toss(struct Actor *obj)
+static void popple_use_item_toss(Actor *obj)
 {
     if (obj->sprite->animDone && is_unpacking() == 0)
     {
@@ -394,7 +394,7 @@ static void popple_use_item_toss(struct Actor *obj)
     }
 }
 
-static void popple_use_item_end(struct Actor *obj)
+static void popple_use_item_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -404,11 +404,11 @@ static void popple_use_item_end(struct Actor *obj)
 }
 
 /* Tosses the item in use to the actor it is meant for. */
-static void actor_toss_used_item(struct Actor *obj)
+static void actor_toss_used_item(Actor *obj)
 {
-    struct World *world = gWorld;
-    struct Actor *receiver = obj->target;
-    struct Actor *itemObj;
+    World *world = gWorld;
+    Actor *receiver = obj->target;
+    Actor *itemObj;
 
     itemObj = actor_spawn_child(obj, SPRITE_ITEM + world->usedItem->icon, NULL);
     itemObj->baseZ += obj->ofsZ * ONE_PIXEL;
@@ -431,10 +431,10 @@ static void actor_toss_used_item(struct Actor *obj)
 }
 
 /* The item in use lands on its target and does its work. */
-static void used_item_fly(struct Actor *item)
+static void used_item_fly(Actor *item)
 {
-    struct World *world = gWorld; /* not used */
-    struct Actor *target = item->target;
+    World *world = gWorld; /* not used */
+    Actor *target = item->target;
     s32 points;
 
     path_step(item);
@@ -505,15 +505,15 @@ static void used_item_fly(struct Actor *item)
 }
 
 /* The item flies from behind his head. If a hero catches it, the bros have it back. */
-static void popple_throw_item_release(struct Actor *obj)
+static void popple_throw_item_release(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct ActorPart *data = obj->part;
+        ActorPart *data = obj->part;
 
         if (data->enemyState & STOLEN_ITEM)
         {
-            struct Actor *item;
+            Actor *item;
 
             item =
                 actor_spawn(data, obj->work[ARG_SPAWN_ID], obj->baseX / ONE_PIXEL - 20,
@@ -548,14 +548,14 @@ static void popple_throw_item_release(struct Actor *obj)
 }
 
 /* Popple throws the item he stole at a hero. */
-s32 popple_throw_item(struct Actor *obj)
+s32 popple_throw_item(Actor *obj)
 {
     obj->state = popple_throw_item_take;
     return 1;
 }
 
 /* Without an item he does nothing. */
-static void popple_throw_item_take(struct Actor *obj)
+static void popple_throw_item_take(Actor *obj)
 {
     u32 held = obj->part->enemyState;
 
@@ -575,7 +575,7 @@ static void popple_throw_item_take(struct Actor *obj)
     }
 }
 
-static void popple_throw_item_wind_up(struct Actor *obj)
+static void popple_throw_item_wind_up(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -586,7 +586,7 @@ static void popple_throw_item_wind_up(struct Actor *obj)
     }
 }
 
-static void popple_throw_item_swing(struct Actor *obj)
+static void popple_throw_item_swing(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -598,14 +598,14 @@ static void popple_throw_item_swing(struct Actor *obj)
 }
 
 /* Popple runs into a hero. */
-s32 popple_rush(struct Actor *obj)
+s32 popple_rush(Actor *obj)
 {
     obj->state = popple_rush_wait;
     return 1;
 }
 
 /* Turns to the hero he has chosen and waits. */
-static void popple_steal_wind_up(struct Actor *obj)
+static void popple_steal_wind_up(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -618,13 +618,13 @@ static void popple_steal_wind_up(struct Actor *obj)
     }
 }
 
-static s32 popple_steal_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 popple_steal_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_SCURRY);
     return enemy_hit_by_hammer(obj, partner, face);
 }
 
-static void popple_steal_dash_end(struct Actor *obj)
+static void popple_steal_dash_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -635,7 +635,7 @@ static void popple_steal_dash_end(struct Actor *obj)
     }
 }
 
-static void popple_steal_end(struct Actor *obj)
+static void popple_steal_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -648,7 +648,7 @@ static void popple_steal_end(struct Actor *obj)
 }
 
 /* The robbed hero sinks back to the ground. */
-static void hero_robbed_sink(struct Actor *obj)
+static void hero_robbed_sink(Actor *obj)
 {
     if (obj->pos.z > 2 * ONE_PIXEL)
         obj->pos.z -= 2 * ONE_PIXEL;
@@ -656,7 +656,7 @@ static void hero_robbed_sink(struct Actor *obj)
         obj->pos.z = 0;
 }
 
-static void popple_throw_item_end(struct Actor *obj)
+static void popple_throw_item_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -665,7 +665,7 @@ static void popple_throw_item_end(struct Actor *obj)
     }
 }
 
-static void thrown_item_start(struct Actor *obj)
+static void thrown_item_start(Actor *obj)
 {
     obj->ground = obj->target->part->homeZ;
     obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->target->part->homeX - obj->baseX,
@@ -675,7 +675,7 @@ static void thrown_item_start(struct Actor *obj)
 }
 
 /* The item flies on in an arc, slowed down by the air, until it hits the ground. */
-static void thrown_item_fly(struct Actor *obj)
+static void thrown_item_fly(Actor *obj)
 {
     obj->dx = (obj->dx * 253) / 256;
 
@@ -693,7 +693,7 @@ static void thrown_item_fly(struct Actor *obj)
 }
 
 /* A hero got hold of the item: back into the bros' bag. */
-static s32 thrown_item_caught(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 thrown_item_caught(Actor *obj, Actor *partner, s32 face)
 {
     obj->state = thrown_item_remove;
 
@@ -706,19 +706,19 @@ static s32 thrown_item_caught(struct Actor *obj, struct Actor *partner, s32 face
     return 1;
 }
 
-static void thrown_item_remove(struct Actor *obj)
+static void thrown_item_remove(Actor *obj)
 {
     actor_release(obj);
 }
 
-static void popple_rush_wait(struct Actor *obj)
+static void popple_rush_wait(Actor *obj)
 {
     if (is_unpacking() == 0)
         obj->state = popple_rush_walk_up;
 }
 
 /* Walks up to the bros. */
-static void popple_rush_walk_up(struct Actor *obj)
+static void popple_rush_walk_up(Actor *obj)
 {
     aim_off_bros(obj, 64 * ONE_PIXEL, 0, 0);
 
@@ -733,7 +733,7 @@ static void popple_rush_walk_up(struct Actor *obj)
 }
 
 /* Turns to the hero he has chosen. */
-static void popple_rush_wind_up(struct Actor *obj)
+static void popple_rush_wind_up(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -747,7 +747,7 @@ static void popple_rush_wind_up(struct Actor *obj)
     }
 }
 
-static void popple_rush_dash(struct Actor *obj)
+static void popple_rush_dash(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -772,7 +772,7 @@ static void popple_rush_dash(struct Actor *obj)
 }
 
 /* Goes back a few steps after he hit or missed. */
-static void popple_rush_step_back(struct Actor *obj)
+static void popple_rush_step_back(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -795,19 +795,19 @@ static void popple_rush_step_back(struct Actor *obj)
     }
 }
 
-static s32 popple_rush_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 popple_rush_touch(Actor *obj, Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_ROLL);
     return enemy_attack_hit(obj, partner, face);
 }
 
-static s32 popple_rush_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 popple_rush_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_ROLL);
     return enemy_hit_by_jump(obj, partner, face);
 }
 
-static void popple_rush_end(struct Actor *obj)
+static void popple_rush_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
         obj->state = enemy_go_home_when_there;

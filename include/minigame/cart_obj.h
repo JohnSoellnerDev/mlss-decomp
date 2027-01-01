@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct CartObj;
+class CartObj;
 struct CartSpawn;
 struct Sprite;
 struct Vec2;

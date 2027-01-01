@@ -4,12 +4,13 @@
 #include "global.h"
 #include "struct/task.h"
 
-struct ShopDrawTask;
-struct TileHeap;
+class ShopDrawTask;
+class SplinePath;
+class TileHeap;
 
 struct KeyRecord;
-struct MenuScript;
-struct PaletteFader;
+class MenuScript;
+class PaletteFader;
 struct Sprite;
 
 /* The room for entries in the list of what the bros can sell */
@@ -90,15 +91,15 @@ enum ShopState
 class ShopMenu : public Task
 {
 public:
-    struct ShopDrawTask *drawTask;
-    struct PaletteFader *fader; /* fades the palettes */
-    struct MenuScript *script;
-    struct SplinePath *spline; /* path of the hand (SplinePath::start) */
-    struct Sprite *cursor;
-    struct Sprite *hand;
-    struct TileHeap *textHeap; /* the text buffers come from it */
-    u16 *textMap;              /* tilemap of the texts */
-    struct KeyRecord *keySettings;
+    ShopDrawTask *drawTask;
+    PaletteFader *fader; /* fades the palettes */
+    MenuScript *script;
+    SplinePath *spline; /* path of the hand (SplinePath::start) */
+    Sprite *cursor;
+    Sprite *hand;
+    TileHeap *textHeap; /* the text buffers come from it */
+    u16 *textMap;       /* tilemap of the texts */
+    KeyRecord *keySettings;
 
     /* ids of the list's entries, bit 7 marks a new one: items, gPantsTable rows, gBadgeTable rows */
     u8 *entries;

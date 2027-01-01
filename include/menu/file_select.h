@@ -10,9 +10,9 @@
 #include "system/save_slots.h"
 #include "text/text_printer.h"
 
-struct FileSelect;
+class FileSelect;
 struct SaveSlotInfo;
-struct Task;
+class Task;
 
 #define MENU_LANG_TILES 0x1400 /* offset of the tiles with words */
 
@@ -57,9 +57,9 @@ struct SaveMenuTexts
     u8 *text[SAVE_MENU_TEXT_COUNT];
 };
 
-extern struct SaveMenuTexts *gSaveMenuTexts[];
+extern SaveMenuTexts *gSaveMenuTexts[];
 
-void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex);
+void save_slot_get_info(SaveSlotInfo *info, u8 slotIndex);
 void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);
 void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile, u8 flag);
 u32 vram_tile_index(u8 *addr);

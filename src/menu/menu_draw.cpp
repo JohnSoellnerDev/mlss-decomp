@@ -132,7 +132,7 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
 
 /* Draws a number like draw_number_sprites, with fixed colours and distances. Returns how many digits it
  * has. */
-u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width)
+u8 draw_number_attrs(u8 flags, s32 value, OamAttrs *oam, u16 x, u16 y, u16 width)
 {
     u16 digits;
     s32 i;

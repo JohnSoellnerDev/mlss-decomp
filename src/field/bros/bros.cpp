@@ -84,7 +84,7 @@
 
 extern void *gBroActionLists[];
 
-static void bro_set_speed(struct Bro *sub, s32 speed)
+static void bro_set_speed(Bro *sub, s32 speed)
 {
     sub->savedMoveSpeed = speed;
     sub->moveSpeed = speed;
@@ -95,14 +95,14 @@ static void bro_set_speed(struct Bro *sub, s32 speed)
 
 extern const u8 gDirSideMasks[];
 extern u8 gAngleDirTable[];
-extern const struct GlowStep gHandChargeSteps[];
+extern const GlowStep gHandChargeSteps[];
 extern const u16 gButtonSwitchFlags[];
 extern const u16 gButtonActionFlags[];
 extern const u8 gButtonActionSounds[];
 extern const u16 gHammerColors[];
 extern const s8 gEnterRoomSpeeds[];
 
-static void bro_set_swim_sprite(struct Bro *sub)
+static void bro_set_swim_sprite(Bro *sub)
 {
     u16 id;
 
@@ -134,7 +134,7 @@ extern const u16 gSpraySizes[]; /* how high the one behind stands, and how wide 
 
 /* The object the bro touches */
 extern u16 gBuryHammerHeights[];
-extern const struct GlowStep gBarrelHandChargeSteps[];
+extern const GlowStep gBarrelHandChargeSteps[];
 extern u16 gShrinkHammerHeights[];
 extern u16 gGrowHammerHeights[];
 #define GROW_FRAMES 17
@@ -142,7 +142,7 @@ extern u16 gGrowHammerHeights[];
 extern s8 gGrowWidths[GROW_FRAMES]; /* of Mario while he grows, frame by frame, in 16ths */
 extern s8 gGrowHeights[];
 
-extern struct ComboGlowStep gDashChargeSteps[];
+extern ComboGlowStep gDashChargeSteps[];
 extern u16 gDashSteerKeys[]; /* 3 for each direction: the pad may point there without slowing the bros down */
 
 #define DASH_SPEED (4 * ONE_PIXEL)
@@ -156,7 +156,7 @@ enum DashChange
     DASH_ENDS
 };
 
-extern struct GlowStep gSyncChargeSteps[];
+extern GlowStep gSyncChargeSteps[];
 
 /* How long the bros walk in step */
 #define SYNC_FRAMES 240
@@ -176,17 +176,17 @@ struct SquashSize
     s8 height;
 } __attribute__((packed));
 
-extern struct SquashSize gSquashLuigiSizes[];
-extern struct SquashSize gSquashMarioSizes[];
+extern SquashSize gSquashLuigiSizes[];
+extern SquashSize gSquashMarioSizes[];
 
 #define SQUASH_FRAMES 0x30
 #define MARIO_HEIGHT  32
 #define LUIGI_HEIGHT  36
 
-extern const struct ComboGlowStep gBurnChargeSteps[];
-extern const struct ComboGlowStep gZapChargeSteps[];
-extern const struct ComboGlowStep gIdleHandChargeSteps[];
-extern const struct ComboGlowStep gIdleBurnChargeSteps[];
+extern const ComboGlowStep gBurnChargeSteps[];
+extern const ComboGlowStep gZapChargeSteps[];
+extern const ComboGlowStep gIdleHandChargeSteps[];
+extern const ComboGlowStep gIdleBurnChargeSteps[];
 
 /* Speeds on the board, 8.8 pixels per frame */
 #define SURF_START_SPEED 0x99
@@ -207,13 +207,13 @@ struct WhirlpoolExit
 {
     u16 room; /* the one the whirlpool is in */
     u16 filler2;
-    struct RoomExit exit;
+    RoomExit exit;
 };
 
 extern s8 gSurfTurnAngles[];
 extern u16 gSurfTurnKeys[];
 extern u16 gSurfBrakeKeys[];
-extern struct WhirlpoolExit gWhirlpoolExits[];
+extern WhirlpoolExit gWhirlpoolExits[];
 extern const u8 gButtonScriptValues[];
 
 /* Gives each bro the jump on his button. */
@@ -246,8 +246,8 @@ void Room::init_buttons()
  * there. */
 void Room::bros_set_pair_move(u32 mode, u32 unstick)
 {
-    struct Bro *mario;
-    struct Bro *luigi;
+    Bro *mario;
+    Bro *luigi;
     u16 slots;
 
     pairMove = mode;
@@ -635,7 +635,7 @@ void Room::bros_step_walking()
     s32 hit;
     u8 fell;
     s32 link;
-    struct FieldObj **entries;
+    FieldObj **entries;
 
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_ACTIONS_OFF))
     {
@@ -985,14 +985,14 @@ void Room::bros_step_walking()
 }
 
 /* Stops the bro at the objects and tiles of the room and puts him on the floor. */
-void Room::bro_step_collisions(struct Bro *bro)
+void Room::bro_step_collisions(Bro *bro)
 {
     s32 first;
 
     if (bro->underground)
     {
         if (bro->partner != NULL)
-            bro->resolve_contacts((struct FieldObj **)&bro->partner, 1, 0);
+            bro->resolve_contacts((FieldObj **)&bro->partner, 1, 0);
 
         bro->resolve_contacts(entries, entryCount, 1);
     }
@@ -1027,11 +1027,11 @@ void Room::bro_step_collisions(struct Bro *bro)
 /* Looks for what a bro touches this frame: the first enemy (or its body), else the first character or sign,
  * else the first block. Something he can talk to or look at gives his button that action while he faces
  * it. */
-void Room::bro_update_contacts(struct Bro *bro, u8 skipEntities)
+void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
 {
-    struct FieldObj **slot;
-    struct Enemy *other;
-    struct FieldObj *touched;
+    FieldObj **slot;
+    Enemy *other;
+    FieldObj *touched;
     u32 left;
     s32 first;
     s32 broX, broY, touchedX, touchedY, halfWidths;
@@ -1057,7 +1057,7 @@ void Room::bro_update_contacts(struct Bro *bro, u8 skipEntities)
                 slot = &entries[enemyStart];
                 for (left = enemyCount; left != 0; left--, slot++)
                 {
-                    other = (struct Enemy *)*slot;
+                    other = (Enemy *)*slot;
                     if (bro->touches_obj(other))
                     {
                         bro->contactChild = 0;
@@ -1161,7 +1161,7 @@ void Room::bro_update_contacts(struct Bro *bro, u8 skipEntities)
                 /* a block */
                 if (bro->contactIndex == -1 && blockStart != 0)
                 {
-                    struct FieldObj **dSlot = &entries[blockStart];
+                    FieldObj **dSlot = &entries[blockStart];
                     u32 dLeft;
 
                     for (dLeft = blockCount; dLeft != 0; dLeft--, dSlot++)
@@ -1203,7 +1203,7 @@ void Room::bro_update_contacts(struct Bro *bro, u8 skipEntities)
 }
 
 /* A buried bro cannot come out where something stands above him: that blocks his button. */
-void Room::bro_check_dig_out(struct Bro *bro)
+void Room::bro_check_dig_out(Bro *bro)
 {
     if (bro->underground)
     {
@@ -1329,7 +1329,7 @@ u32 Room::bros_limit_distance()
 }
 
 /* The bro steps on a spot that shows something on layer 3 for the first time. */
-void Room::mark_link(struct Bro *bro)
+void Room::mark_link(Bro *bro)
 {
     s32 link = bro->link_on_floor();
 
@@ -1390,7 +1390,7 @@ void Room::front_bro_set_heading(u8 dir)
 }
 
 /* Steers the bro in front with the d-pad. A swimming one goes on drifting for a while without it. */
-void Room::front_bro_steer(struct KeyRecord *keys)
+void Room::front_bro_steer(KeyRecord *keys)
 {
     u32 dpad;
     s32 dir;
@@ -1462,8 +1462,8 @@ void Room::front_bro_steer(struct KeyRecord *keys)
 /* Takes the bro behind to the next spot of the trail (Room.queue) and turns him the way he goes. */
 void Room::back_bro_follow_trail()
 {
-    struct Bro *moving;
-    struct Bro *partner;
+    Bro *moving;
+    Bro *partner;
     u32 dir;
 
     if (!backLeads)
@@ -1527,11 +1527,11 @@ void Room::slide_buttons()
  * and high jump are one shorter. */
 void Room::bro_select_button(u32 idx, s32 count)
 {
-    struct Bro *bro = (struct Bro *)entries[idx];
-    struct BroButtonState *button = bro->button;
+    Bro *bro = (Bro *)entries[idx];
+    BroButtonState *button = bro->button;
     const u8 *iconTiles;
     u32 icon;
-    struct UnpackJob *icons;
+    UnpackJob *icons;
 
     if (bro->leads)
     {
@@ -1558,8 +1558,8 @@ void Room::bro_select_button(u32 idx, s32 count)
 /* Stops the one in front and the one behind; the latter turns to the other one. */
 void Room::bros_stop(u8 stopLead, u8 stopFollower)
 {
-    struct FieldObj *follower = back;
-    struct FieldObj *lead = front;
+    FieldObj *follower = back;
+    FieldObj *lead = front;
     s32 dx = 0; /* also the 0 the offsets are cleared with */
     s32 dy;
     u32 angle;
@@ -1595,7 +1595,7 @@ void Room::bros_stop(u8 stopLead, u8 stopFollower)
 }
 
 /* Does what the bro's button shows, for a bro on his own. */
-void Room::bro_press_button(struct Bro *sub)
+void Room::bro_press_button(Bro *sub)
 {
     u32 sfxId;
 
@@ -1652,7 +1652,7 @@ void Room::bro_press_button(struct Bro *sub)
 }
 
 /* One frame of what a bro does on his own (BRO_HAMMER_SWING and on). */
-void Room::bro_step_action(struct Bro *sub)
+void Room::bro_step_action(Bro *sub)
 {
     switch (sub->action)
     {
@@ -1699,7 +1699,7 @@ void Room::bro_step_action(struct Bro *sub)
                 {
                     /* The hammer meets the object the bro touches: a barrel breaks, a rock only if the hammer
                      * is good enough for it. */
-                    struct FieldObj *entry = entries[sub->contactIndex];
+                    FieldObj *entry = entries[sub->contactIndex];
 
                     if (entry->type == FIELD_OBJ_BARREL ||
                         (entry->type == FIELD_OBJ_ROCK && hammer_level() > (entry->defWord1.word & 3)))
@@ -1728,7 +1728,7 @@ void Room::bro_step_action(struct Bro *sub)
             }
             else if (contact != 0)
             {
-                struct FieldObj *entry = entries[sub->contactIndex];
+                FieldObj *entry = entries[sub->contactIndex];
 
                 if (entry->type == FIELD_OBJ_BARREL ||
                     (entry->type == FIELD_OBJ_ROCK && hammer_level() > (entry->defWord1.word & 3)))
@@ -1785,7 +1785,7 @@ void Room::bro_step_action(struct Bro *sub)
     case BRO_HAND_CHARGE:
         if (sub->counter < HAND_CHARGE_FRAMES)
         {
-            const struct GlowStep *rec;
+            const GlowStep *rec;
             u32 i;
 
             sub->counter++;
@@ -1976,7 +1976,7 @@ void Room::bro_step_action(struct Bro *sub)
 }
 
 /* The bro is out of his barrel: both walk normally again. */
-void Room::bro_end_barrel(struct Bro *sub)
+void Room::bro_end_barrel(Bro *sub)
 {
     sprite_delist(sub->attached);
     inAction = 0;
@@ -2021,9 +2021,9 @@ void Room::bro_end_barrel(struct Bro *sub)
 }
 
 /* Loads the icon of the bro's button into VRAM. */
-void Room::bro_load_button_icon(struct Bro *bro)
+void Room::bro_load_button_icon(Bro *bro)
 {
-    struct UnpackJob *tiles = gfx->tiles[4];
+    UnpackJob *tiles = gfx->tiles[4];
     const u8 *firstTiles = gButtonIconTiles;
     u32 action = bro->button->action;
 
@@ -2294,9 +2294,9 @@ void Room::bros_start_tool_technique()
 }
 
 /* Is there no room for the bro where he stands? */
-bool Room::bro_is_stuck(struct Bro *sub)
+bool Room::bro_is_stuck(Bro *sub)
 {
-    struct FieldObj **entry;
+    FieldObj **entry;
     s32 countA;
     s32 countB;
     s32 startB;
@@ -2336,9 +2336,9 @@ bool Room::bro_is_stuck(struct Bro *sub)
 
 /* Shows the action of the bro's button. With `switchable` his switch button takes the next action he has
  * learnt; the buzzer sounds if there is no other. */
-void Room::bro_update_button(struct Bro *bro, u32 list, u32 switchable)
+void Room::bro_update_button(Bro *bro, u32 list, u32 switchable)
 {
-    struct BroButtonState *button;
+    BroButtonState *button;
     s8 *actions;
     s8 prevAction;
     u8 advanced;
@@ -2395,8 +2395,8 @@ void Room::bro_update_button(struct Bro *bro, u32 list, u32 switchable)
  * the other. */
 void Room::bros_line_up(u32 backLeads)
 {
-    struct Bro *follower;
-    struct Bro *leader;
+    Bro *follower;
+    Bro *leader;
     s32 dx;
     s32 dy;
     s32 facing;
@@ -2473,8 +2473,8 @@ void Room::bros_line_up(u32 backLeads)
 /* Adds the way the leading bro has walked this frame to the trail, in quarter pixels. */
 void Room::bros_extend_trail()
 {
-    struct Bro *mover;
-    struct FieldObj *other;
+    Bro *mover;
+    FieldObj *other;
     s32 dx;
     s32 dy;
     s32 stepX;
@@ -2576,8 +2576,8 @@ void Room::bros_extend_trail()
  * at once with atOnce. */
 void Room::bros_join(u32 atOnce)
 {
-    struct FieldObj *follower;
-    struct Bro *anchor;
+    FieldObj *follower;
+    Bro *anchor;
     s32 spotX;
     s32 spotY;
     u8 spotAngle;
@@ -2636,11 +2636,11 @@ void Room::bros_join(u32 atOnce)
  * fits through? */
 bool Room::front_bro_at_passage(u32 underground)
 {
-    struct FieldObj *front;
+    FieldObj *front;
     s32 facing;
     s32 x;
     s32 y;
-    struct MapTile *tile;
+    MapTile *tile;
 
     front = this->front;
     facing = front->heading >> 5;
@@ -2801,8 +2801,8 @@ void Room::bros_switch_leader()
     gFieldScript->vars[FIELD_VAR_LEAD_HERO - 16] = leader;
     gFieldScript->vars[FIELD_VAR_CAMERA_TARGET - 16] = cameraTarget;
 
-    front = (struct Bro *)entries[leader];
-    back = (struct Bro *)entries[leader ^ 1];
+    front = (Bro *)entries[leader];
+    back = (Bro *)entries[leader ^ 1];
 
     front->button->key = A_BUTTON;
     front->button->switchKey = R_BUTTON;
@@ -2851,7 +2851,7 @@ void Room::switch_bro(s32 mode)
 
             if (back->linkIndex != -1)
             {
-                struct FieldObj *standOn = entries[back->linkIndex];
+                FieldObj *standOn = entries[back->linkIndex];
 
                 floor = standOn->posZ + standOn->zOffset;
             }
@@ -2893,7 +2893,7 @@ void Room::switch_bro(s32 mode)
 }
 
 /* Leaves the room when the bro steps into an exit (and has not just come out of it). Returns true if so. */
-bool Room::bro_check_exit(struct Bro *bro, bool engage, bool grounded, bool useDir)
+bool Room::bro_check_exit(Bro *bro, bool engage, bool grounded, bool useDir)
 {
     if (phase >= ROOM_ENTER && phase <= ROOM_PLAY && (!suspended && !noContacts) && bro->moveMode == 0)
     {
@@ -2927,11 +2927,11 @@ bool Room::bro_check_exit(struct Bro *bro, bool engage, bool grounded, bool useD
 /* What the button of the bro shows, for the scripts. */
 u8 Room::bro_button_value(u32 broIndex)
 {
-    struct BroButtonState *button = ((struct Bro *)entries[broIndex])->button;
-    u32 list = !((struct Bro *)entries[broIndex])->leads;
+    BroButtonState *button = ((Bro *)entries[broIndex])->button;
+    u32 list = !((Bro *)entries[broIndex])->leads;
     u8 value = button->listPos[list];
 
-    if (((struct Bro *)entries[broIndex])->leads || !together || button->actionSet == ACTIONS_BARREL_RIDE)
+    if (((Bro *)entries[broIndex])->leads || !together || button->actionSet == ACTIONS_BARREL_RIDE)
         value = gButtonScriptValues[value];
     return value;
 }
@@ -3187,7 +3187,7 @@ void Room::bros_step_entering()
 /* Are the bros still outside the map? There is no floor there. */
 void Room::bros_check_on_map()
 {
-    struct FieldObj *bro;
+    FieldObj *bro;
     s32 pixelX;
     s32 pixelY;
 
@@ -3290,7 +3290,7 @@ void Room::set_hammer_color()
 {
     s32 index;
     u16 entry;
-    struct ObjListHead *ctx;
+    ObjListHead *ctx;
 
     index = hammer_level();
     if (index > 0)
@@ -3469,18 +3469,18 @@ void Room::bros_end_pair_move(u32 miniOnly, u32 unstick)
                entries[1]->action <= BRO_BURIED_JUMP_OFF_DOWN) ||
               (entries[1]->action >= BRO_BURY_SWING && entries[1]->action <= BRO_BURY_BACK)))
         {
-            bro_dig_out((struct Bro *)entries[1]);
+            bro_dig_out((Bro *)entries[1]);
         }
 
         if (entries[0]->active)
         {
             if (entries[0]->action >= BRO_HAMMER_SWING && entries[0]->action <= BRO_HAMMER_HIT_LOW)
             {
-                ((struct Bro *)entries[0])->end_hammer();
+                ((Bro *)entries[0])->end_hammer();
             }
             else if (entries[0]->action >= BRO_HAND_CHARGE && entries[0]->action <= BRO_HAND_FLAME)
             {
-                ((struct Bro *)entries[0])->end_hand();
+                ((Bro *)entries[0])->end_hand();
             }
         }
         break;
@@ -3491,7 +3491,7 @@ void Room::bros_end_pair_move(u32 miniOnly, u32 unstick)
             if (front->button->actionSet == ACTIONS_BARREL_RIDE)
                 bros_start_barrel_dismount();
             else
-                bro_break_barrel((struct Bro *)entries[1]);
+                bro_break_barrel((Bro *)entries[1]);
         }
         break;
 
@@ -3517,7 +3517,7 @@ void Room::bros_check_buttons()
     s32 floor;
     s32 blockBottom;
     s32 blockTop;
-    struct MapTile *tile;
+    MapTile *tile;
     u32 corner;
 
     if (front->joined)
@@ -3748,7 +3748,7 @@ void Room::bros_stop_surf()
 
 /* Lets a bro run into the characters and blocks of the room: the entries from charStart (only the leading
  * one) and those from boardStart on. */
-void Room::bro_resolve_room_contacts(struct Bro *bro)
+void Room::bro_resolve_room_contacts(Bro *bro)
 {
     s32 start;
 
@@ -3776,7 +3776,7 @@ void Room::bro_resolve_room_contacts(struct Bro *bro)
 }
 
 /* The start of a technique: both stand still, the one behind turns to the other. */
-static void bros_halt(struct Room *room)
+static void bros_halt(Room *room)
 {
     room->bros_stop(1, 1);
     room->front->restore_action_set();
@@ -4223,7 +4223,7 @@ void Room::bros_start_spit_out()
 }
 
 /* The same for one bro on his own. */
-void Room::bro_start_spit_out(struct Bro *bro)
+void Room::bro_start_spit_out(Bro *bro)
 {
     bros_stop(1, 1);
 
@@ -4709,7 +4709,7 @@ void Room::bros_spin_onto_peg()
 /* A whirlwind takes the spinning bros up; it carries them 96 pixels high. */
 void Room::bros_spin_into_whirl()
 {
-    struct FieldObj *whirlwind;
+    FieldObj *whirlwind;
 
     if ((front->action < BRO_SPIN_READY || front->action > BRO_SPIN_FALL) &&
         front->action != BRO_SPIN_WHIRL_GLIDE)
@@ -5178,10 +5178,10 @@ void Room::bros_start_bury()
 
 /* The buried bro jumps out of the ground. A bean hidden right there is dug up: its spot is marked as emptied
  * in the save, and it is given to him. */
-void Room::bro_dig_out(struct Bro *bro)
+void Room::bro_dig_out(Bro *bro)
 {
     u32 spotIndex;
-    struct BeanSpot *spot;
+    BeanSpot *spot;
     u32 drop;
     u16 item;
     u8 given;
@@ -5233,7 +5233,7 @@ void Room::bro_dig_out(struct Bro *bro)
             set_flag(gGameVars->roomFlags, NULL, spot->flagId + 0x1360, true);
             if (!spot->hidden)
             {
-                struct MapTile *tile = map->tile_at(spot->tileX, spot->tileY);
+                MapTile *tile = map->tile_at(spot->tileX, spot->tileY);
 
                 map->make_change_group(tile->layers);
             }
@@ -5243,7 +5243,7 @@ void Room::bro_dig_out(struct Bro *bro)
     /* what stands on him is thrown up */
     if (bro->blockIndex != -1)
     {
-        struct Enemy *above = (struct Enemy *)entries[bro->blockIndex];
+        Enemy *above = (Enemy *)entries[bro->blockIndex];
 
         if (above->type == FIELD_OBJ_ENEMY)
         {
@@ -5434,8 +5434,8 @@ void Room::bros_step_bury()
         case BRO_BURIED_JUMP_BLOCKED_DOWN:
         case BRO_BURIED_JUMP_OFF_DOWN:
         {
-            struct FieldObj *front;
-            struct FieldObj *back;
+            FieldObj *front;
+            FieldObj *back;
             s32 speed;
 
             if (this->back->zOffset > 0 && this->back->prev.standingOn == -1)
@@ -5471,7 +5471,7 @@ void Room::bros_step_bury()
 }
 
 /* The bro gets into the barrel he touches; it disappears and he shows it instead. */
-void Room::bro_enter_barrel(struct Bro *bro)
+void Room::bro_enter_barrel(Bro *bro)
 {
     entries[bro->blockIndex]->set_active(0);
     entries[bro->blockIndex]->set_visible(0);
@@ -5507,7 +5507,7 @@ void Room::bro_enter_barrel(struct Bro *bro)
 }
 
 /* The bro jumps out of his barrel, which breaks. */
-void Room::bro_break_barrel(struct Bro *bro)
+void Room::bro_break_barrel(Bro *bro)
 {
     bros_stop(1, 1);
     bro->action = BRO_BARREL_BREAK;
@@ -5771,7 +5771,7 @@ void Room::bros_step_barrel_ride()
 
         if (back->counter < HAND_CHARGE_FRAMES)
         {
-            const struct GlowStep *step;
+            const GlowStep *step;
             u32 i;
 
             back->counter++;
@@ -5959,8 +5959,8 @@ void Room::bros_step_barrel_ride()
 /* Luigi shrinks Mario with the hammer, or a mini Mario grows again. */
 void Room::bros_start_resize()
 {
-    struct Bro *mario;
-    struct Bro *luigi;
+    Bro *mario;
+    Bro *luigi;
 
     if (front->index == 0)
     {
@@ -6223,8 +6223,8 @@ void Room::bros_step_mini()
     }
     else
     {
-        struct Bro *mario;
-        struct Bro *luigi;
+        Bro *mario;
+        Bro *luigi;
 
         if (front->index == 0)
         {
@@ -6640,7 +6640,7 @@ void Room::bros_step_dash()
     case BRO_DASH_CHARGE:
         if (timer < HAND_CHARGE_FRAMES)
         {
-            struct ComboGlowStep *step;
+            ComboGlowStep *step;
             u32 i;
 
             timer++;
@@ -7108,8 +7108,8 @@ void Room::bros_step_sync()
             bro_check_exit(back, front->action == BRO_SYNC_WALK, true, false);
 
         /* what stops one of them holds the other back as far; first the one who walks in front */
-        struct Bro *first;
-        struct Bro *second;
+        Bro *first;
+        Bro *second;
         s32 x;
         s32 y;
 
@@ -7210,7 +7210,7 @@ void Room::bros_step_sync()
         case BRO_SYNC_CHARGE:
             if (timer < HAND_CHARGE_FRAMES)
             {
-                struct GlowStep *step;
+                GlowStep *step;
                 u32 i;
 
                 timer++;
@@ -7264,7 +7264,7 @@ void Room::bros_step_sync()
 
         case BRO_SYNC_FLAME:
         {
-            struct FieldObj **entry;
+            FieldObj **entry;
             s32 i;
 
             if (back->attached->anim != GLOW_THROWN)
@@ -7351,7 +7351,7 @@ void Room::bros_step_sync()
 
             if (back->insideObj)
             {
-                struct FieldObj **entry = &entries[2];
+                FieldObj **entry = &entries[2];
                 s32 i;
 
                 for (i = 0; i < entryCount - 2; i++, entry++)
@@ -7501,7 +7501,7 @@ void Room::bros_step_squash()
         u8 flatBro = front->index;
         s32 ownHeight;
         s32 frames = SQUASH_FRAMES;
-        struct SquashSize *sizes = gSquashLuigiSizes;
+        SquashSize *sizes = gSquashLuigiSizes;
 
         if (flatBro == 0)
             sizes = gSquashMarioSizes;
@@ -7778,7 +7778,7 @@ void Room::bros_step_burn()
     case BRO_ZAP_MARIO_CHARGE:
         if (timer < HAND_CHARGE_FRAMES)
         {
-            const struct ComboGlowStep *step;
+            const ComboGlowStep *step;
             s32 i;
             s32 count;
 
@@ -8014,7 +8014,7 @@ void Room::bros_step_hand_no_effect()
     case BRO_MINI_HAND_CHARGE:
         if (timer < HAND_CHARGE_FRAMES)
         {
-            const struct ComboGlowStep *step;
+            const ComboGlowStep *step;
             s32 i;
             s32 count;
 
@@ -8189,7 +8189,7 @@ void Room::bros_ready_surf()
 /* The whirlpool they touch pulls the bros in. */
 void Room::bros_surf_into_whirlpool(u8 leavesRoom)
 {
-    struct FieldObj *whirlpool;
+    FieldObj *whirlpool;
 
     back->action = front->action = BRO_SURF_TO_WHIRLPOOL;
     whirlpool = entries[front->contactIndex];
@@ -8235,7 +8235,7 @@ void Room::bros_step_surf()
     s32 i;
     s32 oldTurn;
     u8 stoppedSides;
-    struct WhirlpoolExit *way;
+    WhirlpoolExit *way;
     s32 x;
     s32 y;
     u8 heading;
@@ -8735,7 +8735,7 @@ void Room::bros_step_surf()
                             tileY = (tileY + ONE_PIXEL - 1) & ~0xFF;
                             for (i = 2; i != 0; i--)
                             {
-                                struct MapTile *tile = map->tile_at(tileX / ONE_CELL, tileY / ONE_CELL);
+                                MapTile *tile = map->tile_at(tileX / ONE_CELL, tileY / ONE_CELL);
 
                                 if (tile->kind != TILE_KIND_SURF_SLOPE ||
                                     (front->dir == DIR8_UP && tile->floorSlope != TILE_RISES_BACK) ||

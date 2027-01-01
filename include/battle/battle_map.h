@@ -4,7 +4,7 @@
 #include "global.h"
 
 struct Actor;
-struct BattleMap;
+class BattleMap;
 struct Sprite;
 
 /* The depth of a sprite at the back edge of the field. Whoever stands further down has a lower one, and so is

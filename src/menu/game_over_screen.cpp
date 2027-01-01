@@ -47,11 +47,11 @@
 /* One choice of a Game Over screen (gGameOverChoices[style]). */
 struct GameOverChoice
 {
-    struct RoomExit exit; /* where it goes on */
-    u8 **text;            /* one per language */
+    RoomExit exit; /* where it goes on */
+    u8 **text;     /* one per language */
 };
 
-extern struct GameOverChoice *gGameOverChoices[];
+extern GameOverChoice *gGameOverChoices[];
 extern const u8 gGameOverTextEnEs[];
 extern const s16 gGameOverSignPositions[][2]; /* x and y of GameOver.signs */
 extern const u8 gGameOverObjPaletteGbPlayer[];
@@ -68,7 +68,7 @@ GameOverDrawTask::GameOverDrawTask(u8 prio, const char *tag) : Task(prio, tag) {
 /* Starts the Game Over screen over a room; style selects where one can go on (gGameOverChoices). */
 GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
 {
-    struct GameOverChoice *choice;
+    GameOverChoice *choice;
     void *unpacked;
     const void *src;
     s32 size;
@@ -76,7 +76,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     s32 i;
     s32 j;
     s32 k;
-    struct Party *party;
+    Party *party;
     u32 hide;
     u32 id;
     u8 textId;
@@ -155,7 +155,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
         }
         else
         {
-            struct Room *room = (struct Room *)parent;
+            Room *room = (Room *)parent;
 
             if (!room->together && !room->switching && room->leader != (i & 1))
                 hide = 1;
@@ -247,7 +247,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     text_printer_setup(printer, canvas, 32, 32, 0, 0, 1, 2, 11, 3);
     if (hasSave)
     {
-        struct SaveRoom *room = &save->room;
+        SaveRoom *room = &save->room;
 
         text = room_area_name(room->bros[room->leader].room);
         text_set_string(printer, 0, 0, text);
@@ -420,12 +420,12 @@ void GameOver::run()
             delete this;
 
             if (parent != NULL)
-                delete (struct Room *)parent;
+                delete (Room *)parent;
 
             party_free();
             gBgRequestPtr->effect = 0;
             gSaveSlotCtl.bits.fromSave = 1;
-            gMemFill(0, gGameVars, sizeof(struct GameVars));
+            gMemFill(0, gGameVars, sizeof(GameVars));
             save_slot_load_vars();
             party_load();
             start_play_time(gSaveFile->slots[gSaveSlotCtl.bits.slot].data.playTime);
@@ -444,8 +444,8 @@ void GameOver::run()
         this->timer = timer;
         if (this->timer == 0)
         {
-            struct GameOverChoice *rec = &gGameOverChoices[style][cursor - 1];
-            struct Room *owner = (struct Room *)parent;
+            GameOverChoice *rec = &gGameOverChoices[style][cursor - 1];
+            Room *owner = (Room *)parent;
 
             music_stop(1);
             delete this;
@@ -484,11 +484,11 @@ void GameOver::run()
  * save or of the party, whichever the cursor is on. */
 void GameOverDrawTask::run()
 {
-    struct GameOver *screen = (struct GameOver *)parent;
+    GameOver *screen = (GameOver *)parent;
     u16 *oam = gSys.oamCur;
     u8 *otherFaces;
     u32 playTime;
-    struct Party *party;
+    Party *party;
     u32 seconds;
 
     oam[0] = OAM_WIDE;

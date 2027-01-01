@@ -5,38 +5,39 @@
 #include "struct/mini_obj.h"
 #include "struct/task.h"
 
-struct DialogWindow;
-struct StacheBar;
-struct StacheClock;
-struct StacheMouth;
-struct StacheScores;
+class DialogWindow;
+class StacheBar;
+class StacheClock;
+class StacheDrawTask;
+class StacheMouth;
+class StacheScores;
 
 /* The game: the player thrusts the bar up to bounce the falling stars into the open mouth until the time is
  * up. */
 class StacheGame : public Task
 {
 public:
-    struct MiniObjList *objs;
-    struct StacheDrawTask *drawTask;
+    MiniObjList *objs;
+    StacheDrawTask *drawTask;
     u8 filler24[0x28 - 0x24];
 
-    struct DialogWindow *window;
-    struct StacheBar *bar;
-    struct StacheMouth *leftMouth;
-    struct StacheMouth *rightMouth;
-    struct StacheScores *scores;
-    struct StacheClock *clock;
-    struct Scroller *pausePanel;
+    DialogWindow *window;
+    StacheBar *bar;
+    StacheMouth *leftMouth;
+    StacheMouth *rightMouth;
+    StacheScores *scores;
+    StacheClock *clock;
+    Scroller *pausePanel;
 
-    struct MiniObj *host;           /* comes in to say the texts */
-    struct MiniObj *clockStopLabel; /* shows while the clock stands still */
-    struct Timer timer;             /* of the fades */
-    s32 bestScore;                  /* since the minigame was entered */
-    s32 stage;                      /* enum StacheGameStage */
-    s32 nextStage;                  /* after the pause */
-    s32 step;                       /* within the stage */
-    s32 rightIsOpen;                /* the mouth that is open, or was the last to be */
-    s32 clockStopTime;              /* frames until it goes on */
+    MiniObj *host;           /* comes in to say the texts */
+    MiniObj *clockStopLabel; /* shows while the clock stands still */
+    Timer timer;             /* of the fades */
+    s32 bestScore;           /* since the minigame was entered */
+    s32 stage;               /* enum StacheGameStage */
+    s32 nextStage;           /* after the pause */
+    s32 step;                /* within the stage */
+    s32 rightIsOpen;         /* the mouth that is open, or was the last to be */
+    s32 clockStopTime;       /* frames until it goes on */
 
     u16 pauseStep;
     u16 spawnTime;  /* a star every fourth frame */

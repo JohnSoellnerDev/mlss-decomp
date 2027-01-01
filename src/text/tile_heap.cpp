@@ -10,9 +10,9 @@
  * there is no such block. */
 void TileHeap::release(u8 *blockStart)
 {
-    struct TileHeapBlock *prev;
-    struct TileHeapBlock *block;
-    struct TileHeapBlock *next;
+    TileHeapBlock *prev;
+    TileHeapBlock *block;
+    TileHeapBlock *next;
 
     prev = NULL;
     for (block = used; block != NULL && block->start != blockStart; block = block->next)
@@ -63,7 +63,7 @@ void TileHeap::release(u8 *blockStart)
 /* Makes a heap of `size` bytes at `start` with records for `count` blocks. */
 TileHeap::TileHeap(u32 start, u32 size, u32 count)
 {
-    struct TileHeapBlock *desc;
+    TileHeapBlock *desc;
     u32 bytes;
 
     records = NULL;
@@ -71,7 +71,7 @@ TileHeap::TileHeap(u32 start, u32 size, u32 count)
 
     if (size != 0 && count != 0)
     {
-        bytes = count * sizeof(struct TileHeapBlock);
+        bytes = count * sizeof(TileHeapBlock);
         records = heap_alloc_block(1, bytes, "AMBW");
         gMemFill(0, records, bytes);
         free = records;
@@ -115,9 +115,9 @@ TileHeap::~TileHeap()
  * start of the block, 0 if there is none. */
 u8 *TileHeap::alloc(u32 wanted)
 {
-    struct TileHeapBlock *larger;
-    struct TileHeapBlock *prev;
-    struct TileHeapBlock *block;
+    TileHeapBlock *larger;
+    TileHeapBlock *prev;
+    TileHeapBlock *block;
     u32 blockSize;
 
     if (spare == NULL)

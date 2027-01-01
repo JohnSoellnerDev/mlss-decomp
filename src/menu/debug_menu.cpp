@@ -16,10 +16,10 @@
 class DebugMenu : public Task
 {
 public:
-    s8 cursor;         /* enum DebugMenuEntry */
-    u8 state;          /* enum DebugMenuState */
-    struct Task *view; /* a task without a job of its own */
-    struct PaletteFader *fader;
+    s8 cursor;  /* enum DebugMenuEntry */
+    u8 state;   /* enum DebugMenuState */
+    Task *view; /* a task without a job of its own */
+    PaletteFader *fader;
 
     DebugMenu(u8 prio, const char *tag);
     ~DebugMenu();
@@ -45,7 +45,7 @@ DebugMenuView::DebugMenuView(u8 prio, const char *tag) : Task(prio, tag) {}
 
 DebugMenu::DebugMenu(u8 prio, const char *tag) : Task(prio, tag)
 {
-    struct Task *view;
+    Task *view;
 
     cursor = 0;
     state = 0;

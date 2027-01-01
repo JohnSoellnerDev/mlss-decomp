@@ -4,10 +4,10 @@
 #include "global.h"
 
 #include "struct/task.h"
-struct Logos;
-struct Task;
-struct TitleRecord;
-struct TitleScreen;
+class Logos;
+class Task;
+class TitleRecord;
+class TitleScreen;
 
 /* Draws the sprites of the logos */
 class LogosDrawTask : public Task

@@ -7,6 +7,8 @@
 #include "struct/items.h"
 #include "struct/part_template.h"
 
+struct Sprite;
+
 /* ActorPart.id of the two heroes: the bitwise NOT of their index in gParty. An enemy's id is its index
  * in gPartTemplates. */
 #define PART_ID_MARIO -1
@@ -74,20 +76,20 @@ struct ActorPartTurns
  * (Actor.part points back here) can belong to it. */
 struct ActorPart
 {
-    struct ActorPart *link; /* ring of the parts of a multi-part enemy */
-    struct Sprite *sprite;  /* the sprite it owns (body.sprite points to it while it is in play) */
-    struct Actor body;
+    ActorPart *link; /* ring of the parts of a multi-part enemy */
+    Sprite *sprite;  /* the sprite it owns (body.sprite points to it while it is in play) */
+    Actor body;
 
     s32 homeX; /* where place_part_in_slot put it, 8.8; it goes back there after an action */
     s32 homeY;
     s32 homeZ;
-    struct PartSetup *setup;
+    PartSetup *setup;
     u32 turnScript; /* enemies: PartTemplate.turnScript */
 
     s16 id; /* PART_ID_MARIO, PART_ID_LUIGI or an index in gPartTemplates */
     u8 fillerEE[0xF0 - 0xEE];
-    struct PartTemplate *tmpl; /* enemies: their copy of it (BattleWork.templates) */
-    u8 slot;                   /* its index in gWorld->slots */
+    PartTemplate *tmpl; /* enemies: their copy of it (BattleWork.templates) */
+    u8 slot;            /* its index in gWorld->slots */
     s8 level;
 
     s16 hp; /* 0 once the actor is finished (thunder_adv_blasted_land stops it then) */
@@ -121,11 +123,11 @@ struct ActorPart
     /* a byte for the routines of the enemy: a phase or a count its objects share, or what it stole
      * (popple_steal_touch: 0x80 | item, 0xFF nothing) */
     u8 enemyState;
-    s32 damageScale;            /* 8.8 multiplier on the damage dealt, used only above 1.0 */
-    struct Sprite *frontSprite; /* what is drawn in front of the rest of it (enemy_front_sprite) */
-    u16 speedScale;             /* 8.8 multiplier set by STATUS_SPEED */
-    u16 status;                 /* enum BattleStatus */
-    struct ActorPartTurns turns;
+    s32 damageScale;     /* 8.8 multiplier on the damage dealt, used only above 1.0 */
+    Sprite *frontSprite; /* what is drawn in front of the rest of it (enemy_front_sprite) */
+    u16 speedScale;      /* 8.8 multiplier set by STATUS_SPEED */
+    u16 status;          /* enum BattleStatus */
+    ActorPartTurns turns;
 
     /* 8.8 damage multiplier for the next hit only; a pair shot sets it to 0x100 - 51 per hit */
     u16 onceScale;

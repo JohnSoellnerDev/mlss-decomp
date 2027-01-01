@@ -5,11 +5,11 @@
 
 struct Actor;
 
-u32 flee_start(struct Actor *self);
+u32 flee_start(Actor *self);
 
-void flee_coins_fall(struct Actor *self);
-void flee_drop_coin(struct Actor *self);
+void flee_coins_fall(Actor *self);
+void flee_drop_coin(Actor *self);
 
-u32 flee_carrying_start(struct Actor *self);
+u32 flee_carrying_start(Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_FLEE_H */

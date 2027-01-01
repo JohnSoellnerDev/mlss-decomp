@@ -42,14 +42,14 @@ struct LinkState
     u32 sendPos; /* byte offset in `sending` of the next halfword, LINK_POS_IDLE */
     u32 recvPos; /* the same for `receiving` */
 
-    struct LinkPacket *packet; /* being built */
-    struct LinkPacket *sending;
-    struct LinkPacket *receiving; /* one per GBA, as the next two */
-    struct LinkPacket *arrived;
-    struct LinkPacket *records; /* being read */
+    LinkPacket *packet; /* being built */
+    LinkPacket *sending;
+    LinkPacket *receiving; /* one per GBA, as the next two */
+    LinkPacket *arrived;
+    LinkPacket *records; /* being read */
 
-    struct LinkPacket sendBufs[2];
-    struct LinkPacket recvBufs[3][4];
+    LinkPacket sendBufs[2];
+    LinkPacket recvBufs[3][4];
 
     u32 *code;  /* heap copy of multi_link_take_packets, with multi_link_serial_irq after it */
     u32 *code2; /* multi_link_serial_irq's copy inside it: the serial IRQ callback */
@@ -74,7 +74,7 @@ struct LinkBuf
     u8 filler52[2];
 };
 
-extern struct LinkBuf *gMultiLinkBuf;
+extern LinkBuf *gMultiLinkBuf;
 
 /* The routines that run in RAM (system/multi_link_irq.s) */
 extern u8 multi_link_take_packets[];
@@ -94,9 +94,9 @@ void multi_link_open(void)
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
 
     gMultiLink = new (0, "MSA", 0) LinkState;
-    CpuFill32(0, gMultiLink, sizeof(struct LinkState));
+    CpuFill32(0, gMultiLink, sizeof(LinkState));
     gMultiLinkBuf = new (0, "MSIO", 0) LinkBuf;
-    CpuFill32(0, gMultiLinkBuf, sizeof(struct LinkBuf));
+    CpuFill32(0, gMultiLinkBuf, sizeof(LinkBuf));
 
     gMultiLink->code =
         new (0, "MFNC", 0) u32[((u32)multi_link_take_packets_end - (u32)multi_link_take_packets +
@@ -148,7 +148,7 @@ void multi_link_frame(void)
     if (gMultiLink == NULL)
         return;
 
-    struct SioMultiCnt sio = *REG_SIO_MULTI;
+    SioMultiCnt sio = *REG_SIO_MULTI;
 
     switch (gMultiLink->phase)
     {
@@ -271,8 +271,8 @@ void multi_link_vblank(void)
         {
             if (gMultiLink->phase != 0 && gMultiLink->sendRequested != 0)
             {
-                struct LinkPacket *recv;
-                struct LinkPacket *packet;
+                LinkPacket *recv;
+                LinkPacket *packet;
                 vu16 *sio;
                 u32 sync;
 

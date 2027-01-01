@@ -3,9 +3,10 @@
 
 #include "global.h"
 
-struct FieldObj;
-struct Room;
+class Enemy;
+class FieldObj;
+class Room;
 
-void spiny_start(struct Room *room, struct Enemy *enemy);
+void spiny_start(Room *room, Enemy *enemy);
 
 #endif /* GUARD_FIELD_ENEMIES_SPINY_H */

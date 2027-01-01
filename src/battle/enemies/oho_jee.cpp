@@ -44,24 +44,24 @@ enum OhoJeeEffect
 
 #define SE_OHO_JEE_CIRCLES 0xD2
 
-static void oho_jee_circle_run(struct Actor *obj);
-static void oho_jee_circle_hop_up(struct Actor *obj);
-static void oho_jee_round_side_1(struct Actor *obj);
-static void oho_jee_round_side_2(struct Actor *obj);
-static void oho_jee_round_side_3(struct Actor *obj);
-static void oho_jee_round_side_4(struct Actor *obj);
-static void oho_jee_round_hop_up(struct Actor *obj);
-static void oho_jee_circle_arrive(struct Actor *obj);
-static void oho_jee_circle_end(struct Actor *obj);
-static void oho_jee_round_end(struct Actor *obj);
-static s32 oho_jee_circle_touch(struct Actor *obj, struct Actor *bro, s32 face);
-static void oho_jee_round_arrive(struct Actor *obj);
-static void oho_jee_round_set_off(struct Actor *obj);
-static s32 oho_jee_round_touch(struct Actor *obj, struct Actor *bro, s32 face);
+static void oho_jee_circle_run(Actor *obj);
+static void oho_jee_circle_hop_up(Actor *obj);
+static void oho_jee_round_side_1(Actor *obj);
+static void oho_jee_round_side_2(Actor *obj);
+static void oho_jee_round_side_3(Actor *obj);
+static void oho_jee_round_side_4(Actor *obj);
+static void oho_jee_round_hop_up(Actor *obj);
+static void oho_jee_circle_arrive(Actor *obj);
+static void oho_jee_circle_end(Actor *obj);
+static void oho_jee_round_end(Actor *obj);
+static s32 oho_jee_circle_touch(Actor *obj, Actor *bro, s32 face);
+static void oho_jee_round_arrive(Actor *obj);
+static void oho_jee_round_set_off(Actor *obj);
+static s32 oho_jee_round_touch(Actor *obj, Actor *bro, s32 face);
 
-static void oho_jee_circle_hop_down(struct Actor *obj)
+static void oho_jee_circle_hop_down(Actor *obj)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     obj->pos.z += obj->targetX;
     obj->targetX -= obj->targetZ;
@@ -104,7 +104,7 @@ static void oho_jee_circle_hop_down(struct Actor *obj)
 
 /* targetX and targetY are now the radii of the ellipse, targetZ the angle. For a single hero the ellipse lies
  * further to the right. */
-static void oho_jee_circle_set_off(struct Actor *obj)
+static void oho_jee_circle_set_off(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -128,7 +128,7 @@ static void oho_jee_circle_set_off(struct Actor *obj)
     }
 }
 
-static void oho_jee_circle_run(struct Actor *obj)
+static void oho_jee_circle_run(Actor *obj)
 {
     s32 limit;
 
@@ -167,7 +167,7 @@ static void oho_jee_circle_run(struct Actor *obj)
 }
 
 /* The same arguments. */
-u32 oho_jee_circle(struct Actor *obj)
+u32 oho_jee_circle(Actor *obj)
 {
     if (obj->work[SWAY_COUNT] == 0)
     {
@@ -182,7 +182,7 @@ u32 oho_jee_circle(struct Actor *obj)
     return 1;
 }
 
-static void oho_jee_circle_hop_up(struct Actor *obj)
+static void oho_jee_circle_hop_up(Actor *obj)
 {
     sprite_set_action(obj, OHO_JEE_HOPS, SAME_SPRITE, 0);
     obj->targetX = 3 * ONE_PIXEL;
@@ -190,9 +190,9 @@ static void oho_jee_circle_hop_up(struct Actor *obj)
     obj->state = oho_jee_circle_hop_down;
 }
 
-static void oho_jee_round_hop_down(struct Actor *obj)
+static void oho_jee_round_hop_down(Actor *obj)
 {
-    struct Actor *mario;
+    Actor *mario;
 
     obj->pos.z += obj->targetX;
     obj->targetX -= obj->targetZ;
@@ -234,7 +234,7 @@ static void oho_jee_round_hop_down(struct Actor *obj)
 }
 
 /* Sways to the side: to `x`, or to `aloneX` if no bro is there any more. */
-static void oho_jee_round_sway(struct Actor *obj, s32 x, s32 aloneX)
+static void oho_jee_round_sway(Actor *obj, s32 x, s32 aloneX)
 {
     if (obj->dx != 0)
         obj->targetX = x;
@@ -248,7 +248,7 @@ static void oho_jee_round_sway(struct Actor *obj, s32 x, s32 aloneX)
 }
 
 /* Runs along the sides of a diamond around the heroes; sway.step is the side. */
-static void oho_jee_round_begin(struct Actor *obj)
+static void oho_jee_round_begin(Actor *obj)
 {
     obj->work[SWAY_STEP] = 0;
 
@@ -263,7 +263,7 @@ static void oho_jee_round_begin(struct Actor *obj)
     obj->state = oho_jee_round_side_1;
 }
 
-static void oho_jee_round_side_1(struct Actor *obj)
+static void oho_jee_round_side_1(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -292,7 +292,7 @@ static void oho_jee_round_side_1(struct Actor *obj)
     }
 }
 
-static void oho_jee_round_side_2(struct Actor *obj)
+static void oho_jee_round_side_2(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -316,7 +316,7 @@ static void oho_jee_round_side_2(struct Actor *obj)
     }
 }
 
-static void oho_jee_round_side_3(struct Actor *obj)
+static void oho_jee_round_side_3(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -336,7 +336,7 @@ static void oho_jee_round_side_3(struct Actor *obj)
     }
 }
 
-static void oho_jee_round_side_4(struct Actor *obj)
+static void oho_jee_round_side_4(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -360,7 +360,7 @@ static void oho_jee_round_side_4(struct Actor *obj)
 }
 
 /* The arguments: which way round, how many rounds (0: 2, and the way by chance) and the speed. */
-u32 oho_jee_round(struct Actor *obj)
+u32 oho_jee_round(Actor *obj)
 {
     if (obj->work[SWAY_COUNT] == 0)
     {
@@ -373,7 +373,7 @@ u32 oho_jee_round(struct Actor *obj)
     return 1;
 }
 
-static void oho_jee_round_hop_up(struct Actor *obj)
+static void oho_jee_round_hop_up(Actor *obj)
 {
     sprite_set_action(obj, OHO_JEE_HOPS, SAME_SPRITE, 0);
     obj->targetX = 3 * ONE_PIXEL;
@@ -381,7 +381,7 @@ static void oho_jee_round_hop_up(struct Actor *obj)
     obj->state = oho_jee_round_hop_down;
 }
 
-static void oho_jee_circle_arrive(struct Actor *obj)
+static void oho_jee_circle_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -392,7 +392,7 @@ static void oho_jee_circle_arrive(struct Actor *obj)
     }
 }
 
-static void oho_jee_circle_end(struct Actor *obj)
+static void oho_jee_circle_end(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -402,7 +402,7 @@ static void oho_jee_circle_end(struct Actor *obj)
     }
 }
 
-static void oho_jee_round_end(struct Actor *obj)
+static void oho_jee_round_end(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -412,14 +412,14 @@ static void oho_jee_round_end(struct Actor *obj)
     }
 }
 
-static s32 oho_jee_circle_touch(struct Actor *obj, struct Actor *bro, s32 face)
+static s32 oho_jee_circle_touch(Actor *obj, Actor *bro, s32 face)
 {
     enemy_attack_hit(obj, bro, FACE_UNKNOWN);
     obj->state = oho_jee_circle_run;
     return 0;
 }
 
-static void oho_jee_round_arrive(struct Actor *obj)
+static void oho_jee_round_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -430,7 +430,7 @@ static void oho_jee_round_arrive(struct Actor *obj)
     }
 }
 
-static void oho_jee_round_set_off(struct Actor *obj)
+static void oho_jee_round_set_off(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -446,7 +446,7 @@ static void oho_jee_round_set_off(struct Actor *obj)
     }
 }
 
-static s32 oho_jee_round_touch(struct Actor *obj, struct Actor *bro, s32 face)
+static s32 oho_jee_round_touch(Actor *obj, Actor *bro, s32 face)
 {
     enemy_attack_hit(obj, bro, FACE_UNKNOWN);
 

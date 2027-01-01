@@ -32,10 +32,10 @@ struct Pos16
 };
 
 /* The area map */
-extern struct Pos16 gAreaMapArrowPos[];
+extern Pos16 gAreaMapArrowPos[];
 
 extern s8 gAreaMapScrollSteps[];
-extern const struct AreaMapEntry gAreaMapTable[];
+extern const AreaMapEntry gAreaMapTable[];
 
 AreaMapSpriteTask::AreaMapSpriteTask(u8 prio, const char *tag) : Task(prio, tag) {}
 
@@ -44,7 +44,7 @@ AreaMapSpriteTask::~AreaMapSpriteTask() {}
 /* Opens the map of the area a room belongs to. */
 AreaMapScreen::AreaMapScreen(u8 prio, const char *tag, u16 room) : Task(prio, tag)
 {
-    const struct AreaMapEntry *entry;
+    const AreaMapEntry *entry;
 
     REG_BUF_DISPCNT = 0;
     gSys.palMask = 0;
@@ -96,7 +96,7 @@ void AreaMapScreen::run()
 {
     s32 i;
     u32 dir;
-    struct Pos16 *points;
+    Pos16 *points;
 
     switch (state)
     {

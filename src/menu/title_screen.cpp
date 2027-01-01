@@ -72,7 +72,7 @@ struct TitleScroll
     u16 lineHofs[160];
 };
 
-extern struct TitleScroll *gTitleScroll;
+extern TitleScroll *gTitleScroll;
 extern u8 gTitleSkyCopyright[];
 extern u8 gTitleLogoTiles[];
 extern u8 gTitleCopyrightMap[];
@@ -160,7 +160,7 @@ Logos::Logos(u32 prio, const char *tag) : Task(prio, tag)
     gUnpackTask = unpack_queue_run;
 
     /* What the title screen needs after a reset */
-    struct ScoreRecord *record = save_record_get();
+    ScoreRecord *record = save_record_get();
     gResetInfo.score = record->score;
     gResetInfo.phase = record->phase.bytes.reached;
     gResetInfo.bootMode = BOOT_NORMAL;
@@ -385,7 +385,7 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     gSys.keys[0].interval = 8;
 
     /* What the title screen needs after a reset */
-    struct ScoreRecord *record = save_record_get();
+    ScoreRecord *record = save_record_get();
     gResetInfo.score = record->score;
     gResetInfo.phase = record->phase.bytes.reached;
     gResetInfo.bootMode = BOOT_NORMAL;
@@ -616,7 +616,7 @@ void TitleScreen::show_menu(u32 entry)
 /* VBlank callback: moves the clouds, fills in the scroll position of every scanline, and starts the DMA. */
 static void title_irq_vblank(void)
 {
-    struct TitleScroll *scroll = gTitleScroll;
+    TitleScroll *scroll = gTitleScroll;
     u16 *line;
     s32 group;
     u8 lineNo;
@@ -903,7 +903,7 @@ void TitleScreen::run()
                     zooms[2].t -= 98;
                     if (zooms[2].t < 0)
                     {
-                        struct Sprite *sprite = sprites[TITLE_ZOOM2];
+                        Sprite *sprite = sprites[TITLE_ZOOM2];
 
                         sprite->prio1 = 0;
                         sprite->prio0 = 0;
@@ -1261,10 +1261,10 @@ void TitleScreen::run()
 /* Draws the title's sprites, and the record on the picture of Mario Bros. while the cursor is on it. */
 void TitleRecord::run()
 {
-    struct TitleScreen *title = (struct TitleScreen *)parent;
+    TitleScreen *title = (TitleScreen *)parent;
     u16 *oam;
-    struct ObjListHead *lists;
-    struct OamNode *node;
+    ObjListHead *lists;
+    OamNode *node;
     s32 i;
     s32 j;
     s16 top;

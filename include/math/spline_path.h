@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/task.h"
 
-struct SplinePath;
+class SplinePath;
 struct Swing;
 
 /* A sprite that moves to the right by a pixel a frame. Not used. */
@@ -23,10 +23,10 @@ public:
 };
 
 void quat_normalize(s32 *quat);
-void swing_rotate(struct Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ);
+void swing_rotate(Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ);
 void vec3_normalize(s32 *vec);
-void swing_init(struct Swing *swing, s32 dx, s32 dy, s32 dz, s32 axisX, s32 axisY, s32 axisZ, u16 scaleX,
-                u16 scaleY, u16 scaleZ);
+void swing_init(Swing *swing, s32 dx, s32 dy, s32 dz, s32 axisX, s32 axisY, s32 axisZ, u16 scaleX, u16 scaleY,
+                u16 scaleZ);
 
 void quat_mul_vec(s32 *q, s32 vx, s32 vy, s32 vz);
 void quat_mul(s32 *q, s32 *p);

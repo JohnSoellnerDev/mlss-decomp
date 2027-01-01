@@ -63,7 +63,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     u16 tile1;
     u32 pal;
     s32 i;
-    struct OamNode *oam;
+    OamNode *oam;
     s32 scrollX;
     s32 scrollY;
 
@@ -261,7 +261,7 @@ s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s
 /* Sets every colour to the one the battle fades in from. */
 void battle_fill_palettes(void)
 {
-    struct BattleParams *obj;
+    BattleParams *obj;
     u32 fillValue;
 
     obj = gWorld->params;
@@ -297,7 +297,7 @@ void battle_clear_bg_vram(void)
 /* Fades in from the colour of the battle's parameters. */
 void battle_fade_in(void)
 {
-    struct BattleParams *obj;
+    BattleParams *obj;
     u32 n;
 
     obj = gWorld->params;

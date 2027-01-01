@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct FieldObj;
+class FieldObj;
 
 /* The mode of a tween: what its `speed` is */
 enum TweenMode

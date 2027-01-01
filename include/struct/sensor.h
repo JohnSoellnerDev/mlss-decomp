@@ -26,19 +26,19 @@ struct TileReach
 /* DiveParams, BlooperParams and the enemies of field/enemies/blooper_sand_cheep.cpp */
 struct DiveSensor
 {
-    struct TileBox home;
+    TileBox home;
     u16 dropHeight; /* above the bro (or the ground) at the end of a drop, pixels */
     u16 flyHeight;
     u8 fillerC[4];
-    struct TileBox reach; /* a bro in here is gone for */
+    TileBox reach; /* a bro in here is gone for */
 };
 
 /* HuntParams, BeanieParams */
 struct HuntSensor
 {
-    struct TileBox home;
-    struct TileBox zone;     /* a bro in here is gone for */
-    struct TileBox nextZone; /* the same once it has moved to next */
+    TileBox home;
+    TileBox zone;     /* a bro in here is gone for */
+    TileBox nextZone; /* the same once it has moved to next */
     s16 nextX;
     s16 nextY;
     s16 nextFloor;
@@ -47,15 +47,15 @@ struct HuntSensor
 /* TroopeaParams and the enemies that guard (gritty_goomba_start_hop) */
 struct GuardSensor
 {
-    struct TileBox home;
+    TileBox home;
     u16 hasZone;
-    struct TileBox zone; /* a bro in here is gone for */
+    TileBox zone; /* a bro in here is gone for */
 } __attribute__((packed, aligned(2)));
 
 /* ParatroopeaParams */
 struct ParatroopeaSensor
 {
-    struct TileBox home;
+    TileBox home;
     u16 hasZone;
     u16 onGround; /* 1: starts on the ground */
 };
@@ -63,11 +63,11 @@ struct ParatroopeaSensor
 /* SharpeaParams */
 struct SharpeaSensor
 {
-    struct TileBox home;
+    TileBox home;
     u16 hasBarriers;
     s8 sibling; /* the enemy it jumps off, counted from its own entry */
     u8 barrierCount;
-    struct TileBox barriers[1]; /* it does not go in there; as many as barrierCount says */
+    TileBox barriers[1]; /* it does not go in there; as many as barrierCount says */
 } __attribute__((packed, aligned(2)));
 
 /* LakipeaParams */
@@ -75,13 +75,13 @@ struct LakipeaSensor
 {
     u8 others; /* enemies of the group behind the first one */
     u8 barrierCount;
-    struct TileBox barriers[1];
+    TileBox barriers[1];
 } __attribute__((packed, aligned(2)));
 
 /* VirusParams */
 struct VirusSensor
 {
-    struct TileBox home;
+    TileBox home;
     u8 oneSided; /* 0: sees a bro on any side */
     u8 sides;    /* bit 0: below it, 1: left, 2: above, 3: any */
 };
@@ -89,15 +89,15 @@ struct VirusSensor
 /* SandCheepParams */
 struct SandCheepSensor
 {
-    struct TileBox home;
+    TileBox home;
     s16 strikes;
-    struct TileReach strikeReach;
+    TileReach strikeReach;
 };
 
 /* GunnerGuyParams and what follows its owner (gunner_guy_start) */
 struct GunnerGuySensor
 {
-    struct TileBox home;
+    TileBox home;
     s8 flipX;
     s8 kind;
 };
@@ -105,17 +105,17 @@ struct GunnerGuySensor
 /* GlurpParams */
 struct GlurpSensor
 {
-    struct TileBox home;
-    struct TileBox reach; /* to each side of the enemy */
-    struct TileBox zone;  /* it comes up once a bro is in here */
+    TileBox home;
+    TileBox reach; /* to each side of the enemy */
+    TileBox zone;  /* it comes up once a bro is in here */
 };
 
 /* BooParams */
 struct BooSensor
 {
-    struct TileBox home;
-    struct TileBox reach; /* to each side of the enemy */
-    struct TileBox nearReach;
+    TileBox home;
+    TileBox reach; /* to each side of the enemy */
+    TileBox nearReach;
     u16 minHeight; /* of the bro, pixels */
     u16 maxHeight;
 };

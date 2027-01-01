@@ -45,13 +45,13 @@ enum ShellPath
 
 #define SE_SHELL_SPIN 0xDB
 
-static void koopaling_spin_there_and_back(struct Actor *obj);
-static void koopaling_spin_round_heroes(struct Actor *obj);
-static void koopaling_spin_round_field(struct Actor *obj);
+static void koopaling_spin_there_and_back(Actor *obj);
+static void koopaling_spin_round_heroes(Actor *obj);
+static void koopaling_spin_round_field(Actor *obj);
 
 /* The arguments: the speed (0: everything at random), the path (SHELL_*) and whether it goes the other way
  * round. */
-u32 koopaling_spin(struct Actor *obj)
+u32 koopaling_spin(Actor *obj)
 {
     if (obj->work[SHELL_SPIN_SPEED] == 0)
     {
@@ -113,7 +113,7 @@ u32 koopaling_spin(struct Actor *obj)
 }
 
 /* Dust on the side he spins to */
-static void spin_dust(struct Actor *obj)
+static void spin_dust(Actor *obj)
 {
     if (obj->ground > FULL_SPIN / 2)
         effect_spawn_at(EFFECT_SPIN_DUST_LEFT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -124,7 +124,7 @@ static void spin_dust(struct Actor *obj)
     obj->timer = 8;
 }
 
-static void koopaling_spin_there_and_back(struct Actor *obj)
+static void koopaling_spin_there_and_back(Actor *obj)
 {
     s32 lineDx = obj->work[SHELL_SPIN_X] - obj->targetX;
     s32 lineDy = obj->work[SHELL_SPIN_Y] - obj->targetY;
@@ -152,7 +152,7 @@ static void koopaling_spin_there_and_back(struct Actor *obj)
     }
 }
 
-static void koopaling_spin_round_heroes(struct Actor *obj)
+static void koopaling_spin_round_heroes(Actor *obj)
 {
     s32 angle = (obj->ground / 256) & 0xFF;
 
@@ -175,7 +175,7 @@ static void koopaling_spin_round_heroes(struct Actor *obj)
     }
 }
 
-static void koopaling_spin_round_field(struct Actor *obj)
+static void koopaling_spin_round_field(Actor *obj)
 {
     s32 angle = (obj->ground / 256) & 0xFF;
 

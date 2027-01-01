@@ -4,10 +4,10 @@
 #include "global.h"
 #include "struct/field_obj.h"
 
-struct FieldObj;
+class FieldObj;
 struct MapTile;
 struct RoomZone;
 struct RoomZoneTable;
-struct WaterShot;
+class WaterShot;
 
 #endif /* GUARD_FIELD_SHOT_H */

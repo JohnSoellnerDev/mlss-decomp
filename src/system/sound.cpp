@@ -8,7 +8,7 @@
 #include "system/main.h"
 #include "system/sound.h"
 
-extern struct SoundInfo gSoundInfo;
+extern SoundInfo gSoundInfo;
 
 #define NORMAL_TICK_LENGTH 0x4B00
 

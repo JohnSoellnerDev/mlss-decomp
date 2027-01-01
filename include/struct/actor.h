@@ -48,8 +48,10 @@ enum ContactFace
 /* What turns slowly counts its angle in 1/0x100 of the units of gSineTable */
 #define FULL_SPIN 0x10000
 
+struct ActorPart;
 struct Attack;
 struct OamNode;
+struct Sprite;
 
 /* Actor.work: four numbers the steps of an actor keep for themselves, first the arguments of the entry that
  * started it (often passed on to the objects it spawns), later whatever its kind needs. The enums name the
@@ -225,41 +227,41 @@ struct Actor;
 
 /* What obj does when it touches partner; face: where (enum ContactFace). Returns enum
  * ContactResult, which only counts for a jump and a hammer. */
-typedef s32 (*ContactHandler)(struct Actor *obj, struct Actor *partner, s32 face);
+typedef s32 (*ContactHandler)(Actor *obj, Actor *partner, s32 face);
 
 /* Actor.progress at the end of a path, and the start of one that takes `frames` frames at normal speed */
 #define PATH_END 0x4000
 
-void hero_finish_walk(struct Actor *obj);
-void hero_crouch_and_jump(struct Actor *obj);
+void hero_finish_walk(Actor *obj);
+void hero_crouch_and_jump(Actor *obj);
 
 /* A battle object (0xD0 bytes): positions are 8.8 fixed point, Z is the height. */
 struct Actor
 {
-    struct Actor *next;    /* next entry when listed in World.nodes */
-    struct DrawNode *node; /* its entry in the draw list */
-    struct Sprite *sprite;
+    Actor *next;    /* next entry when listed in World.nodes */
+    DrawNode *node; /* its entry in the draw list */
+    Sprite *sprite;
 
     /* Its own point: position, speed and life, and the first point of the chain its sprite is drawn at
      * (DrawNode.chain). pos.next: more points, given back on release; pos.z: the drawn height, baseZ + dh while
      * an arc runs. Most routines use the speed, life and count for things of their own. */
-    struct SpriteNode pos;
-    struct ActorPart *part; /* the battler it belongs to; pool objects: actor_spawn's parent */
-    struct Actor *target;   /* the battler it attacks; the objects it spawns get the same one */
+    SpriteNode pos;
+    ActorPart *part; /* the battler it belongs to; pool objects: actor_spawn's parent */
+    Actor *target;   /* the battler it attacks; the objects it spawns get the same one */
 
     /* pool objects: the next object of the same owner, chained from the owner's object */
-    struct Actor *child;
+    Actor *child;
 
     union
     {
         /* next object on the world's active list (gWorld->objs, contact_list_add_enemy) */
-        struct Actor *activeNext;
+        Actor *activeNext;
         /* the bros' hand attacks: the flame or spark over the hand (solo_hand.cpp) */
-        struct Sprite *handLight;
+        Sprite *handLight;
         /* Cackletta's holes: where they fly (enum HoleSpotByte) */
         const u8 *holeSpot;
         /* pool objects (actor_spawn): the first OAM node draw_nodes_step fills for it */
-        struct OamNode *oamStart;
+        OamNode *oamStart;
     };
 
     s32 baseX;
@@ -272,16 +274,16 @@ struct Actor
     s8 boxMinY;
     s8 boxMaxY;
     u8 filler4A[0x4C - 0x4A];
-    void (*state)(struct Actor *);
-    void (*savedState)(struct Actor *);
-    void (*onHit)(struct Actor *); /* its next state when an attack with ATTACK_RUNS_ON_HIT has hit */
+    void (*state)(Actor *);
+    void (*savedState)(Actor *);
+    void (*onHit)(Actor *); /* its next state when an attack with ATTACK_RUNS_ON_HIT has hit */
 
     /* by enum ContactKind, what the bro touches it with; unless that one takes care of the contact,
      * CONTACT_BODY runs, too (contact_check_hero) */
     ContactHandler handlers[4];
 
-    void (*onEnd)(struct Actor *); /* ends what it does: at the end of the turn, or when it is released */
-    const struct Attack *attack;   /* the one it is carrying out; its extra objects get it, too */
+    void (*onEnd)(Actor *); /* ends what it does: at the end of the turn, or when it is released */
+    const Attack *attack;   /* the one it is carrying out; its extra objects get it, too */
     u16 returnSprite;
     u16 returnAction;
 
@@ -350,11 +352,11 @@ struct Actor
     } __attribute__((packed));
 
     s16 dy;
-    s16 dh;                 /* height offset above baseZ; negative once the arc is falling */
-    struct Actor *attacker; /* 0xB4: object that last hit this actor */
-    u16 hitEffect;          /* the effect that shows the hit; for a bro his sprite for it */
-    u16 damage;             /* 0xBA: hit/popup value */
-    s16 popupX;             /* where its number popup starts, in pixels */
+    s16 dh;          /* height offset above baseZ; negative once the arc is falling */
+    Actor *attacker; /* 0xB4: object that last hit this actor */
+    u16 hitEffect;   /* the effect that shows the hit; for a bro his sprite for it */
+    u16 damage;      /* 0xBA: hit/popup value */
+    s16 popupX;      /* where its number popup starts, in pixels */
 
     union
     {
@@ -378,8 +380,8 @@ struct Actor
     u8 keepStatus : 1; /* set by the script: the next attack doesn't clear hitStatus */
     u8 fillerCD[0xD0 - 0xCD];
 
-    s32 counter_damage(struct Actor *target, s32 mult);
-    void jump_over(struct Actor *target, s32 rise);
+    s32 counter_damage(Actor *target, s32 mult);
+    void jump_over(Actor *target, s32 rise);
     void set_end_on_screen(s32 x, s32 y, s32 z);
 
     /* The start speed of a jump that rises to `height` and slows down by `gravity` per frame */

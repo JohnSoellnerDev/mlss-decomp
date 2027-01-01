@@ -25,7 +25,7 @@ PaletteTestView::PaletteTestView(u8 prio, const char *tag) : Task(prio, tag)
 /* Opens the palette test, a screen of the developers: the palettes, a cursor and a palette fader. */
 PaletteTest::PaletteTest(u8 prio, const char *tag) : Task(prio, tag)
 {
-    struct PaletteTestView *child;
+    PaletteTestView *child;
 
     loaded = 0;
     cursor = 0;

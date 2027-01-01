@@ -13,7 +13,7 @@
 
 /* The peak of a jump onto the target: `rise` pixels above a target without any height, and the less above
  * it the higher the target is */
-inline void Actor::jump_over(struct Actor *target, s32 rise)
+inline void Actor::jump_over(Actor *target, s32 rise)
 {
     s32 top;
 
@@ -34,9 +34,9 @@ inline void Actor::jump_over(struct Actor *target, s32 rise)
 
 /* Lets these three bodies with all their children move, and the world's layers play their animations, at
  * `percent` of the normal speed */
-inline void body_speed_set(struct Actor *a, struct Actor *b, struct Actor *partner, s32 percent)
+inline void body_speed_set(Actor *a, Actor *b, Actor *partner, s32 percent)
 {
-    struct Actor *p;
+    Actor *p;
 
     for (p = a; p != NULL; p = p->child)
         p->motionSpeed = percent * 0x100 / 100;
@@ -56,7 +56,7 @@ inline void body_speed_set(struct Actor *a, struct Actor *b, struct Actor *partn
 
 /* The same while a timed button press is due: only for players who still have that help (`percent` 100:
  * back to normal) */
-inline void body_speed_slow(struct Actor *a, struct Actor *b, struct Actor *partner, s32 percent)
+inline void body_speed_slow(Actor *a, Actor *b, Actor *partner, s32 percent)
 {
     if (gWorld->slowPress)
         body_speed_set(a, b, partner, percent);

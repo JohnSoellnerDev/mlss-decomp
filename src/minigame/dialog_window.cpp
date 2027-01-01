@@ -213,17 +213,15 @@ void TileCanvas::draw_dot2(u32 x, u32 y, u16 color)
 }
 
 /* Draws a line of three pixels between two points. */
-void TileCanvas::draw_thick_line(const struct Vec2 *line, u16 color)
+void TileCanvas::draw_thick_line(const Vec2 *line, u16 color)
 {
-    ((void (*)(u32 *, const struct Vec2 *, u32))(code + (line_3px_4bpp - tile_canvas_routines)))(tiles, line,
-                                                                                                 color);
+    ((void (*)(u32 *, const Vec2 *, u32))(code + (line_3px_4bpp - tile_canvas_routines)))(tiles, line, color);
 }
 
 /* Draws a line of one pixel between two points. */
-void TileCanvas::draw_line(const struct Vec2 *line, u16 color)
+void TileCanvas::draw_line(const Vec2 *line, u16 color)
 {
-    ((void (*)(u32 *, const struct Vec2 *, u32))(code + (line_1px_4bpp - tile_canvas_routines)))(tiles, line,
-                                                                                                 color);
+    ((void (*)(u32 *, const Vec2 *, u32))(code + (line_1px_4bpp - tile_canvas_routines)))(tiles, line, color);
 }
 
 /* Fills the canvas' palette with 16 steps from black to the given color. */
@@ -255,16 +253,16 @@ void TileCanvas::clear_spans()
 }
 
 /* Adds the edges of a triangle to the rows to fill. corners has four entries, the last is the first again. */
-void TileCanvas::add_triangle(const struct Vec2 *corners)
+void TileCanvas::add_triangle(const Vec2 *corners)
 {
     if (hasSpans)
     {
-        ((void (*)(u32 *, const struct Vec2 *))(code + (span_extents_line - tile_canvas_routines)))(
-            spans, &corners[0]);
-        ((void (*)(u32 *, const struct Vec2 *))(code + (span_extents_line - tile_canvas_routines)))(
-            spans, &corners[1]);
-        ((void (*)(u32 *, const struct Vec2 *))(code + (span_extents_line - tile_canvas_routines)))(
-            spans, &corners[2]);
+        ((void (*)(u32 *, const Vec2 *))(code + (span_extents_line - tile_canvas_routines)))(spans,
+                                                                                             &corners[0]);
+        ((void (*)(u32 *, const Vec2 *))(code + (span_extents_line - tile_canvas_routines)))(spans,
+                                                                                             &corners[1]);
+        ((void (*)(u32 *, const Vec2 *))(code + (span_extents_line - tile_canvas_routines)))(spans,
+                                                                                             &corners[2]);
     }
 }
 
@@ -555,7 +553,7 @@ void DialogWindow::open(u8 *text, s32 x, s32 y)
 
     text_printer_setup(&printer, frame.tiles, 32, 12, (32 - frame.width) * 8 + 12, 0, 0, 6, 1, 2);
     text_set_string(&printer, 0, 6, text + 2);
-    ((void (*)(struct DialogFrame *))(code + ((u32)dialog_frame_draw - (u32)dialog_frame_routine)))(&frame);
+    ((void (*)(DialogFrame *))(code + ((u32)dialog_frame_draw - (u32)dialog_frame_routine)))(&frame);
 
     /* Goes to the start of a text. */
     wait = 0;
@@ -671,7 +669,7 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
  * ended, and after a choice the chosen one (1 for the first) or DIALOG_CANCEL for B. */
 u32 DialogWindow::step()
 {
-    struct KeyRecord *input = &gSys.keys[0];
+    KeyRecord *input = &gSys.keys[0];
     s32 c; /* the character or text code, then a code's byte argument */
     u32 code;
 
@@ -722,8 +720,8 @@ u32 DialogWindow::step()
 
             case DLG_PAGE:
                 sprite_turn_off(cursor);
-                ((void (*)(struct DialogFrame *))(
-                    this->code + ((u32)dialog_frame_draw - (u32)dialog_frame_routine)))(&frame);
+                ((void (*)(DialogFrame *))(this->code +
+                                           ((u32)dialog_frame_draw - (u32)dialog_frame_routine)))(&frame);
 
                 printer.x = 12;
                 printer.y = 20;

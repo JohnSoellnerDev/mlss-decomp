@@ -51,7 +51,7 @@ Block::Block(u32 def, u32 index) : FieldObj(def, index)
 }
 
 /* Constructor of block blockId of the map, from its 8-byte entry. It is empty if it has been hit before. */
-Block::Block(struct BlockDef *def, u16 blockId, u32 unused, u32 index) : FieldObj(unused, index)
+Block::Block(BlockDef *def, u16 blockId, u32 unused, u32 index) : FieldObj(unused, index)
 {
     s32 offset;
     u32 look;
@@ -125,10 +125,10 @@ Block::Block(struct BlockDef *def, u16 blockId, u32 unused, u32 index) : FieldOb
 
 /* A script's block has two sprites, for before and after it is used up; the one not shown waits in
  * pendingSprite. The others show an animation of the common block sprite. */
-void Block::create_sprite(const u16 *spriteIds, const u16 *animIds, struct PaletteFader *codes)
+void Block::create_sprite(const u16 *spriteIds, const u16 *animIds, PaletteFader *codes)
 {
-    struct Sprite *usedUp;
-    struct Sprite *sprite;
+    Sprite *usedUp;
+    Sprite *sprite;
     u32 spriteId;
     u32 anim;
 
@@ -226,7 +226,7 @@ void Block::save_sprite()
  * many times within 17 frames each. Returns 0 if nothing comes out. */
 bool Block::roll_drop(u32 broIndex)
 {
-    struct BlockDef *def = mapDef;
+    BlockDef *def = mapDef;
     u16 drop;
     u32 count;
     u32 kind;
@@ -277,7 +277,7 @@ bool Block::roll_drop(u32 broIndex)
 /* Lets a used up block be hit again. */
 void Block::refill()
 {
-    struct Sprite *shown;
+    Sprite *shown;
 
     if (hittable)
         return;
@@ -322,7 +322,7 @@ void Block::refill()
 /* The block is empty. */
 void Block::use_up()
 {
-    struct Sprite *shown;
+    Sprite *shown;
 
     if (!hittable)
         return;

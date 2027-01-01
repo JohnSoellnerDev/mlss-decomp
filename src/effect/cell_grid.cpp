@@ -43,7 +43,7 @@ void CellGrid::run()
 
         if (angle <= 0)
         {
-            struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][k];
+            OamAffineParams *affine = &gSys.affine[gSys.oamBank][k];
 
             affine->pa = DIV(0x2000, cellW);
             affine->pb = 0;
@@ -53,7 +53,7 @@ void CellGrid::run()
         }
         else if (angle < 64)
         {
-            struct OamAffineParams *affine;
+            OamAffineParams *affine;
             s32 t = gCosineTable[angle & 0xFF] / 64;
             s32 a = cellW * (t + 0x100) / 2;
             s32 c = (t - 0x100) * cellH / 2;

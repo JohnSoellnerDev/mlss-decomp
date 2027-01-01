@@ -28,17 +28,17 @@ enum SuperFlyAction
     SUPER_FLY_LANDS = 4
 };
 
-static void super_fly_hop_approach_fly(struct Actor *obj);
-static void super_fly_hop_next(struct Actor *obj);
-static void super_fly_hop_halfway_fly(struct Actor *obj);
-static void super_fly_hop_onto_hero(struct Actor *obj);
-static void super_fly_hop_onto_hero_fly(struct Actor *obj);
-static void super_fly_hop_home(struct Actor *obj);
-static void super_fly_hop_home_fly(struct Actor *obj);
-static void super_fly_hop_start(struct Actor *obj);
-static void super_fly_hop_in_place(struct Actor *obj);
+static void super_fly_hop_approach_fly(Actor *obj);
+static void super_fly_hop_next(Actor *obj);
+static void super_fly_hop_halfway_fly(Actor *obj);
+static void super_fly_hop_onto_hero(Actor *obj);
+static void super_fly_hop_onto_hero_fly(Actor *obj);
+static void super_fly_hop_home(Actor *obj);
+static void super_fly_hop_home_fly(Actor *obj);
+static void super_fly_hop_start(Actor *obj);
+static void super_fly_hop_in_place(Actor *obj);
 
-static void super_fly_hop_approach(struct Actor *obj)
+static void super_fly_hop_approach(Actor *obj)
 {
     s32 groundH;
 
@@ -54,7 +54,7 @@ static void super_fly_hop_approach(struct Actor *obj)
     obj->state = super_fly_hop_approach_fly;
 }
 
-static void super_fly_hop_approach_fly(struct Actor *obj)
+static void super_fly_hop_approach_fly(Actor *obj)
 {
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
@@ -76,7 +76,7 @@ static void super_fly_hop_approach_fly(struct Actor *obj)
 }
 
 /* It hops on the spot up to twice before it comes nearer. */
-static void super_fly_hop_next(struct Actor *obj)
+static void super_fly_hop_next(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -105,7 +105,7 @@ static void super_fly_hop_next(struct Actor *obj)
     }
 }
 
-static void super_fly_hop_halfway_fly(struct Actor *obj)
+static void super_fly_hop_halfway_fly(Actor *obj)
 {
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
@@ -124,7 +124,7 @@ static void super_fly_hop_halfway_fly(struct Actor *obj)
     }
 }
 
-static void super_fly_hop_onto_hero(struct Actor *obj)
+static void super_fly_hop_onto_hero(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -143,7 +143,7 @@ static void super_fly_hop_onto_hero(struct Actor *obj)
     }
 }
 
-static void super_fly_hop_onto_hero_fly(struct Actor *obj)
+static void super_fly_hop_onto_hero_fly(Actor *obj)
 {
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
@@ -162,7 +162,7 @@ static void super_fly_hop_onto_hero_fly(struct Actor *obj)
     }
 }
 
-static void super_fly_hop_home(struct Actor *obj)
+static void super_fly_hop_home(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -184,7 +184,7 @@ static void super_fly_hop_home(struct Actor *obj)
     }
 }
 
-static void super_fly_hop_home_fly(struct Actor *obj)
+static void super_fly_hop_home_fly(Actor *obj)
 {
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
@@ -198,7 +198,7 @@ static void super_fly_hop_home_fly(struct Actor *obj)
         actor_end_attack(obj);
 }
 
-static void super_fly_hop_in_place_fly(struct Actor *obj)
+static void super_fly_hop_in_place_fly(Actor *obj)
 {
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
@@ -215,19 +215,19 @@ static void super_fly_hop_in_place_fly(struct Actor *obj)
     }
 }
 
-u32 super_fly_hop(struct Actor *obj)
+u32 super_fly_hop(Actor *obj)
 {
     obj->state = super_fly_hop_start;
     return 1;
 }
 
-static void super_fly_hop_start(struct Actor *obj)
+static void super_fly_hop_start(Actor *obj)
 {
     if (is_unpacking() == 0)
         obj->state = super_fly_hop_approach;
 }
 
-static void super_fly_hop_in_place(struct Actor *obj)
+static void super_fly_hop_in_place(Actor *obj)
 {
     s32 groundH;
 

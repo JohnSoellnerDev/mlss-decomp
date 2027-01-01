@@ -22,23 +22,23 @@ struct EnemyBodyDef
     /* 08 */ u8 shadowKind; /* not used, see enemy_body_load_def */
 } __attribute__((packed));
 
-extern const struct EnemyBodyDef gEnemyBodyDefs[];
-extern struct RoomZoneTable *const gRoomZoneTables[];
+extern const EnemyBodyDef gEnemyBodyDefs[];
+extern RoomZoneTable *const gRoomZoneTables[];
 extern u8 *const gRoomBlockTables[];
 
 /* Sets up an object from entry `index` of a room's list. Each axis of its place is a tile and a signed 5-bit
  * offset in pixels. */
-struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
+FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
 {
-    const struct ObjDef *def;
+    const ObjDef *def;
     s32 offsetX;
     s32 offsetY;
     s32 offsetZ;
     u32 enabled;
     u32 number;
 
-    def = (const struct ObjDef *)(*(gRoomObjLists + objList) -
-                                  (((gRoomObjLists[objList])[7] << 8) | (gRoomObjLists[objList])[6])) +
+    def = (const ObjDef *)(*(gRoomObjLists + objList) -
+                           (((gRoomObjLists[objList])[7] << 8) | (gRoomObjLists[objList])[6])) +
           index;
     offsetX = def->offsetX & 0x1F;
     s32 x = (def->cellX * 16 + ((def->offsetX & 0x10) ? offsetX | -0x20 : offsetX)) * ONE_PIXEL;
@@ -110,9 +110,9 @@ struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
 
 /* Sets up the second body of the enemy `source` from entry `index` of the body table; what is not there
  * comes from the enemy. */
-void enemy_body_load_def(u8 index, struct FieldObj *source, struct FieldObj *obj)
+void enemy_body_load_def(u8 index, FieldObj *source, FieldObj *obj)
 {
-    const struct EnemyBodyDef *def;
+    const EnemyBodyDef *def;
 
     def = &gEnemyBodyDefs[index];
     obj->active = 0;
@@ -155,7 +155,7 @@ void enemy_body_load_def(u8 index, struct FieldObj *source, struct FieldObj *obj
     obj->defWord1.word = source->defWord1.word;
 
     /* sic: as in the definition of an object, but this one is shorter: it is a byte of a later entry */
-    if ((obj->shadowKind = (((const struct ObjDef *)def)->flags[2] >> 0) & 7) == SHADOW_NONE)
+    if ((obj->shadowKind = (((const ObjDef *)def)->flags[2] >> 0) & 7) == SHADOW_NONE)
     {
         obj->shadowKind = SHADOW_SMALL;
         obj->hasShadow = 0;
@@ -173,7 +173,7 @@ u8 *get_room_blocks(u16 index)
     return *(gRoomBlockTables + index);
 }
 
-struct RoomZoneTable *get_room_zones(u16 index)
+RoomZoneTable *get_room_zones(u16 index)
 {
     return *(gRoomZoneTables + index);
 }
@@ -207,23 +207,23 @@ u8 room_objs_count(u16 objList, u8 *count)
 /* The enum FieldObjType of entry `index` of a room's list; the first two are the bros. */
 u32 room_objs_type(u16 objList, u8 index)
 {
-    const struct ObjDef *def;
+    const ObjDef *def;
 
     if (index <= 1)
         return FIELD_OBJ_BRO;
 
-    def = (const struct ObjDef *)(*(gRoomObjLists + objList) -
-                                  (((gRoomObjLists[objList])[7] << 8) | (gRoomObjLists[objList])[6])) +
+    def = (const ObjDef *)(*(gRoomObjLists + objList) -
+                           (((gRoomObjLists[objList])[7] << 8) | (gRoomObjLists[objList])[6])) +
           index;
     return (def->flags[2] >> 3) & 7;
 }
 
 /* Looks for a second body for the enemy's sprite. Returns 1 and its number in the body table when it has
  * one. */
-bool enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj)
+bool enemy_find_body_def(u16 objList, u8 *index, FieldObj *obj)
 {
     u16 *sprites;
-    const struct EnemyBodyDef *def;
+    const EnemyBodyDef *def;
     u16 sprite;
     u16 bodySprite;
 

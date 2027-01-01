@@ -35,6 +35,6 @@ public:
     void show_at(u8 pos);
 };
 
-extern struct ScreenTimer *gScreenTimer;
+extern ScreenTimer *gScreenTimer;
 
 #endif /* GUARD_STRUCT_SCREEN_TIMER_H */

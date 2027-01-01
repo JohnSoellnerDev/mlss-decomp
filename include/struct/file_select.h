@@ -6,13 +6,13 @@
 #include "struct/task.h"
 #include "struct/text_printer.h"
 
-struct FileSelectDrawTask;
+class FileSelectDrawTask;
 struct KeyRecord;
-struct MenuScript;
-struct PaletteFader;
+class MenuScript;
+class PaletteFader;
 struct SaveFile;
 struct Sprite;
-struct TileHeap;
+class TileHeap;
 
 #define NO_AREA 0xFFFF /* SaveSlotInfo.area of an empty slot */
 
@@ -20,7 +20,7 @@ struct TileHeap;
  * save image; an empty slot is zeroed with area NO_AREA when its image is blank. */
 struct SaveSlotInfo
 {
-    struct PartySpriteRec sprites[2];
+    PartySpriteRec sprites[2];
     u16 coins;
     u16 area; /* where the slot was saved (room_area_name), or NO_AREA */
     u8 level[2];
@@ -67,23 +67,23 @@ enum FileSelectRow
 class FileSelect : public Task
 {
 public:
-    struct Sprite *cursor;
-    struct Sprite *heroSprites[6]; /* the bros of each slot; those of the other slots wait below the screen */
+    Sprite *cursor;
+    Sprite *heroSprites[6]; /* the bros of each slot; those of the other slots wait below the screen */
 
     /* records 3-6 of sprite 0x6005, made one per frame by FileSelect::make_sprites */
-    struct Sprite *cover[4];
-    struct SaveFile *save;
+    Sprite *cover[4];
+    SaveFile *save;
     u16 palMask;
-    struct KeyRecord *keys;
+    KeyRecord *keys;
     u16 *textMap;  /* the text layer's tilemap */
     u8 *boxTiles;  /* tiles of the box's text, in VRAM */
     u8 *areaTiles; /* tiles of the slot's area name, in VRAM */
-    struct TileHeap *tileHeap;
+    TileHeap *tileHeap;
 
-    struct TextPrinter boxPrinter; /* writes into boxTiles (FileSelect::draw_text) */
+    TextPrinter boxPrinter; /* writes into boxTiles (FileSelect::draw_text) */
     u8 filler78[0xB4 - 0x78];
-    struct TextPrinter areaPrinter; /* writes into areaTiles */
-    const void *packed;             /* the graphics being unpacked */
+    TextPrinter areaPrinter; /* writes into areaTiles */
+    const void *packed;      /* the graphics being unpacked */
     u8 *unpacked;
     s32 objTilesSize;
     s32 bgSize;         /* of the data unpacked last */
@@ -114,12 +114,12 @@ public:
     s8 choice; /* SAVE_ASK_* */
     u8 fillerFC[0x100 - 0xFC];
 
-    struct SaveSlotInfo infos[3];
+    SaveSlotInfo infos[3];
     u8 freeSlots[3];
     u8 freeCount;
-    struct FileSelectDrawTask *drawTask;
-    struct PaletteFader *fader;
-    struct MenuScript *script; /* owns the text layer */
+    FileSelectDrawTask *drawTask;
+    PaletteFader *fader;
+    MenuScript *script; /* owns the text layer */
 
     FileSelect(u8 prio, const char *tag, u16 flags);
     ~FileSelect();

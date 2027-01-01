@@ -1,4 +1,4 @@
-/* What the minigames share: objects that a script moves about (struct MiniObj) and lists of them, the banner,
+/* What the minigames share: objects that a script moves about (class MiniObj) and lists of them, the banner,
  * the miss marks, a number with a label, the scroller, timers and flags, interpolation and small vectors. */
 
 #include "global.h"
@@ -48,14 +48,14 @@ extern const s16 gNumberLabelHideScript[];
 extern const s16 gBannerClearRecords[];
 extern u32 gLerpRandSeed;
 
-void vec3_set(struct Vec3 *dst, s32 x, s32 y, s32 z)
+void vec3_set(Vec3 *dst, s32 x, s32 y, s32 z)
 {
     dst->x = x;
     dst->y = y;
     dst->z = z;
 }
 
-void vec3_copy(struct Vec3 *dst, const struct Vec3 *src)
+void vec3_copy(Vec3 *dst, const Vec3 *src)
 {
     dst->x = src->x;
     dst->y = src->y;
@@ -63,14 +63,14 @@ void vec3_copy(struct Vec3 *dst, const struct Vec3 *src)
 }
 
 /* dst = a + b */
-void vec3_add_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
+void vec3_add_to(Vec3 *dst, Vec3 *a, Vec3 *b)
 {
     dst->x = a->x + b->x;
     dst->y = a->y + b->y;
     dst->z = a->z + b->z;
 }
 
-void vec3_add(struct Vec3 *dst, struct Vec3 *src)
+void vec3_add(Vec3 *dst, Vec3 *src)
 {
     dst->x += src->x;
     dst->y += src->y;
@@ -78,14 +78,14 @@ void vec3_add(struct Vec3 *dst, struct Vec3 *src)
 }
 
 /* dst = a - b */
-void vec3_sub_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
+void vec3_sub_to(Vec3 *dst, Vec3 *a, Vec3 *b)
 {
     dst->x = a->x - b->x;
     dst->y = a->y - b->y;
     dst->z = a->z - b->z;
 }
 
-void vec3_sub(struct Vec3 *dst, struct Vec3 *src)
+void vec3_sub(Vec3 *dst, Vec3 *src)
 {
     dst->x -= src->x;
     dst->y -= src->y;
@@ -172,9 +172,9 @@ MiniObjListBase::~MiniObjListBase()
     clear();
 }
 
-void MiniObjListBase::append(struct MiniObj *obj)
+void MiniObjListBase::append(MiniObj *obj)
 {
-    struct MiniObj *cur;
+    MiniObj *cur;
 
     for (cur = head; cur != NULL; cur = cur->next)
     {
@@ -200,7 +200,7 @@ void MiniObjListBase::append(struct MiniObj *obj)
     count++;
 }
 
-void MiniObjListBase::unlink(struct MiniObj *node)
+void MiniObjListBase::unlink(MiniObj *node)
 {
     if (node->prev != NULL)
     {
@@ -228,7 +228,7 @@ void MiniObjListBase::unlink(struct MiniObj *node)
     count--;
 }
 
-void MiniObjListBase::remove(struct MiniObj *node)
+void MiniObjListBase::remove(MiniObj *node)
 {
     unlink(node);
 
@@ -243,7 +243,7 @@ void MiniObjListBase::clear()
 
 s32 MiniObjList::count_kind(u32 kind)
 {
-    struct MiniObj *node = head;
+    MiniObj *node = head;
     u32 count = 0;
 
     while (node != NULL)
@@ -561,9 +561,9 @@ bool MiniObj::run_script()
 
                 vec3_set(&target, args[i] * 256, 0, args[i + 1] * 256);
 
-                struct Vec3 *d = &start;
-                struct Vec3 *a = &pos;
-                struct Vec3 *b = &target;
+                Vec3 *d = &start;
+                Vec3 *a = &pos;
+                Vec3 *b = &target;
                 vec3_sub_to(d, a, b);
 
                 this->angle = args[scriptPos + 2];
@@ -859,8 +859,8 @@ void MiniObj::set_move(u32 x, u32 y, u32 z, bool eased)
 {
     jumpFlags &= ~(MINI_OBJ_MOVE_EASED | MINI_OBJ_JUMP_ACTIVE);
 
-    struct Vec3 *dst = &start;
-    const struct Vec3 *src = &pos;
+    Vec3 *dst = &start;
+    const Vec3 *src = &pos;
     vec3_copy(dst, src);
 
     vec3_set(&target, x, y, z);
@@ -875,7 +875,7 @@ MiniObjList::~MiniObjList() {}
 
 void MiniObjList::place_sprites(u32 camX, u32 camY)
 {
-    struct MiniObj *node;
+    MiniObj *node;
 
     for (node = head; node != NULL; node = node->next)
         node->place_sprites(camX, camY);
@@ -893,7 +893,7 @@ Banner::Banner()
 
     for (i = 0; i < BANNER_PARTS; i++)
     {
-        struct MiniObj *obj;
+        MiniObj *obj;
         obj = parts[i] = new (0, "K_ST", 0) MiniObj(0);
         obj->create_sprite(4, SPRITE_CART_BANNERS, 1, 0, 0);
         sprite_turn_off(parts[i]->sprite);
@@ -985,7 +985,7 @@ MissMarks::MissMarks()
     s32 row;
     s32 col;
     u16 slot;
-    struct MiniObj *obj;
+    MiniObj *obj;
 
     sprite_load_tiles(4, SPRITE_BORDER_BRO, -1, 1);
     sprite_load_tile_map(4, SPRITE_BORDER_BRO, -1, 1);
@@ -1094,7 +1094,7 @@ NumberLabel::NumberLabel()
 {
     s32 i;
     u16 found;
-    struct MiniObj *child;
+    MiniObj *child;
 
     sprite_load_tiles(4, SPRITE_NUMBER_LABEL, -1, 1);
     sprite_load_tile_map(4, SPRITE_NUMBER_LABEL, -1, 1);

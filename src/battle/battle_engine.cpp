@@ -68,24 +68,24 @@ extern const s16 gDownShakeSteps[];
 
 #define POPUP_PAL_SPECIAL 14 /* OBJ_PALETTE(14), loaded before use */
 
-static void sprite_release_palettes(struct Sprite *rec);
-static void number_popup_fly_right(struct TaskNode *task);
-static void number_popup_rest_right(struct TaskNode *task);
-static struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind);
-static void number_popup_fly_left(struct TaskNode *task);
-static void number_popup_rest_left(struct TaskNode *task);
-static void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer);
-static void number_popup_wait_right(struct TaskNode *task);
-static void number_popup_wait_left(struct TaskNode *task);
-static void heal_popup_wait(struct TaskNode *task);
+static void sprite_release_palettes(Sprite *rec);
+static void number_popup_fly_right(TaskNode *task);
+static void number_popup_rest_right(TaskNode *task);
+static TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind);
+static void number_popup_fly_left(TaskNode *task);
+static void number_popup_rest_left(TaskNode *task);
+static void oam_nodes_copy_affine(OamNode *row, u32 count, u32 layer);
+static void number_popup_wait_right(TaskNode *task);
+static void number_popup_wait_left(TaskNode *task);
+static void heal_popup_wait(TaskNode *task);
 static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred);
-static void raster_frame_nop(struct RasterNode *node);
+static void raster_frame_nop(RasterNode *node);
 static void raster_irq_vcount(void);
 static s32 in_hblank(void);
-static void enemy_hurt_wait(struct TaskNode *task);
-static void hero_hurt_step(struct TaskNode *task);
-static void hero_ko_move(struct TaskNode *task);
-static void hero_dropped_start(struct Actor *obj);
+static void enemy_hurt_wait(TaskNode *task);
+static void hero_hurt_step(TaskNode *task);
+static void hero_ko_move(TaskNode *task);
+static void hero_dropped_start(Actor *obj);
 
 /* Moves the sprites of the battle to where their actors are, once a frame: the parts of an enemy follow
  * its main part, attached actors their owner, and while a bro carries the other one both stay together.
@@ -93,7 +93,7 @@ static void hero_dropped_start(struct Actor *obj);
 void battle_update_sprites(void)
 {
     s32 i;
-    struct Actor *node;
+    Actor *node;
 
     gWorld->pressOpen &= ~gWorld->pressDone;
     gWorld->pressDone = 0;
@@ -110,7 +110,7 @@ void battle_update_sprites(void)
 
     for (i = 0; i < 8; i++)
     {
-        struct Sprite *sprite = gWorld->sprites[i];
+        Sprite *sprite = gWorld->sprites[i];
 
         if (!sprite->hidden)
         {
@@ -121,8 +121,8 @@ void battle_update_sprites(void)
 
     for (i = 0; i < 8; i++)
     {
-        struct ActorPart *grp = gWorld->slots[i];
-        struct ActorPart *ring = grp->link;
+        ActorPart *grp = gWorld->slots[i];
+        ActorPart *ring = grp->link;
 
         if (ring != NULL && grp->tmpl != NULL && (grp->tmpl->status & IS_MAIN_PART))
         {
@@ -141,11 +141,11 @@ void battle_update_sprites(void)
 
     for (i = 0; i < 8; i++)
     {
-        struct ActorPart *grp = gWorld->slots[i];
+        ActorPart *grp = gWorld->slots[i];
         s32 dx = grp->body.pos.x - grp->body.baseX;
         s32 dy = grp->body.pos.y - grp->body.baseY;
         s32 dz = grp->body.pos.z - grp->body.baseZ;
-        struct Actor *child;
+        Actor *child;
 
         for (child = grp->body.child; child != NULL; child = child->child)
         {
@@ -160,14 +160,14 @@ void battle_update_sprites(void)
 
     if (gWorld->carrying)
     {
-        struct ActorPart *leadHero = gWorld->slots[SLOT_MARIO];
-        struct Actor *src;
-        struct Actor *dst;
-        struct Sprite *spr;
+        ActorPart *leadHero = gWorld->slots[SLOT_MARIO];
+        Actor *src;
+        Actor *dst;
+        Sprite *spr;
 
         if (leadHero->hp != 0)
         {
-            struct ActorPart *followHero;
+            ActorPart *followHero;
 
             src = &leadHero->body;
             followHero = gWorld->slots[SLOT_LUIGI];
@@ -208,7 +208,7 @@ void battle_update_sprites(void)
         }
         else
         {
-            struct ActorPart *followHero;
+            ActorPart *followHero;
 
             followHero = gWorld->slots[SLOT_LUIGI];
             src = &followHero->body;
@@ -267,8 +267,8 @@ void battle_update_sprites(void)
 
     for (node = gWorld->layers; node != NULL; node = node->next)
     {
-        struct Sprite *spr;
-        struct ActorPart *hero;
+        Sprite *spr;
+        ActorPart *hero;
 
         node->baseX = node->pos.x;
         node->baseY = node->pos.y;
@@ -302,8 +302,8 @@ void battle_update_sprites(void)
         {
             const s16 *step;
             s32 frame;
-            struct Actor *child;
-            struct ActorPart *ring;
+            Actor *child;
+            ActorPart *ring;
 
             step = gDownShakeSteps;
             frame = hero->shakeFrame++;
@@ -362,10 +362,10 @@ void hammer_sprites_set_colour(void)
 {
     u32 level;
     s32 i;
-    struct Sprite *obj;
+    Sprite *obj;
     u32 bit;
     u16 *pal;
-    struct ActorPart *hero;
+    ActorPart *hero;
 
     /* The hammers the bros have: 0 none, 1 normal, 2 super, 3 ultra. */
     if (!test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS))
@@ -452,8 +452,8 @@ void hammer_sprites_set_colour(void)
  * task ends when its time is up; a negative time waits for the end of the animation. */
 void model_tasks_step(void)
 {
-    struct TaskNode *task;
-    struct Sprite *sprite;
+    TaskNode *task;
+    Sprite *sprite;
 
     for (task = gWorld->modelTasks; task != NULL; task = task->next)
     {
@@ -487,13 +487,13 @@ void model_tasks_step(void)
 
 /* Puts a battler in a slot at (x, y, z) in pixels: an enemy id, or -1 and -2 for the bros. flipX is the
  * direction it looks in. keep set: the HP, BP and states of the one who was there stay. */
-struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, s32 keep)
+ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, s32 keep)
 {
-    struct ActorPart *part;
-    struct BroStats *stats;
-    const struct PartTemplate *tmpl;
-    struct PartSetup *heroSetup;
-    struct PartSetup *setup;
+    ActorPart *part;
+    BroStats *stats;
+    const PartTemplate *tmpl;
+    PartSetup *heroSetup;
+    PartSetup *setup;
     s16 sum;
     s32 i;
 
@@ -506,7 +506,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
 
     part_release(part);
     part_leave_ring(part);
-    gMemFill(0, part, sizeof(struct ActorPart));
+    gMemFill(0, part, sizeof(ActorPart));
     part->body.part = part;
     part->sprite = gWorld->savedPart.sprite;
     part->slot = slot;
@@ -520,7 +520,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
 
     if (id < 0)
     {
-        struct Sprite *sprite;
+        Sprite *sprite;
 
         if (id == -2)
         {
@@ -622,7 +622,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
         u16 spriteId = part->setup->spriteId;
         if (spriteId != 0)
         {
-            struct Sprite *sprite;
+            Sprite *sprite;
 
             sprite = gWorld->savedPart.sprite;
             hidden_sprite_set_id(sprite, spriteId);
@@ -706,11 +706,11 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
 }
 
 /* Takes a battler out of the battle; its slot stays for the next one. */
-void part_release(struct ActorPart *part)
+void part_release(ActorPart *part)
 {
     if (part != NULL)
     {
-        struct Actor *child;
+        Actor *child;
 
         if (part->body.side == SIDE_HERO)
             gWorld->heroesLeft--;
@@ -731,10 +731,10 @@ void part_release(struct ActorPart *part)
 
 /* Puts a battler in a slot, at the place of this slot in the battle's layout. An enemy taken away for it
  * counts as beaten if countBeaten is set. */
-struct ActorPart *place_part_by_layout(s32 slot, s32 id, s32 countBeaten)
+ActorPart *place_part_by_layout(s32 slot, s32 id, s32 countBeaten)
 {
-    struct ActorPart *old = gWorld->slots[slot];
-    const struct BattlePlace *place;
+    ActorPart *old = gWorld->slots[slot];
+    const BattlePlace *place;
 
     if (old == NULL)
         return NULL;
@@ -751,9 +751,9 @@ struct ActorPart *place_part_by_layout(s32 slot, s32 id, s32 countBeaten)
 
 /* Task: starts the palette animation of a sprite as soon as its palette is loaded, unless the palette has
  * one already. */
-static void sprite_palette_anim_start(struct TaskNode *task)
+static void sprite_palette_anim_start(TaskNode *task)
 {
-    struct Sprite *sprite;
+    Sprite *sprite;
     u32 anim;
     s32 palIndex;
     s32 i;
@@ -803,9 +803,9 @@ static void sprite_palette_anim_start(struct TaskNode *task)
 }
 
 /* The same with the animation in task->data, which takes the place of one that runs. */
-void sprite_palette_anim_replace(struct TaskNode *task)
+void sprite_palette_anim_replace(TaskNode *task)
 {
-    struct Sprite *sprite;
+    Sprite *sprite;
     u32 key;
     s32 palIndex;
     s32 i;
@@ -858,7 +858,7 @@ void sprite_palette_anim_replace(struct TaskNode *task)
 
 /* Stops the animations of the palettes a sprite uses. restore set: the palettes get their old colours
  * back. */
-void sprite_palette_anim_stop(struct Sprite *sprite, s32 restore)
+void sprite_palette_anim_stop(Sprite *sprite, s32 restore)
 {
     u16 mask = sprite->palMask;
     u32 bitIndex = 0;
@@ -885,12 +885,12 @@ void sprite_palette_anim_stop(struct Sprite *sprite, s32 restore)
 }
 
 /* Runs every task of a list in order. */
-void run_task_list(struct TaskNode **list)
+void run_task_list(TaskNode **list)
 {
     /* Runs every task of a list in order. The nodes whose fn is NULL afterwards go back to the pool. */
-    struct TaskNode *prev;
-    struct TaskNode *node;
-    struct TaskNode *next;
+    TaskNode *prev;
+    TaskNode *node;
+    TaskNode *next;
     prev = NULL;
     node = *list;
     while (node != NULL)
@@ -915,7 +915,7 @@ void run_task_list(struct TaskNode **list)
             }
             else
             {
-                struct TaskNode *cur = *list;
+                TaskNode *cur = *list;
 
                 do
                 {
@@ -934,9 +934,9 @@ void run_task_list(struct TaskNode **list)
     }
 }
 
-struct TaskNode *task_list_add(struct TaskNode **list, void *fn)
+TaskNode *task_list_add(TaskNode **list, void *fn)
 {
-    struct TaskNode *node;
+    TaskNode *node;
 
     node = gWorld->taskFree;
     gWorld->taskFree = node->next;
@@ -948,27 +948,27 @@ struct TaskNode *task_list_add(struct TaskNode **list, void *fn)
     return node;
 }
 
-struct TaskNode *blocking_task_add(void *fn)
+TaskNode *blocking_task_add(void *fn)
 {
     return task_list_add(&gWorld->blockingTasks, fn);
 }
 
-struct TaskNode *model_task_add(void *fn)
+TaskNode *model_task_add(void *fn)
 {
     return task_list_add(&gWorld->modelTasks, fn);
 }
 
-struct TaskNode *draw_task_add(void *fn, void *obj)
+TaskNode *draw_task_add(void *fn, void *obj)
 {
-    struct TaskNode *node = task_list_add(&gWorld->drawTasks, fn);
+    TaskNode *node = task_list_add(&gWorld->drawTasks, fn);
 
     node->obj = obj;
     return node;
 }
 
-struct TaskNode *late_task_add(void *fn, void *obj)
+TaskNode *late_task_add(void *fn, void *obj)
 {
-    struct TaskNode *node = task_list_add(&gWorld->lateTasks, fn);
+    TaskNode *node = task_list_add(&gWorld->lateTasks, fn);
 
     node->obj = obj;
     return node;
@@ -978,7 +978,7 @@ struct TaskNode *late_task_add(void *fn, void *obj)
  * animation, unless another sprite with these palettes has just done that. The sprites with the bros'
  * hammers are kept for hammer_sprites_set_colour. Those of palette bank 6 that use no palette of their
  * own take palettes 11 to 14. */
-void sprite_show(struct Sprite *sprite)
+void sprite_show(Sprite *sprite)
 {
     if (sprite == NULL)
         return;
@@ -992,9 +992,9 @@ void sprite_show(struct Sprite *sprite)
         u32 slotBits = sprite->palReady;
         u16 code;
         u16 found;
-        struct Sprite *other;
-        struct TaskNode *task;
-        void (*taskFn)(struct TaskNode *);
+        Sprite *other;
+        TaskNode *task;
+        void (*taskFn)(TaskNode *);
 
         sprite_turn_on(sprite);
         if (slotBits != 0)
@@ -1047,11 +1047,11 @@ void sprite_show(struct Sprite *sprite)
 }
 
 /* Hides a sprite and gives its palettes back, with their animation, when no other sprite uses them. */
-static void sprite_release_palettes(struct Sprite *rec)
+static void sprite_release_palettes(Sprite *rec)
 {
     u16 mask;
     s32 firstSlot;
-    struct Sprite *other;
+    Sprite *other;
     s32 i;
 
     if (rec == NULL)
@@ -1124,17 +1124,17 @@ static void sprite_release_palettes(struct Sprite *rec)
 
 /* The task runs in the VBlank. The functions below do the same for the other lists; see struct World for
  * when they run. */
-struct TaskNode *vblank_task_add(void *fn, void *obj)
+TaskNode *vblank_task_add(void *fn, void *obj)
 {
-    struct TaskNode *node = task_list_add(&gWorld->frameTasks, fn);
+    TaskNode *node = task_list_add(&gWorld->frameTasks, fn);
 
     node->obj = obj;
     return node;
 }
 
-static void actor_motion_task(struct TaskNode *task)
+static void actor_motion_task(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
 
     obj->taskMoves = 0;
     if (obj->motionLeft != 0 && !motion_step(obj))
@@ -1146,23 +1146,23 @@ static void actor_motion_task(struct TaskNode *task)
 }
 
 /* Lets a task move the actor until it has arrived and landed. */
-void actor_start_motion_task(struct Actor *obj)
+void actor_start_motion_task(Actor *obj)
 {
     obj->taskMoves = 1;
     task_list_add(&gWorld->lateTasks, actor_motion_task)->obj = obj;
 }
 
 /* Takes a part out of its ring and releases its body. Parts that showed its sprite get their own back. */
-void part_leave_ring(struct ActorPart *head)
+void part_leave_ring(ActorPart *head)
 {
     if (head != NULL)
     {
-        struct ActorPart *first = head->link;
+        ActorPart *first = head->link;
 
         if (first != NULL)
         {
-            struct ActorPart *node = first;
-            struct ActorPart *next;
+            ActorPart *node = first;
+            ActorPart *next;
 
             for (;;)
             {
@@ -1185,11 +1185,11 @@ void part_leave_ring(struct ActorPart *head)
 
 /* Joins the rings of two parts of one enemy. A part without a sprite of its own shows the sprite of the
  * first part in the ring that has one. */
-void part_rings_join(struct ActorPart *head_a, struct ActorPart *head_b)
+void part_rings_join(ActorPart *head_a, ActorPart *head_b)
 {
-    struct ActorPart *next_a = head_a->link;
-    struct ActorPart *link_b = head_b->link;
-    struct ActorPart *node;
+    ActorPart *next_a = head_a->link;
+    ActorPart *link_b = head_b->link;
+    ActorPart *node;
 
     if (next_a == NULL || link_b == NULL)
     {
@@ -1223,12 +1223,12 @@ void part_rings_join(struct ActorPart *head_a, struct ActorPart *head_b)
 u32 count_targets_on_side(u32 side)
 {
     u32 count = 0;
-    struct ActorPart **slots = gWorld->slots;
+    ActorPart **slots = gWorld->slots;
     s32 i;
 
     for (i = 0; i < 8; i++)
     {
-        struct ActorPart *part = slots[i];
+        ActorPart *part = slots[i];
 
         if (part->body.side == side && !part->untargetable)
             count++;
@@ -1240,11 +1240,11 @@ u32 count_targets_on_side(u32 side)
 /* The slot of the first enemy that is hidden and has the given id (any id when it is negative), or -1. */
 s32 find_enemy_slot(s32 id)
 {
-    struct World *world = gWorld;
+    World *world = gWorld;
     s32 i = 0;
-    const struct BattleEnemy *enemies = world->pickedBattle->enemies;
-    struct ActorPart **parts = world->slots;
-    struct ActorPart *part;
+    const BattleEnemy *enemies = world->pickedBattle->enemies;
+    ActorPart **parts = world->slots;
+    ActorPart *part;
 
     for (; i < 6; i++)
     {
@@ -1265,13 +1265,13 @@ s32 find_enemy_slot(s32 id)
 }
 
 /* Puts a sprite at a point of the battle. */
-void sprite_place_at(struct Sprite *sprite, u32 x, u32 y, u32 z, u32 unused)
+void sprite_place_at(Sprite *sprite, u32 x, u32 y, u32 z, u32 unused)
 {
     gWorld->battleMap->place_sprite(sprite, x, y, z, unused);
 }
 
 /* Puts the actor's sprite where the actor is. */
-void actor_place_sprite(struct Actor *actor)
+void actor_place_sprite(Actor *actor)
 {
     gWorld->battleMap->place_actor_sprite(actor);
 }
@@ -1288,7 +1288,7 @@ void map_point_to_screen(s32 *x, s32 *y, s32 *z, u32 w)
     gWorld->battleMap->point_to_screen(x, y, z, w);
 }
 
-void hidden_sprite_set_id(struct Sprite *obj, u32 spriteId)
+void hidden_sprite_set_id(Sprite *obj, u32 spriteId)
 {
     sprite_release_palettes(obj);
     obj->ownsTiles = 0;
@@ -1302,17 +1302,17 @@ void hidden_sprite_set_id(struct Sprite *obj, u32 spriteId)
 
 /* Takes an actor from the pool and puts it at (x, y, z) in pixels. It belongs to `parent`, if there is
  * one, and shows sprite spriteId, if that is not 0. flipX mirrors it. */
-struct Actor *actor_spawn(struct ActorPart *parent, u16 spriteId, s32 x, s32 y, s32 z, u32 flipX, u32 extra)
+Actor *actor_spawn(ActorPart *parent, u16 spriteId, s32 x, s32 y, s32 z, u32 flipX, u32 extra)
 {
-    struct Sprite *sprite;
-    struct Actor *actor;
+    Sprite *sprite;
+    Actor *actor;
 
     actor = gWorkBuf->objPool;
     while (actor->side != SIDE_NONE)
         actor++;
 
     sprite = actor->sprite;
-    gMemFill(0, actor, sizeof(struct Actor));
+    gMemFill(0, actor, sizeof(Actor));
     actor->sprite = sprite;
     actor->part = parent;
     actor->next = gWorld->layers;
@@ -1353,9 +1353,9 @@ struct Actor *actor_spawn(struct ActorPart *parent, u16 spriteId, s32 x, s32 y, 
 
 /* Makes an actor that belongs to the same battler as src, at the place of `at` (NULL: of src). It takes
  * over the attack, the target and the variables of src. */
-struct Actor *actor_spawn_child(struct Actor *src, u16 spriteId, struct Actor *at)
+Actor *actor_spawn_child(Actor *src, u16 spriteId, Actor *at)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (at == NULL)
         at = src;
@@ -1384,10 +1384,10 @@ struct Actor *actor_spawn_child(struct Actor *src, u16 spriteId, struct Actor *a
 
 /* Takes one of the eight fixed actors for a script. height is its height, or ACTOR_HEIGHT_NONE. NULL when
  * it is taken already. */
-struct Actor *fixed_actor_init(s32 slot, u32 height)
+Actor *fixed_actor_init(s32 slot, u32 height)
 {
-    struct Actor *actor;
-    struct Sprite *sprite;
+    Actor *actor;
+    Sprite *sprite;
 
     if (slot <= FIXED_ACTOR_FIRST - 1)
         return NULL;
@@ -1399,7 +1399,7 @@ struct Actor *fixed_actor_init(s32 slot, u32 height)
         return NULL;
 
     sprite = actor->sprite;
-    gMemFill(0, actor, sizeof(struct Actor));
+    gMemFill(0, actor, sizeof(Actor));
     actor->sprite = sprite;
     actor->next = gWorld->layers;
     gWorld->layers = actor;
@@ -1426,10 +1426,10 @@ void sprite_hide(void *obj)
 }
 
 /* Gives an actor back, with everything that is attached to it. onEnd is called first. */
-void actor_release(struct Actor *actor)
+void actor_release(Actor *actor)
 {
-    struct SpriteNode *node;
-    struct Sprite *sprite;
+    SpriteNode *node;
+    Sprite *sprite;
 
     if (actor != NULL)
     {
@@ -1441,11 +1441,11 @@ void actor_release(struct Actor *actor)
         {
             if (actor == &actor->part->body)
             {
-                struct Actor *child = actor->child;
+                Actor *child = actor->child;
 
                 while (child != NULL)
                 {
-                    struct Actor *next = child->child;
+                    Actor *next = child->child;
 
                     if (child->attached)
                         actor_release(child);
@@ -1454,7 +1454,7 @@ void actor_release(struct Actor *actor)
             }
             else
             {
-                struct Actor *prev;
+                Actor *prev;
 
                 for (prev = &actor->part->body; prev->child != NULL; prev = prev->child)
                 {
@@ -1500,8 +1500,8 @@ void actor_release(struct Actor *actor)
 
         sprite_hide(sprite);
 
-        struct Actor *prev = NULL;
-        struct Actor *cur = gWorld->layers;
+        Actor *prev = NULL;
+        Actor *cur = gWorld->layers;
 
         for (;;)
         {
@@ -1530,11 +1530,11 @@ void actor_release(struct Actor *actor)
 /* Draws the actors that show their sprite several times: once at each point of their draw node's chain. */
 void draw_nodes_step(void)
 {
-    struct DrawNode *prev;
-    struct DrawNode *node;
-    struct DrawNode *next;
-    struct SpriteNode *child;
-    struct Sprite *sprite;
+    DrawNode *prev;
+    DrawNode *node;
+    DrawNode *next;
+    SpriteNode *child;
+    Sprite *sprite;
     u32 oamLayer;
     u32 oamCount;
     u32 anyPlaced;
@@ -1542,7 +1542,7 @@ void draw_nodes_step(void)
     s32 x;
     s32 y;
     s32 z;
-    struct OamNode *oam;
+    OamNode *oam;
 
     prev = NULL;
     oamLayer = gWorld->affineNext;
@@ -1611,7 +1611,7 @@ void draw_nodes_step(void)
 
 /* Draws the OBJs in BattleWork.oamRows (see oam_nodes_copy) at (x, y) and moves the cursor on. zBits is
  * their key without the priority. */
-void oam_rows_draw(struct OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, u16 attr0, u32 flipX)
+void oam_rows_draw(OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, u16 attr0, u32 flipX)
 {
     u16 *row;
     u16 coord;
@@ -1626,7 +1626,7 @@ void oam_rows_draw(struct OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, 
         while (count-- != 0)
         {
             u16 *attrs = &(*cursor)->attr0;
-            struct OamNode *node = *cursor;
+            OamNode *node = *cursor;
 
             coord = OAM_Y(*row++ + y);
             attrs[0] = coord | *row++ | attr0;
@@ -1644,7 +1644,7 @@ void oam_rows_draw(struct OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, 
         while (count-- != 0)
         {
             u16 *attrs = &(*cursor)->attr0;
-            struct OamNode *node;
+            OamNode *node;
             u32 affine;
 
             coord = OAM_Y(*row++ + y);
@@ -1679,9 +1679,9 @@ u16 *shadows_draw(u16 *oam)
 {
     u16 *out = oam;
     u32 level;
-    struct Actor *obj;
-    struct DrawNode *kids;
-    struct SpriteNode *child;
+    Actor *obj;
+    DrawNode *kids;
+    SpriteNode *child;
     u16 *frame;
     s32 screenX;
     s32 screenY;
@@ -1693,7 +1693,7 @@ u16 *shadows_draw(u16 *oam)
     s32 quadCount;
     s32 offX;
     s32 offY;
-    struct OamAffineParams *affine;
+    OamAffineParams *affine;
 
     if (gWorld->phase == BATTLE_PHASE_SETUP)
         return out;
@@ -1822,7 +1822,7 @@ u16 *shadows_draw(u16 *oam)
     return out;
 }
 
-void hidden_sprite_release(struct Sprite *obj)
+void hidden_sprite_release(Sprite *obj)
 {
     if (obj != NULL)
     {
@@ -1835,19 +1835,19 @@ void hidden_sprite_release(struct Sprite *obj)
 }
 
 /* Takes a cleared point from the pool. */
-struct SpriteNode *sprite_node_alloc_empty(void)
+SpriteNode *sprite_node_alloc_empty(void)
 {
-    struct SpriteNode *node = gWorld->nodePool;
+    SpriteNode *node = gWorld->nodePool;
 
     gWorld->nodePool = node->next;
-    gMemFill(0, node, sizeof(struct SpriteNode));
+    gMemFill(0, node, sizeof(SpriteNode));
     return node;
 }
 
 /* Takes a cleared point at (x, y, z) from the pool. */
-struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
+SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
 {
-    struct SpriteNode *node = sprite_node_alloc_empty();
+    SpriteNode *node = sprite_node_alloc_empty();
 
     node->x = x;
     node->y = y;
@@ -1857,9 +1857,9 @@ struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
 }
 
 /* Gives a point back to the pool and returns the next one of its chain. */
-struct SpriteNode *sprite_node_release(struct SpriteNode *node)
+SpriteNode *sprite_node_release(SpriteNode *node)
 {
-    struct SpriteNode *rest;
+    SpriteNode *rest;
 
     if (node == NULL)
         return NULL;
@@ -1872,15 +1872,15 @@ struct SpriteNode *sprite_node_release(struct SpriteNode *node)
 }
 
 /* One of the 8 actors that are always there. */
-struct Actor *fixed_actor(u32 slot)
+Actor *fixed_actor(u32 slot)
 {
     return &gWorkBuf->fixedObjs[slot];
 }
 
 /* Takes a draw node from the free ones. */
-struct DrawNode *draw_node_take(void)
+DrawNode *draw_node_take(void)
 {
-    struct DrawNode *node = gWorld->nodeFree;
+    DrawNode *node = gWorld->nodeFree;
 
     gWorld->nodeFree = node->next;
     node->next = gWorld->nodeUsed;
@@ -1891,9 +1891,9 @@ struct DrawNode *draw_node_take(void)
 }
 
 /* Takes a draw node that shows the actor's sprite at each point of its chain. */
-struct DrawNode *draw_node_take_for_actor(struct Actor *actor)
+DrawNode *draw_node_take_for_actor(Actor *actor)
 {
-    struct DrawNode *node;
+    DrawNode *node;
 
     node = draw_node_take();
     actor->node = node;
@@ -1904,7 +1904,7 @@ struct DrawNode *draw_node_take_for_actor(struct Actor *actor)
 }
 
 /* The same for sprites without an affine slot. */
-void oam_nodes_copy(struct OamNode *row, u32 count)
+void oam_nodes_copy(OamNode *row, u32 count)
 {
     u16 *dst;
     u16 attr;
@@ -1926,7 +1926,7 @@ void oam_nodes_copy(struct OamNode *row, u32 count)
 
 /* Writes a list of OAM nodes to BattleWork.oamRows, five halfwords each with the position from the middle
  * of the screen, as sprites with affine slot `layer`. The nodes count as drawn then. */
-static void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer)
+static void oam_nodes_copy_affine(OamNode *row, u32 count, u32 layer)
 {
     u16 *out;
     u32 layerBits;
@@ -1951,10 +1951,10 @@ static void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer)
 
 /* Shows `value` as a number that flies off from the world point (x, y, z), to the left for side 1, else
  * to the right. kind is its OBJ palette (POPUP_PAL_*); *out is 1 until it is gone. */
-struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *out)
+TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *out)
 {
-    struct TaskNode *task;
-    struct SpriteNode *node;
+    TaskNode *task;
+    SpriteNode *node;
 
     if (side == 1)
         return number_popup_left(value, x, y, z, kind);
@@ -1982,9 +1982,9 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
 }
 
 /* After 14 frames of flying the number rests for 24 frames. */
-static void number_popup_fly_right(struct TaskNode *task)
+static void number_popup_fly_right(TaskNode *task)
 {
-    struct SpriteNode *node = task->data;
+    SpriteNode *node = task->data;
 
     /* Moves and draws a flying number: it slows down sideways and falls ever faster. */
     node->vx = (node->vx * 250) / 256;
@@ -2001,10 +2001,10 @@ static void number_popup_fly_right(struct TaskNode *task)
     }
 }
 
-static void number_popup_rest_right(struct TaskNode *task)
+static void number_popup_rest_right(TaskNode *task)
 {
     /* Draws the number where it is until its time is over, then ends it. */
-    struct SpriteNode *node = task->data;
+    SpriteNode *node = task->data;
     u8 *out;
     s16 life;
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
@@ -2022,10 +2022,10 @@ static void number_popup_rest_right(struct TaskNode *task)
 }
 
 /* number_popup's side 1. It has no `out`. */
-static struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind)
+static TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind)
 {
-    struct TaskNode *task;
-    struct SpriteNode *node;
+    TaskNode *task;
+    SpriteNode *node;
 
     task = task_list_add(&gWorld->drawTasks, number_popup_wait_left);
     node = sprite_node_alloc_empty();
@@ -2046,9 +2046,9 @@ static struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 ki
     return task;
 }
 
-static void number_popup_fly_left(struct TaskNode *task)
+static void number_popup_fly_left(TaskNode *task)
 {
-    struct SpriteNode *node = task->data;
+    SpriteNode *node = task->data;
 
     /* Moves and draws a flying number: it slows down sideways and falls ever faster. */
     node->vx = (node->vx * 250) / 256;
@@ -2065,10 +2065,10 @@ static void number_popup_fly_left(struct TaskNode *task)
     }
 }
 
-static void number_popup_rest_left(struct TaskNode *task)
+static void number_popup_rest_left(TaskNode *task)
 {
     /* Draws the number where it is until its time is over, then ends it. */
-    struct SpriteNode *node = task->data;
+    SpriteNode *node = task->data;
     u8 *out;
     s16 life;
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
@@ -2087,10 +2087,10 @@ static void number_popup_rest_left(struct TaskNode *task)
 
 /* Shows `value` as healed points: the number waits for 10 frames, rises for 20, rests for 30, then flies
  * off to the top while it shrinks. flag is not used. */
-struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
+TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
 {
-    struct SpriteNode *node;
-    struct TaskNode *task;
+    SpriteNode *node;
+    TaskNode *task;
 
     MEM_COPY(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[13 + (gSys.gbPlayer != 0)]],
              OBJ_PALETTE(14), PALETTE_SIZE);
@@ -2115,9 +2115,9 @@ struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
 }
 
 /* The number speeds up and shrinks, and ends above the screen. */
-void heal_popup_fly_off(struct TaskNode *task)
+void heal_popup_fly_off(TaskNode *task)
 {
-    struct SpriteNode *node = task->data;
+    SpriteNode *node = task->data;
 
     node->vy -= 180;
     node->y += node->vy;
@@ -2133,9 +2133,9 @@ void heal_popup_fly_off(struct TaskNode *task)
 }
 
 /* The popups start with the flight, so nothing runs this wait. */
-static void number_popup_wait_right(struct TaskNode *task)
+static void number_popup_wait_right(TaskNode *task)
 {
-    struct SpriteNode *node = task->data;
+    SpriteNode *node = task->data;
 
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
@@ -2147,9 +2147,9 @@ static void number_popup_wait_right(struct TaskNode *task)
     }
 }
 
-static void number_popup_wait_left(struct TaskNode *task)
+static void number_popup_wait_left(TaskNode *task)
 {
-    struct SpriteNode *node = task->data;
+    SpriteNode *node = task->data;
 
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
@@ -2161,9 +2161,9 @@ static void number_popup_wait_left(struct TaskNode *task)
     }
 }
 
-static void heal_popup_wait(struct TaskNode *task)
+static void heal_popup_wait(TaskNode *task)
 {
-    struct SpriteNode *node = task->data;
+    SpriteNode *node = task->data;
 
     gWorld->popupBusy = 1;
 
@@ -2206,7 +2206,7 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
     u16 *oam;
     s32 affineSlot;
     s32 invScale;
-    struct OamAffineParams *params;
+    OamAffineParams *params;
 
     if (scale <= 0)
         return;
@@ -2248,11 +2248,11 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 /* Calls `handler` in every frame when the screen reaches scanline `line`. frameFn runs once a frame, and
  * the node ends when it sets node->fn to NULL; without one it stays. Nodes with the same line run in the
  * order they came. */
-struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
+RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
 {
-    struct RasterNode *node;
-    struct RasterNode *cur;
-    struct RasterNode *prev;
+    RasterNode *node;
+    RasterNode *cur;
+    RasterNode *prev;
 
     set_irq_callback(IRQ_SLOT_VCOUNT, raster_irq_vcount);
     REG_IME = 0;
@@ -2262,7 +2262,7 @@ struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
     REG_IF |= IRQ_VCOUNT;
     REG_IME = 1;
 
-    node = (struct RasterNode *)gWorld->taskFree;
+    node = (RasterNode *)gWorld->taskFree;
     gWorld->taskFree = gWorld->taskFree->next;
 
     cur = gWorld->rasterList;
@@ -2293,18 +2293,18 @@ struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
     return node;
 }
 
-static void raster_frame_nop(struct RasterNode *node) {}
+static void raster_frame_nop(RasterNode *node) {}
 
 /* The battle's VBlank callback: runs the VBlank tasks and what the raster nodes do once a frame, sends
  * the tile window's changes, and sets the VCOUNT interrupt up for the first raster line. */
 void battle_vblank(void)
 {
-    struct RasterNode *first;
+    RasterNode *first;
 
     if (gWorld->frameHook != NULL)
         gWorld->frameHook();
 
-    struct TaskNode **list = &gWorld->frameTasks;
+    TaskNode **list = &gWorld->frameTasks;
     run_task_list(list);
 
     if (gWorld->tileWindow != NULL)
@@ -2312,7 +2312,7 @@ void battle_vblank(void)
 
     if (gWorld->rasterList != NULL)
     {
-        list = (struct TaskNode **)&gWorld->rasterList;
+        list = (TaskNode **)&gWorld->rasterList;
         run_task_list(list);
 
         first = gWorld->rasterList;
@@ -2342,8 +2342,8 @@ void battle_vblank(void)
  * waits for the HBlank before that, so what the handlers of the next line do starts between two lines. */
 static void raster_irq_vcount(void)
 {
-    struct RasterNode *node;
-    struct RasterNode *next;
+    RasterNode *node;
+    RasterNode *next;
     s32 line;
     s32 nextLine;
     u32 dispstat;
@@ -2392,7 +2392,7 @@ static s32 in_hblank(void)
 }
 
 /* Pops `value` up at the actor's position plus (x, y, z). Nothing for a negative value. */
-void actor_show_number(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
+void actor_show_number(Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
 {
     if (value < 0)
         return;
@@ -2436,7 +2436,7 @@ void actor_show_number(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32
 
 /* Shows what the last hit did: the number at the point it was given, then the hurt pose of a bro, or for
  * an enemy the hit effect and its hurt action, and the word for a lucky or critical hit. */
-void actor_show_hit(struct Actor *obj)
+void actor_show_hit(Actor *obj)
 {
     u32 pose;
     s32 popupValue;
@@ -2444,7 +2444,7 @@ void actor_show_hit(struct Actor *obj)
     s32 posY;
     s32 posZ;
     s32 kind;
-    struct ActorPart *ring;
+    ActorPart *ring;
     s8 action;
     s32 shift;
 
@@ -2521,7 +2521,7 @@ void actor_show_hit(struct Actor *obj)
             {
                 if (ring->tossed)
                 {
-                    struct TaskNode *task;
+                    TaskNode *task;
 
                     action = ring->setup->tossedAction;
                     task = late_task_add(enemy_hurt_wait, obj);
@@ -2562,9 +2562,9 @@ void actor_show_hit(struct Actor *obj)
 }
 
 /* Lets a bro show the status (enum BattleStatus) a hit has given him. */
-void hero_hurt_start(struct Actor *obj, s32 status)
+void hero_hurt_start(Actor *obj, s32 status)
 {
-    struct ActorPart *ring = obj->part;
+    ActorPart *ring = obj->part;
 
     switch (status)
     {
@@ -2641,9 +2641,9 @@ void hero_hurt_start(struct Actor *obj, s32 status)
 }
 
 /* Task: the bro is over the hit. He gets up, or is knocked out when he has no HP left. */
-void hero_hurt_end(struct TaskNode *task)
+void hero_hurt_end(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
 
     obj->hold = 0;
 
@@ -2672,9 +2672,9 @@ void hero_hurt_end(struct TaskNode *task)
 }
 
 /* Task: knocks a bro out. He flies 22 pixels back. */
-void hero_ko_start(struct TaskNode *task)
+void hero_ko_start(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
 
     part_release(obj->part);
     obj->state = NULL;
@@ -2722,9 +2722,9 @@ void battle_fade_hold(void)
 }
 
 /* Task: ends the enemy's hold after a while and lets it stand again once it is near the ground. */
-static void enemy_hurt_wait(struct TaskNode *task)
+static void enemy_hurt_wait(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
 
     if (task->timer > 0)
     {
@@ -2739,9 +2739,9 @@ static void enemy_hurt_wait(struct TaskNode *task)
 }
 
 /* Task: waits for the end of the hurt pose, and for the bro to land. */
-static void hero_hurt_step(struct TaskNode *task)
+static void hero_hurt_step(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
     u8 inAir = hero_hurt_fall(obj);
 
     if (obj->sprite->animDone)
@@ -2754,9 +2754,9 @@ static void hero_hurt_step(struct TaskNode *task)
 }
 
 /* Task: once the bro has landed he collapses. */
-static void hero_ko_move(struct TaskNode *task)
+static void hero_ko_move(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
 
     if (path_step(obj) == 0)
     {
@@ -2773,7 +2773,7 @@ static void hero_ko_move(struct TaskNode *task)
 }
 
 /* The bro who was carried falls, as the other one is knocked out now. */
-static void hero_dropped_start(struct Actor *obj)
+static void hero_dropped_start(Actor *obj)
 {
     sprite_set_action(obj, KO_DROP, obj->part->id == PART_ID_MARIO ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -2784,7 +2784,7 @@ static void hero_dropped_start(struct Actor *obj)
 }
 
 /* Puts an enemy on the contact list that jumps and hammers can hit. */
-void contact_list_add_enemy(struct Actor *obj)
+void contact_list_add_enemy(Actor *obj)
 {
     if (obj->activeNext == NULL)
     {
@@ -2798,7 +2798,7 @@ void contact_list_add_enemy(struct Actor *obj)
 }
 
 /* Puts an actor on the contact list; handler is called for a jump and for the tools. */
-void contact_list_add(struct Actor *obj, ContactHandler handler)
+void contact_list_add(Actor *obj, ContactHandler handler)
 {
     if (obj->activeNext == NULL)
     {
@@ -2813,11 +2813,11 @@ void contact_list_add(struct Actor *obj, ContactHandler handler)
 }
 
 /* Takes an actor off the contact list. */
-void contact_list_remove(struct Actor *obj)
+void contact_list_remove(Actor *obj)
 {
-    struct Actor *prev;
-    struct Actor *cur;
-    struct Actor *next;
+    Actor *prev;
+    Actor *cur;
+    Actor *next;
 
     prev = NULL;
     cur = gWorld->objs;
@@ -2851,9 +2851,9 @@ void contact_list_remove(struct Actor *obj)
 /* Checks an object of the contact list against a bro. How the bro meets it (part->contact) picks
  * the handler. If he doesn't fend it off, handlers[CONTACT_BODY] runs too: the object hits the bro. An effect
  * that follows an actor (hitbox_follow) stands for that actor. */
-static void contact_check_hero(struct Actor *obj, struct Actor *part)
+static void contact_check_hero(Actor *obj, Actor *part)
 {
-    struct Actor *owner;
+    Actor *owner;
     ContactHandler handler;
     u32 contact;
     s32 face;
@@ -2950,9 +2950,9 @@ static void contact_check_hero(struct Actor *obj, struct Actor *part)
 
 /* The same for a bro's tool, like his hammer. Returns 1 when the tool's handler ran and the object left
  * the list. */
-static s32 contact_check_tool(struct Actor *obj, struct Actor *part)
+static s32 contact_check_tool(Actor *obj, Actor *part)
 {
-    struct Actor *owner;
+    Actor *owner;
     ContactHandler handler;
     s32 face;
 
@@ -2989,10 +2989,10 @@ static s32 contact_check_tool(struct Actor *obj, struct Actor *part)
 void contact_list_update(void)
 {
     s32 i;
-    struct Actor *obj;
-    struct Actor *next;
-    struct ActorPart *slot;
-    struct Actor *link;
+    Actor *obj;
+    Actor *next;
+    ActorPart *slot;
+    Actor *link;
 
     gWorld->heroDone = 0;
     obj = gWorld->objs;
@@ -3019,7 +3019,7 @@ void contact_list_update(void)
 
 /* Draws the front and the back of the actor's box, for looking at the boxes. slot is the first free
  * affine slot; returns the next one. */
-s32 draw_actor_box(struct Actor *obj, s32 slot)
+s32 draw_actor_box(Actor *obj, s32 slot)
 {
     u16 *oam;
     s32 x, y, z;
@@ -3044,7 +3044,7 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
 
     if (w <= 8 && h <= 32)
     {
-        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
+        OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
 
         affine->pa = DIV(8 * ONE_PIXEL, w);
         affine->pb = 0;
@@ -3063,7 +3063,7 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
     }
     else if (w <= 16)
     {
-        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
+        OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
 
         affine->pa = DIV(8 * ONE_PIXEL, w);
         affine->pb = 0;
@@ -3082,7 +3082,7 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
     }
     else if (w <= 32)
     {
-        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
+        OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
 
         affine->pa = DIV(16 * ONE_PIXEL, w);
         affine->pb = 0;
@@ -3101,7 +3101,7 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
     }
     else if (w <= 64)
     {
-        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
+        OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
 
         affine->pa = DIV(32 * ONE_PIXEL, w);
         affine->pb = 0;
@@ -3171,10 +3171,10 @@ void bros_undim_background(void)
 /* Shows which button a bro has to press: a mark at the bro (A or B) and, at (dx, dy) from him, the picture of
  * the button. kind is the key mask, both buttons for one after the other, or a BUTTON_... constant; way is an
  * enum ButtonWay. */
-void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
+void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
 {
-    struct Sprite *button;
-    struct Sprite *glow;
+    Sprite *button;
+    Sprite *glow;
     s32 side;
     s32 picture;
     s32 direction;
@@ -3369,9 +3369,9 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
 }
 
 /* Takes away what hero_show_button shows. */
-void hero_hide_button(struct Actor *obj)
+void hero_hide_button(Actor *obj)
 {
-    struct Sprite *part;
+    Sprite *part;
 
     part = gWorld->buttonGlows[obj->part->id + 2];
     if (part != NULL)
@@ -3391,9 +3391,9 @@ void hero_hide_button(struct Actor *obj)
 /* Shows a word like the ones for a well timed press at (x, y) from the actor, in the game's language, and
  * plays its sound. WORD_GREAT also marks the attack as perfect, and with the advanced
  * form of a move the bro knows that form from now on. */
-void battle_word_show(u32 word, struct Actor *body, s32 x, s32 y)
+void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
 {
-    struct Sprite *part;
+    Sprite *part;
     s32 z;
     s32 halfWidth;
 
@@ -3657,10 +3657,10 @@ u16 bros_move_count_perfect(void)
 
 /* Damages victim (or, when it has no sprite, the body of its part). Returns -1 when that defeats it, else
  * 0. */
-s32 enemy_take_damage(void *attacker, struct Actor *victim, u32 damage)
+s32 enemy_take_damage(void *attacker, Actor *victim, u32 damage)
 {
-    struct ActorPart *owner;
-    struct Actor *body;
+    ActorPart *owner;
+    Actor *body;
 
     body = victim;
     owner = victim->part;

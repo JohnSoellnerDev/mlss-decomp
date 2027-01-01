@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct FieldObj;
+class FieldObj;
 
 /* Stops the horizontal scale tween */
 

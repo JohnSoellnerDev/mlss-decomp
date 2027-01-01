@@ -1,4 +1,4 @@
-/* Drawing on a canvas (struct Canvas): set-up, lines, filled triangles and quads, and how it gets onto the
+/* Drawing on a canvas (class Canvas): set-up, lines, filled triangles and quads, and how it gets onto the
  * screen. */
 
 #include "global.h"
@@ -10,7 +10,7 @@
 #include "system/heap.h"
 
 /* Sets a pixel. */
-static void plot_4bpp(struct Canvas *canvas, s16 x, s16 y, s16 color)
+static void plot_4bpp(Canvas *canvas, s16 x, s16 y, s16 color)
 {
     u8 *p = canvas->bitmap + (y * 256 + x) / 2;
     s16 odd = x & 1;

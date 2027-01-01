@@ -4,8 +4,8 @@
 #include "global.h"
 
 #include "struct/task.h"
-struct GameOver;
-struct Task;
+class GameOver;
+class Task;
 
 /* Draws the sprites of the game over screen */
 class GameOverDrawTask : public Task

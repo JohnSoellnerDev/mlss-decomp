@@ -4,7 +4,7 @@
 #include "global.h"
 
 struct DmaQueueEntry;
-struct Task;
+class Task;
 struct Mt19937;
 
 /* One input slot of the key state, updated by update_key_state. */
@@ -76,19 +76,19 @@ struct Sys
     /* Palettes changed in the shadow since the last flush: bit n is palette n. */
     u16 objPalDirty;
     u16 bgPalDirty;
-    struct DmaQueueEntry *volatile dmaQueue;
+    DmaQueueEntry *volatile dmaQueue;
     u8 dmaCount;
     u8 filler9[0xC - 0x9];
 
-    struct Task *listHead;
-    struct Task *iter;
-    struct Task *current;
+    Task *listHead;
+    Task *iter;
+    Task *current;
     u8 taskCount;
     u8 filler19[0x1C - 0x19];
     u32 updateCount; /* counts every frame */
     u32 frameCount;
-    u32 playTime;             /* play time in frames; counts while tickOn is set */
-    struct KeyRecord keys[4]; /* [0]: the pad, [1]: the keys the game reads */
+    u32 playTime;      /* play time in frames; counts while tickOn is set */
+    KeyRecord keys[4]; /* [0]: the pad, [1]: the keys the game reads */
 
     u16 keyMask       : 10; /* the pad keys passed on */
     u16 dpadTurns     : 2;  /* quarter turns applied to the d-pad */
@@ -102,8 +102,8 @@ struct Sys
 
     union /* the shadow OAM: two buffers */
     {
-        volatile struct OamSlot oam[2][0x80];
-        struct OamAffineParams affine[2][0x20];
+        volatile OamSlot oam[2][0x80];
+        OamAffineParams affine[2][0x20];
     };
 
     u16 *oamCur; /* next free entry of the OAM buffer being filled */
@@ -168,12 +168,12 @@ struct Sys
     u8 filler8C2[0x8C4 - 0x8C2];
 
     void (*irqCallback)(void);
-    u8 *mathRoutines;   /* IWRAM copy of the math routines */
-    u8 *memRoutines;    /* IWRAM copy of the memory routines */
-    struct Mt19937 *mt; /* state of the random number generator */
+    u8 *mathRoutines; /* IWRAM copy of the math routines */
+    u8 *memRoutines;  /* IWRAM copy of the memory routines */
+    Mt19937 *mt;      /* state of the random number generator */
     u8 filler8D4[0x8D8 - 0x8D4];
 };
 
-extern struct Sys gSys;
+extern Sys gSys;
 
 #endif /* GUARD_STRUCT_SYS_H */

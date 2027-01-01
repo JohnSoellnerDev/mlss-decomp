@@ -5,6 +5,6 @@
 
 struct Actor;
 
-s32 blooper_dive(struct Actor *obj);
+s32 blooper_dive(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_BLOOPER_H */

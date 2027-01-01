@@ -4,6 +4,8 @@
 #include "global.h"
 #include "struct/mini_obj.h"
 
+class BarrelBoard;
+
 #define BARREL_BOARD_SIZE 6
 
 /* The place of a cell's barrel, 1/256 px */
@@ -91,12 +93,12 @@ public:
 class BarrelMarks : public MiniObj
 {
 public:
-    struct MiniObj *row;
-    struct MiniObj *column;
+    MiniObj *row;
+    MiniObj *column;
 
-    BarrelMarks(struct MiniObjList *list);
+    BarrelMarks(MiniObjList *list);
     virtual ~BarrelMarks();
-    void step(struct BarrelBoard *board, u32 x, u32 y);
+    void step(BarrelBoard *board, u32 x, u32 y);
     void show();
     void hide();
 };
@@ -108,9 +110,9 @@ public:
 class BarrelBoard
 {
 public:
-    struct MiniObj *bink;         /* throws in the barrels; the texts show above him */
-    struct MiniObj *cheeringBink; /* comes in after three or four lines at once */
-    struct MiniObj *pieces[BARREL_BOARD_SIZE][BARREL_BOARD_SIZE];
+    MiniObj *bink;         /* throws in the barrels; the texts show above him */
+    MiniObj *cheeringBink; /* comes in after three or four lines at once */
+    MiniObj *pieces[BARREL_BOARD_SIZE][BARREL_BOARD_SIZE];
     u8 filler98[0x10];
 
     /* Frames until the next step of each moving row and column. While the board is dealt the first three
@@ -124,21 +126,21 @@ public:
     u16 soundOn;                                     /* the sliding sound is playing */
     u8 values[BARREL_BOARD_SIZE][BARREL_BOARD_SIZE]; /* 1..5, 0: empty */
 
-    BarrelBoard(struct MiniObjList *list);
+    BarrelBoard(MiniObjList *list);
     ~BarrelBoard();
     void deal(const u8 *src, u8 shuffle, u8 throwIn);
     void empty();
     s32 level();
     void refill_row(s32 row);
     void refill_column(s32 col);
-    void step(struct MiniObjList *list);
+    void step(MiniObjList *list);
     void slide_left(s32 row);
     void slide_right(s32 row);
     void slide_up(s32 col);
     void slide_down(s32 col);
     void draw_scores();
     bool is_moving();
-    void set_color(struct MiniObj *piece, u32 value);
+    void set_color(MiniObj *piece, u32 value);
     void show_scores();
     void hide_scores();
     void reset_score();
@@ -173,7 +175,7 @@ public:
 
     BarrelLuigi();
     virtual ~BarrelLuigi();
-    void step(struct BarrelBoard *board);
+    void step(BarrelBoard *board);
     void go_home();
 };
 
@@ -187,7 +189,7 @@ public:
 
     BarrelMario();
     virtual ~BarrelMario();
-    void step(struct BarrelBoard *board);
+    void step(BarrelBoard *board);
     void go_home();
 };
 

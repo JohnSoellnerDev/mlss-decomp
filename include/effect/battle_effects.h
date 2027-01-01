@@ -79,26 +79,25 @@ enum BroEffect
     EFFECT_BOUNCE = 0x2FF9   /* bounces off, or is turned faster */
 };
 
-void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct PointModel *), u32 spriteId,
-                       u32 anim, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state,
-                       u32 stateWords);
+void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(PointModel *), u32 spriteId, u32 anim,
+                       u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state, u32 stateWords);
 
-void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner);
+void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner);
 
-u32 particle_starfield_init(struct SpriteNode *node, s16 *src);
-u32 particle_fountain_init(struct SpriteNode *node, s16 *src);
-void particle_spiral_step(struct SpriteNode *node, s16 *params);
-void particle_orbit_step(struct SpriteNode *node);
+u32 particle_starfield_init(SpriteNode *node, s16 *src);
+u32 particle_fountain_init(SpriteNode *node, s16 *src);
+void particle_spiral_step(SpriteNode *node, s16 *params);
+void particle_orbit_step(SpriteNode *node);
 
-void chain_step_and_draw(struct ChainLink *links, s32 count);
+void chain_step_and_draw(ChainLink *links, s32 count);
 
 void build_corner_affine_inverse(void);
 
-struct ChainLink *chain_create(s32 count, s32 x, s32 y, s32 z);
-s32 particle_orbit_init(struct SpriteNode *node, s16 *params, struct EffectTask *task);
-s32 particle_spiral_init(struct SpriteNode *node, s16 *params);
-void particle_fountain_step(struct SpriteNode *node, s16 *params);
-void particle_starfield_step(struct SpriteNode *node, s16 *params);
+ChainLink *chain_create(s32 count, s32 x, s32 y, s32 z);
+s32 particle_orbit_init(SpriteNode *node, s16 *params, EffectTask *task);
+s32 particle_spiral_init(SpriteNode *node, s16 *params);
+void particle_fountain_step(SpriteNode *node, s16 *params);
+void particle_starfield_step(SpriteNode *node, s16 *params);
 
 const u16 *fx_script_sprites(s32 *count, u32 index);
 

@@ -21,7 +21,7 @@
 #include "system/session.h"
 #include "system/sound.h"
 
-extern const struct BroStats gBrosStartStats[];
+extern const BroStats gBrosStartStats[];
 
 #define NEVER_HAD 0xFF
 
@@ -33,12 +33,12 @@ void party_init(void)
     u8 i;
 
     for (i = 0; i < 2; i++)
-        CpuCopy16(&gBrosStartStats[i], &gParty->bros[i], sizeof(struct BroStats));
+        CpuCopy16(&gBrosStartStats[i], &gParty->bros[i], sizeof(BroStats));
 
     /* The stats that the pants change, for the menus */
     if ((gParty->bros[PARTY_MARIO].gear[WORN_PANTS] & 0x80) == 0)
     {
-        const struct GearRow *pants = gPantsTable;
+        const GearRow *pants = gPantsTable;
 
         gParty->bros[PARTY_MARIO].gearStat[WORN_PANTS_STAT] =
             pants[gParty->bros[PARTY_MARIO].gear[WORN_PANTS]].stat1;
@@ -50,7 +50,7 @@ void party_init(void)
     /* The stats that the pants change, for the menus */
     if ((gParty->bros[PARTY_LUIGI].gear[WORN_PANTS] & 0x80) == 0)
     {
-        const struct GearRow *pants = gPantsTable;
+        const GearRow *pants = gPantsTable;
 
         gParty->bros[PARTY_LUIGI].gearStat[WORN_PANTS_STAT] =
             pants[gParty->bros[PARTY_LUIGI].gear[WORN_PANTS]].stat1;
@@ -354,10 +354,10 @@ void party_update_stats(u8 bro)
    slot's party block into it, then points gPartySpriteRecs at the party's sprite records. */
 void party_load(void)
 {
-    struct SaveFile *save = gSaveFile;
+    SaveFile *save = gSaveFile;
 
     gParty = new (1, "DBPD", 0) Party;
-    CpuCopy16(&save->slots[gSaveSlotCtl.bits.slot].data.party, gParty, sizeof(struct Party));
+    CpuCopy16(&save->slots[gSaveSlotCtl.bits.slot].data.party, gParty, sizeof(Party));
     gPartySpriteRecs = gParty->sprites;
 }
 

@@ -65,23 +65,23 @@ enum QueenBeanArm
 
 #define SPRITE_BEANIE_BEAN 0x403E
 
-static void queen_bean_punch_walk(struct Actor *obj);
-static void queen_bean_punch_land(struct Actor *obj);
-static void queen_bean_punch_go_home(struct Actor *obj);
-static void beanie_bean_start(struct Actor *bean);
-static void beanie_bean_bounce(struct Actor *bean);
-static void beanie_bean_hatch(struct Actor *bean);
-static s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 face);
-static void queen_bean_throw_aim(struct Actor *obj);
-static void queen_bean_throw_wind_up(struct Actor *obj);
-static void queen_bean_punch_wind_up(struct Actor *obj);
-static void queen_bean_punch_end(struct Actor *obj);
-static s32 queen_bean_punch_on_hammer(struct Actor *obj, struct Actor *bro, s32 face);
-static void queen_bean_throw_end(struct Actor *obj);
+static void queen_bean_punch_walk(Actor *obj);
+static void queen_bean_punch_land(Actor *obj);
+static void queen_bean_punch_go_home(Actor *obj);
+static void beanie_bean_start(Actor *bean);
+static void beanie_bean_bounce(Actor *bean);
+static void beanie_bean_hatch(Actor *bean);
+static s32 beanie_bean_on_jump(Actor *bean, Actor *bro, s32 face);
+static void queen_bean_throw_aim(Actor *obj);
+static void queen_bean_throw_wind_up(Actor *obj);
+static void queen_bean_punch_wind_up(Actor *obj);
+static void queen_bean_punch_end(Actor *obj);
+static s32 queen_bean_punch_on_hammer(Actor *obj, Actor *bro, s32 face);
+static void queen_bean_throw_end(Actor *obj);
 
-static void queen_bean_punch_approach(struct Actor *obj)
+static void queen_bean_punch_approach(Actor *obj)
 {
-    struct ActorPart *bro = obj->target->part;
+    ActorPart *bro = obj->target->part;
 
     if (obj->part->enemyState != QUEEN_BEAN_FAR_ARM)
     {
@@ -101,7 +101,7 @@ static void queen_bean_punch_approach(struct Actor *obj)
     obj->state = queen_bean_punch_walk;
 }
 
-static void queen_bean_punch_walk(struct Actor *obj)
+static void queen_bean_punch_walk(Actor *obj)
 {
     if ((obj->targetX & ~0xFF) != (obj->baseX & ~0xFF))
     {
@@ -125,7 +125,7 @@ static void queen_bean_punch_walk(struct Actor *obj)
     }
 }
 
-static void queen_bean_punch_strike(struct Actor *obj)
+static void queen_bean_punch_strike(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -147,7 +147,7 @@ static void queen_bean_punch_strike(struct Actor *obj)
     }
 }
 
-static void queen_bean_punch_land(struct Actor *obj)
+static void queen_bean_punch_land(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -164,7 +164,7 @@ static void queen_bean_punch_land(struct Actor *obj)
 }
 
 /* Or stays, when she attacks once more. */
-static void queen_bean_punch_go_home(struct Actor *obj)
+static void queen_bean_punch_go_home(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -187,7 +187,7 @@ static void queen_bean_punch_go_home(struct Actor *obj)
 }
 
 /* Queen Bean walks up to the bro and punches with one arm; he can hit the fist with the hammer. */
-u32 queen_bean_punch_start_far(struct Actor *obj)
+u32 queen_bean_punch_start_far(Actor *obj)
 {
     obj->state = queen_bean_punch_approach;
     obj->part->enemyState = QUEEN_BEAN_FAR_ARM;
@@ -195,16 +195,16 @@ u32 queen_bean_punch_start_far(struct Actor *obj)
 }
 
 /* The same with the other arm. */
-u32 queen_bean_punch_start_near(struct Actor *obj)
+u32 queen_bean_punch_start_near(Actor *obj)
 {
     obj->state = queen_bean_punch_approach;
     obj->part->enemyState = QUEEN_BEAN_NEAR_ARM;
     return 1;
 }
 
-static void queen_bean_throw_bean(struct Actor *obj)
+static void queen_bean_throw_bean(Actor *obj)
 {
-    struct Actor *bean;
+    Actor *bean;
 
     if (obj->sprite->animDone)
     {
@@ -230,9 +230,9 @@ static void queen_bean_throw_bean(struct Actor *obj)
     }
 }
 
-static void beanie_bean_start(struct Actor *bean)
+static void beanie_bean_start(Actor *bean)
 {
-    struct ActorPart *bro = bean->part->body.target->part;
+    ActorPart *bro = bean->part->body.target->part;
 
     bean->targetX = bro->homeX;
     bean->targetY = bro->homeY;
@@ -260,7 +260,7 @@ static void beanie_bean_start(struct Actor *bean)
 }
 
 /* It is gone when it has left the screen on the left. */
-static void beanie_bean_bounce(struct Actor *bean)
+static void beanie_bean_bounce(Actor *bean)
 {
     bean->pos.x = bean->dx * bean->timer * ONE_PIXEL / bean->dh + bean->pos.vx * ONE_PIXEL;
     bean->pos.y = bean->dy * bean->timer * ONE_PIXEL / bean->dh + bean->pos.vy * ONE_PIXEL;
@@ -280,7 +280,7 @@ static void beanie_bean_bounce(struct Actor *bean)
         actor_release(bean);
 }
 
-static void beanie_bean_fly_back(struct Actor *bean)
+static void beanie_bean_fly_back(Actor *bean)
 {
     bean->pos.x = bean->dx * bean->timer * ONE_PIXEL / bean->dh + bean->pos.vx * ONE_PIXEL;
     bean->pos.y = bean->dy * bean->timer * ONE_PIXEL / bean->dh + bean->pos.vy * ONE_PIXEL;
@@ -295,10 +295,10 @@ static void beanie_bean_fly_back(struct Actor *bean)
     }
 }
 
-static void beanie_bean_hatch(struct Actor *bean)
+static void beanie_bean_hatch(Actor *bean)
 {
-    struct ActorPart *beanie;
-    struct Actor *body;
+    ActorPart *beanie;
+    Actor *body;
 
     beanie = gWorld->slots[bean->work[BEAN_SLOT]];
     body = &beanie->body;
@@ -317,11 +317,11 @@ static void beanie_bean_hatch(struct Actor *bean)
     play_sound(SE_SHOT_BURST, -1);
 }
 
-static s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 face)
+static s32 beanie_bean_on_jump(Actor *bean, Actor *bro, s32 face)
 {
-    struct ActorPart *part;
-    const struct BattleEntry *battle;
-    const struct BattlePlace *place;
+    ActorPart *part;
+    const BattleEntry *battle;
+    const BattlePlace *place;
     s32 slot;
     s32 hit = jump_contact_check(bean, bro, face);
 
@@ -368,14 +368,14 @@ static s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 face)
 
 /* Queen Bean spits a bean that bounces towards the bro. When he jumps on it, it flies behind her and a
  * Beanie hatches from it. */
-u32 queen_bean_throw_start(struct Actor *obj)
+u32 queen_bean_throw_start(Actor *obj)
 {
     obj->state = queen_bean_throw_aim;
     obj->part->enemyState = 0;
     return 1;
 }
 
-static void queen_bean_throw_aim(struct Actor *obj)
+static void queen_bean_throw_aim(Actor *obj)
 {
     u16 bro = ~obj->target->part->id;
 
@@ -384,7 +384,7 @@ static void queen_bean_throw_aim(struct Actor *obj)
     obj->state = queen_bean_throw_wind_up;
 }
 
-static void queen_bean_throw_wind_up(struct Actor *obj)
+static void queen_bean_throw_wind_up(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -402,7 +402,7 @@ static void queen_bean_throw_wind_up(struct Actor *obj)
     }
 }
 
-static void queen_bean_punch_wind_up(struct Actor *obj)
+static void queen_bean_punch_wind_up(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -413,7 +413,7 @@ static void queen_bean_punch_wind_up(struct Actor *obj)
     }
 }
 
-static void queen_bean_punch_end(struct Actor *obj)
+static void queen_bean_punch_end(Actor *obj)
 {
     if (obj->work[PUNCH_DUST_TIMER] == 0)
     {
@@ -432,13 +432,13 @@ static void queen_bean_punch_end(struct Actor *obj)
 }
 
 /* She does not hurt him any more. */
-static s32 queen_bean_punch_on_hammer(struct Actor *obj, struct Actor *bro, s32 face)
+static s32 queen_bean_punch_on_hammer(Actor *obj, Actor *bro, s32 face)
 {
     s32 hit = enemy_hit_by_hammer(obj, bro, face);
 
     if (hit == 0)
     {
-        struct ActorPart *part = bro->part;
+        ActorPart *part = bro->part;
 
         part->body.hurt = 1;
         part->body.skipHurt = 1;
@@ -450,7 +450,7 @@ static s32 queen_bean_punch_on_hammer(struct Actor *obj, struct Actor *bro, s32 
     return hit;
 }
 
-static void queen_bean_throw_end(struct Actor *obj)
+static void queen_bean_throw_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {

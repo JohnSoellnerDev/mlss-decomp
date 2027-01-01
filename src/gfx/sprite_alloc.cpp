@@ -16,26 +16,26 @@
 #include "system/ram_routines.h"
 #include "system/unpack.h"
 
-extern struct BlockRec gFirstSpriteBlock;
+extern BlockRec gFirstSpriteBlock;
 
 #define SPRITE_HEAP_SIZE 0x3FFB8 /* all of EWRAM below gObjLists */
 
 extern u8 *const *const gAnimSets[];
 extern u8 *gSpritePaletteCounts[];
 
-static struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode);
+static Sprite *sprite_find_sharer(Sprite *obj, u32 mode);
 static void *sprite_block_find(u32 kind, u8 sub, u16 id);
-static void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, u8 *set, u16 *palettes, s32 tileBytes,
+static void sprite_alloc_blocks(Sprite *obj, const u8 *tileSrc, u8 *set, u16 *palettes, s32 tileBytes,
                                 s32 mapSize, s32 unpacked, s32 keepsVram);
-static void sprite_free_blocks(struct Sprite *obj);
+static void sprite_free_blocks(Sprite *obj);
 
 /* Sets up the sprite list and the sprite heap. The OBJ VRAM below vramEnd, the palettes below firstPalette
  * and the affine matrices below firstAffine are not for sprites. routines: a bit for each drawing routine
  * that is to run from RAM; bit 7: the OAM nodes go into heap pool 0. */
 void sprites_init(u16 vramEnd, u8 firstPalette, u8 firstAffine, u8 routines)
 {
-    struct ObjListHead *list = &gObjLists;
-    struct BlockRec *block = &gFirstSpriteBlock;
+    ObjListHead *list = &gObjLists;
+    BlockRec *block = &gFirstSpriteBlock;
     s32 i;
 
     gActiveObjList = list;
@@ -62,12 +62,12 @@ void sprites_init(u16 vramEnd, u8 firstPalette, u8 firstAffine, u8 routines)
  * the OAM nodes. Sprites that look the same share both, if the list's mode says so. */
 void sprites_draw(void)
 {
-    struct ObjListHead *list = &gObjLists;
-    struct Sprite *obj = list->first;
-    struct Sprite *earlier;
+    ObjListHead *list = &gObjLists;
+    Sprite *obj = list->first;
+    Sprite *earlier;
     u16 vramNext;
     u8 affineNext;
-    struct OamNode *node;
+    OamNode *node;
     s32 sharesAffine;
     s32 sharesTiles;
 
@@ -189,8 +189,8 @@ void sprites_free(void)
 /* Steps the animations of all sprites. One that has ended can hide or free its sprite (Sprite.mode). */
 void sprites_step_anims(void)
 {
-    struct Sprite *obj = gObjLists.first;
-    struct Sprite *next;
+    Sprite *obj = gObjLists.first;
+    Sprite *next;
 
     while (obj != NULL)
     {
@@ -213,7 +213,7 @@ void sprites_step_anims(void)
 }
 
 /* Hides a sprite and gives back the palettes that nobody else uses. */
-static void sprite_hide(struct Sprite *obj)
+static void sprite_hide(Sprite *obj)
 {
     obj->hidden = 1;
     if (sprite_find_sharer(obj, SHARES_PALETTE) == NULL)
@@ -231,7 +231,7 @@ static void sprite_hide(struct Sprite *obj)
 }
 
 /* Hides a sprite that stays on the list; sprite_turn_on brings it back. */
-void sprite_turn_off(struct Sprite *obj)
+void sprite_turn_off(Sprite *obj)
 {
     if (!obj->hidden)
     {
@@ -240,7 +240,7 @@ void sprite_turn_off(struct Sprite *obj)
 }
 
 /* Shows a sprite of the list again, with its palettes. */
-void sprite_turn_on(struct Sprite *obj)
+void sprite_turn_on(Sprite *obj)
 {
     s32 result;
 
@@ -262,12 +262,12 @@ void sprite_turn_on(struct Sprite *obj)
 }
 
 /* Takes a sprite out of the list. */
-static struct ObjListHead *sprite_unlink(struct Sprite *obj)
+static ObjListHead *sprite_unlink(Sprite *obj)
 {
-    struct ObjListHead *list;
+    ObjListHead *list;
 
     list = &gObjLists;
-    struct Sprite *next;
+    Sprite *next;
     if (obj->prev != NULL)
         obj->prev->next = obj->next;
     else
@@ -282,9 +282,9 @@ static struct ObjListHead *sprite_unlink(struct Sprite *obj)
 }
 
 /* Hides a sprite and takes it off the list; sprite_enlist brings it back. */
-void sprite_delist(struct Sprite *obj)
+void sprite_delist(Sprite *obj)
 {
-    struct ObjListHead *list;
+    ObjListHead *list;
 
     if (!obj->hidden)
     {
@@ -299,7 +299,7 @@ void sprite_delist(struct Sprite *obj)
 }
 
 /* A new sprite stands in the middle of the screen in its own size. */
-static void sprite_init(struct Sprite *obj)
+static void sprite_init(Sprite *obj)
 {
     gMemFill(0, obj, sizeof *obj);
     obj->sizeFixed = 1;
@@ -313,9 +313,9 @@ static void sprite_init(struct Sprite *obj)
 }
 
 /* Puts a sprite at the end of the list */
-static void sprite_append(struct Sprite *sprite)
+static void sprite_append(Sprite *sprite)
 {
-    struct ObjListHead *list;
+    ObjListHead *list;
 
     list = &gObjLists;
 
@@ -335,17 +335,16 @@ static void sprite_append(struct Sprite *sprite)
  * appends it to the list; -1 makes an empty one. With withTileMap only the tiles of the current cell are in
  * VRAM. -1 for tiles, vramTiles and mapSize takes as much as the sprite needs, -1 for paletteId its own
  * palettes. */
-struct Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTiles, s32 mapSize,
-                          s32 paletteId)
+Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTiles, s32 mapSize, s32 paletteId)
 {
-    struct Sprite *obj;
-    const struct SpriteEntry *entry;
+    Sprite *obj;
+    const SpriteEntry *entry;
     u32 unpacked;
     u32 animSetId;
     u32 tilesId;
     u32 paletteBank;
     u8 *set;
-    const union TileArchive *archive;
+    const TileArchive *archive;
     const u8 *src;
     u32 paletteCount;
     u16 *palettes;
@@ -455,16 +454,16 @@ struct Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 v
 
 /* Gives an existing sprite another entry of the sprite tables; the arguments are those of sprite_new
  * (vramTiles is not used). */
-void sprite_change(struct Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTiles,
-                   s32 mapSize, s32 paletteId)
+void sprite_change(Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTiles, s32 mapSize,
+                   s32 paletteId)
 {
-    const struct SpriteEntry *entry;
+    const SpriteEntry *entry;
     u32 unpacked;
     u32 animSetId;
     u32 tilesId;
     u32 paletteBank;
     u8 *set;
-    const union TileArchive *archive;
+    const TileArchive *archive;
     const u8 *src;
     u32 paletteCount;
     u16 *palettes;
@@ -549,9 +548,9 @@ void sprite_change(struct Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32
 }
 
 /* Frees a sprite and everything only it uses. */
-void sprite_delete(struct Sprite *obj)
+void sprite_delete(Sprite *obj)
 {
-    struct ObjListHead *list;
+    ObjListHead *list;
 
     sprite_turn_off(obj);
 
@@ -564,15 +563,15 @@ void sprite_delete(struct Sprite *obj)
 
 /* Unpacks the tiles of a sprite ahead of time (arguments as for sprite_new) and returns the job. NULL if the
  * ROM has them unpacked, or if they are there already and reuse is not set. */
-struct UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse)
+UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse)
 {
     u32 animSetId;
     u32 tilesId;
     s32 minTiles;
     u8 *set;
-    const union TileArchive *archive;
+    const TileArchive *archive;
     const u8 *src;
-    struct UnpackJob *job;
+    UnpackJob *job;
 
     if ((index & 0xF000) != 0)
     {
@@ -580,7 +579,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse)
         index &= 0xFFF;
     }
 
-    const struct SpriteEntry *entry = &gSpriteTables[bank][index];
+    const SpriteEntry *entry = &gSpriteTables[bank][index];
     if (!entry->unpacked)
     {
         animSetId = entry->animSetId;
@@ -625,7 +624,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse)
  * does not have it. NULL if it is there already and reuse is not set. */
 void *sprite_load_tile_map(u32 bank, s32 index, s32 mapSize, u8 reuse)
 {
-    const struct SpriteEntry *entry;
+    const SpriteEntry *entry;
     u8 *set;
     void *block;
     u32 animSetId;
@@ -676,7 +675,7 @@ void *sprite_load_tile_map(u32 bank, s32 index, s32 mapSize, u8 reuse)
  * gets the OBJ palettes used. */
 u32 obj_palettes_load(u32 bank, s32 index, u32 own, u32 noCopy, u32 autoFree, u16 *outMask, s32 slot)
 {
-    struct ObjListHead *list = &gObjLists;
+    ObjListHead *list = &gObjLists;
     u16 freeMask;
     u16 found;
     u32 first;
@@ -768,7 +767,7 @@ u32 obj_palettes_load(u32 bank, s32 index, u32 own, u32 noCopy, u32 autoFree, u1
 }
 
 /* Puts a hidden sprite back on the list and shows it. */
-void sprite_enlist(struct Sprite *obj)
+void sprite_enlist(Sprite *obj)
 {
     if (obj->hidden)
     {
@@ -782,7 +781,7 @@ void sprite_enlist(struct Sprite *obj)
 }
 
 /* The entry of a sprite in the tables (id as for sprite_new). */
-const struct SpriteEntry *sprite_entry(u32 bank, s32 index)
+const SpriteEntry *sprite_entry(u32 bank, s32 index)
 {
     if ((index & 0xF000) != 0)
     {
@@ -796,7 +795,7 @@ const struct SpriteEntry *sprite_entry(u32 bank, s32 index)
 /* Frees the OBJ palettes that hold palette `id` of `bank`; returns their mask. */
 u16 obj_palettes_free(u32 bank, u32 id)
 {
-    struct ObjListHead *list = &gObjLists;
+    ObjListHead *list = &gObjLists;
     u16 *slots;
     u16 mask;
     s32 i;
@@ -823,7 +822,7 @@ u16 obj_palettes_free(u32 bank, u32 id)
 /* Frees the OBJ palettes that hold the same sprite palette as `slotIndex`; returns their mask. */
 u16 obj_palettes_free_at(u32 slotIndex)
 {
-    struct ObjListHead *list;
+    ObjListHead *list;
     u16 *slots;
     u32 bank;
     u32 id;
@@ -845,9 +844,9 @@ u16 obj_palettes_free_at(u32 slotIndex)
 
 /* Finds another sprite that shares something with this one (enum SpriteShare), so that it is freed only with
  * its last user. */
-static struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode)
+static Sprite *sprite_find_sharer(Sprite *obj, u32 mode)
 {
-    struct Sprite *other;
+    Sprite *other;
 
     other = gObjLists.first;
     if (other == NULL)
@@ -889,12 +888,12 @@ static struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode)
 /* Finds the block of a kind with this bank and id. */
 static void *sprite_block_find(u32 kind, u8 sub, u16 id)
 {
-    struct BlockRec *rec = gObjLists.firstBlock;
+    BlockRec *rec = gObjLists.firstBlock;
 
     do
     {
         if (rec->kind == kind && rec->sub == sub && rec->id == id)
-            return (u8 *)rec - (rec->size - sizeof(struct BlockRec));
+            return (u8 *)rec - (rec->size - sizeof(BlockRec));
         rec = rec->next;
     } while (rec != NULL);
 
@@ -904,20 +903,20 @@ static void *sprite_block_find(u32 kind, u8 sub, u16 id)
 /* Gives a sprite its tiles and tile map: those of another sprite with the same ones, or new blocks; the ROM
  * can have the tiles unpacked and the map ready. Without a tile map all its tiles get a fixed place in VRAM,
  * unless it keeps the one it has. */
-static void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, u8 *set, u16 *palettes, s32 tileBytes,
+static void sprite_alloc_blocks(Sprite *obj, const u8 *tileSrc, u8 *set, u16 *palettes, s32 tileBytes,
                                 s32 mapSize, s32 unpacked, s32 keepsVram)
 {
-    struct UnpackJob *job;
+    UnpackJob *job;
     u8 *tileMap;
     u32 tileMapOffset;
-    struct Sprite *sharer;
+    Sprite *sharer;
 
     if (!unpacked)
     {
         job = sprite_block_find(BLOCK_TILES, obj->bank, obj->tilesId);
         if (job == NULL)
         {
-            struct UnpackJob *newJob =
+            UnpackJob *newJob =
                 sprite_block_alloc(BLOCK_TILES, tileBytes + sizeof *newJob, obj->bank, obj->tilesId);
 
             obj->tileJob = newJob;
@@ -989,10 +988,10 @@ static void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, u8 *set, 
 
 /* Frees the tiles and the tile map a sprite made; if another sprite shares them, they are now that one's.
  * Its fixed place in VRAM is free again if it was the last one. */
-static void sprite_free_blocks(struct Sprite *obj)
+static void sprite_free_blocks(Sprite *obj)
 {
-    struct Sprite *sharer;
-    struct ObjListHead *list;
+    Sprite *sharer;
+    ObjListHead *list;
 
     if (obj->tileJob != NULL && obj->ownsTiles)
     {
@@ -1025,13 +1024,13 @@ static void sprite_free_blocks(struct Sprite *obj)
 /* Frees a block of the sprite heap and joins it with free neighbours. */
 void sprite_block_free(void *node)
 {
-    struct BlockRec *rec;
-    struct BlockRec *prev;
-    struct BlockRec *next;
+    BlockRec *rec;
+    BlockRec *prev;
+    BlockRec *next;
 
     if (node != NULL)
     {
-        rec = ((struct BlockRec *)node - 1)->prev; /* from the record of the block below */
+        rec = ((BlockRec *)node - 1)->prev; /* from the record of the block below */
         prev = rec->prev;
 
         next = rec->next;
@@ -1058,22 +1057,22 @@ void sprite_block_free(void *node)
  * each record lies above its payload. */
 void *sprite_block_alloc(s32 kind, s32 size, u8 sub, u16 id)
 {
-    struct BlockRec *block = gObjLists.firstBlock;
-    struct BlockRec *rest;
+    BlockRec *block = gObjLists.firstBlock;
+    BlockRec *rest;
     u8 *payload;
     s32 blockSize;
 
     size += 15;
     size &= ~15;
-    size += sizeof(struct BlockRec);
+    size += sizeof(BlockRec);
     do
     {
         blockSize = block->size;
         if (block->kind == BLOCK_FREE && blockSize >= size)
         {
-            if (blockSize >= size + sizeof(struct BlockRec))
+            if (blockSize >= size + sizeof(BlockRec))
             {
-                rest = (struct BlockRec *)((u8 *)block - size);
+                rest = (BlockRec *)((u8 *)block - size);
                 rest->prev = block;
                 rest->next = block->next;
                 if (rest->next != NULL)
@@ -1092,14 +1091,14 @@ void *sprite_block_alloc(s32 kind, s32 size, u8 sub, u16 id)
             block->kind = kind;
             block->sub = sub;
             block->id = id;
-            payload = (u8 *)block - (block->size - sizeof(struct BlockRec));
+            payload = (u8 *)block - (block->size - sizeof(BlockRec));
 
             switch (kind)
             {
             case BLOCK_SPRITE:
                 break;
             case BLOCK_TILES:
-                ((struct UnpackJob *)payload)->state = UNPACK_DONE;
+                ((UnpackJob *)payload)->state = UNPACK_DONE;
                 break;
             case BLOCK_TILE_MAP:
                 *payload = 0;

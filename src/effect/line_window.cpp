@@ -94,11 +94,11 @@ static void line_window_vblank(void)
 }
 
 /* The windows show the inside of the polygon (24.8 fixed point). */
-void line_window_draw_polygon(struct Vec2 *points, s32 count)
+void line_window_draw_polygon(Vec2 *points, s32 count)
 {
     u8 *line;
-    struct Vec2 *to;
-    struct Vec2 *from;
+    Vec2 *to;
+    Vec2 *from;
     s32 x0;
     s32 y0;
     s32 x1;

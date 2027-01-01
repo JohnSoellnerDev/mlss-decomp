@@ -27,7 +27,7 @@ class RingWipeTask : public Task
 {
 public:
     u8 filler1C[4];
-    struct RingWipe wipe;
+    RingWipe wipe;
 
     RingWipeTask(u8 prio, const char *tag);
     ~RingWipeTask();

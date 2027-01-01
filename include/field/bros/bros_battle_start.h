@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct FieldObj;
-struct Room;
+class FieldObj;
+class Room;
 
 /* What the tables of the growing (gRegrowSteps and the like) hold for every four frames */
 #define REGROW_SIZE 0x7F /* index of the sprite and its height in the table of the sizes */

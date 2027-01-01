@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 shell_start_bouncing(struct Actor *self);
+u32 shell_start_bouncing(Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_SHELL_H */

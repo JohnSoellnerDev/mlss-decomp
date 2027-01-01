@@ -167,7 +167,7 @@ void sprite_routines_free(void)
 /* Starts animation `id` of a sprite. frame is its first frame; with -1 it starts from the beginning at
  * normal speed, and a sprite that is new gets ready to be drawn. callback is called at the end of the
  * animation. */
-void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback callback, s32 callbackArg)
+void sprite_set_anim(Sprite *sprite, u32 id, s32 frame, SpriteCallback callback, s32 callbackArg)
 {
     u8 *set = sprite->animSet;
     u8 *table;
@@ -272,9 +272,9 @@ void sprite_make_tile_map(u8 *out, u8 *set)
     u8 *table;
     s32 stride;
     s32 cellCount;
-    struct TileRun *runs;
-    struct TileRun *newRun;
-    struct TileRun *run;
+    TileRun *runs;
+    TileRun *newRun;
+    TileRun *run;
     s32 cell;
     s32 part;
     s32 i;
@@ -327,23 +327,20 @@ void sprite_make_tile_map(u8 *out, u8 *set)
             switch (format)
             {
             case 0:
-                tile = ((struct PartFormat0 *)parts)->tile +
-                       ((((struct PartFormat0 *)parts)->attr2High & 3) << 8);
+                tile = ((PartFormat0 *)parts)->tile + ((((PartFormat0 *)parts)->attr2High & 3) << 8);
                 break;
             case 1:
-                tile =
-                    ((struct PartFormat1 *)parts)->tile + ((((struct PartFormat1 *)parts)->flags & 1) << 8);
+                tile = ((PartFormat1 *)parts)->tile + ((((PartFormat1 *)parts)->flags & 1) << 8);
                 break;
             case 3:
-                tile =
-                    ((struct PartFormat2 *)parts)->tile + ((((struct PartFormat2 *)parts)->flags & 1) << 8);
+                tile = ((PartFormat2 *)parts)->tile + ((((PartFormat2 *)parts)->flags & 1) << 8);
                 break;
             case 4:
-                tile = ((struct PartFormat4 *)parts)->tile & 0x7F;
+                tile = ((PartFormat4 *)parts)->tile & 0x7F;
                 break;
             case 2:
             case 5:
-                tile = ((struct PartFormat4 *)parts)->tile;
+                tile = ((PartFormat4 *)parts)->tile;
                 break;
             }
 
@@ -366,7 +363,7 @@ void sprite_make_tile_map(u8 *out, u8 *set)
 
 /* Lets the animation of a sprite go on by its speed. At the end it starts again, holds its last frame or
  * hides the sprite (enum AnimEnd), and the sprite's callback runs. */
-void sprite_step_anim(struct Sprite *sprite)
+void sprite_step_anim(Sprite *sprite)
 {
     u8 *anim;
     s32 frameCount;
@@ -465,11 +462,11 @@ void sprite_step_anim(struct Sprite *sprite)
 /* Puts the parts of a sprite's picture into the OAM nodes from `node` on and returns the next free one,
  * after its graphics are unpacked and its tiles and palettes are on their way to VRAM. drawn is
  * the number of OBJs drawn so far. */
-struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *drawn)
+OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
 {
-    struct GfxAffineSrc partAffine;
+    GfxAffineSrc partAffine;
     u8 *parts;
-    struct GfxAffineSrc spriteAffine;
+    GfxAffineSrc spriteAffine;
     u8 *cur;
     s32 count;
     s32 slot;
@@ -718,9 +715,9 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
 }
 
 /* The sprite's packed tiles are to be unpacked. */
-void sprite_init_unpack_job(struct Sprite *src)
+void sprite_init_unpack_job(Sprite *src)
 {
-    struct UnpackJob *job = src->tileJob;
+    UnpackJob *job = src->tileJob;
 
     job->state = UNPACK_PENDING;
     job->src = src->packedTiles;
@@ -729,7 +726,7 @@ void sprite_init_unpack_job(struct Sprite *src)
 }
 
 /* The palettes in the sprite's palMask, as attribute 2 has them */
-static void list_palettes(u16 *palettes, struct Sprite *obj)
+static void list_palettes(u16 *palettes, Sprite *obj)
 {
     s32 i = 0;
     s32 mask = obj->palMask;
@@ -748,13 +745,13 @@ static void list_palettes(u16 *palettes, struct Sprite *obj)
 }
 
 /* Draws parts of format 0 (see PartFormat0). */
-struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
-                                   s8 *matrices, u32 nextMatrix, u8 *drawn)
+OamNode *draw_parts_format0(OamNode *node, Sprite *obj, u8 **cells, s32 count, u8 *tiles, s8 *matrices,
+                            u32 nextMatrix, u8 *drawn)
 {
     u16 palettes[16];
     u8 priorities[4];
     s32 mode;
-    struct PartFormat0 *part;
+    PartFormat0 *part;
     s32 i;
     s32 partMode;
     s32 affine;
@@ -780,7 +777,7 @@ struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 
     priorities[2] = obj->prio2;
     priorities[3] = obj->prio3;
 
-    part = (struct PartFormat0 *)*cells;
+    part = (PartFormat0 *)*cells;
 
     for (i = 0; i < count; i++, part++)
     {
@@ -875,7 +872,7 @@ struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
             s32 prioBits;
-            struct OamNode *oam;
+            OamNode *oam;
 
             prioBits = priorities[(part->attr2High >> 2) & 3] << 10;
             node->key = (prioBits << 20) | (obj->depth << 14) | (*drawn << 7) | i;
@@ -945,13 +942,13 @@ struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 
 }
 
 /* Draws parts of format 1: smaller, and the sprite decides on the OBJ mode and the mosaic. */
-struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
-                                   s8 *matrices, u32 nextMatrix, u8 *drawn)
+OamNode *draw_parts_format1(OamNode *node, Sprite *obj, u8 **cells, s32 count, u8 *tiles, s8 *matrices,
+                            u32 nextMatrix, u8 *drawn)
 {
     u16 palettes[16];
     s32 mode;
     s32 prio;
-    struct PartFormat1 *part;
+    PartFormat1 *part;
     s32 i;
     s32 partMode;
     s32 affine;
@@ -971,7 +968,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
     else
         mode = obj->stretchX != obj->scaleX || obj->stretchY != obj->scaleY;
 
-    part = (struct PartFormat1 *)*cells;
+    part = (PartFormat1 *)*cells;
 
     for (i = 0; i < count; i++, part++)
     {
@@ -1060,7 +1057,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
 
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
-            struct OamNode *oam;
+            OamNode *oam;
 
             if ((part->flags >> 1) & 1)
                 prio = obj->prio1 << 10;
@@ -1128,13 +1125,13 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
 }
 
 /* Draws parts of format 2: no matrices of their own, and only the first of the priorities. */
-struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
-                                   s8 *matrices, u32 nextMatrix, u8 *drawn)
+OamNode *draw_parts_format2(OamNode *node, Sprite *obj, u8 **cells, s32 count, u8 *tiles, s8 *matrices,
+                            u32 nextMatrix, u8 *drawn)
 {
     u16 palettes[16];
     s32 mode;
     s32 prio;
-    struct PartFormat2 *part;
+    PartFormat2 *part;
     s32 i;
     u8 flags;
     s32 mirror;
@@ -1159,7 +1156,7 @@ struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 
     }
 
     prio = obj->prio0 << 10;
-    part = (struct PartFormat2 *)*cells;
+    part = (PartFormat2 *)*cells;
 
     for (i = 0; i < count; i++, part++)
     {
@@ -1234,7 +1231,7 @@ struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 
 
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
-            struct OamNode *oam;
+            OamNode *oam;
 
             node->key = (prio << 20) | (obj->depth << 14) | (*drawn << 7) | i;
             (*drawn)++;
@@ -1291,13 +1288,13 @@ struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 
 }
 
 /* Draws parts of format 3: format 2 with a choice of priority instead of the palette. */
-struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
-                                   s8 *matrices, u32 nextMatrix, u8 *drawn)
+OamNode *draw_parts_format3(OamNode *node, Sprite *obj, u8 **cells, s32 count, u8 *tiles, s8 *matrices,
+                            u32 nextMatrix, u8 *drawn)
 {
     s32 palette;
     s32 mode;
     s32 prio;
-    struct PartFormat2 *part;
+    PartFormat2 *part;
     s32 i;
     u32 flags;
     s32 mirror;
@@ -1330,7 +1327,7 @@ struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 
             mode = obj->stretchX != obj->scaleX || obj->stretchY != obj->scaleY;
     }
 
-    part = (struct PartFormat2 *)*cells;
+    part = (PartFormat2 *)*cells;
 
     for (i = 0; i < count; i++, part++)
     {
@@ -1405,7 +1402,7 @@ struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 
 
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
-            struct OamNode *oam;
+            OamNode *oam;
 
             if ((flags >> 1) & 1)
                 prio = obj->prio1 << 10;
@@ -1465,13 +1462,13 @@ struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 
 }
 
 /* Draws parts of format 4: small offsets, one palette, only mirrored left-right. */
-struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
-                                   s8 *matrices, u32 nextMatrix, u8 *drawn)
+OamNode *draw_parts_format4(OamNode *node, Sprite *obj, u8 **cells, s32 count, u8 *tiles, s8 *matrices,
+                            u32 nextMatrix, u8 *drawn)
 {
     s32 palette;
     s32 mode;
     s32 prio;
-    struct PartFormat4 *part;
+    PartFormat4 *part;
     s32 i;
     u8 x;
     u8 y;
@@ -1507,7 +1504,7 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
 
     prio = obj->prio0 << 10;
 
-    part = (struct PartFormat4 *)*cells;
+    part = (PartFormat4 *)*cells;
     offsetSign = 0x20;
     for (i = 0; i < count; i++, part++)
     {
@@ -1590,7 +1587,7 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
 
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
-            struct OamNode *oam;
+            OamNode *oam;
             u32 mirror;
 
             node->key = (prio << 20) | (obj->depth << 14) | (*drawn << 7) | i;
@@ -1634,13 +1631,13 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
 }
 
 /* Draws parts of format 5: format 4 with 256 tiles instead of the mirroring. */
-struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
-                                   s8 *matrices, u32 nextMatrix, u8 *drawn)
+OamNode *draw_parts_format5(OamNode *node, Sprite *obj, u8 **cells, s32 count, u8 *tiles, s8 *matrices,
+                            u32 nextMatrix, u8 *drawn)
 {
     s32 palette;
     s32 mode;
     s32 prio;
-    struct PartFormat4 *part;
+    PartFormat4 *part;
     s32 i;
     u8 x;
     u8 y;
@@ -1676,7 +1673,7 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
 
     prio = obj->prio0 << 10;
 
-    part = (struct PartFormat4 *)*cells;
+    part = (PartFormat4 *)*cells;
     offsetSign = 0x20;
     for (i = 0; i < count; i++, part++)
     {
@@ -1759,7 +1756,7 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
 
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
-            struct OamNode *oam;
+            OamNode *oam;
             u32 mirror;
 
             node->key = (prio << 20) | (obj->depth << 14) | (*drawn << 7) | i;
@@ -1803,10 +1800,10 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
 }
 
 /* Links the nodes of a buffer into a list. */
-void oam_nodes_link(struct OamNode *node, u32 count)
+void oam_nodes_link(OamNode *node, u32 count)
 {
-    struct OamNode *prev = NULL;
-    struct OamNode *next = node + 1;
+    OamNode *prev = NULL;
+    OamNode *next = node + 1;
 
     while (count != 0)
     {
@@ -1825,7 +1822,7 @@ void oam_nodes_link(struct OamNode *node, u32 count)
 }
 
 /* Marks all nodes behind the first one as unused (C version of oam_nodes_clear_arm). */
-void oam_nodes_clear(struct OamNode *first, s32 nodeCount)
+void oam_nodes_clear(OamNode *first, s32 nodeCount)
 {
     nodeCount--;
     first->key = 0;
@@ -1835,13 +1832,13 @@ void oam_nodes_clear(struct OamNode *first, s32 nodeCount)
 }
 
 /* Insertion sort of the nodes up to stop by their key (C version of oam_nodes_sort_arm). */
-void oam_nodes_sort(struct OamNode *list, struct OamNode *stop)
+void oam_nodes_sort(OamNode *list, OamNode *stop)
 {
-    struct OamNode *node = list->next;
-    struct OamNode *left;
-    struct OamNode *lastMoved;
-    struct OamNode *before;
-    struct OamNode *after;
+    OamNode *node = list->next;
+    OamNode *left;
+    OamNode *lastMoved;
+    OamNode *before;
+    OamNode *after;
     u32 leftKey;
     u32 key;
 
@@ -1876,9 +1873,9 @@ void oam_nodes_sort(struct OamNode *list, struct OamNode *stop)
 
 /* Copies the nodes in use after head to the OAM entries from dst on and returns the end. This is the C
  * version of oam_nodes_write_arm, which the game runs from RAM. */
-struct OamSlot *oam_nodes_write(struct OamNode *head, struct OamSlot *dst)
+OamSlot *oam_nodes_write(OamNode *head, OamSlot *dst)
 {
-    struct OamSlot *out = dst;
+    OamSlot *out = dst;
 
     while ((head = head->next) != NULL)
     {

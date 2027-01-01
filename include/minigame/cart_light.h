@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct CartLight;
+class CartLight;
 struct Vec2;
 
 #endif /* GUARD_MINIGAME_CART_LIGHT_H */

@@ -89,7 +89,7 @@ extern const u8 gTileFacingDirDTable[];
 #define LAST_PLACE    (1 << 3)
 
 struct MapTile;
-struct FieldMap;
+class FieldMap;
 
 /* The areas the hammer and the hand reach, one for enemies and one for other objects: for each direction
  * left, right, back and front, from the bro's position */
@@ -99,7 +99,7 @@ extern const u8 gDirFrontSides[];
 extern const u8 gDirRearSides[];
 
 /* whether an area overlaps the ground area of an object */
-static s32 area_hits_obj(struct FieldObj *other, s32 left, s32 right, s32 back, s32 front)
+static s32 area_hits_obj(FieldObj *other, s32 left, s32 right, s32 back, s32 front)
 {
     s32 width = other->boxWidth;
     s32 objLeft = other->posX - width / 2;
@@ -273,7 +273,7 @@ void Bro::store_previous()
 }
 
 /* Places the bro's sprite and the second one attached to him for a camera at (camX, camY). */
-void Bro::place_sprite(s16 camX, s16 camY, struct FieldObj **objs)
+void Bro::place_sprite(s16 camX, s16 camY, FieldObj **objs)
 {
     if (drawnBelowAll)
     {
@@ -303,7 +303,7 @@ void Bro::place_sprite(s16 camX, s16 camY, struct FieldObj **objs)
 }
 
 /* Creates the bro's two sprites, from what Bro::save_sprite has saved if there is something. */
-void Bro::create_sprite(const u16 *ids, const u16 *extras, struct PaletteFader *table)
+void Bro::create_sprite(const u16 *ids, const u16 *extras, PaletteFader *table)
 {
     FieldObj::create_sprite(ids, extras, table);
     if (attachedSave.valid)
@@ -1029,7 +1029,7 @@ void Bro::set_action_set(u32 actionSet)
 }
 
 /* Moves the bro by his speed, and up or down if he jumps. */
-void Bro::step_motion(struct FieldObj **entries)
+void Bro::step_motion(FieldObj **entries)
 {
     if (active != 0)
     {
@@ -1163,9 +1163,9 @@ u8 Bro::stop_at_tiles()
 
 /* Puts the bro on the floor, then works out his height in the draw order: on top of what he stands on, until
  * he is above it. */
-void Bro::settle_on_floor(struct FieldObj **entries, bool cellStep, bool force)
+void Bro::settle_on_floor(FieldObj **entries, bool cellStep, bool force)
 {
-    struct FieldObj *below;
+    FieldObj *below;
     s32 depth;
 
     land_on_tiles(cellStep, force);
@@ -1191,7 +1191,7 @@ void Bro::settle_on_floor(struct FieldObj **entries, bool cellStep, bool force)
 
 /* Brings the object's sprite into the right order with those it covers: both halves take the priority of the
  * one they stand behind or in front of. */
-void Bro::sort_among(struct FieldObj **list, s32 count)
+void Bro::sort_among(FieldObj **list, s32 count)
 {
     s32 i;
 
@@ -1202,7 +1202,7 @@ void Bro::sort_among(struct FieldObj **list, s32 count)
 
     for (i = 0; i < count; i++, list++)
     {
-        struct FieldObj *other = *list;
+        FieldObj *other = *list;
         s32 x;
         s32 halfWidth;
 
@@ -1296,7 +1296,7 @@ s32 FieldObj::link_on_floor()
 
 /* Finds the first zone the bro is in, in pixels. Zones that only need to be touched grow by the size of his
  * feet. Returns NULL when he is in none. */
-struct RoomZone *Bro::find_zone(struct RoomZoneTable *table)
+RoomZone *Bro::find_zone(RoomZoneTable *table)
 {
     s32 x;
     s32 y;
@@ -1310,7 +1310,7 @@ struct RoomZone *Bro::find_zone(struct RoomZoneTable *table)
     s32 zoneTop;
     s32 zoneHeight;
     s32 height;
-    struct RoomZone *zone;
+    RoomZone *zone;
 
     if (active && interacts)
     {
@@ -1321,7 +1321,7 @@ struct RoomZone *Bro::find_zone(struct RoomZoneTable *table)
         depth = tileBoxDepth >> 8;
         zoneCount = table->count;
 
-        zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
+        zone = (RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
         for (i = 0; i < zoneCount; i++, zone++)
         {
             s32 firstX = zone->cellX * 16;
@@ -1366,7 +1366,7 @@ struct RoomZone *Bro::find_zone(struct RoomZoneTable *table)
 
 /* Finds the exit the bro stands in with his whole width, on the floor if `grounded` and facing its way if
  * useDir; offsetX and offsetY get his place in it. (`back` is tested before it is set.) */
-struct RoomExit *Bro::find_exit(struct RoomExit *exit, s32 *offsetX, s32 *offsetY, bool grounded, bool useDir)
+RoomExit *Bro::find_exit(RoomExit *exit, s32 *offsetX, s32 *offsetY, bool grounded, bool useDir)
 {
     s32 floor;
     s32 blockBottom;
@@ -1545,7 +1545,7 @@ void Bro::clear_contacts()
 
 /* FieldObj::resolve_contacts for a bro. Also goes through the bodies of the enemies, and notes who he touches
  * and how. */
-void Bro::resolve_contacts(struct FieldObj **list, s32 count, u8 buried)
+void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
 {
     s32 boxLeft;
     s32 posY;
@@ -1568,11 +1568,11 @@ void Bro::resolve_contacts(struct FieldObj **list, s32 count, u8 buried)
     /* how far below him the object is that he would land on */
     nearestBelow = linkIndex != -1 ? posZ + zOffset - (list[linkIndex]->posZ + list[linkIndex]->zOffset) : 0;
     s32 remaining = stoppedByObjs ? count : 2;
-    struct Enemy *other;
+    Enemy *other;
 
     for (; remaining != 0; remaining--, list++)
     {
-        other = (struct Enemy *)*list;
+        other = (Enemy *)*list;
         if (index != other->index && (buried == 0 || other->stopsBuried))
         {
             s32 bodies = 0;
@@ -1944,7 +1944,7 @@ void Bro::resolve_contacts(struct FieldObj **list, s32 count, u8 buried)
                 }
                 /* then the body of the enemy */
             } while ((other->type == FIELD_OBJ_ENEMY && other->body != NULL && other->body->active)
-                         ? (other = (struct Enemy *)other->body, ++bodies <= 1)
+                         ? (other = (Enemy *)other->body, ++bodies <= 1)
                          : false);
         }
     }
@@ -1958,7 +1958,7 @@ void Bro::resolve_contacts(struct FieldObj **list, s32 count, u8 buried)
 
 /* Works out on which side the bro touches `other` (ObjSides) and whether he is below or above it
  * (enum ObjContact, in bits 4 and 5), keeps both and returns them; 0 when the boxes do not touch. */
-u8 Bro::touches_obj(struct FieldObj *other)
+u8 Bro::touches_obj(FieldObj *other)
 {
     s32 width, depth, height;
     u16 otherWidth, otherDepth, otherHeight;
@@ -2075,7 +2075,7 @@ u8 Bro::touches_obj(struct FieldObj *other)
 }
 
 /* Is the bro inside the box of `other`, which stops him? */
-bool Bro::overlaps_obj(struct FieldObj *other)
+bool Bro::overlaps_obj(FieldObj *other)
 {
     s32 width, depth, height, otherDepth, otherHeight;
     u32 otherWidth;
@@ -2136,7 +2136,7 @@ bool Bro::overlaps_obj(struct FieldObj *other)
 }
 
 /* The tile he stands on; one that no one can stand on has no layers */
-static void bro_set_tile(struct Bro *bro, s32 x, s32 y, struct MapTile *tile)
+static void bro_set_tile(Bro *bro, s32 x, s32 y, MapTile *tile)
 {
     bro->cellX = x;
     bro->cellY = y;
@@ -2159,8 +2159,8 @@ static void bro_set_tile(struct Bro *bro, s32 x, s32 y, struct MapTile *tile)
  * in the air. */
 void Bro::land_on_tiles(bool cellStep, bool force)
 {
-    struct MapTile *floorTile;
-    struct MapTile *topTile;
+    MapTile *floorTile;
+    MapTile *topTile;
     s32 ceiling;
     s32 floorLimit;
     s32 topLimit;
@@ -2174,8 +2174,8 @@ void Bro::land_on_tiles(bool cellStep, bool force)
     s32 prevTop;
     s32 bottom;
     s32 top;
-    struct MapTile *backTile;
-    struct MapTile *tile;
+    MapTile *backTile;
+    MapTile *tile;
     s32 bestFloor;
     s32 bestTop;
     s32 probeX;
@@ -2915,10 +2915,10 @@ void Bro::land_on_tiles(bool cellStep, bool force)
             u16 slantedBlock;
             u16 onSlopes;
             u8 corners;
-            struct MapTile *backLeft;
-            struct MapTile *backRight;
-            struct MapTile *frontLeft;
-            struct MapTile *frontRight;
+            MapTile *backLeft;
+            MapTile *backRight;
+            MapTile *frontLeft;
+            MapTile *frontRight;
             s32 x;
             s32 y;
             u8 blockedSides;
@@ -3481,7 +3481,7 @@ s32 Bro::slip_around_corner()
 /* Looks for an object that the bro's hammer or hand reaches, in front of him or, for enemies, a
  * little further. The hammer only hits while its sprite comes down. Returns 1 when it is stopped by the
  * object. */
-bool Bro::tool_hits_obj(u32 tool, struct FieldObj **list, u32 count)
+bool Bro::tool_hits_obj(u32 tool, FieldObj **list, u32 count)
 {
     s32 reachTop;
     s32 reachBottom;
@@ -3559,7 +3559,7 @@ bool Bro::tool_hits_obj(u32 tool, struct FieldObj **list, u32 count)
 
     for (remaining = count; remaining != 0; remaining--, list++)
     {
-        struct Enemy *other = (struct Enemy *)*list;
+        Enemy *other = (Enemy *)*list;
         s32 part = 0;
 
         while (1)
@@ -3607,7 +3607,7 @@ bool Bro::tool_hits_obj(u32 tool, struct FieldObj **list, u32 count)
             if (other->type != FIELD_OBJ_ENEMY || other->body == NULL || !other->body->active)
                 break;
 
-            other = (struct Enemy *)other->body;
+            other = (Enemy *)other->body;
             if (++part > 1)
                 break;
         }
@@ -3627,7 +3627,7 @@ bool Bro::tool_hits_tile(u32 tool)
     s32 blockBottom;
     s32 blockTop;
     u32 i;
-    struct MapTile *tile;
+    MapTile *tile;
 
     if (tool != TOOL_HAND && (!mini || sprite->frame < 3 || sprite->frame > 4) &&
         (sprite->frame < 3 || sprite->frame > 4))
@@ -3705,18 +3705,18 @@ bool Bro::tool_hits_tile(u32 tool)
 }
 
 /* Looks for something above the buried bro. He cannot come out there unless it allows it. */
-void Bro::scan_objs_above(struct FieldObj **list, s32 count)
+void Bro::scan_objs_above(FieldObj **list, s32 count)
 {
     s32 left = posX - (boxWidth >> 1);
     s32 front = posY + boxOfsY;
-    struct FieldObj *found = NULL;
+    FieldObj *found = NULL;
     s32 i;
     s32 overlapRight;
     s32 overlapY;
 
     for (i = 0; i < count; i++, list++)
     {
-        struct Enemy *other = (struct Enemy *)*list;
+        Enemy *other = (Enemy *)*list;
         s32 part = 0;
 
         while (1)
@@ -3773,7 +3773,7 @@ void Bro::scan_objs_above(struct FieldObj **list, s32 count)
             if (other->type != FIELD_OBJ_ENEMY)
                 break;
 
-            other = (struct Enemy *)other->body;
+            other = (Enemy *)other->body;
             if (other == NULL || !other->active)
                 break;
             if (++part > 1)
@@ -3824,9 +3824,9 @@ void WaterShot::create_sprite()
 }
 
 /* Starts a shot of the given kind from the bro src, in the direction the bro faces. */
-void WaterShot::start(u32 kind, struct FieldObj *bro, s32 frame)
+void WaterShot::start(u32 kind, FieldObj *bro, s32 frame)
 {
-    struct Sprite *sprite;
+    Sprite *sprite;
     const u8 *shape;
     u32 spriteId;
     u32 anim;
@@ -3887,12 +3887,12 @@ void WaterShot::start(u32 kind, struct FieldObj *bro, s32 frame)
     travelled = 0;
     objSides = 0;
     tileSides = 0;
-    owner = (struct Bro *)bro;
+    owner = (Bro *)bro;
 }
 
 /* One frame of a shot. Animation n + 5 is the splash of animation n; when it has ended the shot is no longer
  * active. Kind 4 splashes at once, the others fly until they hit something or reach their range. */
-void WaterShot::step(struct FieldObj **list, u32 count)
+void WaterShot::step(FieldObj **list, u32 count)
 {
     s32 frame;
 
@@ -3946,7 +3946,7 @@ void WaterShot::update_priority()
 {
     s32 x = posX / ONE_CELL;
     s32 y = posY / ONE_CELL;
-    struct MapTile *tile = map->tile_at(x, y);
+    MapTile *tile = map->tile_at(x, y);
     s32 i;
     s32 last;
     s32 lastRow;
@@ -3996,7 +3996,7 @@ void WaterShot::update_priority()
 
 /* Returns the first zone that contains a shot of kind TOOL_SPIT_ALL, or NULL. A zone without a height only
  * counts when the shot is on the ground. */
-struct RoomZone *WaterShot::find_zone(struct RoomZoneTable *table)
+RoomZone *WaterShot::find_zone(RoomZoneTable *table)
 {
     s32 pointX;
     s32 pointY;
@@ -4010,7 +4010,7 @@ struct RoomZone *WaterShot::find_zone(struct RoomZoneTable *table)
     s32 top;
     s32 height;
     s32 eighths;
-    struct RoomZone *zone;
+    RoomZone *zone;
 
     if (active && kind == TOOL_SPIT_ALL)
     {
@@ -4021,7 +4021,7 @@ struct RoomZone *WaterShot::find_zone(struct RoomZoneTable *table)
 
         depth = tileBoxDepth / ONE_PIXEL;
         zoneCount = table->count;
-        zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
+        zone = (RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
         for (i = 0; i < zoneCount; i++, zone++)
         {
             s32 left = zone->cellX * 16;
@@ -4070,9 +4070,9 @@ struct RoomZone *WaterShot::find_zone(struct RoomZoneTable *table)
 
 /* Stops the shot at the first object it hits; one that puts up a script gets it as the leading bro's
  * touch. */
-void WaterShot::resolve_contacts(struct FieldObj **list, s32 count)
+void WaterShot::resolve_contacts(FieldObj **list, s32 count)
 {
-    struct Enemy *other;
+    Enemy *other;
     s32 left;
     s32 front;
     s32 bottom;
@@ -4097,7 +4097,7 @@ void WaterShot::resolve_contacts(struct FieldObj **list, s32 count)
     bottom = posZ + zOffset;
     for (i = 0; i < count; i++, list++)
     {
-        other = (struct Enemy *)*list;
+        other = (Enemy *)*list;
         for (part = 0; part <= 1; part++)
         {
             if (owner->index != other->index && other->active && !other->disabled)
@@ -4231,7 +4231,7 @@ void WaterShot::resolve_contacts(struct FieldObj **list, s32 count)
 
             if (other->type != FIELD_OBJ_ENEMY || other->body == NULL || !other->body->active)
                 break;
-            other = (struct Enemy *)other->body;
+            other = (Enemy *)other->body;
         }
     }
 }
@@ -4301,7 +4301,7 @@ u8 WaterShot::stop_at_tiles()
                     s32 blockRight;
                     s32 blockFront;
                     s32 solid;
-                    struct MapTile *tile = tile_heights(i, row, &floor, &blockBottom, &blockTop);
+                    MapTile *tile = tile_heights(i, row, &floor, &blockBottom, &blockTop);
 
                     if (pass && (floor > prevZ && floor > bottom) && (row + 1) * ONE_CELL > back)
                     {
@@ -4399,7 +4399,7 @@ u8 WaterShot::stop_at_tiles()
                     s32 blockRight;
                     s32 blockBack;
                     s32 solid;
-                    struct MapTile *tile = tile_heights(i, row, &floor, &blockBottom, &blockTop);
+                    MapTile *tile = tile_heights(i, row, &floor, &blockBottom, &blockTop);
 
                     if (pass && (floor > prevZ && floor > bottom) && row * ONE_CELL < front)
                     {
@@ -4493,7 +4493,7 @@ u8 WaterShot::stop_at_tiles()
                     s32 blockFront;
                     s32 blockRight;
                     s32 solid;
-                    struct MapTile *tile = tile_heights(col, i, &floor, &blockBottom, &blockTop);
+                    MapTile *tile = tile_heights(col, i, &floor, &blockBottom, &blockTop);
 
                     if (pass && (floor > prevZ && floor > bottom) && (col + 1) * ONE_CELL > left)
                     {
@@ -4591,7 +4591,7 @@ u8 WaterShot::stop_at_tiles()
                     s32 blockFront;
                     s32 blockLeft;
                     s32 solid;
-                    struct MapTile *tile = tile_heights(col, i, &floor, &blockBottom, &blockTop);
+                    MapTile *tile = tile_heights(col, i, &floor, &blockBottom, &blockTop);
 
                     if (pass && (floor > prevZ && floor > bottom) && col * ONE_CELL < right)
                     {
@@ -4818,7 +4818,7 @@ void WaterShot::settle_on_tiles()
     s32 floorZ;
     s32 shotZ;
     s32 height;
-    struct MapTile tile;
+    MapTile tile;
     u8 onBlock;
 
     if (posX == prevX && posY == prevY && posZ == prevZ && zOffset == prevZOffset)
@@ -4925,9 +4925,9 @@ void WaterShot::place_sprite(s16 camX, s16 camY)
 
 /* The map cell at (x, y) and its heights: the floor, the upper floor and the ceiling, -1 for the last two if
  * there is no block in it. */
-struct MapTile *WaterShot::tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop)
+MapTile *WaterShot::tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop)
 {
-    struct MapTile *tile = map->tile_at(x, y);
+    MapTile *tile = map->tile_at(x, y);
     *floor = (tile->floor << 11) << tile->doubled;
     if (tile->top != 0)
     {

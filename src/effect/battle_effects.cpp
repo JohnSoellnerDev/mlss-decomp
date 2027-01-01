@@ -115,8 +115,8 @@ struct TileStrip
 extern const s16 gFxKeyframes[];
 extern void (*const gEffectRoutineTable[])(u32 x, u32 y, u32 z, u32 mirrored);
 extern const s16 gEffectScriptTable[];
-extern s32 (*gParticleInitFns[])(struct SpriteNode *node, s16 *data, struct EffectTask *task);
-extern void (*gParticleStepFns[])(struct SpriteNode *node, s16 *data, struct EffectTask *task);
+extern s32 (*gParticleInitFns[])(SpriteNode *node, s16 *data, EffectTask *task);
+extern void (*gParticleStepFns[])(SpriteNode *node, s16 *data, EffectTask *task);
 
 /* The two highest bits of NodeEffectScript.kind: how the particles are seen */
 #define VIEW_FLAT 0
@@ -127,19 +127,19 @@ extern void (*gParticleStepFns[])(struct SpriteNode *node, s16 *data, struct Eff
 #define PARTICLE_EYE_HEIGHT (48 * ONE_PIXEL)
 #define PARTICLE_FARTHEST   (1024 * ONE_PIXEL)
 
-static void fx_dim_countdown(struct TaskNode *task);
-static void actor_end_fx_action(struct Sprite *sprite, struct ActorPart *part);
-static void fx_script_start(struct EffectTask *task);
-static void fx_sequence_start(struct EffectTask *task);
-static void fx_sequence_step(struct EffectTask *task);
-static void fx_spawn_list_start(struct EffectTask *task);
-static void fx_spawn_list_step(struct EffectTask *fx);
-static void fx_keyframes_step(struct EffectTask *fx);
-static void fx_sprite_start(struct EffectTask *task);
-static void fx_sprite_step(struct EffectTask *task);
-static void actor_apply_keyframes(struct Actor *obj, u32 offsetTrack, u32 sizeTrack);
-static void fx_particles_start(struct EffectTask *task);
-static void fx_particles_step(struct EffectTask *task);
+static void fx_dim_countdown(TaskNode *task);
+static void actor_end_fx_action(Sprite *sprite, ActorPart *part);
+static void fx_script_start(EffectTask *task);
+static void fx_sequence_start(EffectTask *task);
+static void fx_sequence_step(EffectTask *task);
+static void fx_spawn_list_start(EffectTask *task);
+static void fx_spawn_list_step(EffectTask *fx);
+static void fx_keyframes_step(EffectTask *fx);
+static void fx_sprite_start(EffectTask *task);
+static void fx_sprite_step(EffectTask *task);
+static void actor_apply_keyframes(Actor *obj, u32 offsetTrack, u32 sizeTrack);
+static void fx_particles_start(EffectTask *task);
+static void fx_particles_step(EffectTask *task);
 static void light_shape_start(u16 color);
 static void light_shape_stop(void);
 static void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius);
@@ -154,22 +154,21 @@ static void light_shape_first_vblank(void);
 static void light_shape_vblank(u32 arg0, u32 arg1, u32 arg2, u32 arg3);
 static void light_shape_load_points(s16 *stream);
 static void light_shape_move(s32 dx, s32 dy, s32 dz);
-static void fx_move_map_start(struct EffectTask *task);
-static void fx_picture_load_map(struct TaskNode *task);
+static void fx_move_map_start(EffectTask *task);
+static void fx_picture_load_map(TaskNode *task);
 static void fx_picture_scroll(s32 x, s32 y);
-static void fx_picture_scroll_step(struct TaskNode *task);
-static void fx_picture_copy_tiles(struct TaskNode *task);
-static void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *strip);
+static void fx_picture_scroll_step(TaskNode *task);
+static void fx_picture_copy_tiles(TaskNode *task);
+static void sprite_copy_tile_strip(Sprite *obj, TileStrip *strip);
 
 /* Starts a point model: `step` draws it at (x, y, z) each frame for `frames` frames, as `count` sprites of
  * spriteId. Its data starts with the state, `stateWords` words. Behind it come the points: `count` of them on
  * a unit circle, unless noPoints is set (then they are part of the state). */
-void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct PointModel *), u32 spriteId,
-                       u32 anim, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state,
-                       u32 stateWords)
+void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(PointModel *), u32 spriteId, u32 anim,
+                       u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state, u32 stateWords)
 {
-    struct PointModel *model;
-    struct Sprite *sprite;
+    PointModel *model;
+    Sprite *sprite;
     u32 *out;
     u32 total;
     u32 *p;
@@ -177,7 +176,7 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
     s32 angle;
     s32 value;
 
-    model = (struct PointModel *)model_task_add(step);
+    model = (PointModel *)model_task_add(step);
     model->x = x;
     model->y = y;
     model->z = z;
@@ -216,11 +215,11 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
 /* Starts the effect `type` at (x, y, h) for `owner`, which may be NULL. Types of 0xFFE9 and up are single
  * commands (enum FxOp), other types above 0xF000 an entry of gEffectRoutineTable, lower ones the place of
  * the effect in gEffectScriptTable. Returns the task that runs the effect, if it needs one. */
-void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
+void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner)
 {
-    struct TaskNode *countdown;
-    struct ActorPart *part;
-    void (*routine)(struct EffectTask *);
+    TaskNode *countdown;
+    ActorPart *part;
+    void (*routine)(EffectTask *);
     s16 *cursor;
     s32 skipWords;
     u32 mirror;
@@ -339,7 +338,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
 
         case FX_KIND_TILES:
             if (owner != NULL)
-                sprite_copy_tile_strip(owner->sprite, (struct TileStrip *)cursor);
+                sprite_copy_tile_strip(owner->sprite, (TileStrip *)cursor);
             return NULL;
 
         default:
@@ -347,9 +346,9 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
                 ;
         }
 
-        struct EffectTask local;
-        struct EffectTask *task;
-        struct EffectTask *next;
+        EffectTask local;
+        EffectTask *task;
+        EffectTask *next;
 
         local.x = x;
         local.y = y;
@@ -362,7 +361,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         routine(&local);
         if (local.fn != NULL)
         {
-            task = (struct EffectTask *)blocking_task_add(local.fn);
+            task = (EffectTask *)blocking_task_add(local.fn);
             next = task->next;
             *task = local;
             task->next = next;
@@ -375,7 +374,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
 }
 
 /* Runs commands of an effect script (enum FxOp) until one asks for a wait. */
-static void fx_script_step(struct EffectTask *fx)
+static void fx_script_step(EffectTask *fx)
 {
     s16 *args;
     u16 op;
@@ -420,7 +419,7 @@ static void fx_script_step(struct EffectTask *fx)
         case FX_OP_OWNER_REMOVE:
             if (fx->owner != NULL)
             {
-                struct ActorPart *part = fx->owner->part;
+                ActorPart *part = fx->owner->part;
 
                 if (part != NULL)
                 {
@@ -440,7 +439,7 @@ static void fx_script_step(struct EffectTask *fx)
             /* only one at a time, until FX_OP_DIM_END */
             if (!gWorld->dimmed)
             {
-                struct TaskNode *countdown;
+                TaskNode *countdown;
 
                 battle_fade_start_background(4, args[0], args[1]);
                 countdown = blocking_task_add(fx_dim_countdown);
@@ -530,7 +529,7 @@ static void fx_script_step(struct EffectTask *fx)
 
         case FX_OP_OWNER_TILES:
             if (fx->owner != NULL)
-                sprite_copy_tile_strip(fx->owner->sprite, (struct TileStrip *)args);
+                sprite_copy_tile_strip(fx->owner->sprite, (TileStrip *)args);
             args += 3;
             break;
 
@@ -541,8 +540,8 @@ static void fx_script_step(struct EffectTask *fx)
 
         case FX_OP_PALETTE_ANIM_START:
         {
-            struct Actor *owner = fx->owner;
-            struct TaskNode *replace = late_task_add(sprite_palette_anim_replace, owner->sprite);
+            Actor *owner = fx->owner;
+            TaskNode *replace = late_task_add(sprite_palette_anim_replace, owner->sprite);
 
             replace->paletteAnim = args[0];
             args++;
@@ -579,7 +578,7 @@ const u16 *fx_script_sprites(s32 *count, u32 index)
 }
 
 /* Lights the screen again when the time is up. */
-static void fx_dim_countdown(struct TaskNode *task)
+static void fx_dim_countdown(TaskNode *task)
 {
     if (task->timer > 0)
     {
@@ -593,7 +592,7 @@ static void fx_dim_countdown(struct TaskNode *task)
 }
 
 /* The action that an effect gave the actor is over: goes back to the sprite and action before it. */
-static void actor_end_fx_action(struct Sprite *sprite, struct ActorPart *part)
+static void actor_end_fx_action(Sprite *sprite, ActorPart *part)
 {
     u32 image = part->body.returnSprite;
     u32 action = part->body.returnAction;
@@ -610,14 +609,14 @@ static void actor_end_fx_action(struct Sprite *sprite, struct ActorPart *part)
     }
 }
 
-static void fx_script_start(struct EffectTask *task)
+static void fx_script_start(EffectTask *task)
 {
     task->timer = *task->script++;
     task->fn = fx_script_step;
     task->fn(task);
 }
 
-static void fx_sequence_start(struct EffectTask *task)
+static void fx_sequence_start(EffectTask *task)
 {
     task->timer = *task->script++;
     task->fn = fx_sequence_step;
@@ -626,7 +625,7 @@ static void fx_sequence_start(struct EffectTask *task)
 
 /* Starts effects one after the other at the same place: pairs of an effect and the frames until the next
  * one. */
-static void fx_sequence_step(struct EffectTask *task)
+static void fx_sequence_step(EffectTask *task)
 {
     while (task->timer == 0)
     {
@@ -645,7 +644,7 @@ static void fx_sequence_step(struct EffectTask *task)
         task->timer--;
 }
 
-static void fx_spawn_list_start(struct EffectTask *task)
+static void fx_spawn_list_start(EffectTask *task)
 {
     task->timer = *task->script++;
     task->fn = fx_spawn_list_step;
@@ -654,7 +653,7 @@ static void fx_spawn_list_start(struct EffectTask *task)
 
 /* Starts the effects of a list, each when its time has come. A record is the effect, its offset (x, y,
  * h), which is mirrored with the owner, and the frames until the next one; below 0 ends the list. */
-static void fx_spawn_list_step(struct EffectTask *fx)
+static void fx_spawn_list_step(EffectTask *fx)
 {
     while (fx->timer == 0)
     {
@@ -668,7 +667,7 @@ static void fx_spawn_list_step(struct EffectTask *fx)
         else
         {
             s32 x = fx->x;
-            struct Actor *owner = fx->owner;
+            Actor *owner = fx->owner;
 
             if (owner != NULL && owner->sprite->flipX)
                 x -= rec[1];
@@ -691,13 +690,13 @@ static void fx_spawn_list_step(struct EffectTask *fx)
 /* Moves the owner's sprite along up to three tracks of gFxKeyframes: x is the key of its offset (dx, dy,
  * last frame), y the key of its size (width, height, last frame) and z the key of its action (frame,
  * action). The objects that belong to the owner move with it. */
-static void fx_keyframes_step(struct EffectTask *fx)
+static void fx_keyframes_step(EffectTask *fx)
 {
-    struct Actor *owner;
-    struct Actor *child;
-    struct ActorPart *listHead;
-    struct ActorPart *first;
-    struct ActorPart *cur;
+    Actor *owner;
+    Actor *child;
+    ActorPart *listHead;
+    ActorPart *first;
+    ActorPart *cur;
     s32 timer;
     s32 offsetTrack;
     s32 sizeTrack;
@@ -784,9 +783,9 @@ static void fx_keyframes_step(struct EffectTask *fx)
 }
 
 /* A sprite (id, animation) that is gone when its animation is over. */
-static void fx_sprite_start(struct EffectTask *task)
+static void fx_sprite_start(EffectTask *task)
 {
-    struct Sprite *sprite = sprite_create(task->script[0], task->script[1], 2, 1);
+    Sprite *sprite = sprite_create(task->script[0], task->script[1], 2, 1);
 
     sprite_show(sprite);
     task->sprite = sprite;
@@ -794,9 +793,9 @@ static void fx_sprite_start(struct EffectTask *task)
     task->fn(task);
 }
 
-static void fx_sprite_step(struct EffectTask *task)
+static void fx_sprite_step(EffectTask *task)
 {
-    struct Sprite *sprite = task->sprite;
+    Sprite *sprite = task->sprite;
 
     if (!sprite->animDone)
     {
@@ -810,9 +809,9 @@ static void fx_sprite_step(struct EffectTask *task)
 }
 
 /* Moves and resizes the actor's sprite by a key of the offset track and one of the size track (0: none). */
-static void actor_apply_keyframes(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
+static void actor_apply_keyframes(Actor *obj, u32 offsetTrack, u32 sizeTrack)
 {
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     if (sprite == NULL)
         return;
@@ -840,7 +839,7 @@ static void actor_apply_keyframes(struct Actor *obj, u32 offsetTrack, u32 sizeTr
 
 /* A star in a random direction from the middle, at least params[0] away. It flies towards the viewer or
  * away. */
-u32 particle_starfield_init(struct SpriteNode *node, s16 *src)
+u32 particle_starfield_init(SpriteNode *node, s16 *src)
 {
     u32 rnd;
     u32 elev;
@@ -880,7 +879,7 @@ u32 particle_starfield_init(struct SpriteNode *node, s16 *src)
     return 1;
 }
 
-void particle_starfield_step(struct SpriteNode *node, s16 *params)
+void particle_starfield_step(SpriteNode *node, s16 *params)
 {
     node->z += node->vz;
 
@@ -896,7 +895,7 @@ void particle_starfield_step(struct SpriteNode *node, s16 *params)
 }
 
 /* A drop that jumps up and drifts in a random direction, with 75 to 100% of the speeds in params. */
-u32 particle_fountain_init(struct SpriteNode *node, s16 *src)
+u32 particle_fountain_init(SpriteNode *node, s16 *src)
 {
     u32 rnd;
     u32 riseScale;
@@ -925,7 +924,7 @@ u32 particle_fountain_init(struct SpriteNode *node, s16 *src)
 }
 
 /* Falls and bounces to 3/4 of the height until it is slower than params[3]. */
-void particle_fountain_step(struct SpriteNode *node, s16 *params)
+void particle_fountain_step(SpriteNode *node, s16 *params)
 {
     node->x += node->vx;
     node->y += node->vy;
@@ -947,7 +946,7 @@ void particle_fountain_step(struct SpriteNode *node, s16 *params)
 }
 
 /* The drop spirals up and out: vx is the radius, turn its growth, vz the angle. */
-void particle_spiral_step(struct SpriteNode *node, s16 *params)
+void particle_spiral_step(SpriteNode *node, s16 *params)
 {
     s16 angle;
     s32 radius;
@@ -969,7 +968,7 @@ void particle_spiral_step(struct SpriteNode *node, s16 *params)
 }
 
 /* Speed up, turn speed and life are 1 to 2 times those in params. */
-s32 particle_spiral_init(struct SpriteNode *node, s16 *params)
+s32 particle_spiral_init(SpriteNode *node, s16 *params)
 {
     u32 rnd;
 
@@ -998,7 +997,7 @@ static void rotate(s32 *a, s32 *b, s32 angle)
     *b = (*b * (gCosineTable[angle & 0xFF] / 64) + old * (gSineTable[angle & 0xFF] / 64)) / 256;
 }
 
-void particle_orbit_step(struct SpriteNode *node)
+void particle_orbit_step(SpriteNode *node)
 {
     s32 radius;
     s32 angle;
@@ -1028,9 +1027,9 @@ void particle_orbit_step(struct SpriteNode *node)
 
 /* A cloud of particles. Their tiles come from a picture of the archive; they use OBJ palette 15, which is
  * given back when the last cloud has gone (gWorld->palette15Users). */
-static void fx_particles_start(struct EffectTask *task)
+static void fx_particles_start(EffectTask *task)
 {
-    struct NodeEffectScript *script = (struct NodeEffectScript *)task->script;
+    NodeEffectScript *script = (NodeEffectScript *)task->script;
 
     queue_tile_upload(2, gPictureArchiveData + ((u32 *)gPictureArchiveData)[gPictureOffsets[script->picture]],
                       OBJ_TILES(832), 8 * TILE_SIZE_4BPP, NULL, 0);
@@ -1048,17 +1047,17 @@ static void fx_particles_start(struct EffectTask *task)
 
 /* Adds new particles, moves all of them and draws the ones on the screen. With a depth, the farther ones
  * are drawn smaller. */
-static void fx_particles_step(struct EffectTask *task)
+static void fx_particles_step(EffectTask *task)
 {
     u16 *oam;
     s16 *script;
     s16 kind;
     s16 view;
-    struct Vec3 origin;
+    Vec3 origin;
     s32 ret;
-    struct SpriteNode *node;
-    struct SpriteNode *prev;
-    struct SpriteNode *next;
+    SpriteNode *node;
+    SpriteNode *prev;
+    SpriteNode *next;
     s32 depth;
     s32 x;
     s32 y;
@@ -1068,13 +1067,13 @@ static void fx_particles_step(struct EffectTask *task)
     script = task->script;
     kind = script[0];
 
-    duration = ((struct NodeEffectScript *)script)->duration;
+    duration = ((NodeEffectScript *)script)->duration;
     if (duration != 0 && duration < ++task->frame)
     {
         node = task->nodes;
         while (node != NULL)
         {
-            struct SpriteNode *next = node->next;
+            SpriteNode *next = node->next;
 
             sprite_node_release(node);
             node = next;
@@ -1112,7 +1111,7 @@ static void fx_particles_step(struct EffectTask *task)
     ret = -1;
     while (task->timer != 0)
     {
-        struct SpriteNode *added;
+        SpriteNode *added;
 
         task->timer--;
         added = sprite_node_alloc_empty();
@@ -1226,9 +1225,9 @@ static void fx_particles_step(struct EffectTask *task)
 }
 
 /* The links fall to the ground, held together by chain_links_step. */
-void chain_step_and_draw(struct ChainLink *links, s32 count)
+void chain_step_and_draw(ChainLink *links, s32 count)
 {
-    struct OamNode *spr;
+    OamNode *spr;
     s32 pos[3];
     s32 i;
     u32 flags;
@@ -1391,8 +1390,8 @@ static void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius)
 /* Scales the polygon. Its points are turned round when it is mirrored, so that they stay clockwise. */
 static void light_shape_scale(s32 scaleX, s32 scaleY, s32 scaleZ)
 {
-    struct Vec3 *points;
-    struct Vec3 swap;
+    Vec3 *points;
+    Vec3 swap;
     s32 count;
     s32 reverseOrder;
     s32 i;
@@ -1426,8 +1425,8 @@ static void light_shape_scale(s32 scaleX, s32 scaleY, s32 scaleZ)
  * light_shape_scale. */
 static void light_shape_rotate_x(s32 angle)
 {
-    struct Vec3 *points;
-    struct Vec3 swap;
+    Vec3 *points;
+    Vec3 swap;
     s32 cosine;
     s32 sine;
     s32 y;
@@ -1465,7 +1464,7 @@ static void light_shape_rotate_x(s32 angle)
 /* The same around the y axis, but the points keep their order. */
 static void light_shape_rotate_y(s32 angle)
 {
-    struct Vec3 *points;
+    Vec3 *points;
     s32 cosine;
     s32 sine;
     s32 x;
@@ -1493,8 +1492,8 @@ static void light_shape_rotate_y(s32 angle)
 /* The same around the z axis. */
 static void light_shape_rotate_z(s32 angle)
 {
-    struct Vec3 *points;
-    struct Vec3 swap;
+    Vec3 *points;
+    Vec3 swap;
     s32 cosine;
     s32 sine;
     s32 x;
@@ -1534,9 +1533,9 @@ static void light_shape_rotate_z(s32 angle)
 static void light_shape_draw_polygon(s32 x, s32 y, s32 z)
 {
     u8 *rows;
-    struct Vec3 *points;
-    struct Vec3 *point;
-    struct Vec3 cur;
+    Vec3 *points;
+    Vec3 *point;
+    Vec3 cur;
     u32 count;
     s32 prevX;
     s32 prevY;
@@ -1561,7 +1560,7 @@ static void light_shape_draw_polygon(s32 x, s32 y, s32 z)
     gMemFill(-1, rows, SCREEN_HEIGHT * 4);
     point = points + count - 1;
 
-    struct Vec3 *screen = &cur;
+    Vec3 *screen = &cur;
     screen->x = point->x / ONE_PIXEL + x;
     screen->y = point->y / ONE_PIXEL + y;
     screen->z = point->z / ONE_PIXEL + z;
@@ -1665,7 +1664,7 @@ static void light_shape_draw_polygon(s32 x, s32 y, s32 z)
 }
 
 /* The path holds the offset (x, y) and the frames until the next one; below 0 puts the map back. */
-static void fx_move_map_step(struct EffectTask *task)
+static void fx_move_map_step(EffectTask *task)
 {
     while (task->timer == 0)
     {
@@ -1719,7 +1718,7 @@ static void fx_picture_remove(void)
 {
     s32 palSize;
     u16 *bgPal;
-    struct TaskNode *scroll;
+    TaskNode *scroll;
 
     u32 picture = gWorld->shownPicture;
     u32 *end = (u32 *)gPictureArchiveData + gPictureOffsets[picture + 3];
@@ -1837,7 +1836,7 @@ void build_corner_affine_inverse(void)
 
     slot = gWorld->affineNext--;
 
-    struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
+    OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
 
     affine->pa = pa;
     affine->pb = pb;
@@ -1845,7 +1844,7 @@ void build_corner_affine_inverse(void)
     affine->pd = pd;
 }
 
-s32 particle_orbit_init(struct SpriteNode *node, s16 *params, struct EffectTask *task)
+s32 particle_orbit_init(SpriteNode *node, s16 *params, EffectTask *task)
 {
     node->vx = 0x190;
     node->vy = -task->timer;
@@ -1855,12 +1854,12 @@ s32 particle_orbit_init(struct SpriteNode *node, s16 *params, struct EffectTask 
 }
 
 /* Links of a chain, all at (x, y, z); the first one is fixed. */
-struct ChainLink *chain_create(s32 count, s32 x, s32 y, s32 z)
+ChainLink *chain_create(s32 count, s32 x, s32 y, s32 z)
 {
-    struct ChainLink *links;
+    ChainLink *links;
     s32 i;
 
-    links = heap_alloc_block(1, count * sizeof(struct ChainLink), "yBtB");
+    links = heap_alloc_block(1, count * sizeof(ChainLink), "yBtB");
     for (i = 0; i < count; i++)
     {
         links[i].x = x;
@@ -1896,7 +1895,7 @@ static void light_shape_vblank(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
 /* The polygon: a count, then x, y and z of each point in pixels. */
 static void light_shape_load_points(s16 *stream)
 {
-    struct Vec3 *points;
+    Vec3 *points;
     s32 count;
     s32 i;
 
@@ -1917,7 +1916,7 @@ static void light_shape_load_points(s16 *stream)
 
 static void light_shape_move(s32 dx, s32 dy, s32 dz)
 {
-    struct Vec3 *points;
+    Vec3 *points;
     s32 count;
     s32 i;
 
@@ -1935,7 +1934,7 @@ static void light_shape_move(s32 dx, s32 dy, s32 dz)
 }
 
 /* Shakes or moves the battle map along a path, unless another effect does it already. */
-static void fx_move_map_start(struct EffectTask *task)
+static void fx_move_map_start(EffectTask *task)
 {
     s16 *path;
 
@@ -1956,7 +1955,7 @@ static void fx_move_map_start(struct EffectTask *task)
     }
 }
 
-static void fx_picture_load_map(struct TaskNode *task)
+static void fx_picture_load_map(TaskNode *task)
 {
     s32 i;
     u32 picture = gWorld->shownPicture;
@@ -1972,7 +1971,7 @@ static void fx_picture_load_map(struct TaskNode *task)
 /* Lets the picture scroll by (x, y) a frame, in 8.8 fixed point. */
 static void fx_picture_scroll(s32 x, s32 y)
 {
-    struct TaskNode *block = gWorld->scrollBlock;
+    TaskNode *block = gWorld->scrollBlock;
 
     if (block == NULL)
         block = blocking_task_add(fx_picture_scroll_step);
@@ -1983,7 +1982,7 @@ static void fx_picture_scroll(s32 x, s32 y)
     gWorld->scrollBlock = block;
 }
 
-static void fx_picture_scroll_step(struct TaskNode *task)
+static void fx_picture_scroll_step(TaskNode *task)
 {
     task->timer += task->x;
     task->step += task->y;
@@ -1992,9 +1991,9 @@ static void fx_picture_scroll_step(struct TaskNode *task)
 }
 
 /* Moves some of the picture's tiles, to animate it; clears them when `first` is below 0. */
-static void fx_picture_copy_tiles(struct TaskNode *task)
+static void fx_picture_copy_tiles(TaskNode *task)
 {
-    struct TileStrip *strip = task->obj;
+    TileStrip *strip = task->obj;
     s32 count = strip->count * 32;
     s32 first = strip->first * 32;
     s32 second = strip->second * 32;
@@ -2008,7 +2007,7 @@ static void fx_picture_copy_tiles(struct TaskNode *task)
 }
 
 /* Copies some of a sprite's tiles within its buffer, to animate it; clears them if `from` is below 0. */
-static void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *strip)
+static void sprite_copy_tile_strip(Sprite *obj, TileStrip *strip)
 {
     u8 *dst;
     s32 size;

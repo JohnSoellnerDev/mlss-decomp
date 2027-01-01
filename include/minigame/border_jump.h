@@ -4,15 +4,15 @@
 #include "global.h"
 
 #include "struct/task.h"
-struct BorderBro;
-struct BorderFlagpole;
-struct BorderJump;
-struct BorderDrawTask;
-struct MiniObj;
-struct MiniObjList;
-struct Rope;
+class BorderBro;
+class BorderFlagpole;
+class BorderJump;
+class BorderDrawTask;
+class MiniObj;
+class MiniObjList;
+class Rope;
 
-void border_emote_step(struct MiniObj *emote, struct MiniObjList *list);
+void border_emote_step(MiniObj *emote, MiniObjList *list);
 
 /* Draws the sprites of "Border Jump" each frame, whatever the game itself does; the game is its parent. */
 class BorderDrawTask : public Task

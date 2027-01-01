@@ -24,21 +24,21 @@
 #include "system/interwork_glue.h"
 #include "system/sound.h"
 
-static void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, s32 pose, s32 popupX,
-                             s32 popupZ, s32 popupKind);
-static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit);
+static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pose, s32 popupX, s32 popupZ,
+                             s32 popupKind);
+static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit);
 
 /* A bro's attack hits a battler: takes the damage off its HP, shows the number and gives it the statuses of
  * the hit (the HIT_ bits). Returns an enum AttackResult. */
-s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 unusedZ, s32 hit)
+s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hit)
 {
-    struct ActorPart *attacker;
-    struct ActorPart *victim;
+    ActorPart *attacker;
+    ActorPart *victim;
     s32 scale;
     s32 row;
     s32 popupKind;
     u32 roll;
-    const struct PartTemplate *tmpl;
+    const PartTemplate *tmpl;
     s32 code;
     s32 power;
     s32 kind;
@@ -64,7 +64,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
 
     if (target->side == SIDE_ENEMY)
     {
-        const struct Attack *attack = target->attack;
+        const Attack *attack = target->attack;
 
         if (attack != NULL && (hit & HIT_WEAPON) == HIT_JUMP && (attack->openFlags & ATTACK_OPEN) == 0)
             return ATTACK_AVOIDED;
@@ -339,7 +339,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
 /* An enemy's attack hits a battler, for 0.4 of its power less 0.2 of his DEF, at least 1. `face` says
  * where the bro touched it and picks his hurt pose; on top of it he is thrown up. Also a handler for contacts
  * (Actor.handlers). */
-s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face)
+s32 enemy_attack_hit(Actor *enemy, Actor *target, s32 face)
 {
     s32 amount;
     s32 reduced;
@@ -352,7 +352,7 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face)
     if (target->part->body.side != SIDE_HERO && target->part->body.side != SIDE_ENEMY)
         return 1;
 
-    power = ((const struct EnemyAttack *)enemy->attack)->power;
+    power = ((const EnemyAttack *)enemy->attack)->power;
     powerScale = enemy->part->powScale;
     resist = target->part->def;
     resistScale = target->part->defScale;
@@ -405,9 +405,9 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face)
 
 /* The HP a poisoned battler loses in its turn: 2-6 under STATUS_POISON_SHORT, 4-12 under STATUS_POISON, twice
  * that with doubleDamage. */
-u32 poison_hurt(struct Actor *actor)
+u32 poison_hurt(Actor *actor)
 {
-    struct ActorPart *battler = actor->part;
+    ActorPart *battler = actor->part;
     s32 amount;
 
     if (battler->turns.poison != 0)
@@ -456,8 +456,7 @@ u32 poison_hurt(struct Actor *actor)
 
 /* Takes the damage of a hit off the target's HP (negative: heals it) and notes what actor_show_hit is to
  * show. `row` is the row of Attack.codes, or for a bro the enum HurtPose. */
-void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ,
-               s32 popupKind)
+void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ, s32 popupKind)
 {
     const u16 *codes;
 
@@ -572,13 +571,13 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
 }
 
 /* The same for a bro: he can go down, and a bro who was tripped gets up by it. */
-static void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, s32 pose, s32 popupX,
-                             s32 popupZ, s32 popupKind)
+static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pose, s32 popupX, s32 popupZ,
+                             s32 popupKind)
 {
-    struct ActorPart *part = target->part;
-    struct ActorPart *attackerPart;
+    ActorPart *part = target->part;
+    ActorPart *attackerPart;
     s32 kind;
-    const struct Attack *attack;
+    const Attack *attack;
     u16 before;
 
     if (part == NULL)
@@ -668,10 +667,10 @@ static void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 d
 /* The damage of a bro's attack: 0.4 of his POW less 0.2 of the target's DEF, times a factor for the attack
  * and how well it was timed. A Bros. Attack has one more for its level (slow, normal, expert) and does at
  * least 2 before both. */
-static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
+static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
 {
     s32 type;
-    struct ActorPart *part;
+    ActorPart *part;
 
     if (obj->side != SIDE_HERO)
         return 0;

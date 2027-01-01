@@ -5,10 +5,10 @@
 
 struct Actor;
 
-u32 spiny_charge(struct Actor *obj);
-u32 spiny_roll(struct Actor *obj);
-u32 spiny_random(struct Actor *obj);
+u32 spiny_charge(Actor *obj);
+u32 spiny_roll(Actor *obj);
+u32 spiny_random(Actor *obj);
 
-void unused_shot_fly(struct Actor *obj);
+void unused_shot_fly(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_SPINY_H */

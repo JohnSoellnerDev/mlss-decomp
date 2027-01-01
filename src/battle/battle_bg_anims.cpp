@@ -15,23 +15,23 @@
 
 #define BATTLE_BG_VRAM BG_MAP(26)
 
-extern const struct BattleBg gBattleBgs[];
+extern const BattleBg gBattleBgs[];
 extern const u8 gBattleBgPaletteNumbers[];
 extern const u16 gBattleBgPriorities[];
-extern const struct TilesetParts gBattleBgTilesetParts[];
+extern const TilesetParts gBattleBgTilesetParts[];
 extern const u16 gBattleBgMetatilePairs[][2];
 extern const u16 gBattleBgLayoutSets[][2];
 
 /* The lists of the rectangle animations, NULL: none */
-extern const struct MapTileAnimDef *const gBattleBgRectAnims[];
+extern const MapTileAnimDef *const gBattleBgRectAnims[];
 
 /* Starts the animations of the background that change rectangles of metatiles. Never used, like
  * BattleBackground::step_rect_anims. */
 void BattleBackground::load_rect_anims()
 {
     u8 listIndex = gBattleBgs[selector].anims;
-    const struct MapTileAnimDef *list = gBattleBgRectAnims[listIndex];
-    const struct MapTileAnimFrameDef *frames;
+    const MapTileAnimDef *list = gBattleBgRectAnims[listIndex];
+    const MapTileAnimFrameDef *frames;
     u16 i;
     u16 frame;
 
@@ -210,7 +210,7 @@ void BattleBackground::load_tile_anims()
     u8 last;
     u8 slot;
     u8 tile;
-    const struct MapAnimEntry *anims;
+    const MapAnimEntry *anims;
 
     animLock = 0;
 
@@ -245,7 +245,7 @@ void BattleBackground::load_tile_anims()
             }
             else
             {
-                const struct MapAnimFrame *frames;
+                const MapAnimFrame *frames;
 
                 anim[slot].state = anims[slot].mode + MAP_ANIM_NEXT_FRAME;
                 anim[slot].vramTile = anims[slot].vramTile;
@@ -280,7 +280,7 @@ void BattleBackground::start_palette_anims()
     if (fader != NULL)
     {
         u8 listIndex = gBattleBgs[selector].paletteAnims;
-        const struct MapPaletteAnim *list = gMapPaletteAnims[listIndex];
+        const MapPaletteAnim *list = gMapPaletteAnims[listIndex];
 
         if (list != NULL)
         {

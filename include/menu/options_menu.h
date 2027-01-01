@@ -39,13 +39,13 @@ public:
     s8 inputDelay; /* frames left without input after the rumble was turned on */
     u8 filler1E[0x20 - 0x1E];
 
-    struct Task *oamTask; /* writes the sprites (OptionsMenuSpriteTask::run) */
+    Task *oamTask; /* writes the sprites (OptionsMenuSpriteTask::run) */
     u8 *textBuf;
     u8 *itemTiles; /* textBuf, aligned: the text of the menu's items */
     u8 *pageTiles; /* the text of the three info pages, OPTION_PAGE_TILES each */
     u16 *pageMaps; /* their tilemaps, OPTION_PAGE_MAP entries each */
     void *printerCode;
-    struct TextPrinter *printer;
+    TextPrinter *printer;
 
     u8 languageOnly : 1; /* only asks for the language, when the game starts for the first time */
     u8 lang         : 3;
@@ -58,8 +58,8 @@ public:
     u8 promptX; /* the A button at the bottom of the info pages */
     u8 promptY;
     u8 filler46[0x48 - 0x46];
-    struct PopupWindow window;
-    struct Sprite *cursor;
+    PopupWindow window;
+    Sprite *cursor;
 
     OptionsMenu(u8 prio, const char *tag, u32 mode);
     ~OptionsMenu();

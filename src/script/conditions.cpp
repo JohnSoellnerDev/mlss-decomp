@@ -14,11 +14,11 @@
 #define ANY_HEIGHT 0x7FFF
 
 /* The object is in the first box and sees the bro in the second one. */
-u8 cond_obj_in_area_bro_in_view(struct Room *room, struct ScriptWatch *watch)
+u8 cond_obj_in_area_bro_in_view(Room *room, ScriptWatch *watch)
 {
-    struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *obj = watch->obj;
-    struct FieldObj *bro;
+    WatchBox *box = &watch->boxes[0];
+    FieldObj *obj = watch->obj;
+    FieldObj *bro;
 
     if (!obj_is_in_area(box->box, obj, ANY_HEIGHT, 0))
         return 0;
@@ -51,11 +51,11 @@ u8 cond_obj_in_area_bro_in_view(struct Room *room, struct ScriptWatch *watch)
     return obj_sees(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
 
-u8 cond_obj_in_area_bro_in_view_z(struct Room *room, struct ScriptWatch *watch)
+u8 cond_obj_in_area_bro_in_view_z(Room *room, ScriptWatch *watch)
 {
-    struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *obj = watch->obj;
-    struct FieldObj *bro;
+    WatchBox *box = &watch->boxes[0];
+    FieldObj *obj = watch->obj;
+    FieldObj *bro;
 
     if (!obj_is_in_area(box->box, obj, ANY_HEIGHT, 0))
         return 0;
@@ -89,10 +89,10 @@ u8 cond_obj_in_area_bro_in_view_z(struct Room *room, struct ScriptWatch *watch)
 }
 
 /* A bro has touched the object. */
-bool cond_obj_touched(struct Room *room, struct ScriptWatch *watch)
+bool cond_obj_touched(Room *room, ScriptWatch *watch)
 {
-    struct FieldObj *obj = watch->obj;
-    struct WatchBox *box = watch->boxes;
+    FieldObj *obj = watch->obj;
+    WatchBox *box = watch->boxes;
     u8 index;
 
     if (box->entry >= 0)
@@ -105,26 +105,26 @@ bool cond_obj_touched(struct Room *room, struct ScriptWatch *watch)
     return false;
 }
 
-u8 cond_obj_in_area(struct Room *room, struct ScriptWatch *watch)
+u8 cond_obj_in_area(Room *room, ScriptWatch *watch)
 {
-    struct FieldObj *obj = watch->obj;
+    FieldObj *obj = watch->obj;
 
     return obj_is_in_area(watch->boxes[0].box, obj, ANY_HEIGHT, 0);
 }
 
-u8 cond_obj_in_area_z(struct Room *room, struct ScriptWatch *watch)
+u8 cond_obj_in_area_z(Room *room, ScriptWatch *watch)
 {
-    struct WatchBox *box = &watch->boxes[0];
+    WatchBox *box = &watch->boxes[0];
 
     return obj_is_in_area(box->box, watch->obj, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
 /* The bro is in the first box, and the object sees him in the second one. */
-u8 cond_bro_in_area_and_view(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_in_area_and_view(Room *room, ScriptWatch *watch)
 {
-    struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *obj = watch->obj;
-    struct FieldObj *bro;
+    WatchBox *box = &watch->boxes[0];
+    FieldObj *obj = watch->obj;
+    FieldObj *bro;
     u8 active;
 
     if (box->entry < 0)
@@ -155,11 +155,11 @@ u8 cond_bro_in_area_and_view(struct Room *room, struct ScriptWatch *watch)
     return obj_sees(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
 
-u8 cond_bro_in_area_and_view_z(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_in_area_and_view_z(Room *room, ScriptWatch *watch)
 {
-    struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *obj = watch->obj;
-    struct FieldObj *bro;
+    WatchBox *box = &watch->boxes[0];
+    FieldObj *obj = watch->obj;
+    FieldObj *bro;
     u8 active;
 
     if (box->entry < 0)
@@ -190,10 +190,10 @@ u8 cond_bro_in_area_and_view_z(struct Room *room, struct ScriptWatch *watch)
     return obj_sees(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
-u8 cond_bro_in_area(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_in_area(Room *room, ScriptWatch *watch)
 {
-    struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *obj;
+    WatchBox *box = &watch->boxes[0];
+    FieldObj *obj;
 
     u8 active;
     s32 index;
@@ -224,10 +224,10 @@ u8 cond_bro_in_area(struct Room *room, struct ScriptWatch *watch)
     return obj_is_in_area(box->box, obj, ANY_HEIGHT, 0);
 }
 
-u8 cond_bro_in_area_z(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_in_area_z(Room *room, ScriptWatch *watch)
 {
-    struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *bro;
+    WatchBox *box = &watch->boxes[0];
+    FieldObj *bro;
     u8 active;
     s32 index;
 
@@ -258,11 +258,11 @@ u8 cond_bro_in_area_z(struct Room *room, struct ScriptWatch *watch)
 }
 
 /* He looks at the object, or past it by one of the 8 directions. */
-bool cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
+bool cond_bro_faces_obj(Room *room, ScriptWatch *watch)
 {
-    struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *obj = watch->obj;
-    struct FieldObj *bro;
+    WatchBox *box = &watch->boxes[0];
+    FieldObj *obj = watch->obj;
+    FieldObj *bro;
     u16 angle;
     u32 octant;
 
@@ -341,11 +341,11 @@ bool cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
     return false;
 }
 
-u8 cond_bro_near(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_near(Room *room, ScriptWatch *watch)
 {
-    struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *obj = watch->obj;
-    struct FieldObj *bro;
+    WatchBox *box = &watch->boxes[0];
+    FieldObj *obj = watch->obj;
+    FieldObj *bro;
     u8 active;
     s32 index;
 
@@ -376,7 +376,7 @@ u8 cond_bro_near(struct Room *room, struct ScriptWatch *watch)
 }
 
 /* Whether other is within reach of self: reach holds how far that is to each side (enum BoxEdge). */
-bool obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
+bool obj_reaches(s16 *reach, FieldObj *self, FieldObj *other, s16 above, s16 below)
 {
     if (self->posX / ONE_PIXEL - reach[BOX_LEFT] <= other->posX / ONE_PIXEL &&
         self->posX / ONE_PIXEL + reach[BOX_RIGHT] >= other->posX / ONE_PIXEL &&
@@ -393,7 +393,7 @@ bool obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 
 
 /* The same for a reach that turns with self: it holds how far that is to its own left and right, ahead and
  * behind. */
-bool obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
+bool obj_sees(s16 *reach, FieldObj *self, FieldObj *other, s16 above, s16 below)
 {
     s16 left;
     s16 right;
@@ -447,15 +447,15 @@ bool obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 abo
 /* The bro who leads, or the other one when he can't meet enemies now; returns 0 when neither can. */
 bool Room::find_able_bro(u8 *chosen)
 {
-    struct Bro *bro = (struct Bro *)*(entries + leader);
+    Bro *bro = (Bro *)*(entries + leader);
 
     if (!(bro->active & bro->meetsEnemies & bro->solidToObjs))
     {
-        struct FieldObj **other = entries;
+        FieldObj **other = entries;
 
         if (leader == LEADER_MARIO)
             other++;
-        bro = (struct Bro *)*other;
+        bro = (Bro *)*other;
         if (!(bro->active & bro->meetsEnemies))
             return false;
         *chosen = leader == LEADER_MARIO;
@@ -469,7 +469,7 @@ bool Room::find_able_bro(u8 *chosen)
 }
 
 /* Whether the object is between the edges in area (enum BoxEdge), in pixels. */
-bool obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below)
+bool obj_is_in_area(s16 *area, FieldObj *obj, s16 above, s16 below)
 {
     s16 x = obj->posX / ONE_PIXEL;
     s16 y = obj->posY / ONE_PIXEL;
@@ -490,11 +490,11 @@ bool obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below)
     return true;
 }
 
-u8 cond_bro_near_z(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_near_z(Room *room, ScriptWatch *watch)
 {
-    struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *obj = watch->obj;
-    struct FieldObj *bro;
+    WatchBox *box = &watch->boxes[0];
+    FieldObj *obj = watch->obj;
+    FieldObj *bro;
     u8 active;
     s32 index;
 
@@ -524,11 +524,11 @@ u8 cond_bro_near_z(struct Room *room, struct ScriptWatch *watch)
     return obj_reaches(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
-u8 cond_bro_in_view(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_in_view(Room *room, ScriptWatch *watch)
 {
-    struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *obj = watch->obj;
-    struct FieldObj *bro;
+    WatchBox *box = &watch->boxes[0];
+    FieldObj *obj = watch->obj;
+    FieldObj *bro;
     u8 active;
     s32 index;
 
@@ -558,11 +558,11 @@ u8 cond_bro_in_view(struct Room *room, struct ScriptWatch *watch)
     return obj_sees(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
 
-u8 cond_bro_in_view_z(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_in_view_z(Room *room, ScriptWatch *watch)
 {
-    struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *obj = watch->obj;
-    struct FieldObj *bro;
+    WatchBox *box = &watch->boxes[0];
+    FieldObj *obj = watch->obj;
+    FieldObj *bro;
     u8 active;
     s32 index;
 
@@ -593,14 +593,14 @@ u8 cond_bro_in_view_z(struct Room *room, struct ScriptWatch *watch)
 }
 
 /* A dash has not run into something. */
-bool cond_obj_not_stuck(struct Room *room, struct ScriptWatch *watch)
+bool cond_obj_not_stuck(Room *room, ScriptWatch *watch)
 {
     if (watch->obj->ai.bit2 & watch->obj->ai.bit3)
         return false;
     return true;
 }
 
-bool cond_obj_ready(struct Room *room, struct ScriptWatch *watch)
+bool cond_obj_ready(Room *room, ScriptWatch *watch)
 {
     if (watch->obj->ai.ready)
         return true;

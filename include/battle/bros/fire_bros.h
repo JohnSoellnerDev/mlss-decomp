@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 fire_bros_start(struct Actor *self);
+u32 fire_bros_start(Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_FIRE_BROS_H */

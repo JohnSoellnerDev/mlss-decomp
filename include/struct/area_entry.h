@@ -83,8 +83,8 @@ struct AreaEntry
 #define MAP_OF_THE_WORLD   0x200
 #define MAP_OF_THE_CREDITS 0x207 /* the first one */
 
-extern struct AreaEntry gAreaLayerCfg;
-extern struct AreaEntry gAreaEntryTable[];
+extern AreaEntry gAreaLayerCfg;
+extern AreaEntry gAreaEntryTable[];
 extern u8 *const gRoomObjLists[];
 
 #endif /* GUARD_STRUCT_AREA_ENTRY_H */

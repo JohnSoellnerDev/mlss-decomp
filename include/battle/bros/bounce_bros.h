@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 bounce_bros_start(struct Actor *self);
+u32 bounce_bros_start(Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_BOUNCE_BROS_H */

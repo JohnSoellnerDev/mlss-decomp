@@ -31,27 +31,27 @@ enum SpinyAction
     SPINY_CHARGES = 9
 };
 
-static void spiny_roll_running(struct Actor *obj);
-static void spiny_charge_back_off(struct Actor *obj);
-static void spiny_roll_start(struct Actor *obj);
-static void spiny_roll_approach(struct Actor *obj);
-static void spiny_roll_stop(struct Actor *obj);
-static void spiny_roll_curl_up(struct Actor *obj);
-static void spiny_roll_bounce_back(struct Actor *obj);
-static void spiny_roll_go_home(struct Actor *obj);
-static void spiny_roll_end(struct Actor *obj);
-static void spiny_charge_start(struct Actor *obj);
-static void spiny_charge_approach(struct Actor *obj);
-static void spiny_charge_aim(struct Actor *obj);
-static void spiny_charge_get_set(struct Actor *obj);
-static s32 spiny_charge_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static void spiny_charge_end(struct Actor *obj);
+static void spiny_roll_running(Actor *obj);
+static void spiny_charge_back_off(Actor *obj);
+static void spiny_roll_start(Actor *obj);
+static void spiny_roll_approach(Actor *obj);
+static void spiny_roll_stop(Actor *obj);
+static void spiny_roll_curl_up(Actor *obj);
+static void spiny_roll_bounce_back(Actor *obj);
+static void spiny_roll_go_home(Actor *obj);
+static void spiny_roll_end(Actor *obj);
+static void spiny_charge_start(Actor *obj);
+static void spiny_charge_approach(Actor *obj);
+static void spiny_charge_aim(Actor *obj);
+static void spiny_charge_get_set(Actor *obj);
+static s32 spiny_charge_touch(Actor *obj, Actor *partner, s32 face);
+static void spiny_charge_end(Actor *obj);
 
 /* It is thrown like a ball that comes to a halt and rolls back: the speed falls from 0x200 to -0x200, just so
  * that the distance is a little more than that to the hero. */
-static void spiny_roll_run(struct Actor *obj)
+static void spiny_roll_run(Actor *obj)
 {
-    struct ActorPart *ownerData;
+    ActorPart *ownerData;
     s32 quarterX;
     s32 quarterY;
     s32 quarterH;
@@ -79,7 +79,7 @@ static void spiny_roll_run(struct Actor *obj)
     }
 }
 
-static void spiny_roll_running(struct Actor *obj)
+static void spiny_roll_running(Actor *obj)
 {
     s16 x;
     s16 y;
@@ -102,7 +102,7 @@ static void spiny_roll_running(struct Actor *obj)
     }
 }
 
-static void spiny_charge_run(struct Actor *obj)
+static void spiny_charge_run(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -126,7 +126,7 @@ static void spiny_charge_run(struct Actor *obj)
     }
 }
 
-static void spiny_charge_back_off(struct Actor *obj)
+static void spiny_charge_back_off(Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer < 0)
     {
@@ -148,7 +148,7 @@ static void spiny_charge_back_off(struct Actor *obj)
     }
 }
 
-u32 spiny_random(struct Actor *obj)
+u32 spiny_random(Actor *obj)
 {
     if (rand_below(1, mt19937_next()) != 0)
         obj->state = spiny_roll_start;
@@ -158,19 +158,19 @@ u32 spiny_random(struct Actor *obj)
     return 1;
 }
 
-u32 spiny_roll(struct Actor *obj)
+u32 spiny_roll(Actor *obj)
 {
     obj->state = spiny_roll_start;
     return 1;
 }
 
-static void spiny_roll_start(struct Actor *obj)
+static void spiny_roll_start(Actor *obj)
 {
     if (is_unpacking() == 0)
         obj->state = spiny_roll_approach;
 }
 
-static void spiny_roll_approach(struct Actor *obj)
+static void spiny_roll_approach(Actor *obj)
 {
     obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
@@ -186,7 +186,7 @@ static void spiny_roll_approach(struct Actor *obj)
     obj->state = spiny_roll_stop;
 }
 
-static void spiny_roll_stop(struct Actor *obj)
+static void spiny_roll_stop(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -198,7 +198,7 @@ static void spiny_roll_stop(struct Actor *obj)
     }
 }
 
-static void spiny_roll_curl_up(struct Actor *obj)
+static void spiny_roll_curl_up(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -209,19 +209,19 @@ static void spiny_roll_curl_up(struct Actor *obj)
     }
 }
 
-u32 spiny_charge(struct Actor *obj)
+u32 spiny_charge(Actor *obj)
 {
     obj->state = spiny_charge_start;
     return 1;
 }
 
-static void spiny_roll_bounce_back(struct Actor *obj)
+static void spiny_roll_bounce_back(Actor *obj)
 {
     obj->dx = -100;
     obj->state = spiny_roll_running;
 }
 
-static void spiny_roll_go_home(struct Actor *obj)
+static void spiny_roll_go_home(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -241,19 +241,19 @@ static void spiny_roll_go_home(struct Actor *obj)
     }
 }
 
-static void spiny_roll_end(struct Actor *obj)
+static void spiny_roll_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
         actor_end_attack(obj);
 }
 
-static void spiny_charge_start(struct Actor *obj)
+static void spiny_charge_start(Actor *obj)
 {
     if (is_unpacking() == 0)
         obj->state = spiny_charge_approach;
 }
 
-static void spiny_charge_approach(struct Actor *obj)
+static void spiny_charge_approach(Actor *obj)
 {
     obj->targetX = obj->target->part->homeX + 52 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
@@ -267,7 +267,7 @@ static void spiny_charge_approach(struct Actor *obj)
     obj->state = spiny_charge_aim;
 }
 
-static void spiny_charge_aim(struct Actor *obj)
+static void spiny_charge_aim(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -277,7 +277,7 @@ static void spiny_charge_aim(struct Actor *obj)
     }
 }
 
-static void spiny_charge_get_set(struct Actor *obj)
+static void spiny_charge_get_set(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -286,7 +286,7 @@ static void spiny_charge_get_set(struct Actor *obj)
     }
 }
 
-static s32 spiny_charge_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 spiny_charge_touch(Actor *obj, Actor *partner, s32 face)
 {
     u32 result = enemy_attack_hit(obj, partner, face);
 
@@ -294,7 +294,7 @@ static s32 spiny_charge_touch(struct Actor *obj, struct Actor *partner, s32 face
     return result;
 }
 
-static void spiny_charge_end(struct Actor *obj)
+static void spiny_charge_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
         obj->state = enemy_go_home_when_there;

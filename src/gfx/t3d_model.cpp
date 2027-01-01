@@ -408,19 +408,19 @@ void T3dNode::load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u1
     s32 count;
 
     this->vertexCount = vertexCount;
-    this->vertices = heap_alloc_block(1, vertexCount * sizeof(struct T3dVertex), "T3DV");
+    this->vertices = heap_alloc_block(1, vertexCount * sizeof(T3dVertex), "T3DV");
 
     for (i = 0; i < this->vertexCount; i++)
     {
-        this->vertices[i].pos.x = ((const struct Vec3 *)vertices[i])->x;
-        this->vertices[i].pos.y = ((const struct Vec3 *)vertices[i])->y;
-        this->vertices[i].pos.z = ((const struct Vec3 *)vertices[i])->z;
+        this->vertices[i].pos.x = ((const Vec3 *)vertices[i])->x;
+        this->vertices[i].pos.y = ((const Vec3 *)vertices[i])->y;
+        this->vertices[i].pos.z = ((const Vec3 *)vertices[i])->z;
         this->vertices[i].normal.zero();
         this->vertices[i].faceCount = 0;
     }
 
     this->faceCount = faceCount;
-    this->faces = heap_alloc_block(1, faceCount * sizeof(struct T3dFace), "T3DP");
+    this->faces = heap_alloc_block(1, faceCount * sizeof(T3dFace), "T3DP");
 
     for (i = 0; i < this->faceCount; i++)
     {

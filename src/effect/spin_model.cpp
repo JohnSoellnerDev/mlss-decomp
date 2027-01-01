@@ -18,11 +18,11 @@ struct SpinModel
 {
     u16 vertexCount;
     u16 faceCount;
-    struct ModelVertex *vertices;
+    ModelVertex *vertices;
     u8 palette;
     u8 affine; /* its first OAM matrix */
     u8 fillerA[2];
-    struct ModelFace *faces;
+    ModelFace *faces;
 
     s32 angleX;
     s32 angleY;
@@ -36,7 +36,7 @@ struct SpinModel
 };
 
 /* Adds v to the list of distinct vertices (*count of them so far) unless it is in it already. */
-static void model_add_vertex(const struct Vec3 **verts, const struct Vec3 *v, s32 *count)
+static void model_add_vertex(const Vec3 **verts, const Vec3 *v, s32 *count)
 {
     s32 i;
 
@@ -55,10 +55,9 @@ static void model_add_vertex(const struct Vec3 **verts, const struct Vec3 *v, s3
 }
 
 /* Builds a model from triangles, each with a tile. The vertices they share are kept once. */
-struct SpinModel *spin_model_build(struct SpinModel *model, struct ModelFace *tris, s32 count, u32 palette,
-                                   u32 affine)
+SpinModel *spin_model_build(SpinModel *model, ModelFace *tris, s32 count, u32 palette, u32 affine)
 {
-    const struct Vec3 *vertList[32];
+    const Vec3 *vertList[32];
     s32 vertCount;
     s32 i;
     s32 j;
@@ -103,23 +102,23 @@ struct SpinModel *spin_model_build(struct SpinModel *model, struct ModelFace *tr
 }
 
 /* Draws the faces that look at the viewer, each as an affine sprite. */
-void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
+void spin_model_draw(SpinModel *model, u32 *matrixCount)
 {
-    struct OamNode *oam;
+    OamNode *oam;
     s32 i;
     u32 count;
     s32 matrix;
     s32 attr2;
-    struct ModelFace *face;
+    ModelFace *face;
     s32 abX;
     s32 abY;
     s32 acX;
     s32 acY;
     s32 area;
-    struct ModelVertex *vertex;
-    const struct Vec3 *a;
-    const struct Vec3 *b;
-    const struct Vec3 *c;
+    ModelVertex *vertex;
+    const Vec3 *a;
+    const Vec3 *b;
+    const Vec3 *c;
     s32 bx;
     s32 by;
     s32 cx;
@@ -235,7 +234,7 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         if (pd < -S16_MAX)
             continue;
 
-        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][matrix];
+        OamAffineParams *affine = &gSys.affine[gSys.oamBank][matrix];
 
         affine->pa = pa;
         affine->pb = pb;
@@ -257,7 +256,7 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
 }
 
 /* flags bit 0: frees the model itself too. */
-void spin_model_free(struct SpinModel *model, u32 flags)
+void spin_model_free(SpinModel *model, u32 flags)
 {
     heap_free(model->vertices);
     heap_free(model->faces);

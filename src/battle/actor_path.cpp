@@ -30,12 +30,12 @@
 /* Actor.motionStart of a path is at most this: 11 frames at normal speed */
 #define PATH_FASTEST 0x600
 
-static void hero_finish_walk_wait(struct Actor *obj);
-static void actor_finish_path_wait(struct Actor *obj);
-static void hero_crouch_release(struct Actor *obj);
-static void hero_jump_landed(struct Actor *obj);
+static void hero_finish_walk_wait(Actor *obj);
+static void actor_finish_path_wait(Actor *obj);
+static void hero_crouch_release(Actor *obj);
+static void hero_jump_landed(Actor *obj);
 
-static void hero_jump_wait_landing(struct Actor *obj)
+static void hero_jump_wait_landing(Actor *obj)
 {
     path_step(obj);
     if (obj->arrived)
@@ -56,7 +56,7 @@ static void hero_jump_wait_landing(struct Actor *obj)
 
 /* One step along the path between the two ends, straight or, with Actor.ground set, on a jump's curve.
  * Returns false at the end. */
-bool path_step(struct Actor *obj)
+bool path_step(Actor *obj)
 {
     s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
     s32 height;
@@ -90,7 +90,7 @@ bool path_step(struct Actor *obj)
 }
 
 /* The same for a jump that may end above the ground: past the end of the path the actor goes on falling. */
-bool path_jump_step(struct Actor *obj)
+bool path_jump_step(Actor *obj)
 {
     s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
 
@@ -123,7 +123,7 @@ bool path_jump_step(struct Actor *obj)
 }
 
 /* The same with a changing speed: the way covered is Actor.ground * p^2 + dhStep * p (path_set_accel). */
-bool path_accel_step(struct Actor *obj)
+bool path_accel_step(Actor *obj)
 {
     s32 p = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
 
@@ -154,7 +154,7 @@ bool path_accel_step(struct Actor *obj)
 }
 
 /* A straight path whose end is at progress 0x800. The actor isn't put on the end point. */
-bool path_coarse_step(struct Actor *obj)
+bool path_coarse_step(Actor *obj)
 {
     s32 progress = obj->progress + ((obj->motionStart * obj->motionSpeed) / 2048);
 
@@ -173,7 +173,7 @@ bool path_coarse_step(struct Actor *obj)
 }
 
 /* Sets the progress per frame for a straight path at `speed`. */
-void path_set_speed(struct Actor *obj, u32 speed)
+void path_set_speed(Actor *obj, u32 speed)
 {
     s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
     s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
@@ -194,7 +194,7 @@ void path_set_speed(struct Actor *obj, u32 speed)
 
 /* Works out the curve of a jump to the height arcHeight and the progress per frame at `speed`,
  * measured along the ground and over the peak. */
-void path_set_jump_speed(struct Actor *obj, u32 speed)
+void path_set_jump_speed(Actor *obj, u32 speed)
 {
     s32 outA;
     s32 outB;
@@ -227,7 +227,7 @@ void path_set_jump_speed(struct Actor *obj, u32 speed)
 }
 
 /* Sets up a path that begins at startSpeed and gets faster by accel every frame (8.8). */
-void path_set_accel(struct Actor *obj, u32 startSpeed, u32 accel)
+void path_set_accel(Actor *obj, u32 startSpeed, u32 accel)
 {
     s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
     s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
@@ -264,13 +264,13 @@ void path_set_accel(struct Actor *obj, u32 startSpeed, u32 accel)
 }
 
 /* The same for a walking hero, who stands at the end. */
-void hero_finish_walk(struct Actor *obj)
+void hero_finish_walk(Actor *obj)
 {
     obj->savedState = obj->state;
     obj->state = hero_finish_walk_wait;
 }
 
-static void hero_finish_walk_wait(struct Actor *obj)
+static void hero_finish_walk_wait(Actor *obj)
 {
     path_step(obj);
 
@@ -290,13 +290,13 @@ static void hero_finish_walk_wait(struct Actor *obj)
 }
 
 /* Moves to the end of the path, then goes back to its state. */
-void actor_finish_path(struct Actor *obj)
+void actor_finish_path(Actor *obj)
 {
     obj->savedState = obj->state;
     obj->state = actor_finish_path_wait;
 }
 
-static void actor_finish_path_wait(struct Actor *obj)
+static void actor_finish_path_wait(Actor *obj)
 {
     path_step(obj);
     if (obj->arrived)
@@ -307,7 +307,7 @@ static void actor_finish_path_wait(struct Actor *obj)
 }
 
 /* The same with a crouch before it. */
-void hero_crouch_and_jump(struct Actor *obj)
+void hero_crouch_and_jump(Actor *obj)
 {
     if (obj->side == SIDE_HERO || obj->side == SIDE_ENEMY)
     {
@@ -323,7 +323,7 @@ void hero_crouch_and_jump(struct Actor *obj)
     obj->state = hero_crouch_release;
 }
 
-static void hero_crouch_release(struct Actor *obj)
+static void hero_crouch_release(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -342,7 +342,7 @@ static void hero_crouch_release(struct Actor *obj)
 }
 
 /* A hero jumps along its path; the state it has comes back after the landing. */
-void hero_jump(struct Actor *obj)
+void hero_jump(Actor *obj)
 {
     if (obj->side == SIDE_HERO || obj->side == SIDE_ENEMY)
     {
@@ -357,7 +357,7 @@ void hero_jump(struct Actor *obj)
     obj->state = hero_jump_wait_landing;
 }
 
-static void hero_jump_landed(struct Actor *obj)
+static void hero_jump_landed(Actor *obj)
 {
     /* A hero whose move along a path is done stands, and the state it had before comes back. */
     if (obj->arrived)
@@ -375,7 +375,7 @@ static void hero_jump_landed(struct Actor *obj)
 }
 
 /* Advances only the progress; returns 0 and marks the move as done at the end. */
-bool path_advance_flagged(struct Actor *obj)
+bool path_advance_flagged(Actor *obj)
 {
     s32 next = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
 
@@ -389,7 +389,7 @@ bool path_advance_flagged(struct Actor *obj)
 }
 
 /* Sets a path from the current position to (toX, toY, toH), in pixels. */
-void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
+void path_set_end(Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 {
     obj->targetX = (toX << 16) | ((obj->baseX / ONE_PIXEL) & 0xFFFF);
     obj->targetY = (toY << 16) | ((obj->baseY / ONE_PIXEL) & 0xFFFF);
@@ -402,14 +402,14 @@ void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 }
 
 /* Makes the path a jump up to the height `peak` (pixels), at `speed` (24.8 pixels a frame). */
-void path_set_jump(struct Actor *obj, s32 speed, s32 peak)
+void path_set_jump(Actor *obj, s32 speed, s32 peak)
 {
     obj->set_peak(peak);
     path_set_jump_speed(obj, speed);
 }
 
 /* Advances only the progress; returns 0 at the end. */
-bool path_advance(struct Actor *obj)
+bool path_advance(Actor *obj)
 {
     obj->progress += obj->motionStart * obj->motionSpeed / 256;
     if (obj->progress < PATH_END)
@@ -418,7 +418,7 @@ bool path_advance(struct Actor *obj)
 }
 
 /* Makes the path take `frames` frames. */
-void path_set_frames(struct Actor *obj, s32 frames)
+void path_set_frames(Actor *obj, s32 frames)
 {
     if (frames != 0)
     {

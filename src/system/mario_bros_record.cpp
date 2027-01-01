@@ -12,8 +12,8 @@
  * default. Returns whether all is well. */
 bool save_mario_bros_record(void)
 {
-    struct ScoreRecord *record;
-    struct ScoreRecord *fresh;
+    ScoreRecord *record;
+    ScoreRecord *fresh;
     u32 score;
     u8 phase;
     u32 changed;

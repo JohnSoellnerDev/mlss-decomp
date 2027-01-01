@@ -20,7 +20,7 @@ enum EmoteKind
 /* One such bubble (Emotes::show, Emotes::place) */
 struct Emote
 {
-    struct Sprite *sprite;
+    Sprite *sprite;
     u16 baseX; /* screen position the script asked for */
     u16 baseY;
     u16 offsetX; /* added to it: the followed object's position, or 0 */
@@ -41,7 +41,7 @@ struct Emote
 class Emotes
 {
 public:
-    struct Emote *entries; /* EMOTE_COUNT of them */
+    Emote *entries; /* EMOTE_COUNT of them */
 
     Emotes();
     ~Emotes();
@@ -55,7 +55,7 @@ public:
 class BattleEmotes
 {
 public:
-    struct Emote *entries; /* EMOTE_COUNT of them */
+    Emote *entries; /* EMOTE_COUNT of them */
 
     BattleEmotes();
     ~BattleEmotes();

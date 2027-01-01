@@ -31,7 +31,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
 {
     if (!line_window_start(window, windowArg))
     {
-        points = (struct Vec2 *)-1;
+        points = (Vec2 *)-1;
         delete this;
         return;
     }
@@ -47,7 +47,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
     case WIPE_STAR_OPEN:
     case WIPE_STAR_CLOSE:
         vertexCount = 10;
-        points = heap_alloc_block(1, 10 * sizeof(struct Vec2), "yWtn");
+        points = heap_alloc_block(1, 10 * sizeof(Vec2), "yWtn");
         time.left = duration;
         run();
         break;
@@ -55,7 +55,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
     case WIPE_CROSS_OPEN:
     case WIPE_CROSS_CLOSE:
         vertexCount = 8;
-        points = heap_alloc_block(1, 8 * sizeof(struct Vec2), "yWtn");
+        points = heap_alloc_block(1, 8 * sizeof(Vec2), "yWtn");
         time.left = duration;
 
         points[1].x = SCREEN_WIDTH / 2 * ONE_PIXEL;
@@ -73,7 +73,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
     case WIPE_DIAGONAL_OPEN:
     case WIPE_DIAGONAL_CLOSE:
         vertexCount = 8;
-        points = heap_alloc_block(1, 8 * sizeof(struct Vec2), "yWtn");
+        points = heap_alloc_block(1, 8 * sizeof(Vec2), "yWtn");
         time.left = duration;
 
         points[0].x = 0;
@@ -95,7 +95,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
     case WIPE_SWEEP_OPEN:
     case WIPE_SWEEP_CLOSE:
         vertexCount = 4;
-        points = heap_alloc_block(1, 4 * sizeof(struct Vec2), "yWtn");
+        points = heap_alloc_block(1, 4 * sizeof(Vec2), "yWtn");
         time.left = duration;
 
         points[0].x = 0;
@@ -111,7 +111,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
     case WIPE_SPIN_OPEN:
     case WIPE_SPIN_CLOSE:
         vertexCount = 4;
-        points = heap_alloc_block(1, 4 * sizeof(struct Vec2), "yWtn");
+        points = heap_alloc_block(1, 4 * sizeof(Vec2), "yWtn");
 
     case WIPE_ROUND_OPEN:
     case WIPE_ROUND_CLOSE:
@@ -126,7 +126,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
     case WIPE_FUNCTION_BACKWARDS:
     case WIPE_FUNCTION:
         vertexCount = ((WipeCountFn *)this->shape)(-1);
-        points = heap_alloc_block(1, vertexCount * sizeof(struct Vec2), "yWtn");
+        points = heap_alloc_block(1, vertexCount * sizeof(Vec2), "yWtn");
         time.left = duration;
         run();
         break;
@@ -137,7 +137,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
 WipeTask::~WipeTask()
 {
     /* ~WipeTask() for the functions of this file */
-    if (points != (struct Vec2 *)-1)
+    if (points != (Vec2 *)-1)
     {
         line_window_stop();
         if (points != NULL)
@@ -212,7 +212,7 @@ void WipeTask::run()
     {
         s32 frames;
         s32 x, y;
-        struct Vec2 *verts;
+        Vec2 *verts;
 
         if (kind == WIPE_CROSS_OPEN)
             frames = time.left;
@@ -241,7 +241,7 @@ void WipeTask::run()
     {
         s32 frames;
         s32 x, y;
-        struct Vec2 *verts;
+        Vec2 *verts;
 
         if (kind == WIPE_DIAGONAL_OPEN)
             frames = time.left;
@@ -266,7 +266,7 @@ void WipeTask::run()
     {
         s32 frames;
         u32 angle;
-        struct Vec2 *verts;
+        Vec2 *verts;
 
         if (kind == WIPE_SWEEP_OPEN)
             frames = time.left;
@@ -363,7 +363,7 @@ void WipeTask::run()
         s32 centerX = SCREEN_WIDTH / 2;
         s32 centerY = SCREEN_HEIGHT / 2;
         s32 size = WIPE_FULL_RADIUS;
-        struct WipeCircle *circle = shape;
+        WipeCircle *circle = shape;
         s32 frames;
         s32 radiusX, radiusY;
 
@@ -390,7 +390,7 @@ void WipeTask::run()
     {
         s32 frames;
         s16 *coords;
-        struct Vec2 *verts;
+        Vec2 *verts;
 
         if (kind == WIPE_FUNCTION_BACKWARDS)
             frames = time.left;

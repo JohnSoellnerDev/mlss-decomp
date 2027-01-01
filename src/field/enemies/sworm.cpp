@@ -27,18 +27,18 @@ enum SwormAnim /* one for each side, but the sand */
     SWORM_ANIM_SAND = 12 /* moves where it is going to come out */
 };
 
-static void hoverer_enter_wander(struct Room *room, struct Enemy *enemy);
-static void hoverer_wait(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void hoverer_leave(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void sworm_try_appear(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void sworm_rise(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void sworm_stand(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void sworm_sink(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void sworm_enter_hidden(struct Room *room, struct Enemy *enemy);
+static void hoverer_enter_wander(Room *room, Enemy *enemy);
+static void hoverer_wait(Room *room, Enemy *enemy, EnemySteps *steps);
+static void hoverer_leave(Room *room, Enemy *enemy, EnemySteps *steps);
+static void sworm_try_appear(Room *room, Enemy *enemy, EnemySteps *steps);
+static void sworm_rise(Room *room, Enemy *enemy, EnemySteps *steps);
+static void sworm_stand(Room *room, Enemy *enemy, EnemySteps *steps);
+static void sworm_sink(Room *room, Enemy *enemy, EnemySteps *steps);
+static void sworm_enter_hidden(Room *room, Enemy *enemy);
 
 /* Unused enemy that hovers, looks for a bro around it and drifts away upwards. The box is built in 24.8
  * fixed point but compared in pixels, so it can not work. */
-void hoverer_look(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+void hoverer_look(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s16 box[BOX_SIZE];
     u8 broIndex;
@@ -49,7 +49,7 @@ void hoverer_look(struct Room *room, struct Enemy *enemy, struct EnemySteps *ste
     }
     else
     {
-        struct FieldObj *bro = *(room->entries + broIndex);
+        FieldObj *bro = *(room->entries + broIndex);
 
         CpuFill16(0, box, sizeof(box));
         box[BOX_LEFT] = enemy->posX - 2 * ONE_CELL;
@@ -73,13 +73,13 @@ void hoverer_look(struct Room *room, struct Enemy *enemy, struct EnemySteps *ste
     }
 }
 
-void hoverer_start(struct Room *room, struct Enemy *enemy)
+void hoverer_start(Room *room, Enemy *enemy)
 {
     enemy->moveStopsAtObjs = 1;
     hoverer_enter_wander(room, enemy);
 }
 
-static void hoverer_enter_wander(struct Room *room, struct Enemy *enemy)
+static void hoverer_enter_wander(Room *room, Enemy *enemy)
 {
     enemy_load_packed_wander(enemy, 0);
     enemy_load_bob(enemy, 11);
@@ -92,7 +92,7 @@ static void hoverer_enter_wander(struct Room *room, struct Enemy *enemy)
 }
 
 /* Waits, then drifts away. */
-static void hoverer_wait(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void hoverer_wait(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (--enemy->ai.timer == 0)
     {
@@ -101,20 +101,20 @@ static void hoverer_wait(struct Room *room, struct Enemy *enemy, struct EnemySte
     }
 }
 
-static void hoverer_leave(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void hoverer_leave(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy->posY -= 0x40;
 }
 
 /* Waits in the ground until the active bro is in its zone. */
-static void sworm_wait_hidden(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void sworm_wait_hidden(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s16 *edge = enemy->ai.tables[AI_SENSOR];
     u8 broIndex;
 
     if (room->find_able_bro(&broIndex))
     {
-        struct FieldObj *bro = *(room->entries + broIndex);
+        FieldObj *bro = *(room->entries + broIndex);
         s16 box[BOX_SIZE];
 
         box[BOX_LEFT] = *edge * 16 + 8;
@@ -135,9 +135,9 @@ static void sworm_wait_hidden(struct Room *room, struct Enemy *enemy, struct Ene
 
 /* Picks a spot near the bro. If nothing is in the way there the Sworm turns to the bro and starts to rise,
  * else it tries again. */
-static void sworm_try_appear(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void sworm_try_appear(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
+    FieldObjAi *ai = &enemy->ai;
     u16 hitFlags;
     s32 floor;
     s32 underside;
@@ -194,14 +194,14 @@ static void sworm_try_appear(struct Room *room, struct Enemy *enemy, struct Enem
 }
 
 /* Rises from the ground facing the bro. */
-static void sworm_rise(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void sworm_rise(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct Sprite *sprite = enemy->sprite;
+    Sprite *sprite = enemy->sprite;
 
     if (sprite->animDone)
     {
-        struct FieldObjAi *ai = &enemy->ai;
-        struct FieldObj *bro = room->entry_or_bro(ROOM_ACTIVE_BRO);
+        FieldObjAi *ai = &enemy->ai;
+        FieldObj *bro = room->entry_or_bro(ROOM_ACTIVE_BRO);
 
         enemy->dir =
             ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
@@ -223,9 +223,9 @@ static void sworm_rise(struct Room *room, struct Enemy *enemy, struct EnemySteps
 }
 
 /* Stands for one of the four hold times with its hitbox at full height, then sinks. */
-static void sworm_stand(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void sworm_stand(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct Sprite *sprite = enemy->sprite;
+    Sprite *sprite = enemy->sprite;
 
     if (enemy->ai.timer == 0)
     {
@@ -264,7 +264,7 @@ static void sworm_stand(struct Room *room, struct Enemy *enemy, struct EnemyStep
 }
 
 /* Sinks into the ground; its hitbox shrinks along. */
-static void sworm_sink(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void sworm_sink(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (enemy->sprite->animDone)
     {
@@ -299,7 +299,7 @@ static void sworm_sink(struct Room *room, struct Enemy *enemy, struct EnemySteps
 }
 
 /* Behaviour 16: a Sworm. */
-void sworm_start(struct Room *room, struct Enemy *enemy)
+void sworm_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 0;
     enemy->allowsActions = 0;
@@ -312,7 +312,7 @@ void sworm_start(struct Room *room, struct Enemy *enemy)
     sworm_enter_hidden(room, enemy);
 }
 
-static void sworm_enter_hidden(struct Room *room, struct Enemy *enemy)
+static void sworm_enter_hidden(Room *room, Enemy *enemy)
 {
     enemy_load_packed_wander(enemy, 0);
     sworm_load_orbit(enemy, 9);

@@ -89,24 +89,24 @@ enum HermieEffect
 #define SPRITE_HERMIE_SHOT     0x4101 /* a pink ball */
 #define SE_HERMIE_CLAW_STRIKES 0x44
 
-static void hermie_slam_strike(struct Actor *obj);
-static void hermie_slam_start(struct Actor *obj);
-static void hermie_shot_aim(struct Actor *obj);
-static void hermie_shot_fly(struct Actor *obj);
-static void hermie_slam_raise(struct Actor *obj);
-static void hermie_slam_switch(struct Actor *obj);
-static void hermie_slam_follow_through(struct Actor *obj);
-static void hermie_slam_end(struct Actor *obj);
-static s32 hermie_claw_touch(struct Actor *obj, struct Actor *other, s32 face);
-static s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face);
-static void hermie_spit_start(struct Actor *obj);
-static void hermie_spit_open(struct Actor *obj);
-static void hermie_spit_next(struct Actor *obj);
-static void hermie_spit_wait(struct Actor *obj);
-static s32 hermie_shot_touch(struct Actor *obj, struct Actor *other, s32 face);
-static s32 hermie_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
+static void hermie_slam_strike(Actor *obj);
+static void hermie_slam_start(Actor *obj);
+static void hermie_shot_aim(Actor *obj);
+static void hermie_shot_fly(Actor *obj);
+static void hermie_slam_raise(Actor *obj);
+static void hermie_slam_switch(Actor *obj);
+static void hermie_slam_follow_through(Actor *obj);
+static void hermie_slam_end(Actor *obj);
+static s32 hermie_claw_touch(Actor *obj, Actor *other, s32 face);
+static s32 hermie_claw_hit_by_jump(Actor *obj, Actor *other, s32 face);
+static void hermie_spit_start(Actor *obj);
+static void hermie_spit_open(Actor *obj);
+static void hermie_spit_next(Actor *obj);
+static void hermie_spit_wait(Actor *obj);
+static s32 hermie_shot_touch(Actor *obj, Actor *other, s32 face);
+static s32 hermie_shot_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 
-static void hermie_slam_wait(struct Actor *obj)
+static void hermie_slam_wait(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -134,7 +134,7 @@ static void hermie_slam_wait(struct Actor *obj)
     }
 }
 
-static void hermie_slam_strike(struct Actor *obj)
+static void hermie_slam_strike(Actor *obj)
 {
     u32 hitbox;
 
@@ -165,7 +165,7 @@ static void hermie_slam_strike(struct Actor *obj)
 }
 
 /* The arguments: frames until the slam, the speed of its animation, and whether it switches claws first. */
-u32 hermie_slam(struct Actor *obj)
+u32 hermie_slam(Actor *obj)
 {
     /* What the attack does when its script gives it no arguments */
     if (obj->work[TURN_TIME] == 0 && obj->work[TURN_SPEED] == 0 && obj->work[TURN_ACTION] == 0)
@@ -181,7 +181,7 @@ u32 hermie_slam(struct Actor *obj)
     return 1;
 }
 
-u32 hermie_slam_other_claw(struct Actor *obj)
+u32 hermie_slam_other_claw(Actor *obj)
 {
     /* What the attack does when its script gives it no arguments */
     if (obj->work[TURN_TIME] == 0 && obj->work[TURN_SPEED] == 0 && obj->work[TURN_ACTION] == 0)
@@ -197,7 +197,7 @@ u32 hermie_slam_other_claw(struct Actor *obj)
     return 1;
 }
 
-static void hermie_slam_start(struct Actor *obj)
+static void hermie_slam_start(Actor *obj)
 {
     if (obj->work[TURN_SIDE] == CLAW_FAR)
         sprite_set_action(obj, HERMIE_FAR_CLAW_REACHES_OUT, SAME_SPRITE, 0);
@@ -207,13 +207,13 @@ static void hermie_slam_start(struct Actor *obj)
     obj->state = hermie_slam_raise;
 }
 
-static void hermie_spit_shoot(struct Actor *obj)
+static void hermie_spit_shoot(Actor *obj)
 {
-    struct Actor *shot;
+    Actor *shot;
 
     if (obj->sprite->animDone)
     {
-        struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+        ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
 
         if (gWorld->slots[SLOT_LUIGI]->body.side != SIDE_HERO && marioPart->body.side != SIDE_HERO)
         {
@@ -254,10 +254,10 @@ static void hermie_spit_shoot(struct Actor *obj)
 }
 
 /* Picks one of the heroes who are still up. */
-static void hermie_shot_aim(struct Actor *obj)
+static void hermie_shot_aim(Actor *obj)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 found = 0;
     s32 pick;
 
@@ -300,7 +300,7 @@ static void hermie_shot_aim(struct Actor *obj)
 }
 
 /* On a line through the hero, bobbing up and down. dh is 1 once it has appeared. */
-static void hermie_shot_fly(struct Actor *obj)
+static void hermie_shot_fly(Actor *obj)
 {
     s32 offsetY;
 
@@ -321,7 +321,7 @@ static void hermie_shot_fly(struct Actor *obj)
 }
 
 /* The arguments: how many shots (0: chosen by chance), their speed and the pause between them. */
-u32 hermie_spit(struct Actor *obj)
+u32 hermie_spit(Actor *obj)
 {
     s32 given = obj->work[SPIT_SHOTS];
 
@@ -336,7 +336,7 @@ u32 hermie_spit(struct Actor *obj)
     return 1;
 }
 
-static void hermie_slam_raise(struct Actor *obj)
+static void hermie_slam_raise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -352,7 +352,7 @@ static void hermie_slam_raise(struct Actor *obj)
 }
 
 /* Lowers the claw it has shown and takes the other one. */
-static void hermie_slam_switch(struct Actor *obj)
+static void hermie_slam_switch(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -364,7 +364,7 @@ static void hermie_slam_switch(struct Actor *obj)
     }
 }
 
-static void hermie_slam_follow_through(struct Actor *obj)
+static void hermie_slam_follow_through(Actor *obj)
 {
     u32 hitbox;
 
@@ -390,7 +390,7 @@ static void hermie_slam_follow_through(struct Actor *obj)
     }
 }
 
-static void hermie_slam_end(struct Actor *obj)
+static void hermie_slam_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -400,7 +400,7 @@ static void hermie_slam_end(struct Actor *obj)
     }
 }
 
-static s32 hermie_claw_touch(struct Actor *obj, struct Actor *other, s32 face)
+static s32 hermie_claw_touch(Actor *obj, Actor *other, s32 face)
 {
     obj->work[TURN_TIME] = 1;
     enemy_attack_hit(obj, other, FACE_UNKNOWN);
@@ -408,10 +408,10 @@ static s32 hermie_claw_touch(struct Actor *obj, struct Actor *other, s32 face)
 }
 
 /* The damage goes to the claw's own body. */
-static s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
+static s32 hermie_claw_hit_by_jump(Actor *obj, Actor *other, s32 face)
 {
-    struct ActorPart *part;
-    struct Actor *claw;
+    ActorPart *part;
+    Actor *claw;
     u32 contact = jump_contact_check(obj, other, face);
 
     if (contact != CONTACT_PARRIED)
@@ -428,7 +428,7 @@ static s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 f
     return CONTACT_PARRIED;
 }
 
-static void hermie_spit_start(struct Actor *obj)
+static void hermie_spit_start(Actor *obj)
 {
     sprite_set_action(obj, HERMIE_STANDS_STILL, SAME_SPRITE, 0);
     effect_spawn_at(EFFECT_HERMIE_SPIT_START, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -436,7 +436,7 @@ static void hermie_spit_start(struct Actor *obj)
     obj->state = hermie_spit_open;
 }
 
-static void hermie_spit_open(struct Actor *obj)
+static void hermie_spit_open(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -445,7 +445,7 @@ static void hermie_spit_open(struct Actor *obj)
     }
 }
 
-static void hermie_spit_next(struct Actor *obj)
+static void hermie_spit_next(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -462,7 +462,7 @@ static void hermie_spit_next(struct Actor *obj)
     }
 }
 
-static void hermie_spit_wait(struct Actor *obj)
+static void hermie_spit_wait(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -471,7 +471,7 @@ static void hermie_spit_wait(struct Actor *obj)
     }
 }
 
-static s32 hermie_shot_touch(struct Actor *obj, struct Actor *other, s32 face)
+static s32 hermie_shot_touch(Actor *obj, Actor *other, s32 face)
 {
     effect_spawn_at(EFFECT_HERMIE_SHOT_HITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
@@ -481,7 +481,7 @@ static s32 hermie_shot_touch(struct Actor *obj, struct Actor *other, s32 face)
     return 0;
 }
 
-static s32 hermie_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 hermie_shot_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     /* A hammer breaks the shot. Returns what hammer_contact_check does. */
     u32 contact = hammer_contact_check(obj, partner, face);

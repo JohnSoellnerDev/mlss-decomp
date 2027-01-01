@@ -5,8 +5,8 @@
 
 struct Actor;
 
-u32 sworm_ambush(struct Actor *obj);
-u32 sworm_bite(struct Actor *obj);
-u32 sworm_random(struct Actor *obj);
+u32 sworm_ambush(Actor *obj);
+u32 sworm_bite(Actor *obj);
+u32 sworm_random(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_SWORM_H */

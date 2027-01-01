@@ -34,8 +34,8 @@
 #define ROPE_COLOR_DARK  2
 #define ROPE_COLOR_LIGHT 3
 
-struct MiniObj;
-struct Scroller;
+class MiniObj;
+class Scroller;
 extern const u8 gBorderFlagPlaceScript[];
 extern const u8 gBorderPolePlaceScript[];
 extern const u8 gBorderFireworksHideScript[];
@@ -132,9 +132,9 @@ void BorderBro::draw(s32 ropeY)
 }
 
 /* Shows a turner: the animation for what he does and where he faces, behind the rope or in front of it. */
-static void border_turner_draw(struct MiniObj *turner)
+static void border_turner_draw(MiniObj *turner)
 {
-    struct Sprite *sprite;
+    Sprite *sprite;
     const u8 *directionAnims;
 
     if (turner->anim != turner->prevAnim || turner->frame != turner->prevFrame)
@@ -202,7 +202,7 @@ Rope::~Rope()
 /* Moves the rope by a frame. */
 void Rope::step()
 {
-    ((void (*)(struct Rope *))(code + ((u8 *)rope_move - (u8 *)rope_routines)))(this);
+    ((void (*)(Rope *))(code + ((u8 *)rope_move - (u8 *)rope_routines)))(this);
 }
 
 /* Whether the rope comes within dist of the point (x, y, z) */
@@ -214,7 +214,7 @@ bool Rope::touches(u32 x, u32 y, u32 z, u32 dist)
     point[0] = x;
     point[1] = y;
     point[2] = z;
-    hit = ((u32 (*)(struct Rope *, u32 *, u32))(code + ((u8 *)rope_stop_points_near - (u8 *)rope_routines)))(
+    hit = ((u32 (*)(Rope *, u32 *, u32))(code + ((u8 *)rope_stop_points_near - (u8 *)rope_routines)))(
               this, point, dist * dist) != 0;
     return hit;
 }
@@ -242,7 +242,7 @@ s32 Rope::middle_z()
 }
 
 /* Makes the flagpole with its flag, the fireworks and the score. */
-BorderFlagpole::BorderFlagpole(struct MiniObjList *list)
+BorderFlagpole::BorderFlagpole(MiniObjList *list)
 {
     flag = new (0, "F_FL", 0) MiniObj(BORDER_OBJ_FLAG);
     list->append(flag);
@@ -277,7 +277,7 @@ BorderEmote::BorderEmote(u32 anim, u32 x, u32 y, u32 z) : MiniObj(BORDER_OBJ_EMO
 BorderEmote::~BorderEmote() {}
 
 /* One frame of an emote: it goes once its animation is over and its time is up. */
-void border_emote_step(struct MiniObj *emote, struct MiniObjList *list)
+void border_emote_step(MiniObj *emote, MiniObjList *list)
 {
     emote->run_script();
     if (emote->sprite->hold)
@@ -446,8 +446,8 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
     endZ = turners[1]->pos.z;
     for (i = 0; i < ROPE_POINTS; i++)
     {
-        struct Rope *rope = this->rope;
-        struct MiniObj *turner = turners[0];
+        Rope *rope = this->rope;
+        MiniObj *turner = turners[0];
         s32 y;
 
         rope->points[i].x = (endX - startX) * i / (ROPE_POINTS - 1) + startX;
@@ -545,8 +545,8 @@ void BorderJump::step_objs()
     s32 ropeX;
     s32 ropeZ;
     s32 i;
-    struct MiniObj *node;
-    struct MiniObj *next;
+    MiniObj *node;
+    MiniObj *next;
 
     ropeX = rope->middle_x();
     ropeZ = rope->middle_z();
@@ -554,7 +554,7 @@ void BorderJump::step_objs()
 
     for (i = 0; i < 2; i++)
     {
-        struct MiniObj *turner = turners[i];
+        MiniObj *turner = turners[i];
 
         turner->keep_frame();
         if (flags & BORDER_JUMP_FACE_ROPE)
@@ -568,7 +568,7 @@ void BorderJump::step_objs()
 
     for (i = 0; i < 2; i++)
     {
-        struct BorderBro *bro = bros[i];
+        BorderBro *bro = bros[i];
 
         bro->keep_frame();
         if (flags & BORDER_JUMP_FACE_ROPE)
@@ -589,7 +589,7 @@ void BorderJump::step_objs()
 
         if (flags & BORDER_JUMP_JUMP_INPUT)
         {
-            struct KeyRecord *keys = &gSys.keys[0];
+            KeyRecord *keys = &gSys.keys[0];
 
             if ((((keys->pressed & A_BUTTON) && i == 0) || ((keys->pressed & B_BUTTON) && i == 1)) &&
                 bro->is_done())
@@ -616,8 +616,8 @@ void BorderJump::step_objs()
             break;
         case BORDER_OBJ_EMOTE:
 
-            struct MiniObj *emote = node;
-            struct MiniObjList *list = objs;
+            MiniObj *emote = node;
+            MiniObjList *list = objs;
             border_emote_step(emote, list);
 
             break;
@@ -657,9 +657,9 @@ void BorderJump::start_turners(const void *script0, const void *script1)
 void BorderJump::menu()
 {
     s32 i;
-    struct DialogSpot spot0;
+    DialogSpot spot0;
     u32 flags0;
-    struct DialogSpot spot1;
+    DialogSpot spot1;
     u32 flags1;
 
     step_objs();
@@ -967,9 +967,9 @@ void BorderJump::menu()
  * they make it. */
 void BorderJump::tutorial()
 {
-    struct KeyRecord *keys = &gSys.keys[0];
-    struct DialogSpot spot0;
-    struct DialogSpot spot1;
+    KeyRecord *keys = &gSys.keys[0];
+    DialogSpot spot0;
+    DialogSpot spot1;
 
     step_objs();
     spot0.x = turners[0]->sprite->x;
@@ -1257,8 +1257,8 @@ void BorderJump::tutorial()
  * question whether to try again, and back to the menu. */
 void BorderJump::play()
 {
-    struct DialogSpot spot0;
-    struct DialogSpot spot1;
+    DialogSpot spot0;
+    DialogSpot spot1;
 
     spot0.x = turners[0]->sprite->x;
     spot0.y = turners[0]->sprite->y - 24;
@@ -1522,7 +1522,7 @@ void BorderJump::move_rope()
         s32 x1 = turners[0]->pos.x;
         s32 y1 = turners[0]->pos.y + turners[0]->jumpY;
         s32 z1 = turners[0]->pos.z;
-        struct Rope *rope = this->rope;
+        Rope *rope = this->rope;
 
         y1 -= ROPE_HAND_HEIGHT;
         rope->points[0].x = x1;
@@ -1543,7 +1543,7 @@ void BorderJump::move_rope()
 }
 
 /* Turns somebody towards a point. */
-void BorderJump::face(struct MiniObj *obj, s32 x, s32 z)
+void BorderJump::face(MiniObj *obj, s32 x, s32 z)
 {
     u32 angle = arc_tan2((obj->pos.x - x) >> 8, (obj->pos.z - z) >> 8);
     u32 sector = (angle + FULL_TURN / 16) >> 13;
@@ -1554,12 +1554,12 @@ void BorderJump::face(struct MiniObj *obj, s32 x, s32 z)
 /* Draws the rope and its shadow on the canvas, with the middle of the rope in the middle of the canvas. */
 void BorderJump::draw_rope()
 {
-    struct Rope *rope;
+    Rope *rope;
     s32 camY;
     s32 x;
     s32 y;
     s32 i;
-    struct Vec2 line[2];
+    Vec2 line[2];
 
     camY = view->y;
 
@@ -1581,7 +1581,7 @@ void BorderJump::draw_rope()
 
         for (i = 0; i < ROPE_POINTS - 1; i++)
         {
-            struct Rope *rope = this->rope;
+            Rope *rope = this->rope;
 
             line[0].x = x + (rope->points[i].x >> 8);
             line[0].y = ((rope->points[i].z - camY) >> 8) + y;
@@ -1592,7 +1592,7 @@ void BorderJump::draw_rope()
 
         for (i = 0; i < ROPE_POINTS - 1; i++)
         {
-            struct Rope *rope = this->rope;
+            Rope *rope = this->rope;
 
             line[0].x = x + (rope->points[i].x >> 8);
             line[0].y = ((rope->points[i].y + rope->points[i].z - camY) >> 8) + y;
@@ -1608,7 +1608,7 @@ void BorderJump::draw_rope()
 /* Draws the sprites of the frame, then the rope. */
 void BorderDrawTask::run()
 {
-    struct BorderJump *game = (struct BorderJump *)parent;
+    BorderJump *game = (BorderJump *)parent;
 
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));

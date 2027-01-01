@@ -24,7 +24,7 @@ struct DispEntry
     s16 tiles : 14;
     u16 srcOffset; /* where in the unpacked data the copy starts */
     void *dst;
-    struct UnpackJob job;
+    UnpackJob job;
 };
 
 /* DispEntry.mode */
@@ -63,7 +63,7 @@ struct LevelUpStats
 
 union LevelUpStatList
 {
-    struct LevelUpStats stat;
+    LevelUpStats stat;
     u16 list[6];
 };
 
@@ -72,16 +72,16 @@ union LevelUpStatList
 /* gWorkBuf: the memory of a battle besides struct World */
 struct BattleWork
 {
-    struct ActorPart parts[8];          /* World.slots */
-    struct Actor fixedObjs[8];          /* taken by number: the slots 8-15 of the scripts */
-    struct Actor objPool[16];           /* actor_spawn */
-    struct TaskNode tasks[72];          /* World.taskFree */
-    struct SpriteNode spriteNodes[128]; /* World.nodePool, also the number popups */
-    struct DrawNode drawNodes[16];      /* World.nodeFree */
+    ActorPart parts[8];          /* World.slots */
+    Actor fixedObjs[8];          /* taken by number: the slots 8-15 of the scripts */
+    Actor objPool[16];           /* actor_spawn */
+    TaskNode tasks[72];          /* World.taskFree */
+    SpriteNode spriteNodes[128]; /* World.nodePool, also the number popups */
+    DrawNode drawNodes[16];      /* World.nodeFree */
 
-    struct PartTemplate templates[6]; /* of the enemies in World.slots 0-5 */
-    struct BlockListEntry blocks[48];
-    struct DispEntry uploads[16];
+    PartTemplate templates[6]; /* of the enemies in World.slots 0-5 */
+    BlockListEntry blocks[48];
+    DispEntry uploads[16];
     u16 oamRows[64][5]; /* y, attr0, x, attr1 with the layer bits, tile */
     u16 frameLists[0x44];
     u16 savedPalettes[32][16];
@@ -99,26 +99,26 @@ struct BattleWork
         } tiles;
     } lines;
 
-    struct Vec3 points[32]; /* World.pointCount of them */
+    Vec3 points[32]; /* World.pointCount of them */
 
     s32 scratch[0x39A0 / 4]; /* for the flight, the tiles of World.tileBank and the map of the page turn */
 
     union
     {
-        union LevelUpStatList stats;
-        struct WipeCircle wipeCircle; /* of the game over wipe */
-    } before;                         /* the level-up */
+        LevelUpStatList stats;
+        WipeCircle wipeCircle; /* of the game over wipe */
+    } before;                  /* the level-up */
 
-    union LevelUpStatList after;
-    union LevelUpStatList gains;
+    LevelUpStatList after;
+    LevelUpStatList gains;
     u8 bonusDigits[BONUS_DIGIT_COUNT]; /* the bonus roulette */
     u16 beatenIds[4]; /* gPartTemplates index of each kind of enemy beaten (World.beatenKinds) */
     u8 beatenCounts[4];
-    u8 rewardCounts[4];                    /* of each item won */
-    u16 rewards[4];                        /* World.iconCount of them: kind << 7 | index, sorted */
-    void (*savedState)(struct TaskNode *); /* the battle state to go back to */
+    u8 rewardCounts[4];             /* of each item won */
+    u16 rewards[4];                 /* World.iconCount of them: kind << 7 | index, sorted */
+    void (*savedState)(TaskNode *); /* the battle state to go back to */
 };
 
-extern struct BattleWork *gWorkBuf;
+extern BattleWork *gWorkBuf;
 
 #endif /* GUARD_STRUCT_BATTLE_WORK_H */

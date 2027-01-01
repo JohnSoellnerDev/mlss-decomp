@@ -3,6 +3,6 @@
 
 #include "global.h"
 
-struct WipeTask;
+class WipeTask;
 
 #endif /* GUARD_GFX_SCREEN_WIPE_H */

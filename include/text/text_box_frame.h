@@ -4,6 +4,6 @@
 #include "global.h"
 
 struct TextBox;
-struct TextLayer;
+class TextLayer;
 
 #endif /* GUARD_TEXT_TEXT_BOX_FRAME_H */

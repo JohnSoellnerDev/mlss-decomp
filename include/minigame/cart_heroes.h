@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct CartObj;
-struct TileRing;
+class CartObj;
+class TileRing;
 struct Vec2;
 
 #define SOUND_CART_LANDING 0x38

@@ -73,27 +73,27 @@ enum SandFishHitbox
     HITBOX_SHARKBONE_JAWS = 0x1485
 };
 
-static void sand_cheep_leap_fly(struct Actor *obj);
-static void sand_fish_start(struct Actor *obj);
-static void sand_fish_arrive(struct Actor *obj);
-static void sand_cheep_leap_land(struct Actor *obj);
-static void sand_cheep_leap_sink(struct Actor *obj);
-static void sand_cheep_leap_swim_off(struct Actor *obj);
-static void sharkbone_bite_open(struct Actor *obj);
-static void sharkbone_bite_snap(struct Actor *obj);
-static void sharkbone_bite_hold(struct Actor *obj);
-static void sharkbone_bite_close(struct Actor *obj);
-static void sharkbone_bite_end(struct Actor *obj);
-static s32 sharkbone_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
-static void sharkbone_hit_wait(struct Actor *obj);
-static s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void sand_cheep_hit_wait(struct Actor *obj);
+static void sand_cheep_leap_fly(Actor *obj);
+static void sand_fish_start(Actor *obj);
+static void sand_fish_arrive(Actor *obj);
+static void sand_cheep_leap_land(Actor *obj);
+static void sand_cheep_leap_sink(Actor *obj);
+static void sand_cheep_leap_swim_off(Actor *obj);
+static void sharkbone_bite_open(Actor *obj);
+static void sharkbone_bite_snap(Actor *obj);
+static void sharkbone_bite_hold(Actor *obj);
+static void sharkbone_bite_close(Actor *obj);
+static void sharkbone_bite_end(Actor *obj);
+static s32 sharkbone_hit_by_jump(Actor *obj, Actor *partner, s32 face);
+static void sharkbone_hit_wait(Actor *obj);
+static s32 sand_cheep_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void sand_cheep_hit_wait(Actor *obj);
 
-static void sand_fish_approach(struct Actor *obj)
+static void sand_fish_approach(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct Actor *target = obj->target;
+        Actor *target = obj->target;
 
         obj->targetX = target->part->homeX + 32 * ONE_PIXEL;
         obj->targetY = target->part->homeY + ONE_PIXEL;
@@ -115,9 +115,9 @@ static void sand_fish_approach(struct Actor *obj)
 }
 
 /* The leaping fish is an actor of its own; until it lands, the ripple waits off the screen. */
-static void sand_fish_emerge(struct Actor *obj)
+static void sand_fish_emerge(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
     s32 deltaX;
     s32 deltaY;
     s32 frames;
@@ -199,7 +199,7 @@ static void sand_fish_emerge(struct Actor *obj)
     }
 }
 
-static void sand_cheep_leap_fly(struct Actor *obj)
+static void sand_cheep_leap_fly(Actor *obj)
 {
     obj->sprite->rotation += obj->targetZ;
 
@@ -221,21 +221,21 @@ static void sand_cheep_leap_fly(struct Actor *obj)
     }
 }
 
-u32 sand_cheep_leap(struct Actor *obj)
+u32 sand_cheep_leap(Actor *obj)
 {
     obj->work[PICK_VARIANT] = SAND_FISH_CHEEP;
     obj->state = sand_fish_start;
     return 1;
 }
 
-u32 sharkbone_bite(struct Actor *obj)
+u32 sharkbone_bite(Actor *obj)
 {
     obj->work[PICK_VARIANT] = SAND_FISH_SHARKBONE;
     obj->state = sand_fish_start;
     return 1;
 }
 
-static void sand_fish_start(struct Actor *obj)
+static void sand_fish_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -244,7 +244,7 @@ static void sand_fish_start(struct Actor *obj)
     }
 }
 
-static void sand_fish_arrive(struct Actor *obj)
+static void sand_fish_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -253,7 +253,7 @@ static void sand_fish_arrive(struct Actor *obj)
     }
 }
 
-static void sand_cheep_leap_land(struct Actor *obj)
+static void sand_cheep_leap_land(Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -267,7 +267,7 @@ static void sand_cheep_leap_land(struct Actor *obj)
     }
 }
 
-static void sand_cheep_leap_sink(struct Actor *obj)
+static void sand_cheep_leap_sink(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -276,7 +276,7 @@ static void sand_cheep_leap_sink(struct Actor *obj)
     }
 }
 
-static void sand_cheep_leap_swim_off(struct Actor *obj)
+static void sand_cheep_leap_swim_off(Actor *obj)
 {
     obj->pos.x -= 2 * ONE_PIXEL;
     if (obj->pos.x / ONE_PIXEL < -32)
@@ -286,7 +286,7 @@ static void sand_cheep_leap_swim_off(struct Actor *obj)
     }
 }
 
-static void sharkbone_bite_open(struct Actor *obj)
+static void sharkbone_bite_open(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -296,7 +296,7 @@ static void sharkbone_bite_open(struct Actor *obj)
     }
 }
 
-static void sharkbone_bite_snap(struct Actor *obj)
+static void sharkbone_bite_snap(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -309,7 +309,7 @@ static void sharkbone_bite_snap(struct Actor *obj)
     }
 }
 
-static void sharkbone_bite_hold(struct Actor *obj)
+static void sharkbone_bite_hold(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -322,7 +322,7 @@ static void sharkbone_bite_hold(struct Actor *obj)
     }
 }
 
-static void sharkbone_bite_close(struct Actor *obj)
+static void sharkbone_bite_close(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -331,7 +331,7 @@ static void sharkbone_bite_close(struct Actor *obj)
     }
 }
 
-static void sharkbone_bite_end(struct Actor *obj)
+static void sharkbone_bite_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -340,7 +340,7 @@ static void sharkbone_bite_end(struct Actor *obj)
     }
 }
 
-static s32 sharkbone_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 sharkbone_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     u32 result = enemy_hit_by_jump(obj, partner, face);
 
@@ -353,7 +353,7 @@ static s32 sharkbone_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 f
     return result;
 }
 
-static void sharkbone_hit_wait(struct Actor *obj)
+static void sharkbone_hit_wait(Actor *obj)
 {
     if (--obj->targetX <= 0)
     {
@@ -364,7 +364,7 @@ static void sharkbone_hit_wait(struct Actor *obj)
     }
 }
 
-static s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 sand_cheep_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 status = hammer_contact_check(obj, partner, face);
 
@@ -381,11 +381,11 @@ static s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s3
 }
 
 /* Defeated, or it falls on along its arc. */
-static void sand_cheep_hit_wait(struct Actor *obj)
+static void sand_cheep_hit_wait(Actor *obj)
 {
     if (--obj->targetX <= 0)
     {
-        struct Actor *sub = &obj->part->body;
+        Actor *sub = &obj->part->body;
 
         sub->onEnd = actor_end_attack;
         sub->attack = obj->attack;

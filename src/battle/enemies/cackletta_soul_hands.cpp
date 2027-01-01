@@ -25,24 +25,24 @@
 
 extern const u32 gSoulBallSpeeds[];
 
-static void soul_hand_bro_lands(struct Actor *obj);
-static void soul_hand_bro_recovers(struct Actor *obj);
-static void soul_hand_partner_lands(struct Actor *obj);
-static s32 soul_ball_on_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static void soul_hands_raise(struct Actor *obj);
-static void soul_hands_vanish(struct Actor *obj);
-static void soul_hands_end(struct Actor *obj);
-static void soul_hand_wait(struct Actor *obj);
-static void soul_hand_arrive(struct Actor *obj);
-static void soul_hand_change_bro(struct Actor *obj);
-static void soul_hand_arrive_at_other(struct Actor *obj);
-static void soul_hand_get_ready(struct Actor *obj);
-static void soul_hand_aim(struct Actor *obj);
-static void soul_hand_strike_again(struct Actor *obj);
-static void soul_hand_come_home(struct Actor *obj);
+static void soul_hand_bro_lands(Actor *obj);
+static void soul_hand_bro_recovers(Actor *obj);
+static void soul_hand_partner_lands(Actor *obj);
+static s32 soul_ball_on_touch(Actor *obj, Actor *partner, s32 face);
+static void soul_hands_raise(Actor *obj);
+static void soul_hands_vanish(Actor *obj);
+static void soul_hands_end(Actor *obj);
+static void soul_hand_wait(Actor *obj);
+static void soul_hand_arrive(Actor *obj);
+static void soul_hand_change_bro(Actor *obj);
+static void soul_hand_arrive_at_other(Actor *obj);
+static void soul_hand_get_ready(Actor *obj);
+static void soul_hand_aim(Actor *obj);
+static void soul_hand_strike_again(Actor *obj);
+static void soul_hand_come_home(Actor *obj);
 
 /* State of the bro who was carried, or who carried the one that was caught. */
-void soul_hand_partner_falls(struct Actor *bro)
+void soul_hand_partner_falls(Actor *bro)
 {
     /* A bro who was caught flies back to his place. */
     sprite_set_action(bro, HERO_FLIP, bro->part->id == PART_ID_MARIO ? SPRITE_MARIO : SPRITE_LUIGI, 0);
@@ -55,7 +55,7 @@ void soul_hand_partner_falls(struct Actor *bro)
 }
 
 /* State of the bro who was caught. */
-void soul_hand_bro_falls(struct Actor *bro)
+void soul_hand_bro_falls(Actor *bro)
 {
     /* A bro who was caught flies back to his place. */
     sprite_set_action(bro, HERO_FLIP, bro->part->id == PART_ID_MARIO ? SPRITE_MARIO : SPRITE_LUIGI, 0);
@@ -68,9 +68,9 @@ void soul_hand_bro_falls(struct Actor *bro)
 }
 
 /* He is hurt now. When that has finished him, the hand goes home. */
-static void soul_hand_bro_lands(struct Actor *obj)
+static void soul_hand_bro_lands(Actor *obj)
 {
-    struct Actor *hand;
+    Actor *hand;
 
     if (path_step(obj) == 0)
     {
@@ -89,7 +89,7 @@ static void soul_hand_bro_lands(struct Actor *obj)
     }
 }
 
-static void soul_hand_bro_recovers(struct Actor *obj)
+static void soul_hand_bro_recovers(Actor *obj)
 {
     if (!obj->hold)
     {
@@ -98,7 +98,7 @@ static void soul_hand_bro_recovers(struct Actor *obj)
     }
 }
 
-static void soul_hand_partner_lands(struct Actor *obj)
+static void soul_hand_partner_lands(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -109,7 +109,7 @@ static void soul_hand_partner_lands(struct Actor *obj)
     }
 }
 
-void soul_ball_launch(struct Actor *obj)
+void soul_ball_launch(Actor *obj)
 {
     if (--obj->timer == 0)
     {
@@ -123,7 +123,7 @@ void soul_ball_launch(struct Actor *obj)
     }
 }
 
-static void soul_ball_burst(struct Actor *obj)
+static void soul_ball_burst(Actor *obj)
 {
     if (path_step(obj) == 0 || obj->sprite->animDone)
     {
@@ -133,7 +133,7 @@ static void soul_ball_burst(struct Actor *obj)
 }
 
 /* It flies on, but every bro it hits counts as a hit, too. */
-static s32 soul_ball_on_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 soul_ball_on_touch(Actor *obj, Actor *partner, s32 face)
 {
     u32 result = enemy_attack_hit(obj, partner, FACE_UNKNOWN);
 
@@ -155,10 +155,10 @@ static s32 soul_ball_on_touch(struct Actor *obj, struct Actor *partner, s32 face
 }
 
 /* Picks the bro and lets the heart (the part both arms hang on) raise the hands: enum SoulHands. */
-static void soul_hands_start(struct Actor *obj, s32 hands)
+static void soul_hands_start(Actor *obj, s32 hands)
 {
-    struct Actor *bro;
-    struct ActorPart *heart;
+    Actor *bro;
+    ActorPart *heart;
     if (obj->work[WORK_SOUL_HAND_CHANGES_BRO] != 0)
         bro = &gWorld->heroes[obj->target->part->id + 2]->body;
     else
@@ -174,28 +174,28 @@ static void soul_hands_start(struct Actor *obj, s32 hands)
     heart->body.state = soul_hands_raise;
 }
 
-u32 soul_hands_start_both(struct Actor *obj)
+u32 soul_hands_start_both(Actor *obj)
 {
     soul_hands_start(obj, SOUL_HANDS_BOTH);
 
     return 1;
 }
 
-u32 soul_hands_start_right(struct Actor *obj)
+u32 soul_hands_start_right(Actor *obj)
 {
     soul_hands_start(obj, SOUL_HAND_RIGHT);
 
     return 1;
 }
 
-u32 soul_hands_start_left(struct Actor *obj)
+u32 soul_hands_start_left(Actor *obj)
 {
     soul_hands_start(obj, SOUL_HAND_LEFT);
 
     return 1;
 }
 
-static void soul_hands_raise(struct Actor *obj)
+static void soul_hands_raise(Actor *obj)
 {
     sprite_set_action(obj, HEART_CALLS_HANDS, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -205,7 +205,7 @@ static void soul_hands_raise(struct Actor *obj)
     obj->state = soul_hands_appear;
 }
 
-u32 soul_ball_start(struct Actor *obj)
+u32 soul_ball_start(Actor *obj)
 {
     obj->state = soul_ball_charge;
     return 1;
@@ -213,10 +213,10 @@ u32 soul_ball_start(struct Actor *obj)
 
 /* The hands wait for each other after every step (savedState is the next one). When both have nothing left
  * to do, they vanish. */
-void soul_hands_sync(struct Actor *obj)
+void soul_hands_sync(Actor *obj)
 {
-    struct Actor *right;
-    struct Actor *left;
+    Actor *right;
+    Actor *left;
 
     right = &gWorld->slots[SLOT_RIGHT_HAND]->body;
     if (right->part->enemyState != 0)
@@ -237,9 +237,9 @@ void soul_hands_sync(struct Actor *obj)
                      : soul_hands_vanish;
 }
 
-static void soul_hands_vanish(struct Actor *obj)
+static void soul_hands_vanish(Actor *obj)
 {
-    struct Actor *arm;
+    Actor *arm;
 
     sprite_set_action(obj, HEART_DISMISSES_HANDS, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -257,7 +257,7 @@ static void soul_hands_vanish(struct Actor *obj)
     obj->state = soul_hands_end;
 }
 
-static void soul_hands_end(struct Actor *obj)
+static void soul_hands_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -268,11 +268,11 @@ static void soul_hands_end(struct Actor *obj)
     }
 }
 
-static void soul_hand_wait(struct Actor *obj) {}
+static void soul_hand_wait(Actor *obj) {}
 
-void soul_hand_fly_to_bro(struct Actor *obj)
+void soul_hand_fly_to_bro(Actor *obj)
 {
-    struct ActorPart *bro;
+    ActorPart *bro;
 
     obj->state = soul_hand_arrive;
 
@@ -287,16 +287,16 @@ void soul_hand_fly_to_bro(struct Actor *obj)
     play_sound(SE_APPARITION, -1);
 }
 
-static void soul_hand_arrive(struct Actor *obj)
+static void soul_hand_arrive(Actor *obj)
 {
     if (path_step(obj->child->child) == 0)
         obj->state =
             (obj->work[WORK_SOUL_HAND_CHANGES_BRO] != 0) ? soul_hand_change_bro : soul_hand_get_ready;
 }
 
-static void soul_hand_change_bro(struct Actor *obj)
+static void soul_hand_change_bro(Actor *obj)
 {
-    struct ActorPart *part;
+    ActorPart *part;
 
     obj->state = soul_hand_arrive_at_other;
     obj = obj->child->child;
@@ -307,7 +307,7 @@ static void soul_hand_change_bro(struct Actor *obj)
     path_set_speed(obj, 0x200);
 }
 
-static void soul_hand_arrive_at_other(struct Actor *obj)
+static void soul_hand_arrive_at_other(Actor *obj)
 {
     if (path_step(obj->child->child) == 0)
     {
@@ -317,13 +317,13 @@ static void soul_hand_arrive_at_other(struct Actor *obj)
     }
 }
 
-static void soul_hand_get_ready(struct Actor *obj)
+static void soul_hand_get_ready(Actor *obj)
 {
     soul_hand_aim(obj);
     obj->part->enemyState = 0;
 }
 
-static void soul_hand_aim(struct Actor *obj)
+static void soul_hand_aim(Actor *obj)
 {
     sprite_set_action(obj->child->child, SOUL_HAND_AIMS, SAME_SPRITE, 0);
     obj->timer = 32;
@@ -332,16 +332,16 @@ static void soul_hand_aim(struct Actor *obj)
     play_sound(SE_CHARGE_UP, -1);
 }
 
-void soul_hand_rest(struct Actor *obj)
+void soul_hand_rest(Actor *obj)
 {
     obj->part->enemyState = 0;
     obj->savedState = soul_hand_wait;
     obj->state = soul_hand_wait;
 }
 
-void soul_hand_strike_over(struct Actor *obj)
+void soul_hand_strike_over(Actor *obj)
 {
-    struct Actor *hand = obj->child->child;
+    Actor *hand = obj->child->child;
 
     if (hand->sprite->animDone)
     {
@@ -352,7 +352,7 @@ void soul_hand_strike_over(struct Actor *obj)
     }
 }
 
-static void soul_hand_strike_again(struct Actor *obj)
+static void soul_hand_strike_again(Actor *obj)
 {
     if (obj->child->child->sprite->animDone)
     {
@@ -361,9 +361,9 @@ static void soul_hand_strike_again(struct Actor *obj)
     }
 }
 
-void soul_hand_go_home(struct Actor *obj)
+void soul_hand_go_home(Actor *obj)
 {
-    struct Actor *hand = obj->child->child;
+    Actor *hand = obj->child->child;
 
     path_set_end(hand, hand->pos.vx, hand->pos.vy, hand->pos.vz, 0x100);
     path_set_speed(hand, 0x400);
@@ -373,7 +373,7 @@ void soul_hand_go_home(struct Actor *obj)
     obj->state = soul_hand_come_home;
 }
 
-static void soul_hand_come_home(struct Actor *obj)
+static void soul_hand_come_home(Actor *obj)
 {
     if (path_step(obj->child->child) == 0)
     {

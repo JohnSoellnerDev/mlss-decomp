@@ -61,33 +61,33 @@ enum LimboBroEffect
 #define HITBOX_LIMBO_BRO_FLIES 0x1830 /* row for actor_spawn_hitbox */
 #define ENEMY_LIMBO_BRO        0x3C /* ActorPart.id of the first kind; the fire of the other one is purple */
 
-static void limbo_bro_light_prepare(struct Actor *obj);
-static void limbo_bro_light_approach(struct Actor *obj);
-static void limbo_bro_light_bend(struct Actor *obj);
-static void limbo_bro_ram_come_back(struct Actor *obj);
-static void limbo_bro_light_fall(struct Actor *obj);
-static void limbo_bro_light_lie(struct Actor *obj);
-static void limbo_bro_light_get_up(struct Actor *obj);
-static void limbo_bro_light_arrive(struct Actor *obj);
-static void limbo_bro_light_reach_up(struct Actor *obj);
-static void limbo_bro_light_pull(struct Actor *obj);
-static void limbo_bro_ram_prepare(struct Actor *obj);
-static void limbo_bro_ram_approach(struct Actor *obj);
-static void limbo_bro_ram_bend(struct Actor *obj);
-static void limbo_bro_light_ignite(struct Actor *obj);
-static void limbo_bro_light_end(struct Actor *obj);
-static void limbo_bro_ram_fall(struct Actor *obj);
-static void limbo_bro_ram_lie(struct Actor *obj);
-static void limbo_bro_ram_get_up(struct Actor *obj);
-static void limbo_bro_ram_arrive(struct Actor *obj);
-static void limbo_bro_ram_wind_up(struct Actor *obj);
-static void limbo_bro_ram_straighten(struct Actor *obj);
-static void limbo_bro_ram_end(struct Actor *obj);
-static s32 limbo_bro_ram_on_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 contact_no_reaction(struct Actor *obj, struct Actor *partner, s32 face);
+static void limbo_bro_light_prepare(Actor *obj);
+static void limbo_bro_light_approach(Actor *obj);
+static void limbo_bro_light_bend(Actor *obj);
+static void limbo_bro_ram_come_back(Actor *obj);
+static void limbo_bro_light_fall(Actor *obj);
+static void limbo_bro_light_lie(Actor *obj);
+static void limbo_bro_light_get_up(Actor *obj);
+static void limbo_bro_light_arrive(Actor *obj);
+static void limbo_bro_light_reach_up(Actor *obj);
+static void limbo_bro_light_pull(Actor *obj);
+static void limbo_bro_ram_prepare(Actor *obj);
+static void limbo_bro_ram_approach(Actor *obj);
+static void limbo_bro_ram_bend(Actor *obj);
+static void limbo_bro_light_ignite(Actor *obj);
+static void limbo_bro_light_end(Actor *obj);
+static void limbo_bro_ram_fall(Actor *obj);
+static void limbo_bro_ram_lie(Actor *obj);
+static void limbo_bro_ram_get_up(Actor *obj);
+static void limbo_bro_ram_arrive(Actor *obj);
+static void limbo_bro_ram_wind_up(Actor *obj);
+static void limbo_bro_ram_straighten(Actor *obj);
+static void limbo_bro_ram_end(Actor *obj);
+static s32 limbo_bro_ram_on_hammer(Actor *obj, Actor *partner, s32 face);
+static s32 contact_no_reaction(Actor *obj, Actor *partner, s32 face);
 
 /* He limbos on to the end of the path. */
-static void limbo_bro_start_limbo(struct Actor *obj)
+static void limbo_bro_start_limbo(Actor *obj)
 {
     path_set_speed(obj, obj->work[LIMBO_SPEED]);
     sprite_set_action(obj, LIMBO_BRO_LIMBOS, SAME_SPRITE, 0);
@@ -96,11 +96,11 @@ static void limbo_bro_start_limbo(struct Actor *obj)
 }
 
 /* Where he falls over, his height is divided by 0x1000 instead of 0x100; it is 0 anyway. */
-static void limbo_bro_light_limbo(struct Actor *obj)
+static void limbo_bro_light_limbo(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct ActorPart *ownerPart = obj->target->part;
+        ActorPart *ownerPart = obj->target->part;
 
         obj->drawDepth = obj->target->drawDepth - 1;
 
@@ -121,11 +121,11 @@ static void limbo_bro_light_limbo(struct Actor *obj)
     }
 }
 
-static void limbo_bro_light_limbo_on(struct Actor *obj)
+static void limbo_bro_light_limbo_on(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct ActorPart *part = obj->target->part;
+        ActorPart *part = obj->target->part;
 
         path_set_end(obj, part->homeX / ONE_PIXEL + 34, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL,
                      0x100);
@@ -136,12 +136,12 @@ static void limbo_bro_light_limbo_on(struct Actor *obj)
 }
 
 /* The fire comes up under the bro before it can hurt him. */
-static void limbo_bro_light_appear(struct Actor *obj)
+static void limbo_bro_light_appear(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct Actor *target;
-        struct Actor *child;
+        Actor *target;
+        Actor *child;
         s32 partKind;
         u32 fireSprite;
 
@@ -168,16 +168,16 @@ static void limbo_bro_light_appear(struct Actor *obj)
 }
 
 /* While the fire burns it hurts the bro whenever he is on the ground. */
-static void limbo_bro_light_burn(struct Actor *obj)
+static void limbo_bro_light_burn(Actor *obj)
 {
-    struct Actor *target = obj->target;
+    Actor *target = obj->target;
 
     if (!target->hurt && target->pos.z == 0)
         enemy_attack_hit(obj, target, FACE_UNKNOWN);
     if (!path_advance(obj))
     {
-        struct Actor *child = obj->child;
-        struct ActorPart *part;
+        Actor *child = obj->child;
+        ActorPart *part;
         u32 effectId;
         s32 kind;
 
@@ -202,13 +202,13 @@ static void limbo_bro_light_burn(struct Actor *obj)
 
 /* Limbo Bro limbos up to the bro and lights a fire under him with the torch: the bro has to jump. The way
  * there is the one of limbo_bro_ram_*. */
-u32 limbo_bro_light_start(struct Actor *obj)
+u32 limbo_bro_light_start(Actor *obj)
 {
     obj->state = limbo_bro_light_prepare;
     return 1;
 }
 
-static void limbo_bro_light_prepare(struct Actor *obj)
+static void limbo_bro_light_prepare(Actor *obj)
 {
     sprite_set_action(obj, LIMBO_BRO_SWINGS_TORCH, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -216,11 +216,11 @@ static void limbo_bro_light_prepare(struct Actor *obj)
     obj->state = limbo_bro_light_approach;
 }
 
-static void limbo_bro_light_approach(struct Actor *obj)
+static void limbo_bro_light_approach(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct ActorPart *part = obj->target->part;
+        ActorPart *part = obj->target->part;
 
         path_set_end(obj, part->homeX / ONE_PIXEL + 68, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL,
                      0x100);
@@ -232,7 +232,7 @@ static void limbo_bro_light_approach(struct Actor *obj)
     }
 }
 
-static void limbo_bro_light_bend(struct Actor *obj)
+static void limbo_bro_light_bend(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -245,11 +245,11 @@ static void limbo_bro_light_bend(struct Actor *obj)
 }
 
 /* He stops for a fall 42 pixels before the bro, or right before him (34 pixels). */
-static void limbo_bro_ram_limbo(struct Actor *obj)
+static void limbo_bro_ram_limbo(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct ActorPart *ownerPart = obj->target->part;
+        ActorPart *ownerPart = obj->target->part;
 
         obj->drawDepth = obj->target->drawDepth - 1;
 
@@ -272,11 +272,11 @@ static void limbo_bro_ram_limbo(struct Actor *obj)
     }
 }
 
-static void limbo_bro_ram_limbo_on(struct Actor *obj)
+static void limbo_bro_ram_limbo_on(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct ActorPart *ownerPart = obj->target->part;
+        ActorPart *ownerPart = obj->target->part;
 
         path_set_end(obj, ownerPart->homeX / ONE_PIXEL + 34, ownerPart->homeY / ONE_PIXEL,
                      ownerPart->homeZ / ONE_PIXEL, 0x100);
@@ -286,11 +286,11 @@ static void limbo_bro_ram_limbo_on(struct Actor *obj)
     }
 }
 
-static void limbo_bro_ram_dash(struct Actor *obj)
+static void limbo_bro_ram_dash(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct ActorPart *part = obj->target->part;
+        ActorPart *part = obj->target->part;
 
         path_set_end(obj, -32, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, 0x100);
 
@@ -306,11 +306,11 @@ static void limbo_bro_ram_dash(struct Actor *obj)
 }
 
 /* He has left the screen on the left and comes back from the right. */
-static void limbo_bro_ram_come_back(struct Actor *obj)
+static void limbo_bro_ram_come_back(Actor *obj)
 {
     if (!path_step(obj))
     {
-        struct ActorPart *part;
+        ActorPart *part;
 
         contact_list_remove(obj);
         sound_stop_song(SE_ENEMY_FIRE);
@@ -331,13 +331,13 @@ static void limbo_bro_ram_come_back(struct Actor *obj)
 
 /* Limbo Bro limbos up to the bro and rams him: in his way to the left he can be hit with the hammer. With an
  * argument he falls over once on the way, which spoils the timing. */
-u32 limbo_bro_ram_start(struct Actor *obj)
+u32 limbo_bro_ram_start(Actor *obj)
 {
     obj->state = limbo_bro_ram_prepare;
     return 1;
 }
 
-static void limbo_bro_light_fall(struct Actor *obj)
+static void limbo_bro_light_fall(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -351,7 +351,7 @@ static void limbo_bro_light_fall(struct Actor *obj)
     }
 }
 
-static void limbo_bro_light_lie(struct Actor *obj)
+static void limbo_bro_light_lie(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -361,7 +361,7 @@ static void limbo_bro_light_lie(struct Actor *obj)
     }
 }
 
-static void limbo_bro_light_get_up(struct Actor *obj)
+static void limbo_bro_light_get_up(Actor *obj)
 {
     if (!path_advance(obj))
     {
@@ -372,7 +372,7 @@ static void limbo_bro_light_get_up(struct Actor *obj)
     }
 }
 
-static void limbo_bro_light_arrive(struct Actor *obj)
+static void limbo_bro_light_arrive(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -384,7 +384,7 @@ static void limbo_bro_light_arrive(struct Actor *obj)
     }
 }
 
-static void limbo_bro_light_reach_up(struct Actor *obj)
+static void limbo_bro_light_reach_up(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -393,7 +393,7 @@ static void limbo_bro_light_reach_up(struct Actor *obj)
     }
 }
 
-static void limbo_bro_light_pull(struct Actor *obj)
+static void limbo_bro_light_pull(Actor *obj)
 {
     if (obj->timer != 0)
     {
@@ -408,7 +408,7 @@ static void limbo_bro_light_pull(struct Actor *obj)
     }
 }
 
-static void limbo_bro_ram_prepare(struct Actor *obj)
+static void limbo_bro_ram_prepare(Actor *obj)
 {
     sprite_set_action(obj, LIMBO_BRO_SWINGS_TORCH, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -416,11 +416,11 @@ static void limbo_bro_ram_prepare(struct Actor *obj)
     obj->state = limbo_bro_ram_approach;
 }
 
-static void limbo_bro_ram_approach(struct Actor *obj)
+static void limbo_bro_ram_approach(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct ActorPart *part = obj->target->part;
+        ActorPart *part = obj->target->part;
 
         path_set_end(obj, part->homeX / ONE_PIXEL + 68, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL,
                      0x100);
@@ -432,7 +432,7 @@ static void limbo_bro_ram_approach(struct Actor *obj)
     }
 }
 
-static void limbo_bro_ram_bend(struct Actor *obj)
+static void limbo_bro_ram_bend(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -444,7 +444,7 @@ static void limbo_bro_ram_bend(struct Actor *obj)
     }
 }
 
-static void limbo_bro_light_ignite(struct Actor *obj)
+static void limbo_bro_light_ignite(Actor *obj)
 {
     if (obj->child->sprite->animDone)
     {
@@ -455,7 +455,7 @@ static void limbo_bro_light_ignite(struct Actor *obj)
     }
 }
 
-static void limbo_bro_light_end(struct Actor *obj)
+static void limbo_bro_light_end(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -465,7 +465,7 @@ static void limbo_bro_light_end(struct Actor *obj)
     }
 }
 
-static void limbo_bro_ram_fall(struct Actor *obj)
+static void limbo_bro_ram_fall(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -479,7 +479,7 @@ static void limbo_bro_ram_fall(struct Actor *obj)
     }
 }
 
-static void limbo_bro_ram_lie(struct Actor *obj)
+static void limbo_bro_ram_lie(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -489,7 +489,7 @@ static void limbo_bro_ram_lie(struct Actor *obj)
     }
 }
 
-static void limbo_bro_ram_get_up(struct Actor *obj)
+static void limbo_bro_ram_get_up(Actor *obj)
 {
     if (!path_advance(obj))
     {
@@ -500,7 +500,7 @@ static void limbo_bro_ram_get_up(struct Actor *obj)
     }
 }
 
-static void limbo_bro_ram_arrive(struct Actor *obj)
+static void limbo_bro_ram_arrive(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -511,7 +511,7 @@ static void limbo_bro_ram_arrive(struct Actor *obj)
     }
 }
 
-static void limbo_bro_ram_wind_up(struct Actor *obj)
+static void limbo_bro_ram_wind_up(Actor *obj)
 {
     if (obj->sprite->frame == 1)
         obj->sprite->hold = 1;
@@ -525,7 +525,7 @@ static void limbo_bro_ram_wind_up(struct Actor *obj)
     }
 }
 
-static void limbo_bro_ram_straighten(struct Actor *obj)
+static void limbo_bro_ram_straighten(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -536,7 +536,7 @@ static void limbo_bro_ram_straighten(struct Actor *obj)
     }
 }
 
-static void limbo_bro_ram_end(struct Actor *obj)
+static void limbo_bro_ram_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -546,7 +546,7 @@ static void limbo_bro_ram_end(struct Actor *obj)
 }
 
 /* A hammer hits him: he goes on in his hurt pose, faster. */
-static s32 limbo_bro_ram_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 limbo_bro_ram_on_hammer(Actor *obj, Actor *partner, s32 face)
 {
     s32 contact = enemy_hit_by_hammer(obj, partner, face);
 
@@ -561,7 +561,7 @@ static s32 limbo_bro_ram_on_hammer(struct Actor *obj, struct Actor *partner, s32
 }
 
 /* A contact handler for attacks that a hammer can't stop. */
-static s32 contact_no_reaction(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 contact_no_reaction(Actor *obj, Actor *partner, s32 face)
 {
     return CONTACT_IGNORED;
 }

@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct OldCartLight;
+class OldCartLight;
 struct Vec2;
 
 void old_cart_light_nop(void);

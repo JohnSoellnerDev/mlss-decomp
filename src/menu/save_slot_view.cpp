@@ -45,9 +45,9 @@
 extern const u8 gMenuGfx[];
 
 /* Fills info with what the menus show of a save slot. */
-void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex)
+void save_slot_get_info(SaveSlotInfo *info, u8 slotIndex)
 {
-    struct SaveFile *save = gSaveFile;
+    SaveFile *save = gSaveFile;
     u32 t;
 
     info->level[0] = save->slots[slotIndex].data.party.bros[PARTY_MARIO].level;

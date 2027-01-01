@@ -21,7 +21,7 @@ public:
 class PaletteTest : public Task
 {
 public:
-    struct Sprite *sprite;
+    Sprite *sprite;
     u16 loaded;   /* 1 while the palette `shown` is loaded into slot 0 of the fader */
     u16 unused22; /* these two are only cleared */
     u16 unused24;
@@ -31,8 +31,8 @@ public:
     u8 shown;  /* the palette that was loaded */
     u8 filler48[0x4C - 0x48];
 
-    struct PaletteTestView *toggle;
-    struct PaletteFader *fader;
+    PaletteTestView *toggle;
+    PaletteFader *fader;
 
     PaletteTest(u8 prio, const char *tag);
     ~PaletteTest();

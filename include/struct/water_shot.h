@@ -4,12 +4,16 @@
 #include "global.h"
 #include "struct/dir.h"
 
-struct FieldMap;
-struct FieldObj;
+class Bro;
+class FieldMap;
+class FieldObj;
+struct MapTile;
+struct RoomZone;
+struct RoomZoneTable;
 struct Sprite;
 
 /* Water that a bro spits out (Room.shots). It flies until it hits an object or a wall; its position,
- * boxes and side bits work like those of struct FieldObj. */
+ * boxes and side bits work like those of class FieldObj. */
 class WaterShot
 {
 public:
@@ -51,23 +55,23 @@ public:
     s8 startFrame; /* 0x3E: animation frame it starts with (wrapped to the animation's length) */
     u8 filler3F;
 
-    struct FieldMap *map; /* 0x40: the map it flies over (FieldMap::tile_at) */
-    struct Sprite *sprite;
-    struct Bro *owner; /* 0x48: the bro who spat it */
+    FieldMap *map; /* 0x40: the map it flies over (FieldMap::tile_at) */
+    Sprite *sprite;
+    Bro *owner; /* 0x48: the bro who spat it */
 
     WaterShot(u32 slot);
     void create_sprite();
-    void start(u32 kind, struct FieldObj *bro, s32 frame);
-    void step(struct FieldObj **list, u32 count);
+    void start(u32 kind, FieldObj *bro, s32 frame);
+    void step(FieldObj **list, u32 count);
     void update_priority();
-    struct RoomZone *find_zone(struct RoomZoneTable *table);
-    void resolve_contacts(struct FieldObj **list, s32 count);
+    RoomZone *find_zone(RoomZoneTable *table);
+    void resolve_contacts(FieldObj **list, s32 count);
     u8 stop_at_tiles();
     void settle_on_tiles();
     void store_previous();
     void end();
     void place_sprite(s16 camX, s16 camY);
-    struct MapTile *tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop);
+    MapTile *tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop);
 };
 
 #endif /* GUARD_STRUCT_WATER_SHOT_H */

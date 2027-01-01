@@ -66,21 +66,21 @@ enum GunnerGuyShot
     SHOT_CANNON_BALL = 1
 };
 
-static void gunner_guy_wait_helper(struct Actor *obj);
-static void gunner_guy_arrive(struct Actor *obj);
-static void gunner_guy_load(struct Actor *obj);
-static void gunner_guy_load_wait(struct Actor *obj);
-static void gunner_guy_aim(struct Actor *obj);
-static void gunner_guy_go_home(struct Actor *obj);
-static void gunner_guy_end(struct Actor *obj);
-static void gunner_helper_leave(struct Actor *obj);
-static void gunner_helper_arrive(struct Actor *obj);
-static void cannon_bullet_fly(struct Actor *obj);
-static void cannon_ball_fly(struct Actor *obj);
+static void gunner_guy_wait_helper(Actor *obj);
+static void gunner_guy_arrive(Actor *obj);
+static void gunner_guy_load(Actor *obj);
+static void gunner_guy_load_wait(Actor *obj);
+static void gunner_guy_aim(Actor *obj);
+static void gunner_guy_go_home(Actor *obj);
+static void gunner_guy_end(Actor *obj);
+static void gunner_helper_leave(Actor *obj);
+static void gunner_helper_arrive(Actor *obj);
+static void cannon_bullet_fly(Actor *obj);
+static void cannon_ball_fly(Actor *obj);
 
-static void gunner_guy_call_helper(struct Actor *obj)
+static void gunner_guy_call_helper(Actor *obj)
 {
-    struct Actor *helper;
+    Actor *helper;
 
     if (is_unpacking() == 0)
     {
@@ -111,7 +111,7 @@ static void gunner_guy_call_helper(struct Actor *obj)
 
 /* The helper goes off the screen: from here on it is part of the Gunner Guy's pictures. Its timer tells that
  * it has come. */
-static void gunner_guy_wait_helper(struct Actor *obj)
+static void gunner_guy_wait_helper(Actor *obj)
 {
     if (obj->child->timer != 0)
     {
@@ -143,7 +143,7 @@ static void gunner_guy_wait_helper(struct Actor *obj)
     }
 }
 
-static void gunner_guy_mount(struct Actor *obj)
+static void gunner_guy_mount(Actor *obj)
 {
     obj->timer++;
 
@@ -181,9 +181,9 @@ static void gunner_guy_mount(struct Actor *obj)
     }
 }
 
-static void gunner_guy_fire(struct Actor *obj)
+static void gunner_guy_fire(Actor *obj)
 {
-    struct Actor *shot;
+    Actor *shot;
 
     if (obj->sprite->animDone)
     {
@@ -238,7 +238,7 @@ static void gunner_guy_fire(struct Actor *obj)
     }
 }
 
-u32 gunner_guy_fire_bullet(struct Actor *obj)
+u32 gunner_guy_fire_bullet(Actor *obj)
 {
     obj->work[CHARGE_VARIANT] = SHOT_BULLET;
 
@@ -252,14 +252,14 @@ u32 gunner_guy_fire_bullet(struct Actor *obj)
     return 1;
 }
 
-u32 gunner_guy_fire_ball(struct Actor *obj)
+u32 gunner_guy_fire_ball(Actor *obj)
 {
     obj->work[CHARGE_VARIANT] = SHOT_CANNON_BALL;
     obj->state = gunner_guy_call_helper;
     return 1;
 }
 
-static void gunner_guy_arrive(struct Actor *obj)
+static void gunner_guy_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -277,7 +277,7 @@ static void gunner_guy_arrive(struct Actor *obj)
     }
 }
 
-static void gunner_guy_load(struct Actor *obj)
+static void gunner_guy_load(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -296,7 +296,7 @@ static void gunner_guy_load(struct Actor *obj)
     }
 }
 
-static void gunner_guy_load_wait(struct Actor *obj)
+static void gunner_guy_load_wait(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -310,7 +310,7 @@ static void gunner_guy_load_wait(struct Actor *obj)
     }
 }
 
-static void gunner_guy_aim(struct Actor *obj)
+static void gunner_guy_aim(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -323,7 +323,7 @@ static void gunner_guy_aim(struct Actor *obj)
     }
 }
 
-static void gunner_guy_go_home(struct Actor *obj)
+static void gunner_guy_go_home(Actor *obj)
 {
     if (obj->child->child == NULL)
     {
@@ -343,7 +343,7 @@ static void gunner_guy_go_home(struct Actor *obj)
     }
 }
 
-static void gunner_guy_end(struct Actor *obj)
+static void gunner_guy_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -355,14 +355,14 @@ static void gunner_guy_end(struct Actor *obj)
     }
 }
 
-static void gunner_helper_leave(struct Actor *obj)
+static void gunner_helper_leave(Actor *obj)
 {
     obj->pos.x += 2 * ONE_PIXEL;
     if (obj->pos.x / ONE_PIXEL >= 256)
         actor_release(obj);
 }
 
-static void gunner_helper_arrive(struct Actor *obj)
+static void gunner_helper_arrive(Actor *obj)
 {
     if (obj->timer == 0)
     {
@@ -372,7 +372,7 @@ static void gunner_helper_arrive(struct Actor *obj)
     }
 }
 
-static void cannon_bullet_fly(struct Actor *obj)
+static void cannon_bullet_fly(Actor *obj)
 {
     obj->pos.x -= 0x233;
     if (obj->pos.x / ONE_PIXEL <= -32)
@@ -380,7 +380,7 @@ static void cannon_bullet_fly(struct Actor *obj)
 }
 
 /* Falls to the ground and rolls on. */
-static void cannon_ball_fly(struct Actor *obj)
+static void cannon_ball_fly(Actor *obj)
 {
     obj->pos.x -= 0x133;
 

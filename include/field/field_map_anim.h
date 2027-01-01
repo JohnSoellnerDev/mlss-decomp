@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct FieldMap;
-struct GradientTask;
+class FieldMap;
+class GradientTask;
 
 void map_gradient_vblank(void);
 

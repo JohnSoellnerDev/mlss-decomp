@@ -69,18 +69,18 @@ extern const u16 gButtonPictureAttrs[]; /* and its shape and size (attributes 0 
 
 #define BUTTON_PALETTE OAM_PALETTE(14)
 
-static u16 *room_draw_button(struct Task *task, u16 *oam, s32 broIndex, u32 small);
+static u16 *room_draw_button(Task *task, u16 *oam, s32 broIndex, u32 small);
 
 /* Starts what the bros have set off: the script of a zone, of a character or a sign, a battle with an enemy,
  * what comes out of a block, or a rock or barrel that breaks. Then keeps all positions for the next frame. */
 void RoomTriggerTask::run()
 {
-    struct Room *room = (struct Room *)parent;
-    struct FieldObj **entries;
-    struct Bro *front;
-    struct FieldObj *back;
+    Room *room = (Room *)parent;
+    FieldObj **entries;
+    Bro *front;
+    FieldObj *back;
     u32 stopped;
-    struct RoomZone *zone;
+    RoomZone *zone;
     s32 i;
     u32 start;
     u32 remaining;
@@ -136,12 +136,12 @@ void RoomTriggerTask::run()
         if (room->playerSteers != 0u && !stopped && !room->changingPlaces && !front->moveMode &&
             !back->moveMode)
         {
-            struct RoomZone **zones;
+            RoomZone **zones;
 
             for (i = 0, zones = room->zones; i < 2; i++)
             {
-                struct Bro *bro;
-                struct BroButtonState *button;
+                Bro *bro;
+                BroButtonState *button;
                 u32 zOffset;
 
                 if (i == 0)
@@ -210,15 +210,15 @@ void RoomTriggerTask::run()
 
         if (room->phase >= ROOM_ENTER && room->phase <= ROOM_PLAY)
         {
-            struct Bro *bro = front;
-            struct BroButtonState *button = bro->button;
+            Bro *bro = front;
+            BroButtonState *button = bro->button;
 
             i = 0;
             while (1)
             {
                 if (bro->contactIndex != -1)
                 {
-                    struct FieldObj *touched = entries[bro->contactIndex];
+                    FieldObj *touched = entries[bro->contactIndex];
 
                     switch (touched->type)
                     {
@@ -262,28 +262,27 @@ void RoomTriggerTask::run()
                         break;
 
                     case FIELD_OBJ_BLOCK:
-                        if (!((struct Block *)touched)->hittable || ((struct Block *)touched)->bumpStep != -1)
+                        if (!((Block *)touched)->hittable || ((Block *)touched)->bumpStep != -1)
                             break;
                         if (!bro->meetsBlocks)
                             break;
 
                         if (bro->objContact & OBJ_ABOVE)
-                            ((struct Block *)touched)->start_bump();
-                        if (((struct Block *)touched)->fromMap)
+                            ((Block *)touched)->start_bump();
+                        if (((Block *)touched)->fromMap)
                         {
-                            if (((struct Block *)touched)->hitsLeft <= 0)
+                            if (((Block *)touched)->hitsLeft <= 0)
                                 break;
                             if ((bro->objContact & OBJ_ABOVE) == 0)
                                 break;
 
                             if (touched->visible)
                             {
-                                bool given = ((struct Block *)touched)->roll_drop(bro->index);
+                                bool given = ((Block *)touched)->roll_drop(bro->index);
 
-                                room->show_popup_above(touched, ((struct Block *)touched)->drop, given, 0,
-                                                       true);
-                                room->build_item_message(0, ((struct Block *)touched)->drop,
-                                                         ((struct Block *)touched)->dropCount,
+                                room->show_popup_above(touched, ((Block *)touched)->drop, given, 0, true);
+                                room->build_item_message(0, ((Block *)touched)->drop,
+                                                         ((Block *)touched)->dropCount,
                                                          touched->sprite->y < 64);
                             }
                             else
@@ -321,7 +320,7 @@ void RoomTriggerTask::run()
                             {
                                 start = BATTLE_START_TOUCH;
                             }
-                            else if (((struct Enemy *)touched)->spiked == 1)
+                            else if (((Enemy *)touched)->spiked == 1)
                             {
                                 start = gParty->bros[bro->index].gearStat[WORN_BADGE_EFFECT] == 1
                                             ? BATTLE_START_SPIKE_GEAR
@@ -337,7 +336,7 @@ void RoomTriggerTask::run()
                             start = BATTLE_START_HAMMER;
                         }
                         else if ((room->together && bro->index != room->leader) ||
-                                 ((struct Enemy *)touched)->spinStep == TOSS_SPIN)
+                                 ((Enemy *)touched)->spinStep == TOSS_SPIN)
                         {
                             start = BATTLE_START_CAUGHT;
                         }
@@ -349,7 +348,7 @@ void RoomTriggerTask::run()
                         notLeader = 0;
                         if (!room->together)
                             notLeader = (u32) - (bro->index ^ room->leader) >> 31; /* not the leader */
-                        room->meet_enemy(start, bro, (struct Enemy *)touched, notLeader);
+                        room->meet_enemy(start, bro, (Enemy *)touched, notLeader);
                         room->front->speedX = room->front->speedY = 0;
 
                         if (room->back != NULL)
@@ -414,15 +413,15 @@ void RoomTriggerTask::run()
  * hits. */
 void RoomSpriteTask::run()
 {
-    struct Room *room = (struct Room *)parent;
+    Room *room = (Room *)parent;
     u16 *oam;
     u32 nodesBefore;
-    struct FieldObj *target;
-    struct OamNode *node;
-    struct FieldObj *front;
-    struct FieldObj *back;
+    FieldObj *target;
+    OamNode *node;
+    FieldObj *front;
+    FieldObj *back;
     u32 rowStart;
-    struct Bro *hammerBro;
+    Bro *hammerBro;
     s32 i;
 
     room->script->update_sprites();
@@ -468,9 +467,9 @@ void RoomSpriteTask::run()
 
     if (front->spriteKind == BRO_SPRITE_MARIO_HAMMER || front->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER ||
         front->spriteKind == BRO_SPRITE_LUIGI_HAMMER)
-        hammerBro = (struct Bro *)front;
+        hammerBro = (Bro *)front;
     else if (back->spriteKind == BRO_SPRITE_MARIO_HAMMER || back->spriteKind == BRO_SPRITE_LUIGI_HAMMER)
-        hammerBro = (struct Bro *)back;
+        hammerBro = (Bro *)back;
 
     if (hammerBro &&
         ((hammerBro->action >= BRO_HAMMER_HIT_HIGH && hammerBro->action <= BRO_HAMMER_HIT_LOW) ||
@@ -516,9 +515,9 @@ void RoomSpriteTask::run()
         }
     }
 
-    struct ObjListHead *head = &gObjLists;
-    struct OamNode *list = head->oamCur;
-    struct FieldObj **entry = room->entries;
+    ObjListHead *head = &gObjLists;
+    OamNode *list = head->oamCur;
+    FieldObj **entry = room->entries;
     for (s32 i = 0; i < room->entryCount; i++, entry++)
     {
         if (*entry)
@@ -535,10 +534,10 @@ void RoomSpriteTask::run()
 
 /* Draws the button of a bro: the cross over it if it is blocked, what it does, its letter and the frame, two
  * thirds as big with `small`. While the bros change places the two buttons go around each other. */
-static u16 *room_draw_button(struct Task *task, u16 *oam, s32 broIndex, u32 small)
+static u16 *room_draw_button(Task *task, u16 *oam, s32 broIndex, u32 small)
 {
-    struct Room *room = (struct Room *)task->parent;
-    struct Bro *bro = (struct Bro *)room->entries[broIndex];
+    Room *room = (Room *)task->parent;
+    Bro *bro = (Bro *)room->entries[broIndex];
     s32 second = !bro->leads;
     u32 x;
     u32 y;
@@ -607,10 +606,10 @@ static u16 *room_draw_button(struct Task *task, u16 *oam, s32 broIndex, u32 smal
 /* The tile at (x, y) and its heights there: floor, and bottom and top of the block above it (NO_HEIGHT
  * without one). A block whose top is open has no end there if `openTops` is set. Blocks that fill only a part
  * of the cell count in that part; `withSlopes` adds the height of the slopes. */
-struct MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop,
-                                           bool withSlopes, bool openTops)
+MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop,
+                                    bool withSlopes, bool openTops)
 {
-    struct MapTile *tile;
+    MapTile *tile;
 
     tile = tile_at(x / ONE_CELL, y / ONE_CELL);
     *floor = (tile->floor << 11) << tile->doubled;
@@ -718,7 +717,7 @@ struct MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockB
  * several directions, as FieldObj::set_dir_anim numbers them. */
 void sprite_dir_anim(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
 {
-    const struct SpriteEntry *entry = &gSpriteTables[bank][index];
+    const SpriteEntry *entry = &gSpriteTables[bank][index];
     u32 dirMode = entry->dirMode;
     u32 allDirsDrawn = entry->allDirsDrawn;
     s32 groupStart;

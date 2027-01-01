@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct BattleBackground;
-struct PaletteFader;
+class BattleBackground;
+class PaletteFader;
 
 #define BATTLE_BG_MAP_SIZE 0x2000
 
@@ -47,7 +47,7 @@ struct MapTileAnimDef
 {
     u8 flags;
     u8 filler1[3];
-    const struct MapTileAnimFrameDef *frames;
+    const MapTileAnimFrameDef *frames;
 };
 
 #endif /* GUARD_BATTLE_BATTLE_BG_H */

@@ -47,23 +47,23 @@ struct MapPaletteAnim
     u8 filler2[2];
 };
 
-extern struct MapLayoutSet gMapLayoutSets[];
+extern MapLayoutSet gMapLayoutSets[];
 extern s16 gDriftX[];
 extern s16 gDriftY[];
-extern const struct MetatilePair gMapMetatilePairs[];
+extern const MetatilePair gMapMetatilePairs[];
 extern const u32 gMapMetatileSets[];
 extern const u32 gMapLayouts[];
 extern const u32 gMapTilesets[];
 
 /* 4 bytes for each tileset: its three parts in gMapTilesets, or NO_TILE_PART */
 extern const u8 gMapTilesetParts[];
-extern struct UnpackJob gTileUnpackJob;
+extern UnpackJob gTileUnpackJob;
 extern const u32 gMapPalettes[];
 extern const u32 gMapPalettesGbp[];
 extern const u8 gMapPaletteNumbers[];
 extern const u32 gMapAnimTiles[];
-extern const struct MapPaletteAnim *const gMapPaletteAnims[];
-extern const struct MapAnimEntry *const gMapTileAnims[];
+extern const MapPaletteAnim *const gMapPaletteAnims[];
+extern const MapAnimEntry *const gMapTileAnims[];
 
 #define NO_TILE_PART 0xFF
 

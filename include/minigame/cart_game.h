@@ -5,10 +5,10 @@
 #include "struct/dialog_window.h"
 #include "struct/task.h"
 
-struct CartGame;
-struct CartObj;
+class CartGame;
+class CartObj;
 struct CartSpawn;
-struct Task;
+class Task;
 
 /* Sounds of the mine cart game */
 #define SOUND_CART_HIT     0x46

@@ -5,12 +5,12 @@
 
 struct TaskNode;
 
-void battle_begin_rounds(struct TaskNode *task);
+void battle_begin_rounds(TaskNode *task);
 
-void ko_pick_up_start(struct TaskNode *owner);
+void ko_pick_up_start(TaskNode *owner);
 
-void turn_choose_target(struct TaskNode *owner);
+void turn_choose_target(TaskNode *owner);
 
-void turn_run_action(struct TaskNode *owner);
+void turn_run_action(TaskNode *owner);
 
 #endif /* GUARD_BATTLE_TURN_H */

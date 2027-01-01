@@ -180,7 +180,7 @@ enum MusicEnd
 /* Script command: opens a text box. Arguments: the box, its top, the size (low byte: one of four heights,
  * high byte: the width in tiles, 0: that of the text), the frame and whether the box closes by itself, the
  * sound, the texts. The box stands in the middle and is kept on the screen. */
-u32 ScriptCommands::cmd_text_box(struct TextLayer *text, void *unused, s32 *args)
+u32 ScriptCommands::cmd_text_box(TextLayer *text, void *unused, s32 *args)
 {
     s32 top = args[1];
     s32 size = args[2];
@@ -244,7 +244,7 @@ u32 ScriptCommands::cmd_screen_timer(void *unused1, s32 *args)
  * BP, add or take, the amount. The HP stay above 0. */
 u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
 {
-    struct BroStats *hero;
+    BroStats *hero;
     u32 stat;
     u32 op;
     s16 n;
@@ -370,7 +370,7 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
  * and Hand, three each, 9-17 are Luigi's. */
 u32 ScriptCommands::cmd_set_bros_attack(void *unused, s32 *args)
 {
-    struct BroStats *hero;
+    BroStats *hero;
     u16 clear;
     s16 index;
 
@@ -416,7 +416,7 @@ u32 ScriptCommands::cmd_set_bros_attack(void *unused, s32 *args)
 
 /* Gives the party something or takes it away. args[1]: enum GoodsChange; args[3] is 0 to give and 1
  * to take, args[4] how many. Variable args[0] gets whether it worked. */
-u32 ScriptCommands::cmd_change_goods(struct ScriptThread *thread, s32 *args, s32 *vars)
+u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
 {
     s32 var;
     s32 op;
@@ -558,7 +558,7 @@ u32 ScriptCommands::cmd_change_goods(struct ScriptThread *thread, s32 *args, s32
 }
 
 /* How many of thing args[1] the party has; PARTY_COINS: its coins. */
-u32 ScriptCommands::cmd_set_var_goods(struct ScriptThread *thread, s32 *args, s32 *vars)
+u32 ScriptCommands::cmd_set_var_goods(ScriptThread *thread, s32 *args, s32 *vars)
 {
     s32 value;
     u32 varIndex = *args++;
@@ -613,7 +613,7 @@ u32 ScriptCommands::cmd_set_var_goods(struct ScriptThread *thread, s32 *args, s3
 
 /* The end of a loop: steps its counter and goes back to its start if the comparison with the limit holds.
  * args: mode (bits 0-2: enum LoopStep, bits 3-4: LOOP_END_*), op (enum CompareOp), limit, loopPc */
-u32 ScriptCommands::cmd_loop_next(struct ScriptThread *thread, s32 *args)
+u32 ScriptCommands::cmd_loop_next(ScriptThread *thread, s32 *args)
 {
     u8 *depth = &thread->loopDepth;
     s32 *counter = thread->loopCounters + *depth - 1;
@@ -652,7 +652,7 @@ u32 ScriptCommands::cmd_loop_next(struct ScriptThread *thread, s32 *args)
     return 1;
 }
 
-u32 ScriptCommands::cmd_end(struct ScriptThread *thread)
+u32 ScriptCommands::cmd_end(ScriptThread *thread)
 {
     thread->end = thread->pc;
     thread->returnPc = 0;
@@ -661,7 +661,7 @@ u32 ScriptCommands::cmd_end(struct ScriptThread *thread)
 }
 
 /* Goes back to where the script was called from, or ends it. */
-u8 ScriptCommands::cmd_return(struct ScriptThread *thread)
+u8 ScriptCommands::cmd_return(ScriptThread *thread)
 {
     if (thread->returnPc == 0)
     {
@@ -678,7 +678,7 @@ u8 ScriptCommands::cmd_return(struct ScriptThread *thread)
 }
 
 /* Jumps to record[1]; with record[0] = 1 ScriptCommands::cmd_return comes back from there. */
-u32 ScriptCommands::cmd_branch_or_call(struct ScriptThread *thread, s32 *record)
+u32 ScriptCommands::cmd_branch_or_call(ScriptThread *thread, s32 *record)
 {
     if (record[0] == 1)
         thread->returnPc = thread->pc;
@@ -687,7 +687,7 @@ u32 ScriptCommands::cmd_branch_or_call(struct ScriptThread *thread, s32 *record)
 }
 
 /* Waits *count frames. */
-u32 ScriptCommands::cmd_wait(struct ScriptThread *thread, s32 *count)
+u32 ScriptCommands::cmd_wait(ScriptThread *thread, s32 *count)
 {
     u32 result;
 
@@ -707,7 +707,7 @@ u32 ScriptCommands::cmd_wait(struct ScriptThread *thread, s32 *count)
 
 /* The same with its own height and the flags as text_box_open takes them.
  * args: slot, x, y, size (width << 8 | height, or its index in gTextBoxHeights), a6, style, sound, langTable */
-u32 ScriptCommands::cmd_text_box_raw(struct TextLayer *text, void *unused, s32 *args)
+u32 ScriptCommands::cmd_text_box_raw(TextLayer *text, void *unused, s32 *args)
 {
     text_box_open(text, args[0], args[1], args[2], args[3] >> 8, args[3], args[4], args[5], args[6],
                   ((u8 **)args[7]));
@@ -716,7 +716,7 @@ u32 ScriptCommands::cmd_text_box_raw(struct TextLayer *text, void *unused, s32 *
 
 /* Opens a text box at a place, with a height from the table.
  * args: slot, x, y, size (width << 8 | height, or its index in gTextBoxHeights), a6, style, sound, langTable */
-u32 ScriptCommands::cmd_text_box_at(struct TextLayer *text, void *unused, s32 *args)
+u32 ScriptCommands::cmd_text_box_at(TextLayer *text, void *unused, s32 *args)
 {
     s32 size = args[3];
     u32 style = args[5];
@@ -730,7 +730,7 @@ u32 ScriptCommands::cmd_text_box_at(struct TextLayer *text, void *unused, s32 *a
 }
 
 /* Waits until the text of box *args is over. */
-u32 ScriptCommands::cmd_wait_text(struct TextLayer *text, struct ScriptThread *thread, s32 *args)
+u32 ScriptCommands::cmd_wait_text(TextLayer *text, ScriptThread *thread, s32 *args)
 {
     if (((text->state->busyBoxes >> *args) & 1) != 0)
     {
@@ -742,7 +742,7 @@ u32 ScriptCommands::cmd_wait_text(struct TextLayer *text, struct ScriptThread *t
 }
 
 /* Closes text box *slotArg, or all of them when it is above 4. */
-u32 ScriptCommands::cmd_close_text(struct TextLayer *text, void *unused, s32 *slotArg)
+u32 ScriptCommands::cmd_close_text(TextLayer *text, void *unused, s32 *slotArg)
 {
     if (*slotArg <= 4)
     {
@@ -760,7 +760,7 @@ u32 ScriptCommands::cmd_close_text(struct TextLayer *text, void *unused, s32 *sl
 }
 
 /* args[0]: 0: the text of box args[1] goes on, 1: waits until it pauses. */
-u32 ScriptCommands::cmd_text_pause(struct TextLayer *text, struct ScriptThread *thread, s32 *args)
+u32 ScriptCommands::cmd_text_pause(TextLayer *text, ScriptThread *thread, s32 *args)
 {
     u32 sel = *args++;
 
@@ -790,7 +790,7 @@ u32 ScriptCommands::cmd_set_cancel_choice(void *unused, s32 *args)
 }
 
 /* args[0]: what to do (enum MusicCmd) with player args[1]. */
-u32 ScriptCommands::cmd_music(struct ScriptThread *thread, s32 *args)
+u32 ScriptCommands::cmd_music(ScriptThread *thread, s32 *args)
 {
     u32 op = *args++;
 
@@ -871,7 +871,7 @@ u32 ScriptCommands::cmd_music_with_volume(void *unused, s32 *args)
 }
 
 /* args[0]: what to do (enum SoundCmd) with sound args[1]. */
-u32 ScriptCommands::cmd_sound(struct ScriptThread *thread, s32 *args)
+u32 ScriptCommands::cmd_sound(ScriptThread *thread, s32 *args)
 {
     s32 op = *args++;
 
@@ -910,14 +910,14 @@ u32 ScriptCommands::cmd_set_sound_volume(void *unused, s32 *rec)
 }
 
 /* Jumps to args[1] if text box args[0] is open. */
-u32 ScriptCommands::cmd_branch_if_text_open(struct TextLayer *text, struct ScriptThread *thread, s32 *args)
+u32 ScriptCommands::cmd_branch_if_text_open(TextLayer *text, ScriptThread *thread, s32 *args)
 {
     if (((text->state->openBoxes >> *args++) & 1) != 0)
         thread->pc = *args;
     return 1;
 }
 
-u32 ScriptCommands::cmd_branch_if_choice(struct ScriptThread *thread, s32 *args)
+u32 ScriptCommands::cmd_branch_if_choice(ScriptThread *thread, s32 *args)
 {
     if (gTextCursor->choice == args[0])
         thread->pc = args[1];
@@ -925,15 +925,15 @@ u32 ScriptCommands::cmd_branch_if_choice(struct ScriptThread *thread, s32 *args)
 }
 
 /* What the player chose in the text box. */
-u32 ScriptCommands::cmd_set_var_choice(struct ScriptThread *thread, s32 *args, s32 *vars)
+u32 ScriptCommands::cmd_set_var_choice(ScriptThread *thread, s32 *args, s32 *vars)
 {
     set_var(vars, thread->vars, NULL, NULL, args[0], gTextCursor->choice);
     return 1;
 }
 
-u32 ScriptCommands::cmd_hide_emote(struct Emotes *table, void *unused, s32 *id)
+u32 ScriptCommands::cmd_hide_emote(Emotes *table, void *unused, s32 *id)
 {
-    struct Emote *entry;
+    Emote *entry;
     s16 slot;
 
     for (slot = 0, entry = table->entries; slot < EMOTE_COUNT; slot++, entry++)
@@ -954,9 +954,9 @@ u32 ScriptCommands::cmd_none_2()
 }
 
 /* Waits while an emote is shown over object *id (SCRIPT_ANY_OBJECT: any). */
-u32 ScriptCommands::cmd_wait_emote(struct Emotes *table, struct ScriptThread *thread, s32 *id)
+u32 ScriptCommands::cmd_wait_emote(Emotes *table, ScriptThread *thread, s32 *id)
 {
-    struct Emote *entry;
+    Emote *entry;
     s16 slot;
 
     for (slot = 0, entry = table->entries; slot < EMOTE_COUNT; slot++, entry++)
@@ -1004,7 +1004,7 @@ u32 ScriptCommands::cmd_set_timer_pos(void *unused, s32 *args)
 }
 
 /* Variable args[0] gets a part (args[1]: enum TimerVar) of the on-screen timer. */
-u32 ScriptCommands::cmd_set_var_timer(struct ScriptThread *thread, s32 *args, s32 *vars)
+u32 ScriptCommands::cmd_set_var_timer(ScriptThread *thread, s32 *args, s32 *vars)
 {
     s32 field = args[1];
 
@@ -1028,10 +1028,10 @@ u32 ScriptCommands::cmd_set_var_timer(struct ScriptThread *thread, s32 *args, s3
 }
 
 /* Variable args[0] gets a stat (args[2]: enum BroStatVar) of bro args[1]. */
-u32 ScriptCommands::cmd_set_var_bro_stat(struct ScriptThread *thread, s32 *args, s32 *vars)
+u32 ScriptCommands::cmd_set_var_bro_stat(ScriptThread *thread, s32 *args, s32 *vars)
 {
     u32 varIndex = *args++;
-    struct BroStats *partyMember = &gParty->bros[*args++];
+    BroStats *partyMember = &gParty->bros[*args++];
     s32 value;
 
     switch (*args)
@@ -1055,8 +1055,7 @@ u32 ScriptCommands::cmd_set_var_bro_stat(struct ScriptThread *thread, s32 *args,
 }
 
 /* args: var, op, value, operand */
-u32 ScriptCommands::cmd_set_var(struct ScriptThread *thread, s32 *args, s32 *vars, u32 *localFlags,
-                                u32 *threadFlags)
+u32 ScriptCommands::cmd_set_var(ScriptThread *thread, s32 *args, s32 *vars, u32 *localFlags, u32 *threadFlags)
 {
     switch (args[1])
     {
@@ -1107,7 +1106,7 @@ u32 ScriptCommands::cmd_set_var(struct ScriptThread *thread, s32 *args, s32 *var
 }
 
 /* args: op (enum CompareOp), a, b, expect (jumps if the comparison is this), pc */
-u32 ScriptCommands::cmd_branch_if(struct ScriptThread *thread, s32 *args)
+u32 ScriptCommands::cmd_branch_if(ScriptThread *thread, s32 *args)
 {
     if (compare(args[0], args[1], args[2]) == args[3])
         thread->pc = args[4];
@@ -1151,7 +1150,7 @@ u32 ScriptCommands::cmd_menu_block_keys(void *unused, s32 *src)
 }
 
 /* args: var, which (0: just pressed, 1: held) */
-u32 ScriptCommands::cmd_set_var_keys(struct ScriptThread *thread, s32 *args, s32 *vars)
+u32 ScriptCommands::cmd_set_var_keys(ScriptThread *thread, s32 *args, s32 *vars)
 {
     u16 keys = args[1];
 
@@ -1167,7 +1166,7 @@ u32 ScriptCommands::cmd_set_var_keys(struct ScriptThread *thread, s32 *args, s32
 }
 
 /* args: var, arg */
-u32 ScriptCommands::cmd_set_var_keys_fired(struct ScriptThread *thread, s32 *args, s32 *vars)
+u32 ScriptCommands::cmd_set_var_keys_fired(ScriptThread *thread, s32 *args, s32 *vars)
 {
     set_var(vars, thread->vars, NULL, NULL, args[0], gSys.keys[0].fired);
     return 1;
@@ -1175,7 +1174,7 @@ u32 ScriptCommands::cmd_set_var_keys_fired(struct ScriptThread *thread, s32 *arg
 
 /* Jumps if the keys are (or are not) the wanted ones. args: flags (bit 0: jumps if the keys don't match, 1:
  * the held keys instead of the pressed ones), kind (0: none of `keys`, 1: all others), keys, pc */
-static void branch_if_keys(s32 *args, u32 held, struct ScriptThread *thread)
+static void branch_if_keys(s32 *args, u32 held, ScriptThread *thread)
 {
     u32 mask = args[2];
     u32 want = mask;
@@ -1200,7 +1199,7 @@ static void branch_if_keys(s32 *args, u32 held, struct ScriptThread *thread)
 
 /* args: flags (bit 0: jumps if the keys don't match, 1: the held keys instead of the pressed ones), kind (0:
  * none of `keys`, 1: all others), keys, pc */
-u32 ScriptCommands::cmd_branch_if_keys(struct ScriptThread *thread, s32 *args)
+u32 ScriptCommands::cmd_branch_if_keys(ScriptThread *thread, s32 *args)
 {
     u32 held = gSys.keys[0].held;
 
@@ -1214,7 +1213,7 @@ u32 ScriptCommands::cmd_branch_if_keys(struct ScriptThread *thread, s32 *args)
 
 /* The keys that are pressed or repeat. args: flags (bit 0: jumps if the keys don't match, 1: the held keys
  * instead of the pressed ones), kind (0: none of `keys`, 1: all others), keys, pc */
-u32 ScriptCommands::cmd_branch_if_keys_fired(struct ScriptThread *thread, s32 *args)
+u32 ScriptCommands::cmd_branch_if_keys_fired(ScriptThread *thread, s32 *args)
 {
     u32 held = gSys.keys[0].fired;
     branch_if_keys(args, held, thread);
@@ -1231,7 +1230,7 @@ u32 ScriptCommands::cmd_set_key_sounds(void *unused, s32 *args)
 
 /* A random number below cmd->arg.
  * args: var, arg */
-u32 ScriptCommands::cmd_set_var_random(struct ScriptThread *thread, s32 *args, s32 *vars)
+u32 ScriptCommands::cmd_set_var_random(ScriptThread *thread, s32 *args, s32 *vars)
 {
     s32 range = args[1];
 
@@ -1240,7 +1239,7 @@ u32 ScriptCommands::cmd_set_var_random(struct ScriptThread *thread, s32 *args, s
 }
 
 /* Jumps to one of table[0] places at random (0: goes on). */
-u32 ScriptCommands::cmd_branch_random(struct ScriptThread *thread, s32 *table)
+u32 ScriptCommands::cmd_branch_random(ScriptThread *thread, s32 *table)
 {
     u32 target = table[rand_below(table[0], mt19937_next()) + 1];
 
@@ -1250,20 +1249,20 @@ u32 ScriptCommands::cmd_branch_random(struct ScriptThread *thread, s32 *table)
 }
 
 /* Starts a loop with its counter at *src. */
-u32 ScriptCommands::cmd_loop_start(struct ScriptThread *thread, s32 *src)
+u32 ScriptCommands::cmd_loop_start(ScriptThread *thread, s32 *src)
 {
     *(thread->loopCounters + thread->loopDepth) = *src;
     thread->loopDepth++;
     return 1;
 }
 
-u32 ScriptCommands::cmd_switch(struct ScriptThread *thread, s32 *value)
+u32 ScriptCommands::cmd_switch(ScriptThread *thread, s32 *value)
 {
     thread->switchValue = *value;
     return 1;
 }
 
-u32 ScriptCommands::cmd_loop_leave(struct ScriptThread *thread)
+u32 ScriptCommands::cmd_loop_leave(ScriptThread *thread)
 {
     u8 *depth = &thread->loopDepth;
 
@@ -1274,7 +1273,7 @@ u32 ScriptCommands::cmd_loop_leave(struct ScriptThread *thread)
 
 /* Jumps if the comparison with the value of ScriptCommands::cmd_switch holds.
  * args: op (enum CompareOp), value, pc */
-u32 ScriptCommands::cmd_case(struct ScriptThread *thread, s32 *args)
+u32 ScriptCommands::cmd_case(ScriptThread *thread, s32 *args)
 {
     if (compare(args[0], args[1], thread->switchValue))
         thread->pc = args[2];
@@ -1316,7 +1315,7 @@ u32 ScriptCommands::cmd_rumble(void *unused, s32 *rec)
 }
 
 /* args: var, arg */
-u32 ScriptCommands::cmd_set_var_language(struct ScriptThread *thread, s32 *args, s32 *vars)
+u32 ScriptCommands::cmd_set_var_language(ScriptThread *thread, s32 *args, s32 *vars)
 {
     u32 lang;
 
@@ -1361,7 +1360,7 @@ u8 ScriptCommands::compare(u8 op, s32 a, s32 b)
 }
 
 /* SCRIPT_WAIT_TIMER */
-void ScriptCommands::thread_count_wait(struct ScriptThread *thread)
+void ScriptCommands::thread_count_wait(ScriptThread *thread)
 {
     if (--thread->waitTimer == 0)
         thread->flags &= ~SCRIPT_WAIT_TIMER;
@@ -1473,8 +1472,7 @@ u8 ScriptCommands::direction_octant(s32 from_x, s32 from_y, s32 to_x, s32 to_y)
 
 /* The thread waits until the animation has played `wait` times (0: it goes on, returns true); flip mirrors
  * the sprite. */
-bool ScriptCommands::thread_wait_for_anim(struct ScriptThread *thread, struct Sprite *sprite, u8 wait,
-                                          u8 flip)
+bool ScriptCommands::thread_wait_for_anim(ScriptThread *thread, Sprite *sprite, u8 wait, u8 flip)
 {
     sprite->flipX ^= flip;
 
@@ -1494,22 +1492,22 @@ bool ScriptCommands::thread_wait_for_anim(struct ScriptThread *thread, struct Sp
 
 /* Starts a script in the thread in place of what it does. A script runs from pc to end; end is 0 when its
  * last command ends it. */
-void ScriptCommands::thread_start_script(struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
+void ScriptCommands::thread_start_script(ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
 {
-    thread_clear_queued(thread, (struct ScriptThread *)pc);
+    thread_clear_queued(thread, (ScriptThread *)pc);
     thread_set_script(thread, pc, end, flags, caller);
 }
 
 /* Starts a script in the thread when the one it runs is over. */
-void ScriptCommands::thread_queue_script(struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
+void ScriptCommands::thread_queue_script(ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
 {
-    thread_clear_queued(thread, (struct ScriptThread *)pc);
+    thread_clear_queued(thread, (ScriptThread *)pc);
     thread_set_queued(thread, pc, end, flags, caller);
 }
 
 /* Drops the queued script and lets the caller of the running one go on. The two functions below pass the new
  * script instead of that caller, so it stays paused. */
-void ScriptCommands::thread_clear_queued(struct ScriptThread *thread, struct ScriptThread *caller)
+void ScriptCommands::thread_clear_queued(ScriptThread *thread, ScriptThread *caller)
 {
     if ((thread->flags & SCRIPT_RESUME_CALLER) != 0)
         caller->flags &= ~SCRIPT_PAUSED;
@@ -1520,7 +1518,7 @@ void ScriptCommands::thread_clear_queued(struct ScriptThread *thread, struct Scr
     thread->nextFlags = 0;
 }
 
-void ScriptCommands::thread_set_script(struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
+void ScriptCommands::thread_set_script(ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
 {
     thread->pc = pc;
     thread->end = end;
@@ -1529,7 +1527,7 @@ void ScriptCommands::thread_set_script(struct ScriptThread *thread, u32 pc, u32 
     thread->caller = caller;
 }
 
-void ScriptCommands::thread_set_queued(struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
+void ScriptCommands::thread_set_queued(ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
 {
     thread->nextPc = pc;
     thread->nextEnd = end;

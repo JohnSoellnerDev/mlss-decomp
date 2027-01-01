@@ -5,8 +5,8 @@
 
 struct Actor;
 
-u32 mario_hammer_start(struct Actor *self);
+u32 mario_hammer_start(Actor *self);
 
-u32 luigi_hammer_start(struct Actor *self);
+u32 luigi_hammer_start(Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_SOLO_HAMMER_H */

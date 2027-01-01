@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct FieldObj;
-struct Room;
+class FieldObj;
+class Room;
 
 /* What comes out of a block or the ground: 1 to 15 is also one more than the animation of the popup. */
 enum DropKind

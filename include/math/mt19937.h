@@ -15,8 +15,8 @@ struct Mt19937
 };
 
 u32 mt19937_next(void);
-void mt19937_seed(struct Mt19937 *mt, u32 seed);
+void mt19937_seed(Mt19937 *mt, u32 seed);
 
-extern struct Mt19937 *gRandomState;
+extern Mt19937 *gRandomState;
 
 #endif /* GUARD_MATH_MT19937_H */

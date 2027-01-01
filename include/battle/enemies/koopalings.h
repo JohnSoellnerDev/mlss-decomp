@@ -32,8 +32,8 @@ enum KoopalingAction
     KOOPALING_STANDS_AGAIN = 7
 };
 
-u32 wendy_rings_start(struct Actor *obj);
-u32 larry_tennis_start(struct Actor *obj);
-u32 koopaling_whirl_start(struct Actor *obj);
+u32 wendy_rings_start(Actor *obj);
+u32 larry_tennis_start(Actor *obj);
+u32 koopaling_whirl_start(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_KOOPALINGS_H */

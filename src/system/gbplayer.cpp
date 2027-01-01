@@ -80,14 +80,14 @@ struct RumbleBits
 /* The rumble that is running (rumble_start) */
 struct RumbleTimer
 {
-    struct RumbleBits state;
+    RumbleBits state;
     u16 length; /* frames it rumbles */
     u16 count;  /* frames left in this phase */
 };
 
-extern struct GbPlayerLink gGbPlayerLink;
-extern struct SerialHandshake gGbPlayerHandshake;
-extern struct RumbleTimer gRumbleTimer;
+extern GbPlayerLink gGbPlayerLink;
+extern SerialHandshake gGbPlayerHandshake;
+extern RumbleTimer gRumbleTimer;
 
 /* What both sides send in the handshake, two letters at a time */
 static const u8 sHandshakeText[8] = { 'N', 'I', 'N', 'T', 'E', 'N', 'D', 'O' };
@@ -241,7 +241,7 @@ void gbplayer_link_open(void)
         set_irq_callback(IRQ_SLOT_TIMER3, gbplayer_timeout_irq);
         IRQ_ON(IRQ_SERIAL);
         IRQ_ON(IRQ_TIMER3);
-        ((struct SioClock *)REG_ADDR_SIOCNT)->internal = 0;
+        ((SioClock *)REG_ADDR_SIOCNT)->internal = 0;
 
         gGbPlayerLink.phase = GBPLAYER_HANDSHAKE;
         CpuFill32(0, &gGbPlayerHandshake, sizeof(gGbPlayerHandshake));
@@ -578,8 +578,8 @@ void rumble_tick(void)
 {
     if (gSys.gbPlayer == 1)
     {
-        struct RumbleTimer *timer = &gRumbleTimer;
-        struct RumbleBits state = timer->state;
+        RumbleTimer *timer = &gRumbleTimer;
+        RumbleBits state = timer->state;
 
         switch (state.phase)
         {

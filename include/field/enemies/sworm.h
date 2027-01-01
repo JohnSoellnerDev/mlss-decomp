@@ -3,12 +3,13 @@
 
 #include "global.h"
 
+class Enemy;
 struct EnemySteps;
-struct FieldObj;
-struct Room;
+class FieldObj;
+class Room;
 
-void hoverer_look(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-void sworm_start(struct Room *room, struct Enemy *enemy);
-void hoverer_start(struct Room *room, struct Enemy *enemy);
+void hoverer_look(Room *room, Enemy *enemy, EnemySteps *steps);
+void sworm_start(Room *room, Enemy *enemy);
+void hoverer_start(Room *room, Enemy *enemy);
 
 #endif /* GUARD_FIELD_ENEMIES_SWORM_H */

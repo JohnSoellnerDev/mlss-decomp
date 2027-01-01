@@ -55,35 +55,35 @@ enum GlurpCrawl
     GLURP_CRAWL_GOES_HOME,
 };
 
-static void ice_snifit_stroll(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void ice_snifit_start_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void ice_snifit_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void ice_snifit_face_bro(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void ice_snifit_aim(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void ice_snifit_throw_ahead(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void ice_snifit_shot_slide(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void ice_snifit_throw_up(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void ice_snifit_shot_rise(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void ice_snifit_shot_aim(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void ice_snifit_shot_drop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void glurp_lurk(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void glurp_grow(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void glurp_start_crawl(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void glurp_crawl(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void glurp_start_bite(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void glurp_bite(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void glurp_load_params(struct FieldObj *enemy);
-static void glurp_face_movement(struct Room *room, struct Enemy *enemy);
-static void glurp_play_crawl(struct FieldObj *enemy, u8 mode);
-static void glurp_go_home(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void glurp_bite_end(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static bool glurp_is_in_home(struct FieldObj *enemy);
-static void glurp_start_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void glurp_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+static void ice_snifit_stroll(Room *room, Enemy *enemy, EnemySteps *steps);
+static void ice_snifit_start_chase(Room *room, Enemy *enemy, EnemySteps *steps);
+static void ice_snifit_chase(Room *room, Enemy *enemy, EnemySteps *steps);
+static void ice_snifit_face_bro(Room *room, Enemy *enemy, EnemySteps *steps);
+static void ice_snifit_aim(Room *room, Enemy *enemy, EnemySteps *steps);
+static void ice_snifit_throw_ahead(Room *room, Enemy *enemy, EnemySteps *steps);
+static void ice_snifit_shot_slide(Room *room, Enemy *enemy, EnemySteps *steps);
+static void ice_snifit_throw_up(Room *room, Enemy *enemy, EnemySteps *steps);
+static void ice_snifit_shot_rise(Room *room, Enemy *enemy, EnemySteps *steps);
+static void ice_snifit_shot_aim(Room *room, Enemy *enemy, EnemySteps *steps);
+static void ice_snifit_shot_drop(Room *room, Enemy *enemy, EnemySteps *steps);
+static void glurp_lurk(Room *room, Enemy *enemy, EnemySteps *steps);
+static void glurp_grow(Room *room, Enemy *enemy, EnemySteps *steps);
+static void glurp_start_crawl(Room *room, Enemy *enemy, EnemySteps *steps);
+static void glurp_crawl(Room *room, Enemy *enemy, EnemySteps *steps);
+static void glurp_start_bite(Room *room, Enemy *enemy, EnemySteps *steps);
+static void glurp_bite(Room *room, Enemy *enemy, EnemySteps *steps);
+static void glurp_load_params(FieldObj *enemy);
+static void glurp_face_movement(Room *room, Enemy *enemy);
+static void glurp_play_crawl(FieldObj *enemy, u8 mode);
+static void glurp_go_home(Room *room, Enemy *enemy, EnemySteps *steps);
+static void glurp_bite_end(Room *room, Enemy *enemy, EnemySteps *steps);
+static bool glurp_is_in_home(FieldObj *enemy);
+static void glurp_start_wander(Room *room, Enemy *enemy, EnemySteps *steps);
+static void glurp_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 
-static void ice_snifit_shot_init(struct Enemy *enemy)
+static void ice_snifit_shot_init(Enemy *enemy)
 {
-    struct FieldObj *shot = enemy->body;
+    FieldObj *shot = enemy->body;
 
     shot->place(enemy->posX, enemy->posY, enemy->posZ, 0, 0);
     shot->activeOffscreen = 0;
@@ -97,9 +97,9 @@ static void ice_snifit_shot_init(struct Enemy *enemy)
 
 /* The Ice Snifit: it strolls around, walks towards a bro in its home and throws an ice ball at one it sees,
  * either ahead or high up, so that it comes down on them. Its body is the ball. */
-static void ice_snifit_start_stroll(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void ice_snifit_start_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    FieldObjWander *wander = &enemy->ai.params.wander;
     s16 distance = *(wander->length + rand_below(2, mt19937_next()));
     s16 speed = *(wander->speed + rand_below(4, mt19937_next()));
 
@@ -119,7 +119,7 @@ static void ice_snifit_start_stroll(struct Room *room, struct Enemy *enemy, stru
     steps->now = ice_snifit_stroll;
 }
 
-static void ice_snifit_stroll(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void ice_snifit_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s16 box[BOX_SIZE];
     const s8 *edge;
@@ -128,8 +128,8 @@ static void ice_snifit_stroll(struct Room *room, struct Enemy *enemy, struct Ene
 
     if (room->find_able_bro(&broIndex))
     {
-        struct FieldObj *bro = *(room->entries + broIndex);
-        const struct IceSnifitParams *params = *paramsPtr;
+        FieldObj *bro = *(room->entries + broIndex);
+        const IceSnifitParams *params = *paramsPtr;
 
         edge = &params->sight.left;
 
@@ -161,12 +161,12 @@ static void ice_snifit_stroll(struct Room *room, struct Enemy *enemy, struct Ene
 }
 
 /* Along one axis only: the one on which the bro is farther away, or after a wall either. */
-static void ice_snifit_start_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void ice_snifit_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjWander *wander = &ai->params.wander;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObjWander *wander = &ai->params.wander;
     u8 broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
-    struct FieldObj *bro = *(room->entries + broIndex);
+    FieldObj *bro = *(room->entries + broIndex);
     s32 aimX;
     s32 aimY;
 
@@ -209,7 +209,7 @@ static void ice_snifit_start_chase(struct Room *room, struct Enemy *enemy, struc
     ai->bit3 = 0;
     enemy_start_move(
         enemy, aimX, aimY,
-        *(((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->walkSpeed + rand_below(2, mt19937_next())),
+        *(((const IceSnifitParams *)ai->tables[AI_PARAMS])->walkSpeed + rand_below(2, mt19937_next())),
         MOVE_RELATIVE);
 
     /* The picture for the direction of the walk */
@@ -226,17 +226,17 @@ static void ice_snifit_start_chase(struct Room *room, struct Enemy *enemy, struc
     steps->now = ice_snifit_chase;
 }
 
-static void ice_snifit_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void ice_snifit_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s16 box[BOX_SIZE];
     const s8 *edge;
     u8 broIndex;
-    struct FieldObjAi *ai = &enemy->ai;
+    FieldObjAi *ai = &enemy->ai;
 
     if (room->find_able_bro(&broIndex))
     {
-        struct FieldObj *bro = *(room->entries + broIndex);
-        const struct IceSnifitParams *params = ai->tables[AI_PARAMS];
+        FieldObj *bro = *(room->entries + broIndex);
+        const IceSnifitParams *params = ai->tables[AI_PARAMS];
 
         edge = &params->sight.left;
 
@@ -278,11 +278,11 @@ static void ice_snifit_chase(struct Room *room, struct Enemy *enemy, struct Enem
         steps->now = ice_snifit_start_stroll;
 }
 
-static void ice_snifit_face_bro(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void ice_snifit_face_bro(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
+    FieldObjAi *ai = &enemy->ai;
     u8 broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
-    struct FieldObj *bro = *(room->entries + broIndex);
+    FieldObj *bro = *(room->entries + broIndex);
     s32 dx;
     s32 dy;
 
@@ -320,11 +320,11 @@ static void ice_snifit_face_bro(struct Room *room, struct Enemy *enemy, struct E
 }
 
 /* ai.index is how long it waits before it throws; the longer wait means that the shot goes up. */
-static void ice_snifit_aim(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void ice_snifit_aim(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
+    FieldObjAi *ai = &enemy->ai;
     u8 broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
-    struct FieldObj *bro = *(room->entries + broIndex);
+    FieldObj *bro = *(room->entries + broIndex);
     s32 absDx;
     s32 absDy;
     s32 dir;
@@ -357,7 +357,7 @@ static void ice_snifit_aim(struct Room *room, struct Enemy *enemy, struct EnemyS
         enemy->sprite->frameTime <= enemy->sprite->animSpeed)
     {
         u32 roll = rand_below(100, mt19937_next());
-        const struct IceSnifitParams *params = ai->tables[AI_PARAMS];
+        const IceSnifitParams *params = ai->tables[AI_PARAMS];
 
         if (roll < params->longThrowChance)
         {
@@ -369,7 +369,7 @@ static void ice_snifit_aim(struct Room *room, struct Enemy *enemy, struct EnemyS
         }
 
         enemy->set_dir_anim(DIV(enemy->dir, 2) + ICE_SNIFIT_ANIM_LOAD, 0);
-        enemy->sprite->animSpeed = *(((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->throwAnimSpeed +
+        enemy->sprite->animSpeed = *(((const IceSnifitParams *)ai->tables[AI_PARAMS])->throwAnimSpeed +
                                      rand_below(2, mt19937_next()));
         ai->timer = ICE_SNIFIT_LOADS;
     }
@@ -377,7 +377,7 @@ static void ice_snifit_aim(struct Room *room, struct Enemy *enemy, struct EnemyS
     {
         if (--ai->waitTimer == 0)
         {
-            if (ai->index == ((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->longThrowWait)
+            if (ai->index == ((const IceSnifitParams *)ai->tables[AI_PARAMS])->longThrowWait)
             {
                 enemy->sprite->anim = ICE_SNIFIT_ANIM_THROW_UP;
                 sprite_set_anim(enemy->sprite, enemy->sprite->anim, -1, NULL, 0);
@@ -404,9 +404,9 @@ static void ice_snifit_aim(struct Room *room, struct Enemy *enemy, struct EnemyS
 }
 
 /* The ball starts 21 pixels beside it, or before it. */
-static void ice_snifit_throw_ahead(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void ice_snifit_throw_ahead(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObj *shot;
+    FieldObj *shot;
     u8 side;
     u16 speed;
     s32 x;
@@ -416,8 +416,8 @@ static void ice_snifit_throw_ahead(struct Room *room, struct Enemy *enemy, struc
 
     shot = enemy->body;
     side = gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8];
-    speed = *(((const struct IceSnifitParams *)enemy->ai.tables[AI_PARAMS])->throwSpeed +
-              rand_below(2, mt19937_next()));
+    speed =
+        *(((const IceSnifitParams *)enemy->ai.tables[AI_PARAMS])->throwSpeed + rand_below(2, mt19937_next()));
     enemy->allowsActions = 0;
 
     switch (side)
@@ -484,9 +484,9 @@ static void ice_snifit_throw_ahead(struct Room *room, struct Enemy *enemy, struc
 }
 
 /* Straight ahead until the ball hits something */
-static void ice_snifit_shot_slide(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void ice_snifit_shot_slide(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObj *shot = enemy->body;
+    FieldObj *shot = enemy->body;
 
     DIV(enemy->spriteWidth, 2); /* result unused */
     if (enemy->sprite->animDone)
@@ -508,10 +508,10 @@ static void ice_snifit_shot_slide(struct Room *room, struct Enemy *enemy, struct
 }
 
 /* The ball starts 25 pixels above the ground. */
-static void ice_snifit_throw_up(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void ice_snifit_throw_up(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObj *shot = enemy->body;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObj *shot = enemy->body;
     s32 offsetX;
     s32 x;
     s32 y;
@@ -545,7 +545,7 @@ static void ice_snifit_throw_up(struct Room *room, struct Enemy *enemy, struct E
     shot->boxDepth = 8 * ONE_PIXEL;
 
     shot->moveStepZ =
-        *(((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->riseSpeed + rand_below(2, mt19937_next()));
+        *(((const IceSnifitParams *)ai->tables[AI_PARAMS])->riseSpeed + rand_below(2, mt19937_next()));
 
     enemy->sprite->endMode = ANIM_HOLD_LAST;
     sprite_set_anim(shot->sprite, ICE_SNIFIT_ANIM_SHOT_UP, -1, NULL, 0);
@@ -554,16 +554,16 @@ static void ice_snifit_throw_up(struct Room *room, struct Enemy *enemy, struct E
 }
 
 /* Until the ball hits something, is 240 pixels above the higher bro or leaves the screen */
-static void ice_snifit_shot_rise(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void ice_snifit_shot_rise(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObj *shot = enemy->body;
-    struct FieldObj *front = room->front;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObj *shot = enemy->body;
+    FieldObj *front = room->front;
     s32 frontZ = front->posZ + front->zOffset;
-    struct FieldObj *back = room->back;
+    FieldObj *back = room->back;
     s32 backZ = back->posZ + back->zOffset;
-    struct FieldObj *higher = back;
-    struct Sprite *sprite;
+    FieldObj *higher = back;
+    Sprite *sprite;
 
     if (frontZ >= backZ)
         higher = front;
@@ -585,8 +585,8 @@ static void ice_snifit_shot_rise(struct Room *room, struct Enemy *enemy, struct 
         shot->prevSpriteY < 0 || shot->prevSpriteY >= SCREEN_HEIGHT)
     {
         shot->set_visible(0);
-        ai->waitTimer = *(((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->riseWait +
-                          rand_below(2, mt19937_next()));
+        ai->waitTimer =
+            *(((const IceSnifitParams *)ai->tables[AI_PARAMS])->riseWait + rand_below(2, mt19937_next()));
         enemy->state = OBJ_STATE_STILL;
         steps->now = enemy_wait;
         steps->afterWait = ice_snifit_shot_aim;
@@ -594,10 +594,10 @@ static void ice_snifit_shot_rise(struct Room *room, struct Enemy *enemy, struct 
 }
 
 /* It comes down where the bro will be in 24 frames, or behind them when there is no floor. */
-static void ice_snifit_shot_aim(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void ice_snifit_shot_aim(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObj *shot = enemy->body;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObj *shot = enemy->body;
     u8 broIndex;
     s32 floor;
     s32 underside;
@@ -605,7 +605,7 @@ static void ice_snifit_shot_aim(struct Room *room, struct Enemy *enemy, struct E
 
     if (room->find_able_bro(&broIndex))
     {
-        struct FieldObj *bro = *(room->entries + broIndex);
+        FieldObj *bro = *(room->entries + broIndex);
         s32 tileX = (bro->posX + bro->speedX * 24) / ONE_CELL;
 
         enemy->tile_heights(tileX, (bro->posY + bro->speedY * 24) / ONE_CELL, &floor, &underside, &top);
@@ -632,17 +632,17 @@ static void ice_snifit_shot_aim(struct Room *room, struct Enemy *enemy, struct E
     }
 
     shot->set_visible(1);
-    shot->gravity = *(((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->fallGravity +
-                      rand_below(2, mt19937_next()));
+    shot->gravity =
+        *(((const IceSnifitParams *)ai->tables[AI_PARAMS])->fallGravity + rand_below(2, mt19937_next()));
     shot->moveStepZ =
-        *(((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->fallSpeed + rand_below(2, mt19937_next()));
+        *(((const IceSnifitParams *)ai->tables[AI_PARAMS])->fallSpeed + rand_below(2, mt19937_next()));
     steps->now = ice_snifit_shot_drop;
 }
 
 /* It falls faster and faster; on the ground it blinks and is gone. */
-static void ice_snifit_shot_drop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void ice_snifit_shot_drop(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObj *shot = enemy->body;
+    FieldObj *shot = enemy->body;
 
     if (shot->active)
     {
@@ -674,7 +674,7 @@ static void ice_snifit_shot_drop(struct Room *room, struct Enemy *enemy, struct 
     }
 }
 
-void ice_snifit_start(struct Room *room, struct Enemy *enemy)
+void ice_snifit_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
     enemy_load_wander_raw(enemy);
@@ -686,7 +686,7 @@ void ice_snifit_start(struct Room *room, struct Enemy *enemy)
     enemy->ai.steps.extra = ice_snifit_start_stroll;
 }
 
-void ice_snifit_start_standing(struct Room *room, struct Enemy *enemy)
+void ice_snifit_start_standing(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
     enemy_load_wander_raw(enemy);
@@ -699,7 +699,7 @@ void ice_snifit_start_standing(struct Room *room, struct Enemy *enemy)
 }
 
 /* The Glurp: unseen until a bro comes near, then it grows out of the ground, crawls after them and bites. */
-void glurp_start(struct Room *room, struct Enemy *enemy)
+void glurp_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 0;
     glurp_load_params(enemy);
@@ -720,15 +720,15 @@ void glurp_start(struct Room *room, struct Enemy *enemy)
     enemy->ai.steps.now = glurp_lurk;
 }
 
-static void glurp_lurk(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void glurp_lurk(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    const struct GlurpSensor *sensor = enemy->ai.tables[AI_SENSOR];
+    const GlurpSensor *sensor = enemy->ai.tables[AI_SENSOR];
     s16 box[BOX_SIZE];
     u8 broIndex;
 
     if (room->find_able_bro(&broIndex))
     {
-        struct FieldObj *bro = *(room->entries + broIndex);
+        FieldObj *bro = *(room->entries + broIndex);
 
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, GLURP_ZONE);
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
@@ -736,7 +736,7 @@ static void glurp_lurk(struct Room *room, struct Enemy *enemy, struct EnemySteps
             s8 speed;
 
             enemy->set_visible(1);
-            speed = *(((const struct GlurpParams *)enemy->ai.tables[AI_PARAMS])->growSpeed +
+            speed = *(((const GlurpParams *)enemy->ai.tables[AI_PARAMS])->growSpeed +
                       rand_below(4, mt19937_next()));
             enemy->tween_scale_x(TWEEN_TIMED, 0, 0x100, speed);
             enemy->tween_scale_y(TWEEN_TIMED, 0, 0x100, speed);
@@ -747,9 +747,9 @@ static void glurp_lurk(struct Room *room, struct Enemy *enemy, struct EnemySteps
 }
 
 /* bit2, bit3: it has its full width and height. */
-static void glurp_grow(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void glurp_grow(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
+    FieldObjAi *ai = &enemy->ai;
 
     if (!enemy->scale_x_tween_running())
     {
@@ -781,11 +781,11 @@ static void glurp_grow(struct Room *room, struct Enemy *enemy, struct EnemySteps
 }
 
 /* Straight at the bro or, by chance, along one axis only. */
-static void glurp_start_crawl(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void glurp_start_crawl(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjSeek *seek = &enemy->ai.params.seek;
-    struct FieldObj *bro;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObjSeek *seek = &enemy->ai.params.seek;
+    FieldObj *bro;
     s16 box[BOX_SIZE];
     u8 chance;
     u32 seed;
@@ -818,8 +818,8 @@ static void glurp_start_crawl(struct Room *room, struct Enemy *enemy, struct Ene
         break;
     }
 
-    chance = *(((const struct GlurpParams *)enemy->ai.tables[AI_PARAMS])->straightChance +
-               rand_below(2, mt19937_next()));
+    chance =
+        *(((const GlurpParams *)enemy->ai.tables[AI_PARAMS])->straightChance + rand_below(2, mt19937_next()));
     seed = mt19937_next();
     if (rand_below(1001, seed) <= chance * 10)
     {
@@ -843,11 +843,11 @@ static void glurp_start_crawl(struct Room *room, struct Enemy *enemy, struct Ene
 }
 
 /* It bites when a bro touches a smaller box than its own, and goes home when the move ends outside it. */
-static void glurp_crawl(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void glurp_crawl(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s16 unusedBox[BOX_SIZE];
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjSeek *seek = &ai->params.seek;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObjSeek *seek = &ai->params.seek;
     u16 boxWidth = enemy->boxWidth;
     u16 boxHeight = enemy->boxHeight;
     u16 boxDepth = enemy->boxDepth;
@@ -889,11 +889,11 @@ static void glurp_crawl(struct Room *room, struct Enemy *enemy, struct EnemyStep
     }
 }
 
-static void glurp_start_bite(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void glurp_start_bite(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjSeek *seek;
+    FieldObjSeek *seek;
     u8 broIndex;
-    struct FieldObj *bro;
+    FieldObj *bro;
 
     glurp_face_movement(room, enemy);
 
@@ -915,7 +915,7 @@ static void glurp_start_bite(struct Room *room, struct Enemy *enemy, struct Enem
 }
 
 /* The box grows with the picture. */
-static void glurp_bite(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void glurp_bite(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     u32 frame = enemy->sprite->frame;
 
@@ -940,10 +940,10 @@ static void glurp_bite(struct Room *room, struct Enemy *enemy, struct EnemySteps
 }
 
 /* The same pictures backwards (glurp_play_bite_backwards) */
-static void glurp_bite_back_down(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void glurp_bite_back_down(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjSeek *seek = &ai->params.seek;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObjSeek *seek = &ai->params.seek;
 
     if (enemy->sprite->frame == 0)
     {
@@ -985,9 +985,9 @@ static void glurp_bite_back_down(struct Room *room, struct Enemy *enemy, struct 
     }
 }
 
-static void glurp_load_params(struct FieldObj *enemy)
+static void glurp_load_params(FieldObj *enemy)
 {
-    struct FieldObjSeek *seek = &enemy->ai.params.seek;
+    FieldObjSeek *seek = &enemy->ai.params.seek;
     u16 *params = enemy->ai.tables[AI_PARAMS];
     s8 *bytes;
 
@@ -1016,11 +1016,11 @@ static void glurp_load_params(struct FieldObj *enemy)
     seek->strikeAnimSpeed[3] = *bytes++;
 }
 
-static void glurp_face_movement(struct Room *room, struct Enemy *enemy)
+static void glurp_face_movement(Room *room, Enemy *enemy)
 {
-    struct FieldObjSeek *seek = &enemy->ai.params.seek;
+    FieldObjSeek *seek = &enemy->ai.params.seek;
     u8 broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
-    struct FieldObj *bro = *(room->entries + broIndex);
+    FieldObj *bro = *(room->entries + broIndex);
 
     enemy->state = OBJ_STATE_PLAY;
     enemy->dir = (enemy->speedX | enemy->speedY) != 0
@@ -1033,11 +1033,11 @@ static void glurp_face_movement(struct Room *room, struct Enemy *enemy)
                          : NO_HEADING;
 }
 
-static void glurp_play_bite_backwards(struct Room *room, struct Enemy *enemy)
+static void glurp_play_bite_backwards(Room *room, Enemy *enemy)
 {
-    const struct GlurpSensor *sensor = enemy->ai.tables[AI_SENSOR];
+    const GlurpSensor *sensor = enemy->ai.tables[AI_SENSOR];
     const void *params = enemy->ai.tables[AI_PARAMS];
-    struct Sprite *sprite = enemy->sprite;
+    Sprite *sprite = enemy->sprite;
     u32 noArg = 0;
 
     sprite_set_anim(enemy->sprite, enemy->sprite->anim, 5, NULL, noArg);
@@ -1046,9 +1046,9 @@ static void glurp_play_bite_backwards(struct Room *room, struct Enemy *enemy)
     enemy->sprite->animSpeed = -enemy->sprite->animSpeed;
 }
 
-static void glurp_play_crawl(struct FieldObj *enemy, u8 mode)
+static void glurp_play_crawl(FieldObj *enemy, u8 mode)
 {
-    struct FieldObjSeek *seek = &enemy->ai.params.seek;
+    FieldObjSeek *seek = &enemy->ai.params.seek;
 
     sprite_set_anim(enemy->sprite, GLURP_ANIM_CRAWL, -1, NULL, 0);
     sprite_step_anim(enemy->sprite);
@@ -1078,19 +1078,19 @@ static void glurp_play_crawl(struct FieldObj *enemy, u8 mode)
 /* Entity mode 42 (the mode table's entry for it) does nothing. */
 void enemy_mode_42_noop(void) {}
 
-static void glurp_go_home(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void glurp_go_home(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (!enemy_move_step_5(enemy))
         steps->now = glurp_start_crawl;
 }
 
-static void glurp_bite_end(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void glurp_bite_end(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     glurp_play_bite_backwards(room, enemy);
     steps->now = glurp_bite_back_down;
 }
 
-static bool glurp_is_in_home(struct FieldObj *enemy)
+static bool glurp_is_in_home(FieldObj *enemy)
 {
     s16 box[BOX_SIZE];
 
@@ -1098,7 +1098,7 @@ static bool glurp_is_in_home(struct FieldObj *enemy)
     return obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0) != 0;
 }
 
-static void glurp_start_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void glurp_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if ((rand_below(100, mt19937_next()) & 1) != 0)
         enemy_wander_straight(enemy, 16, 0x100);
@@ -1109,7 +1109,7 @@ static void glurp_start_wander(struct Room *room, struct Enemy *enemy, struct En
     steps->now = glurp_wander;
 }
 
-static void glurp_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void glurp_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (room->entries[0]->active && room->entries[1]->active)
         steps->now = glurp_start_crawl;

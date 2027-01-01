@@ -1,5 +1,5 @@
-/* The map of a room (struct FieldMap): loading it, its layers and how they scroll and are drawn, the picture
- * of a map (struct MapPicture), and what others ask it. */
+/* The map of a room (class FieldMap): loading it, its layers and how they scroll and are drawn, the picture
+ * of a map (class MapPicture), and what others ask it. */
 
 #include "global.h"
 #include "field/field_map.h"
@@ -46,12 +46,12 @@ enum AreaField
     AREA_FIELD_LAYOUT,
 };
 
-extern struct AreaEntry gCurAreaEntry;
+extern AreaEntry gCurAreaEntry;
 struct MapTile;
-extern struct RoomExit *const gRoomExits[];
-extern struct MapTile gMapTileOutside[];
+extern RoomExit *const gRoomExits[];
+extern MapTile gMapTileOutside[];
 extern const u32 gCollisionGrids[];
-extern const struct MapTile *const gMapGridTiles[];
+extern const MapTile *const gMapGridTiles[];
 
 #define AREA_TABLE_END 0xFF
 
@@ -1057,10 +1057,10 @@ void MapPicture::load_layouts()
     }
 }
 
-/* Constructor of struct RingWipeTask. */
+/* Constructor of class RingWipeTask. */
 RingWipeTask::RingWipeTask(u8 prio, const char *tag) : Task(prio, tag) {}
 
-/* Destructor of struct RingWipeTask. */
+/* Destructor of class RingWipeTask. */
 RingWipeTask::~RingWipeTask() {}
 
 /* The task's step: nothing to do. */
@@ -1090,7 +1090,7 @@ u8 FieldMap::tile_number_at(s16 x, s16 y)
 }
 
 /* The collision tile at (x, y) in metatiles; gMapTileOutside beyond the edges of the map. */
-struct MapTile *FieldMap::tile_at(s16 x, s16 y)
+MapTile *FieldMap::tile_at(s16 x, s16 y)
 {
     u16 cellIndex;
 
@@ -1102,7 +1102,7 @@ struct MapTile *FieldMap::tile_at(s16 x, s16 y)
 }
 
 /* The collision tile with number idx. */
-struct MapTile *FieldMap::get_grid_tile(u8 index)
+MapTile *FieldMap::get_grid_tile(u8 index)
 {
     return &gridTiles[index];
 }
@@ -1119,7 +1119,7 @@ void FieldMap::load_grid_tiles()
 {
     s32 i;
     u8 tileSet = gAreaLayerCfg.collisionTiles;
-    const struct MapTile *src = gMapGridTiles[tileSet];
+    const MapTile *src = gMapGridTiles[tileSet];
 
     for (i = 0; i < 256; i++)
         gridTiles[i] = src[i];
@@ -1191,7 +1191,7 @@ void FieldMap::write_scroll()
 u16 area_count_entries(void)
 {
     u32 count = 0;
-    struct AreaEntry *entry = gAreaEntryTable;
+    AreaEntry *entry = gAreaEntryTable;
 
     while (entry->area != AREA_TABLE_END && entry->layout != AREA_TABLE_END)
     {
@@ -1203,7 +1203,7 @@ u16 area_count_entries(void)
 }
 
 /* The exits of a room. */
-struct RoomExit *room_get_exits(u16 index)
+RoomExit *room_get_exits(u16 index)
 {
     return gRoomExits[index];
 }

@@ -45,7 +45,7 @@ struct MapAnimEntry
     u32 mode      : 2; /* MAP_ANIM_MODE_* */
     u32 vramTile  : 10;
     u32 tileCount : 5;
-    const struct MapAnimFrame *frames;
+    const MapAnimFrame *frames;
 };
 
 #define MAP_ANIM_ENTRY_ON_DEMAND 0x40 /* not started with the map (FieldMap::start_tile_anim does it) */
@@ -70,12 +70,12 @@ struct MapChange
 /* The changes of a map and the set in gMapChangeMetatileSets with their metatiles (from number 0x400 on) */
 struct MapChangeSet
 {
-    const struct MapChange *list;
+    const MapChange *list;
     u16 set;
 };
 
 struct MapTile;
-struct PaletteFader;
+class PaletteFader;
 
 /* One keyframe of a map's alpha-blend animation, packed in a word. */
 struct BlendKeyframe
@@ -150,13 +150,13 @@ public:
     u8 driftRate[3]; /* quarter steps a frame */
     u8 filler93;
 
-    u16 *bgBuf;                /* tilemap of BG1-BG3, copied to VRAM when bgDirty is set */
-    u16 *tilemap;              /* 0x800 metatile numbers a layer */
-    u8 *grid;                  /* collision tile of each metatile */
-    struct MapTile *gridTiles; /* the 256 collision tiles */
+    u16 *bgBuf;         /* tilemap of BG1-BG3, copied to VRAM when bgDirty is set */
+    u16 *tilemap;       /* 0x800 metatile numbers a layer */
+    u8 *grid;           /* collision tile of each metatile */
+    MapTile *gridTiles; /* the 256 collision tiles */
     void *tileBuf;
     u16 (*metatiles)[4];
-    struct MapAnimSlot anim[16];
+    MapAnimSlot anim[16];
 
     u8 blendFlags;   /* BLEND_ANIM_ACTIVE | a BLEND_ANIM_* mode */
     u8 blendBounces; /* ping-pong: turns so far; odd while walking backwards */
@@ -164,12 +164,12 @@ public:
     u8 filler56F;
     u16 blendBldCnt;
     u16 blendTimer; /* frames left on the current keyframe */
-    struct BlendKeyframe *blendKeys;
+    BlendKeyframe *blendKeys;
     u8 loaded;     /* the layers are still in memory (FieldMap::reload_vram) */
     u8 bgDirty[3]; /* set: the tilemap is copied to VRAM; only the first one is used */
 
-    struct PaletteFader *fader; /* runs the palette animations */
-    u8 paletteAnims[4];         /* their slots in the fader */
+    PaletteFader *fader; /* runs the palette animations */
+    u8 paletteAnims[4];  /* their slots in the fader */
     u8 lineScrollOn;
     u8 waveLayer; /* the layer the line scroll moves */
     u8 waveTop;   /* first and last line that waves */
@@ -189,7 +189,7 @@ public:
     u8 changed; /* a map change was made this frame (FieldMap::make_change) */
     u8 filler59A[0x59C - 0x59A];
 
-    FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, struct PaletteFader *fader);
+    FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, PaletteFader *fader);
     ~FieldMap();
     virtual void run();
     void scroll_layers();
@@ -208,8 +208,8 @@ public:
     void clear_vram();
     void get_layer_scroll(u16 layer, u16 *x, u16 *y);
     u8 tile_number_at(s16 x, s16 y);
-    struct MapTile *tile_at(s16 x, s16 y);
-    struct MapTile *get_grid_tile(u8 index);
+    MapTile *tile_at(s16 x, s16 y);
+    MapTile *get_grid_tile(u8 index);
     void get_layer_size(u16 layer, u16 *width, u16 *height);
     void load_grid_tiles();
     void load_grid();
@@ -241,8 +241,8 @@ public:
     void start_full_waves();
     void step_waves();
     void stop_waves();
-    struct MapTile *map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop,
-                                     bool withSlopesArg, bool openTopsArg);
+    MapTile *map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop, bool withSlopesArg,
+                              bool openTopsArg);
 };
 
 /* FieldMap.layerFlags */
@@ -261,6 +261,6 @@ public:
 #define WAVE_BOTH         2
 #define WAVE_BOTH_GROWING 3
 
-extern const struct MapChangeSet gMapChanges[];
+extern const MapChangeSet gMapChanges[];
 
 #endif /* GUARD_STRUCT_FIELD_MAP_H */

@@ -223,7 +223,7 @@ void Enemy::revive()
     }
 }
 
-void Enemy::create_sprite(const u16 *ids, const u16 *extras, struct PaletteFader *table)
+void Enemy::create_sprite(const u16 *ids, const u16 *extras, PaletteFader *table)
 {
     FieldObj::create_sprite(ids, extras, table);
     if (body != NULL)
@@ -260,7 +260,7 @@ void Enemy::show_sprite()
     }
 }
 
-void Enemy::place_sprite(s16 camX, s16 camY, struct FieldObj **entries)
+void Enemy::place_sprite(s16 camX, s16 camY, FieldObj **entries)
 {
     FieldObj::place_sprite(camX, camY, entries);
     if (body != NULL)
@@ -281,9 +281,9 @@ void Enemy::step_blink()
         body->step_blink();
 }
 
-struct OamNode *Enemy::emit_shadow(struct OamNode *oam, struct FieldObj **entries)
+OamNode *Enemy::emit_shadow(OamNode *oam, FieldObj **entries)
 {
-    struct OamNode *next = FieldObj::emit_shadow(oam, entries);
+    OamNode *next = FieldObj::emit_shadow(oam, entries);
 
     if (body != NULL)
         next = body->emit_shadow(oam, entries);
@@ -297,7 +297,7 @@ void Enemy::clear_contacts()
         body->clear_contacts();
 }
 
-void Enemy::resolve_contacts(struct FieldObj **entries, s32 count, u8 buried)
+void Enemy::resolve_contacts(FieldObj **entries, s32 count, u8 buried)
 {
     FieldObj::resolve_contacts(entries, count, buried);
     if (body != NULL)
@@ -312,7 +312,7 @@ u8 Enemy::stop_at_tiles()
         body->stop_at_tiles();
 }
 
-void Enemy::update_depth(struct FieldObj **entries, u8 cellStep)
+void Enemy::update_depth(FieldObj **entries, u8 cellStep)
 {
     FieldObj::update_depth(entries, cellStep);
     if (body != NULL)
@@ -320,7 +320,7 @@ void Enemy::update_depth(struct FieldObj **entries, u8 cellStep)
 }
 
 /* Constructor of an enemy's body. It is hidden until the enemy leaves it to it. */
-EnemyBody::EnemyBody(u32 def, u32 index, u8 bodyDef, struct Enemy *enemy) : FieldObj(def, index)
+EnemyBody::EnemyBody(u32 def, u32 index, u8 bodyDef, Enemy *enemy) : FieldObj(def, index)
 {
     enemy_body_load_def(bodyDef, enemy, this);
     active = 0;

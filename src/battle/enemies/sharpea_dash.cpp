@@ -18,15 +18,15 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
-static void sharpea_dash_run(struct Actor *obj);
-static void sharpea_dash_back_off(struct Actor *obj);
-static void sharpea_dash_approach(struct Actor *obj);
-static void sharpea_dash_hop(struct Actor *obj);
-static s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 sharpea_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void sharpea_dash_stop(struct Actor *obj);
+static void sharpea_dash_run(Actor *obj);
+static void sharpea_dash_back_off(Actor *obj);
+static void sharpea_dash_approach(Actor *obj);
+static void sharpea_dash_hop(Actor *obj);
+static s32 sharpea_dash_touch(Actor *obj, Actor *partner, s32 face);
+static s32 sharpea_dash_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void sharpea_dash_stop(Actor *obj);
 
-static void sharpea_dash_hopping(struct Actor *obj)
+static void sharpea_dash_hopping(Actor *obj)
 {
     obj->dx = obj->dx * 260 / 256;
     obj->dy = obj->dy * 260 / 256;
@@ -46,7 +46,7 @@ static void sharpea_dash_hopping(struct Actor *obj)
     }
 }
 
-static void sharpea_dash_run(struct Actor *obj)
+static void sharpea_dash_run(Actor *obj)
 {
     play_sound(SE_ENEMY_RUN, -1);
     obj->targetX = obj->target->part->homeX;
@@ -67,7 +67,7 @@ static void sharpea_dash_run(struct Actor *obj)
     obj->state = sharpea_dash_back_off;
 }
 
-static void sharpea_dash_back_off(struct Actor *obj)
+static void sharpea_dash_back_off(Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
@@ -90,13 +90,13 @@ static void sharpea_dash_back_off(struct Actor *obj)
 }
 
 /* The argument: how long it takes aim after its hop, in frames. */
-u32 sharpea_dash(struct Actor *obj)
+u32 sharpea_dash(Actor *obj)
 {
     obj->state = sharpea_dash_approach;
     return 1;
 }
 
-static void sharpea_dash_approach(struct Actor *obj)
+static void sharpea_dash_approach(Actor *obj)
 {
     play_sound(SE_ENEMY_RUN, -1);
 
@@ -113,7 +113,7 @@ static void sharpea_dash_approach(struct Actor *obj)
     obj->state = sharpea_dash_hop;
 }
 
-static void sharpea_dash_hop(struct Actor *obj)
+static void sharpea_dash_hop(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -129,19 +129,19 @@ static void sharpea_dash_hop(struct Actor *obj)
     }
 }
 
-static s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 sharpea_dash_touch(Actor *obj, Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
     return enemy_attack_hit(obj, partner, face);
 }
 
-static s32 sharpea_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 sharpea_dash_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
     return enemy_hit_by_hammer(obj, partner, face);
 }
 
-static void sharpea_dash_stop(struct Actor *obj)
+static void sharpea_dash_stop(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {

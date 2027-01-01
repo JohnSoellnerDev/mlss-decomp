@@ -43,32 +43,32 @@ enum SwormHitbox
     HITBOX_SWORM_AMBUSH_TEETH = 0x13CA
 };
 
-static void sworm_ambush_burst_out(struct Actor *obj);
-static void sworm_dig_home(struct Actor *obj);
-static void sworm_home_go_under(struct Actor *obj);
-static void sworm_home_surface(struct Actor *obj);
-static void sworm_home_rise(struct Actor *obj);
-static void sworm_home_stand(struct Actor *obj);
-static void sworm_bite_surface(struct Actor *obj);
-static void sworm_bite_surfaced(struct Actor *obj);
-static void sworm_bite_rise(struct Actor *obj);
-static void sworm_bite_risen(struct Actor *obj);
-static void sworm_bite_stand(struct Actor *obj);
-static void sworm_bite_rear_up(struct Actor *obj);
-static void sworm_bite_reared_up(struct Actor *obj);
-static void sworm_bite_snap(struct Actor *obj);
-static void sworm_bite_snapped(struct Actor *obj);
-static void sworm_bite_end(struct Actor *obj);
-static s32 sworm_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void sworm_ambush_surface(struct Actor *obj);
-static void sworm_ambush_surfaced(struct Actor *obj);
-static void sworm_retreat(struct Actor *obj);
-static void sworm_bite_dig(struct Actor *obj);
-static void sworm_ambush_dig(struct Actor *obj);
-static void sworm_ambush_hang(struct Actor *obj);
+static void sworm_ambush_burst_out(Actor *obj);
+static void sworm_dig_home(Actor *obj);
+static void sworm_home_go_under(Actor *obj);
+static void sworm_home_surface(Actor *obj);
+static void sworm_home_rise(Actor *obj);
+static void sworm_home_stand(Actor *obj);
+static void sworm_bite_surface(Actor *obj);
+static void sworm_bite_surfaced(Actor *obj);
+static void sworm_bite_rise(Actor *obj);
+static void sworm_bite_risen(Actor *obj);
+static void sworm_bite_stand(Actor *obj);
+static void sworm_bite_rear_up(Actor *obj);
+static void sworm_bite_reared_up(Actor *obj);
+static void sworm_bite_snap(Actor *obj);
+static void sworm_bite_snapped(Actor *obj);
+static void sworm_bite_end(Actor *obj);
+static s32 sworm_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void sworm_ambush_surface(Actor *obj);
+static void sworm_ambush_surfaced(Actor *obj);
+static void sworm_retreat(Actor *obj);
+static void sworm_bite_dig(Actor *obj);
+static void sworm_ambush_dig(Actor *obj);
+static void sworm_ambush_hang(Actor *obj);
 
 /* A mound of earth creeps to the hero. */
-static void sworm_ambush_tunnel(struct Actor *obj)
+static void sworm_ambush_tunnel(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -87,7 +87,7 @@ static void sworm_ambush_tunnel(struct Actor *obj)
     }
 }
 
-u32 sworm_random(struct Actor *obj)
+u32 sworm_random(Actor *obj)
 {
     obj->state = sworm_bite_dig;
     if (rand_below(2, mt19937_next()) != 0)
@@ -96,22 +96,22 @@ u32 sworm_random(struct Actor *obj)
 }
 
 /* It comes up in front of the hero and bites. */
-u32 sworm_bite(struct Actor *obj)
+u32 sworm_bite(Actor *obj)
 {
     obj->state = sworm_bite_dig;
     return 1;
 }
 
 /* It digs itself in and shoots out of the ground under the hero. */
-u32 sworm_ambush(struct Actor *obj)
+u32 sworm_ambush(Actor *obj)
 {
     obj->state = sworm_ambush_dig;
     return 1;
 }
 
-static s32 sworm_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 sworm_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
-    struct Actor *link = &obj->part->body;
+    Actor *link = &obj->part->body;
     u32 contact = enemy_hit_by_jump(link, partner, face);
 
     if (contact == CONTACT_PARRIED)
@@ -119,7 +119,7 @@ static s32 sworm_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
     return contact;
 }
 
-static void sworm_ambush_burst_out(struct Actor *obj)
+static void sworm_ambush_burst_out(Actor *obj)
 {
     s32 index = obj->motionLeft;
 
@@ -137,7 +137,7 @@ static void sworm_ambush_burst_out(struct Actor *obj)
     }
 }
 
-static void sworm_retreat_when_calm(struct Actor *obj)
+static void sworm_retreat_when_calm(Actor *obj)
 {
     if (obj->sprite->anim == SWORM_STANDS)
     {
@@ -146,7 +146,7 @@ static void sworm_retreat_when_calm(struct Actor *obj)
     }
 }
 
-static void sworm_dig_home(struct Actor *obj)
+static void sworm_dig_home(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -158,7 +158,7 @@ static void sworm_dig_home(struct Actor *obj)
     }
 }
 
-static void sworm_home_go_under(struct Actor *obj)
+static void sworm_home_go_under(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -177,7 +177,7 @@ static void sworm_home_go_under(struct Actor *obj)
     }
 }
 
-static void sworm_home_surface(struct Actor *obj)
+static void sworm_home_surface(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -189,7 +189,7 @@ static void sworm_home_surface(struct Actor *obj)
     }
 }
 
-static void sworm_home_rise(struct Actor *obj)
+static void sworm_home_rise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -200,7 +200,7 @@ static void sworm_home_rise(struct Actor *obj)
     }
 }
 
-static void sworm_home_stand(struct Actor *obj)
+static void sworm_home_stand(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -209,7 +209,7 @@ static void sworm_home_stand(struct Actor *obj)
     }
 }
 
-static void sworm_bite_go_under(struct Actor *obj)
+static void sworm_bite_go_under(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -228,7 +228,7 @@ static void sworm_bite_go_under(struct Actor *obj)
     }
 }
 
-static void sworm_bite_surface(struct Actor *obj)
+static void sworm_bite_surface(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -240,13 +240,13 @@ static void sworm_bite_surface(struct Actor *obj)
     }
 }
 
-static void sworm_bite_surfaced(struct Actor *obj)
+static void sworm_bite_surfaced(Actor *obj)
 {
     if (obj->sprite->animDone)
         obj->state = sworm_bite_rise;
 }
 
-static void sworm_bite_rise(struct Actor *obj)
+static void sworm_bite_rise(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -262,13 +262,13 @@ static void sworm_bite_rise(struct Actor *obj)
     }
 }
 
-static void sworm_bite_risen(struct Actor *obj)
+static void sworm_bite_risen(Actor *obj)
 {
     if (obj->sprite->animDone)
         obj->state = sworm_bite_stand;
 }
 
-static void sworm_bite_stand(struct Actor *obj)
+static void sworm_bite_stand(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -278,7 +278,7 @@ static void sworm_bite_stand(struct Actor *obj)
     }
 }
 
-static void sworm_bite_rear_up(struct Actor *obj)
+static void sworm_bite_rear_up(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -290,13 +290,13 @@ static void sworm_bite_rear_up(struct Actor *obj)
     }
 }
 
-static void sworm_bite_reared_up(struct Actor *obj)
+static void sworm_bite_reared_up(Actor *obj)
 {
     if (obj->sprite->animDone)
         obj->state = sworm_bite_snap;
 }
 
-static void sworm_bite_snap(struct Actor *obj)
+static void sworm_bite_snap(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -311,7 +311,7 @@ static void sworm_bite_snap(struct Actor *obj)
     }
 }
 
-static void sworm_bite_snapped(struct Actor *obj)
+static void sworm_bite_snapped(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -320,7 +320,7 @@ static void sworm_bite_snapped(struct Actor *obj)
     }
 }
 
-static void sworm_bite_end(struct Actor *obj)
+static void sworm_bite_end(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -331,9 +331,9 @@ static void sworm_bite_end(struct Actor *obj)
     }
 }
 
-static s32 sworm_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 sworm_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
-    struct Actor *link = &obj->part->body;
+    Actor *link = &obj->part->body;
     u32 result = enemy_hit_by_hammer(link, partner, face);
 
     if (result == 0)
@@ -341,7 +341,7 @@ static s32 sworm_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fac
     return result;
 }
 
-static void sworm_ambush_go_under(struct Actor *obj)
+static void sworm_ambush_go_under(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -360,7 +360,7 @@ static void sworm_ambush_go_under(struct Actor *obj)
     }
 }
 
-static void sworm_ambush_surface(struct Actor *obj)
+static void sworm_ambush_surface(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -372,13 +372,13 @@ static void sworm_ambush_surface(struct Actor *obj)
     }
 }
 
-static void sworm_ambush_surfaced(struct Actor *obj)
+static void sworm_ambush_surfaced(Actor *obj)
 {
     if (obj->sprite->animDone)
         obj->state = sworm_ambush_tunnel;
 }
 
-static void sworm_ambush_fall(struct Actor *obj)
+static void sworm_ambush_fall(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -401,13 +401,13 @@ static void sworm_ambush_fall(struct Actor *obj)
     }
 }
 
-static void sworm_retreat(struct Actor *obj)
+static void sworm_retreat(Actor *obj)
 {
     if (obj->part->hp != 0)
         obj->state = sworm_retreat_when_calm;
 }
 
-static void sworm_bite_dig(struct Actor *obj)
+static void sworm_bite_dig(Actor *obj)
 {
     obj->timer = 0;
     sprite_set_action(obj, SWORM_DIGS_IN, SAME_SPRITE, 0);
@@ -416,7 +416,7 @@ static void sworm_bite_dig(struct Actor *obj)
     obj->state = sworm_bite_go_under;
 }
 
-static void sworm_ambush_dig(struct Actor *obj)
+static void sworm_ambush_dig(Actor *obj)
 {
     sprite_set_action(obj, SWORM_DIGS_IN, SAME_SPRITE, 0);
     play_sound(SE_ENEMY_DIG, -1);
@@ -424,7 +424,7 @@ static void sworm_ambush_dig(struct Actor *obj)
     obj->state = sworm_ambush_go_under;
 }
 
-static void sworm_ambush_hang(struct Actor *obj)
+static void sworm_ambush_hang(Actor *obj)
 {
     if (--obj->timer < 0)
         obj->state = sworm_ambush_fall;

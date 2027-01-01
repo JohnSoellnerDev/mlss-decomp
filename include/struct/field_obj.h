@@ -8,16 +8,20 @@
 #include "struct/map_units.h"
 #include "struct/script.h"
 
-struct MapTile;
 struct BlockDef;
+class EnemyBody;
+struct MapTile;
+struct RoomExit;
+struct RoomZone;
+struct RoomZoneTable;
 
-struct FieldMap;
+class FieldMap;
 
 class FieldObj;
 class Enemy;
 struct OamNode;
-struct PaletteFader;
-struct Room;
+class PaletteFader;
+class Room;
 struct EnemySteps;
 struct Sprite;
 
@@ -252,11 +256,11 @@ struct FieldObjPath
 
 union FieldObjAiParams
 {
-    struct FieldObjWander wander;
-    struct FieldObjPath path;
-    struct FieldObjOrbit orbit;
-    struct FieldObjSeek seek;
-    struct FieldObjShot shot;
+    FieldObjWander wander;
+    FieldObjPath path;
+    FieldObjOrbit orbit;
+    FieldObjSeek seek;
+    FieldObjShot shot;
 };
 
 /* A move on a circle around a pivot */
@@ -269,8 +273,8 @@ struct Swing
 
 /* What an enemy does is a state machine in two layers: the state runs every frame and calls the current step
  * (a move, a wait, ...); the steps choose which one follows. */
-typedef void (*EnemyState)(struct Room *room, struct Enemy *enemy);
-typedef void (*EnemyStep)(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+typedef void (*EnemyState)(Room *room, Enemy *enemy);
+typedef void (*EnemyStep)(Room *room, Enemy *enemy, EnemySteps *steps);
 
 struct EnemySteps
 {
@@ -290,11 +294,11 @@ enum AiTable
 /* What drives the object: its script thread and, for enemies, their behaviour. */
 struct FieldObjAi
 {
-    struct ScriptThread thread;
-    union FieldObjAiParams params;
+    ScriptThread thread;
+    FieldObjAiParams params;
     EnemyState state;
     EnemyState nextState; /* the state to go on to when this one is done */
-    struct EnemySteps steps;
+    EnemySteps steps;
     void *tables[2]; /* the tables of its behaviour in the ROM (enum AiTable) */
 
     s16 vecX; /* point of a move back, pixels */
@@ -330,7 +334,7 @@ struct FieldObjAi
     s32 homeY;
     s32 homeZ;
     s32 homeZOffset;
-    struct Swing swing; /* 0x1EC */
+    Swing swing; /* 0x1EC */
 };
 
 /* State of a sprite, kept while the sprite is gone. */
@@ -410,10 +414,10 @@ public:
 
     s32 posX;
     s32 posY;
-    s32 posZ;             /* height of the ground below it */
-    s32 zOffset;          /* height above posZ: jumps, hovering */
-    s32 depth;            /* 0x1C: order among linked objects */
-    struct MapTile *tile; /* the map cell it stands on */
+    s32 posZ;      /* height of the ground below it */
+    s32 zOffset;   /* height above posZ: jumps, hovering */
+    s32 depth;     /* 0x1C: order among linked objects */
+    MapTile *tile; /* the map cell it stands on */
 
     /* 0x24 */
     u32 dir          : 3; /* facing direction 0-7, 45 degrees each */
@@ -428,14 +432,14 @@ public:
     u32 layers       : 2; /* the cell's collision layers */
     u32              : 2;
 
-    struct FieldObjPose prev; /* 0x28: the frame before; its last word holds the sprite position */
-    u16 prevSpriteX;          /* 0x50 */
+    FieldObjPose prev; /* 0x28: the frame before; its last word holds the sprite position */
+    u16 prevSpriteX;   /* 0x50 */
     s16 prevSpriteY;
     u8 index;         /* its place in Room.entries */
     u8 defaultRecord; /* 0x55 */
     u8 filler56[2];
 
-    struct FieldObjAi ai; /* 0x58 */
+    FieldObjAi ai; /* 0x58 */
 
     /* 0x20C */
     u16 active        : 1; /* takes part in contacts, moves and tile checks */
@@ -522,12 +526,12 @@ public:
     u16 savedKind0;
     u16 savedKind1;
     u16 spriteExtra;
-    u8 slotAnim[2];          /* 0x220: sprite animation saved per slot (FieldObj::save_anim) */
-    u8 spriteKindIndex;      /* index into spriteKinds, 0xFF: sprite 0x8006 */
-    u8 spriteExtraIndex;     /* index into spriteExtras */
-    struct MapTile *hitTile; /* the map cell FieldObj::stop_at_tiles was last stopped by */
-    u32 defWord0;            /* two words of its definition */
-    union FieldObjDefWord1 defWord1;
+    u8 slotAnim[2];      /* 0x220: sprite animation saved per slot (FieldObj::save_anim) */
+    u8 spriteKindIndex;  /* index into spriteKinds, 0xFF: sprite 0x8006 */
+    u8 spriteExtraIndex; /* index into spriteExtras */
+    MapTile *hitTile;    /* the map cell FieldObj::stop_at_tiles was last stopped by */
+    u32 defWord0;        /* two words of its definition */
+    FieldObjDefWord1 defWord1;
 
     s32 cellX; /* 0x230: the position its map cell is read at, -1: posX */
     s32 cellY;
@@ -575,10 +579,10 @@ public:
     s32 boxY;
     s32 boxZ;
 
-    struct FieldMap *map; /* 0x290: the map its cells are read from (FieldMap::tile_at) */
-    struct Sprite *sprite;
-    struct SpriteSave spriteSave; /* 0x298 */
-    const u16 *spriteKinds;       /* 0x2A8 */
+    FieldMap *map; /* 0x290: the map its cells are read from (FieldMap::tile_at) */
+    Sprite *sprite;
+    SpriteSave spriteSave;  /* 0x298 */
+    const u16 *spriteKinds; /* 0x2A8 */
     const u16 *spriteExtras;
     u8 *blinkPtr; /* 0x2B0: next {hidden, visible} frames of the blink sequence */
     s8 blinkTimer;
@@ -644,27 +648,27 @@ public:
     u8 filler326[2];
     s32 rotationTarget; /* 0x328: target offset from the base, 8.8 */
     s32 rotationOffset;
-    u16 rotationCount;                 /* frames run */
-    u16 rotationFrames;                /* frames to take */
-    struct PaletteFader *paletteFader; /* 0x334 */
+    u16 rotationCount;          /* frames run */
+    u16 rotationFrames;         /* frames to take */
+    PaletteFader *paletteFader; /* 0x334 */
 
     FieldObj(s32 def, u32 index);
 
     virtual ~FieldObj() {}
 
-    virtual void create_sprite(const u16 *kinds, const u16 *extras, struct PaletteFader *fader);
+    virtual void create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *fader);
     virtual void save_sprite();
     virtual void show_sprite();
     virtual void store_previous();          /* copies the pose to prev */
     virtual void refresh_motion(u32 force); /* animation for how it moves */
     virtual void sync_facing(u8 force);     /* animation record for its facing */
-    virtual void place_sprite(s16 camX, s16 camY, struct FieldObj **entries);
+    virtual void place_sprite(s16 camX, s16 camY, FieldObj **entries);
     virtual void update_priority();
-    virtual struct OamNode *emit_shadow(struct OamNode *oam, struct FieldObj **entries);
+    virtual OamNode *emit_shadow(OamNode *oam, FieldObj **entries);
     virtual void clear_contacts();
-    virtual void resolve_contacts(struct FieldObj **entries, s32 count, u8 buried);
+    virtual void resolve_contacts(FieldObj **entries, s32 count, u8 buried);
     virtual u8 stop_at_tiles(); /* returns tileSides */
-    virtual void update_depth(struct FieldObj **entries, u8 cellStep);
+    virtual void update_depth(FieldObj **entries, u8 cellStep);
     virtual void settle_on_tiles(u8 cellStep);
     virtual void start_blink(u32 mode);
     virtual void step_blink();
@@ -678,8 +682,8 @@ public:
     void restart_anim(u8 mode, s32 anim, s32 flip);
     void load_boxes();
     void set_box_size(u32 box, u8 width, u8 depth, u8 height);
-    void ride_platform(struct FieldObj **list);
-    struct MapTile *tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop);
+    void ride_platform(FieldObj **list);
+    MapTile *tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop);
     void place(s32 x, s32 y, s32 z, u32 forgetPrev, u32 relative);
     void set_speeds(u16 speed, u32 airSpeed, u32 jumpSpeed, u32 gravity);
     void reset_jump();
@@ -689,7 +693,7 @@ public:
     void stop_palette_anim(u8 restorePalette);
     void pause_palette_anim();
     void resume_palette_anim();
-    s32 compare_depth(struct FieldObj *b);
+    s32 compare_depth(FieldObj *b);
     bool move_running();
     void set_jump_gravity(s16 gravity);
     void start_jump(u32 mode, u32 speedOrHeight);
@@ -717,7 +721,7 @@ public:
     bool start_swing_move(u32 kind, u32 relative, s32 pivotX, s32 pivotY, s32 pivotZ, s32 axisX, s32 axisY,
                           s32 axisZ, u16 scaleX, u16 scaleY, u16 scaleZ, u16 angle, u16 speedOrFrames,
                           s32 direction, u32 pivotEntry);
-    void step_move(struct FieldObj **entries);
+    void step_move(FieldObj **entries);
     void check_move_end();
     void end_move();
     void end_jump();
@@ -728,7 +732,7 @@ public:
     void step_tweens();
     void set_dir_anim(s32 index, u32 loadFlags);
     void save_anim(s32 slot);
-    void set_depth_layer(struct FieldObj *src, u32 advance);
+    void set_depth_layer(FieldObj *src, u32 advance);
     void set_state(u8 state);
     void undo_override_0();
     void undo_override_1();
@@ -823,24 +827,24 @@ public:
     s16 prevSpeedY;
     u8 filler2A[2];
 
-    struct BroButtonState *button; /* 0x368 */
-    struct Sprite *attached;       /* 0x36C: a second sprite drawn with him */
+    BroButtonState *button; /* 0x368 */
+    Sprite *attached;       /* 0x36C: a second sprite drawn with him */
     u16 attachedKind;
     s8 attachedX; /* its position relative to his */
     s8 attachedY;
     s8 attachedDepth;
     u8 filler39[0x378 - 0x375];
-    struct SpriteSave attachedSave; /* 0x378 */
-    class Bro *partner;             /* 0x388 */
+    SpriteSave attachedSave; /* 0x378 */
+    Bro *partner;            /* 0x388 */
 
     Bro(s32 def, u32 index);
-    virtual void create_sprite(const u16 *kinds, const u16 *extras, struct PaletteFader *fader);
+    virtual void create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *fader);
     virtual void save_sprite();
     virtual void store_previous();
     virtual void sync_facing(u8 force);
-    virtual void place_sprite(s16 camX, s16 camY, struct FieldObj **entries);
+    virtual void place_sprite(s16 camX, s16 camY, FieldObj **entries);
     virtual void clear_contacts();
-    virtual void resolve_contacts(struct FieldObj **entries, s32 count, u8 buried);
+    virtual void resolve_contacts(FieldObj **entries, s32 count, u8 buried);
     virtual u8 stop_at_tiles();
     virtual void override_table_sprite(u8 tableIdx);
     virtual void set_table_sprite(u8 tableIdx);
@@ -859,24 +863,24 @@ public:
     void attach_hit_star();
     void show_battle_hit(u32 what, u32 anim);
     void set_action_set(u32 actionSet);
-    void step_motion(struct FieldObj **entries);
+    void step_motion(FieldObj **entries);
     void start_exhausted();
     void end_hammer();
     void restore_action_set();
     void update_slowdown();
-    void settle_on_floor(struct FieldObj **entries, bool cellStep, bool force);
-    void sort_among(struct FieldObj **list, s32 count);
-    struct RoomZone *find_zone(struct RoomZoneTable *table);
-    struct RoomExit *find_exit(struct RoomExit *exit, s32 *offsetX, s32 *offsetY, bool grounded, bool useDir);
-    u8 touches_obj(struct FieldObj *other);
-    bool overlaps_obj(struct FieldObj *other);
+    void settle_on_floor(FieldObj **entries, bool cellStep, bool force);
+    void sort_among(FieldObj **list, s32 count);
+    RoomZone *find_zone(RoomZoneTable *table);
+    RoomExit *find_exit(RoomExit *exit, s32 *offsetX, s32 *offsetY, bool grounded, bool useDir);
+    u8 touches_obj(FieldObj *other);
+    bool overlaps_obj(FieldObj *other);
     void land_on_tiles(bool cellStep, bool force);
     bool in_mini_passage();
     bool hits_tile();
     s32 slip_around_corner();
-    bool tool_hits_obj(u32 tool, struct FieldObj **list, u32 count);
+    bool tool_hits_obj(u32 tool, FieldObj **list, u32 count);
     bool tool_hits_tile(u32 tool);
-    void scan_objs_above(struct FieldObj **list, s32 count);
+    void scan_objs_above(FieldObj **list, s32 count);
 };
 
 /* An enemy. Some are made of two objects; the first one passes every call on to its body. */
@@ -904,22 +908,22 @@ public:
     u8 savedHeading; /* 0x33F: from before the spin */
     s8 spinTimer;    /* 0x340 */
     u8 filler5[3];
-    class EnemyBody *body; /* 0x344: the second object it is made of */
+    EnemyBody *body; /* 0x344: the second object it is made of */
 
     Enemy(u32 defId, u32 index);
     virtual ~Enemy();
-    virtual void create_sprite(const u16 *kinds, const u16 *extras, struct PaletteFader *fader);
+    virtual void create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *fader);
     virtual void save_sprite();
     virtual void show_sprite();
     virtual void store_previous();
     virtual void refresh_motion(u32 force);
-    virtual void place_sprite(s16 camX, s16 camY, struct FieldObj **entries);
+    virtual void place_sprite(s16 camX, s16 camY, FieldObj **entries);
     virtual void update_priority();
-    virtual struct OamNode *emit_shadow(struct OamNode *oam, struct FieldObj **entries);
+    virtual OamNode *emit_shadow(OamNode *oam, FieldObj **entries);
     virtual void clear_contacts();
-    virtual void resolve_contacts(struct FieldObj **entries, s32 count, u8 buried);
+    virtual void resolve_contacts(FieldObj **entries, s32 count, u8 buried);
     virtual u8 stop_at_tiles();
-    virtual void update_depth(struct FieldObj **entries, u8 cellStep);
+    virtual void update_depth(FieldObj **entries, u8 cellStep);
     virtual void step_blink();
     void start_toss();
     void step_toss();
@@ -938,9 +942,9 @@ public:
     u8 pendingState : 3; /* the same for the body */
     u8              : 3;
     u8 filler1[7];
-    class Enemy *enemy; /* 0x344: the object it belongs to */
+    Enemy *enemy; /* 0x344: the object it belongs to */
 
-    EnemyBody(u32 def, u32 index, u8 bodyDef, class Enemy *enemy);
+    EnemyBody(u32 def, u32 index, u8 bodyDef, Enemy *enemy);
 };
 
 /* A hit block */
@@ -957,15 +961,15 @@ public:
     s32 bumpStep   : 8; /* step of the wave it makes when hit, -1: not moving */
     u32            : 7;
 
-    s16 hitsLeft;                 /* 0x340 */
-    s16 hitTimer;                 /* frames left for the next hit, -1: not hit yet */
-    s16 blockId;                  /* 0x344: its story flag is 0x1360 + blockId; -1: none */
-    struct BlockDef *mapDef;      /* 0x348: its entry in the block table */
-    struct Sprite *pendingSprite; /* built in the background, shown once it is loaded */
+    s16 hitsLeft;          /* 0x340 */
+    s16 hitTimer;          /* frames left for the next hit, -1: not hit yet */
+    s16 blockId;           /* 0x344: its story flag is 0x1360 + blockId; -1: none */
+    BlockDef *mapDef;      /* 0x348: its entry in the block table */
+    Sprite *pendingSprite; /* built in the background, shown once it is loaded */
 
     Block(u32 def, u32 index);
-    Block(struct BlockDef *def, u16 blockId, u32 unused, u32 index);
-    virtual void create_sprite(const u16 *kinds, const u16 *extras, struct PaletteFader *fader);
+    Block(BlockDef *def, u16 blockId, u32 unused, u32 index);
+    virtual void create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *fader);
     virtual void save_sprite();
     virtual void show_sprite();
     bool roll_drop(u32 broIndex);
@@ -980,9 +984,9 @@ class OverlayObj : public FieldObj
 {
 public:
     OverlayObj(u32 def, u32 index);
-    virtual void create_sprite(const u16 *kinds, const u16 *extras, struct PaletteFader *fader);
+    virtual void create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *fader);
     virtual void store_previous();
-    virtual void place_sprite(s16 camX, s16 camY, struct FieldObj **entries);
+    virtual void place_sprite(s16 camX, s16 camY, FieldObj **entries);
     virtual void clear_contacts();
     virtual u8 stop_at_tiles();
 };

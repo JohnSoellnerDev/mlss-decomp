@@ -90,44 +90,44 @@ extern u8 **gTextLangTable[];
 #define TEXT_GREY   3
 
 /* The same with the arguments as the panels need them */
-static void bro_jump_wait(struct TaskNode *task);
-static void bro_jump_start(struct TaskNode *task);
-static void bro_jump_rise(struct TaskNode *task);
-static void bro_jump_fall(struct TaskNode *task);
-static void bro_jump_land(struct TaskNode *task);
-static void command_ring_open(struct CommandRing *ring);
-static void command_ring_update(struct CommandRing *ring);
-static struct BlockFlight *command_block_fly(struct Actor *block, s32 x, s32 y, s32 height, s32 peak);
-static void command_block_fly_step(struct BlockFlight *task);
-static void command_ring_refill(struct CommandRing *ring);
-static void command_ring_wait_block(struct CommandRing *ring);
-static void cursor_glide_step(struct TaskNode *task);
-static void list_window_fill(struct ListWindow *list);
-static void list_window_draw_sprites(struct ListWindow *list);
-static void hint_window_slide_in(struct RasterNode *line);
-static void hint_window_step(struct HintWindow *window);
-static void hint_window_slide_back(struct HintWindow *line);
-static void hint_window_set_registers(struct RasterNode *line);
-static void hint_window_end(struct HintWindow *window);
-static void list_window_upload(struct ListWindow *list);
-static void hp_panel_slide_in(struct TaskNode *panel);
-static void info_line_slide_out(struct RasterNode *line);
-static void info_line_slid_out(struct RasterNode *line);
-static void info_line_slide_out_end(struct RasterNode *line);
-static void hint_window_slid_out(struct RasterNode *line);
-static void info_line_slide_in(struct RasterNode *line);
-static void info_line_slide_in_gap(struct RasterNode *line);
-static void info_line_slide_in_end(struct RasterNode *line);
+static void bro_jump_wait(TaskNode *task);
+static void bro_jump_start(TaskNode *task);
+static void bro_jump_rise(TaskNode *task);
+static void bro_jump_fall(TaskNode *task);
+static void bro_jump_land(TaskNode *task);
+static void command_ring_open(CommandRing *ring);
+static void command_ring_update(CommandRing *ring);
+static BlockFlight *command_block_fly(Actor *block, s32 x, s32 y, s32 height, s32 peak);
+static void command_block_fly_step(BlockFlight *task);
+static void command_ring_refill(CommandRing *ring);
+static void command_ring_wait_block(CommandRing *ring);
+static void cursor_glide_step(TaskNode *task);
+static void list_window_fill(ListWindow *list);
+static void list_window_draw_sprites(ListWindow *list);
+static void hint_window_slide_in(RasterNode *line);
+static void hint_window_step(HintWindow *window);
+static void hint_window_slide_back(HintWindow *line);
+static void hint_window_set_registers(RasterNode *line);
+static void hint_window_end(HintWindow *window);
+static void list_window_upload(ListWindow *list);
+static void hp_panel_slide_in(TaskNode *panel);
+static void info_line_slide_out(RasterNode *line);
+static void info_line_slid_out(RasterNode *line);
+static void info_line_slide_out_end(RasterNode *line);
+static void hint_window_slid_out(RasterNode *line);
+static void info_line_slide_in(RasterNode *line);
+static void info_line_slide_in_gap(RasterNode *line);
+static void info_line_slide_in_end(RasterNode *line);
 static void dodge_sign_update(u32 index);
 static void dodge_sign_release(s32 index);
-static void dodge_sign_idle(struct TaskNode *sign);
-static void dodge_sign_shrink(struct TaskNode *sign);
+static void dodge_sign_idle(TaskNode *sign);
+static void dodge_sign_shrink(TaskNode *sign);
 
 /* A bro that isn't there or can't jump only gets a buzz. */
 static void bro_jump_try(s32 index)
 {
-    struct ActorPart *bro = gWorld->heroes[index];
-    struct Sprite *sprite;
+    ActorPart *bro = gWorld->heroes[index];
+    Sprite *sprite;
 
     if (bro == NULL)
     {
@@ -154,10 +154,10 @@ static void bro_jump_try(s32 index)
     }
 }
 
-static void bro_jump_wait(struct TaskNode *task)
+static void bro_jump_wait(TaskNode *task)
 {
-    struct Actor *bro = task->obj;
-    struct Sprite *sprite;
+    Actor *bro = task->obj;
+    Sprite *sprite;
 
     gWorld->heroJumps = 1;
     sprite = bro->sprite;
@@ -177,9 +177,9 @@ static void bro_jump_wait(struct TaskNode *task)
     }
 }
 
-static void bro_jump_start(struct TaskNode *task)
+static void bro_jump_start(TaskNode *task)
 {
-    struct Actor *bro = task->obj;
+    Actor *bro = task->obj;
 
     gWorld->heroJumps = 1;
 
@@ -202,9 +202,9 @@ static void bro_jump_start(struct TaskNode *task)
     task->fn = bro_jump_rise;
 }
 
-static void bro_jump_rise(struct TaskNode *task)
+static void bro_jump_rise(TaskNode *task)
 {
-    struct Actor *bro = task->obj;
+    Actor *bro = task->obj;
 
     gWorld->heroJumps = 1;
 
@@ -228,9 +228,9 @@ static void bro_jump_rise(struct TaskNode *task)
     task->fn = bro_jump_fall;
 }
 
-static void bro_jump_fall(struct TaskNode *task)
+static void bro_jump_fall(TaskNode *task)
 {
-    struct Actor *bro = task->obj;
+    Actor *bro = task->obj;
 
     gWorld->heroJumps = 1;
 
@@ -255,9 +255,9 @@ static void bro_jump_fall(struct TaskNode *task)
     task->fn = bro_jump_land;
 }
 
-static void bro_jump_land(struct TaskNode *task)
+static void bro_jump_land(TaskNode *task)
 {
-    struct Actor *bro = task->obj;
+    Actor *bro = task->obj;
 
     gWorld->heroJumps = 1;
 
@@ -285,13 +285,13 @@ static void bro_jump_land(struct TaskNode *task)
 
 /* Gives the ring one block for each entry of `kinds` (KIND_BLANK: the blank block); without a list there is
  * just the block to go back. A block the bro has picked goes back to its place first. */
-static void command_ring_fill(struct CommandRing *ring)
+static void command_ring_fill(CommandRing *ring)
 {
     s32 count;
     s32 kindBase;
     u8 *kinds;
-    struct Actor *picked;
-    struct Actor *slot;
+    Actor *picked;
+    Actor *slot;
     s32 kind;
     s32 i;
 
@@ -367,7 +367,7 @@ static void command_ring_fill(struct CommandRing *ring)
     ring->fn = command_ring_open;
 }
 
-static void command_ring_open(struct CommandRing *ring)
+static void command_ring_open(CommandRing *ring)
 {
     command_ring_update(ring);
 
@@ -387,9 +387,9 @@ static void command_ring_open(struct CommandRing *ring)
     }
 }
 
-void command_ring_close(struct CommandRing *ring)
+void command_ring_close(CommandRing *ring)
 {
-    struct Actor *slot;
+    Actor *slot;
     s32 i;
 
     while (ring == NULL)
@@ -405,7 +405,7 @@ void command_ring_close(struct CommandRing *ring)
             slot = gWorld->commandBlocks[i];
             if (slot != NULL)
             {
-                ((struct BlockFlight *)slot->state)->fn = NULL;
+                ((BlockFlight *)slot->state)->fn = NULL;
                 actor_release(slot);
                 gWorld->commandBlocks[i] = NULL;
             }
@@ -423,10 +423,10 @@ void command_ring_close(struct CommandRing *ring)
 
 /* Turns the ring until the chosen block is in front, places the blocks in perspective and greys out the
  * commands that are not possible now. The chosen one bobs. */
-static void command_ring_update(struct CommandRing *ring)
+static void command_ring_update(CommandRing *ring)
 {
-    struct ActorPart *active;
-    struct Actor *slot;
+    ActorPart *active;
+    Actor *slot;
     s32 activeX;
     s32 activeY;
     s32 count;
@@ -602,12 +602,12 @@ static void command_ring_update(struct CommandRing *ring)
 /* The words on the blocks: each goes right in front of the sprite of its block. */
 void command_ring_draw_labels(void)
 {
-    struct OamNode *entry;
-    struct OamNode *next;
-    struct OamNode *prev;
-    struct OamNode *anchorPrev;
-    struct OamNode *anchor;
-    struct Actor *slot;
+    OamNode *entry;
+    OamNode *next;
+    OamNode *prev;
+    OamNode *anchorPrev;
+    OamNode *anchor;
+    Actor *slot;
     s32 i;
     s32 kind;
     s32 posX;
@@ -666,17 +666,17 @@ void command_ring_draw_labels(void)
     gActiveObjList->oamCur = entry;
 }
 
-static struct BlockFlight *command_block_fly(struct Actor *block, s32 x, s32 y, s32 height, s32 peak)
+static BlockFlight *command_block_fly(Actor *block, s32 x, s32 y, s32 height, s32 peak)
 {
-    struct BlockFlight *motion;
+    BlockFlight *motion;
     s32 offsetX;
     s32 offsetY;
 
-    motion = (struct BlockFlight *)block->state;
+    motion = (BlockFlight *)block->state;
     if (motion == NULL)
     {
-        motion = (struct BlockFlight *)late_task_add(command_block_fly_step, block);
-        block->state = (void (*)(struct Actor *))motion;
+        motion = (BlockFlight *)late_task_add(command_block_fly_step, block);
+        block->state = (void (*)(Actor *))motion;
     }
 
     arc_through_peak(&offsetX, &offsetY, block->pos.z, height, peak);
@@ -698,10 +698,10 @@ static struct BlockFlight *command_block_fly(struct Actor *block, s32 x, s32 y, 
 }
 
 /* On a straight line, in an arc and growing to full size */
-static void command_block_fly_step(struct BlockFlight *task)
+static void command_block_fly_step(BlockFlight *task)
 {
-    struct Actor *block;
-    struct Sprite *sprite;
+    Actor *block;
+    Sprite *sprite;
     s32 t;
     s32 frac;
     s32 fromX;
@@ -781,8 +781,8 @@ s32 command_ring_move_cursor(u32 cursor, u32 count)
  * one to go back, 0 otherwise. */
 s32 command_block_check_hit(u32 slot)
 {
-    struct Actor *block;
-    struct Actor *bro;
+    Actor *block;
+    Actor *bro;
     s32 topZ;
 
     block = gWorld->commandBlocks[slot];
@@ -828,7 +828,7 @@ s32 command_block_check_hit(u32 slot)
 /* Squeezes a digit that rolls to this part of its height (0x100 = all of it). */
 static void digit_set_height(s32 affineSlot, s32 height)
 {
-    struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][affineSlot];
+    OamAffineParams *affine = &gSys.affine[gSys.oamBank][affineSlot];
     affine->pa = 0x100;
     affine->pb = 0;
     affine->pc = 0;
@@ -858,12 +858,12 @@ void bros_jump_by_buttons(void)
 /* Opens the ring, or closes it and opens it again with other blocks */
 s32 command_ring_show(u32 count, u8 *kinds, u32 base)
 {
-    struct CommandRing *ring;
+    CommandRing *ring;
 
     ring = gWorld->commandRing;
     if (ring == NULL)
     {
-        ring = (struct CommandRing *)late_task_add(NULL, NULL);
+        ring = (CommandRing *)late_task_add(NULL, NULL);
         gWorld->commandRing = ring;
         ring->count = count;
         ring->base = base;
@@ -880,7 +880,7 @@ s32 command_ring_show(u32 count, u8 *kinds, u32 base)
     }
 }
 
-static void command_ring_refill(struct CommandRing *ring)
+static void command_ring_refill(CommandRing *ring)
 {
     if ((gWorld->blockRadius -= 0x400) > 0)
     {
@@ -895,7 +895,7 @@ static void command_ring_refill(struct CommandRing *ring)
 }
 
 /* Until the picked block has flown back */
-static void command_ring_wait_block(struct CommandRing *ring)
+static void command_ring_wait_block(CommandRing *ring)
 {
     command_ring_update(ring);
     if (gWorld->commandBlocks[gWorld->commandRing->index]->state == NULL)
@@ -911,22 +911,22 @@ void command_block_hop(void)
 }
 
 /* The picked block leaves the ring and waits at the bro's side. */
-struct BlockFlight *command_block_take_out(void)
+BlockFlight *command_block_take_out(void)
 {
     s32 index = gWorld->commandRing->index;
-    struct Actor *block = gWorld->commandBlocks[index];
-    struct ActorPart *active = gWorld->active;
+    Actor *block = gWorld->commandBlocks[index];
+    ActorPart *active = gWorld->active;
     s32 targetY = active->body.baseY - 8 * ONE_PIXEL;
-    struct Actor *none = NULL;
+    Actor *none = NULL;
 
     gWorld->takenBlock[0] = block;
     gWorld->commandBlocks[index] = none;
     return command_block_fly(block, active->body.baseX - 32 * ONE_PIXEL, targetY, 0, 56 * ONE_PIXEL);
 }
 
-struct BlockFlight *command_block_put_back(void)
+BlockFlight *command_block_put_back(void)
 {
-    struct Actor *held = gWorld->takenBlock[0];
+    Actor *held = gWorld->takenBlock[0];
 
     gWorld->movingBlock = 5;
 
@@ -1134,7 +1134,7 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
     u16 *oam;
     s32 slot;
     s32 invScale;
-    struct OamAffineParams *affine;
+    OamAffineParams *affine;
 
     if (scale <= 0)
         return;
@@ -1241,7 +1241,7 @@ s32 number_right_edge(u32 value, s32 x)
  * Luigi's turn. */
 void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
 {
-    struct Actor *cursor;
+    Actor *cursor;
     s32 action;
     s32 handle;
 
@@ -1289,7 +1289,7 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
 }
 
 /* CURSOR_ON_BRO points from the right side, the others from above. */
-void cursor_point_at_part(struct ActorPart *part, s32 action)
+void cursor_point_at_part(ActorPart *part, s32 action)
 {
     s32 x;
     s32 y;
@@ -1369,7 +1369,7 @@ void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase)
 
 void cursor_set_position(s32 x, s32 y, s32 z)
 {
-    struct Actor *cursor = gWorld->cursor;
+    Actor *cursor = gWorld->cursor;
 
     cursor->targetX = x * ONE_PIXEL;
     cursor->pos.x = x * ONE_PIXEL;
@@ -1381,15 +1381,15 @@ void cursor_set_position(s32 x, s32 y, s32 z)
 
 void cursor_point_at_active(s32 frame)
 {
-    struct ActorPart *active = gWorld->active;
+    ActorPart *active = gWorld->active;
 
     cursor_place(active->body.baseX / ONE_PIXEL - 4, active->body.baseY / ONE_PIXEL,
                  active->homeZ / ONE_PIXEL + 24, frame, SPRITE_BATTLE_ICONS);
 }
 
-static void cursor_glide_step(struct TaskNode *task)
+static void cursor_glide_step(TaskNode *task)
 {
-    struct Actor *cursor = task->obj;
+    Actor *cursor = task->obj;
 
     cursor->taskMoves = 0;
     if (cursor->motionLeft != 0 && !motion_step(cursor))
@@ -1399,7 +1399,7 @@ static void cursor_glide_step(struct TaskNode *task)
 
 void cursor_release(void)
 {
-    struct Actor *cursor = gWorld->cursor;
+    Actor *cursor = gWorld->cursor;
 
     if (cursor != NULL)
     {
@@ -1452,10 +1452,10 @@ void bros_level_icon_show(u16 block)
 }
 
 /* If the text is wider than the window it scrolls from 90 frames on. */
-static void hint_window_show_text(struct HintWindow *task)
+static void hint_window_show_text(HintWindow *task)
 {
     void *tiles;
-    struct TextPrinter *printer;
+    TextPrinter *printer;
     u8 *text;
     s16 more;
 
@@ -1492,10 +1492,10 @@ static void hint_window_show_text(struct HintWindow *task)
 
 /* Each 8 pixels the text moves one tile to the left and the next letters are drawn into the free column. 10
  * columns after its end the next text starts. */
-static void hint_window_scroll_text(struct RasterNode *task)
+static void hint_window_scroll_text(RasterNode *task)
 {
-    struct HintWindow *window;
-    struct TextPrinter *printer;
+    HintWindow *window;
+    TextPrinter *printer;
     u32 *tiles;
     s16 more;
     u16 timerNext;
@@ -1554,7 +1554,7 @@ static void hint_window_scroll_text(struct RasterNode *task)
 /* Draws the list again, one line after the other as time allows. */
 void list_window_show(s32 kind)
 {
-    struct ListWindow *list;
+    ListWindow *list;
 
     list = gWorld->listWindow;
     if (list != NULL)
@@ -1563,7 +1563,7 @@ void list_window_show(s32 kind)
     }
     else
     {
-        list = (struct ListWindow *)draw_task_add(list_window_fill, NULL);
+        list = (ListWindow *)draw_task_add(list_window_fill, NULL);
         list->kind = -1;
     }
 
@@ -1593,7 +1593,7 @@ void list_window_show(s32 kind)
 /* Scrolls BG2 to the list and shows it only inside the frame. */
 void list_window_set_registers(void)
 {
-    struct ListWindow *list;
+    ListWindow *list;
 
     u32 kind;
     s32 scrollY;
@@ -1616,7 +1616,7 @@ void list_window_set_registers(void)
 
 /* Draws the lines of the list, grey when the entry can't be used now, until the scanline is over 0x46 and
  * goes on in the next frame. */
-static void list_window_fill(struct ListWindow *list)
+static void list_window_fill(ListWindow *list)
 {
     void *tiles;
     s32 count;
@@ -1669,7 +1669,7 @@ static void list_window_fill(struct ListWindow *list)
         {
         case LIST_SOLO:
         {
-            struct ActorPart *active = gWorld->active;
+            ActorPart *active = gWorld->active;
             u32 pal;
 
             if ((row == 0 && (active->status & STATUS_NO_JUMP)) ||
@@ -1689,8 +1689,8 @@ static void list_window_fill(struct ListWindow *list)
 
         case LIST_BROS:
         {
-            struct ActorPart *active = gWorld->active;
-            struct BrosAttack *attack = &gWorld->brosAttackRows[item];
+            ActorPart *active = gWorld->active;
+            BrosAttack *attack = &gWorld->brosAttackRows[item];
             u32 pal;
             u32 y;
             s32 cost;
@@ -1733,7 +1733,7 @@ static void list_window_fill(struct ListWindow *list)
             useful = 0;
             for (i = 0; i < 2; i++)
             {
-                struct ActorPart *bro = gWorld->heroes[i];
+                ActorPart *bro = gWorld->heroes[i];
 
                 if (bro == NULL)
                     continue;
@@ -1851,7 +1851,7 @@ static void list_window_fill(struct ListWindow *list)
 }
 
 /* The icons, the arrows for more lines, and the scroll position that keeps the cursor in sight */
-static void list_window_draw_sprites(struct ListWindow *list)
+static void list_window_draw_sprites(ListWindow *list)
 {
     s32 kind = list->kind & 0xF;
     s8 *scroll = &gWorld->listScroll[kind];
@@ -1991,11 +1991,11 @@ void info_line_show_centered(u8 *text)
 
 void hint_window_open(void)
 {
-    struct RasterNode *windowLine;
+    RasterNode *windowLine;
 
     if (gWorld->hintWindow == NULL)
     {
-        gWorld->hintWindow = (struct HintWindow *)late_task_add(hint_window_step, NULL);
+        gWorld->hintWindow = (HintWindow *)late_task_add(hint_window_step, NULL);
         gWorld->textChanged = 1;
         windowLine = raster_line_add(hint_window_set_registers, 134, hint_window_scroll_text);
         gWorld->hintWindow->windowLine = windowLine;
@@ -2005,7 +2005,7 @@ void hint_window_open(void)
     }
 }
 
-static void hint_window_step(struct HintWindow *window)
+static void hint_window_step(HintWindow *window)
 {
     if (gWorld->textChanged)
         hint_window_change_text(window);
@@ -2016,9 +2016,9 @@ static void hint_window_step(struct HintWindow *window)
 }
 
 /* The window slides out, gets the new text and slides in again. */
-void hint_window_change_text(struct HintWindow *window)
+void hint_window_change_text(HintWindow *window)
 {
-    struct RasterNode *windowLine = window->windowLine;
+    RasterNode *windowLine = window->windowLine;
 
     windowLine->scroll -= 3;
     if (REG_BUF_BG2VOFS - 15 > windowLine->scroll)
@@ -2029,9 +2029,9 @@ void hint_window_change_text(struct HintWindow *window)
     }
 }
 
-static void hint_window_slide_back(struct HintWindow *line)
+static void hint_window_slide_back(HintWindow *line)
 {
-    struct RasterNode *windowLine = line->windowLine;
+    RasterNode *windowLine = line->windowLine;
 
     windowLine->scroll += 3;
     if (windowLine->scroll > REG_BUF_BG2VOFS)
@@ -2042,9 +2042,9 @@ static void hint_window_slide_back(struct HintWindow *line)
 }
 
 /* At the line where the window starts: it is a part of BG2, moved there and cut out with window 0 and 1. */
-static void hint_window_set_registers(struct RasterNode *line)
+static void hint_window_set_registers(RasterNode *line)
 {
-    struct HintWindow *window = gWorld->hintWindow;
+    HintWindow *window = gWorld->hintWindow;
     s32 scroll;
 
     if (window->scroll < 64)
@@ -2070,19 +2070,19 @@ void hint_window_close(void)
 }
 
 /* A line of the sliding hint window on the screen. */
-static s32 hint_window_line(struct RasterNode *line, s32 y)
+static s32 hint_window_line(RasterNode *line, s32 y)
 {
     return REG_BUF_BG2VOFS - (line->slide - y);
 }
 
 /* The bottom edge in the low byte, the top edge in the high byte. */
-static u32 hint_window_edges(struct RasterNode *line)
+static u32 hint_window_edges(RasterNode *line)
 {
     return hint_window_line(line, 153) | hint_window_line(line, 142) << 8;
 }
 
 /* At the end it closes the window. */
-static void hint_window_slide_out(struct RasterNode *line)
+static void hint_window_slide_out(RasterNode *line)
 {
     line->slide += 3;
 
@@ -2109,7 +2109,7 @@ static void hint_window_slide_out(struct RasterNode *line)
 
 void info_line_open(void)
 {
-    struct RasterNode *slideOut;
+    RasterNode *slideOut;
 
     info_line_show(NULL);
     slideOut = raster_line_add(info_line_slide_in, 0, NULL);
@@ -2128,7 +2128,7 @@ void hint_window_open_sliding(void)
     }
 }
 
-static void hint_window_slide_in(struct RasterNode *line)
+static void hint_window_slide_in(RasterNode *line)
 {
     line->slide -= 3;
 
@@ -2147,19 +2147,19 @@ static void hint_window_slide_in(struct RasterNode *line)
     }
 }
 
-static void hint_window_end(struct HintWindow *window)
+static void hint_window_end(HintWindow *window)
 {
     window->windowLine->fn = NULL;
     window->fn = NULL;
     gWorld->hintWindow = NULL;
 }
 
-static void list_window_upload(struct ListWindow *list)
+static void list_window_upload(ListWindow *list)
 {
     u8 *bank = gWorld->tileBank;
     s32 rows = list->count;
     s32 height;
-    struct TileWindow *window;
+    TileWindow *window;
 
     if (rows > LIST_ROWS_SHOWN)
         rows = LIST_ROWS_SHOWN;
@@ -2172,7 +2172,7 @@ static void list_window_upload(struct ListWindow *list)
 
 void list_window_close(void)
 {
-    struct ListWindow *list = gWorld->listWindow;
+    ListWindow *list = gWorld->listWindow;
 
     if (list != NULL)
     {
@@ -2184,10 +2184,10 @@ void list_window_close(void)
 }
 
 /* The panel with HP and BP of one bro, or NULL without it. It starts below the screen. */
-static struct TaskNode *hp_panel_create(u32 index)
+static TaskNode *hp_panel_create(u32 index)
 {
-    struct ActorPart *bro;
-    struct TaskNode *panel;
+    ActorPart *bro;
+    TaskNode *panel;
 
     bro = gWorld->heroes[index];
     if (bro == NULL)
@@ -2215,9 +2215,9 @@ static struct TaskNode *hp_panel_create(u32 index)
 
 /* HP over BP; a value that changed rolls to the new one. The raised and lowered stats show in turn beside
  * it. */
-static void hp_panel_draw(struct TaskNode *panel)
+static void hp_panel_draw(TaskNode *panel)
 {
-    struct ActorPart *bro = panel->obj;
+    ActorPart *bro = panel->obj;
     s32 pal;
     s32 x;
     s32 y;
@@ -2352,9 +2352,9 @@ static void hp_panel_draw(struct TaskNode *panel)
 }
 
 /* Only BP or HP, with the maximum below */
-static void hp_panel_draw_with_max(struct TaskNode *panel)
+static void hp_panel_draw_with_max(TaskNode *panel)
 {
-    struct ActorPart *bro = panel->obj;
+    ActorPart *bro = panel->obj;
     s32 pal;
     s32 x;
     s32 y;
@@ -2436,9 +2436,9 @@ static void hp_panel_draw_with_max(struct TaskNode *panel)
     }
 }
 
-static void hp_panel_slide_in(struct TaskNode *panel)
+static void hp_panel_slide_in(TaskNode *panel)
 {
-    struct ActorPart *bro;
+    ActorPart *bro;
     u16 y0;
 
     if (gWorld->phase <= BATTLE_PHASE_OPENING)
@@ -2461,9 +2461,9 @@ static void hp_panel_slide_in(struct TaskNode *panel)
     panel->fn = hp_panel_draw;
 }
 
-static void hp_panel_slide_out(struct TaskNode *panel)
+static void hp_panel_slide_out(TaskNode *panel)
 {
-    struct ActorPart *bro;
+    ActorPart *bro;
     u16 y0;
 
     hp_panel_draw(panel);
@@ -2489,13 +2489,13 @@ static void hp_panel_slide_out(struct TaskNode *panel)
 
 void info_line_start_slide_out(void)
 {
-    struct RasterNode *line = raster_line_add(info_line_slide_out, 0, NULL);
+    RasterNode *line = raster_line_add(info_line_slide_out, 0, NULL);
 
     line->slide = 0;
     raster_line_add(info_line_slide_out_end, 24, NULL)->link = line;
 }
 
-static void info_line_slide_out(struct RasterNode *line)
+static void info_line_slide_out(RasterNode *line)
 {
     line->slide += 3;
 
@@ -2510,14 +2510,14 @@ static void info_line_slide_out(struct RasterNode *line)
     REG_BG3VOFS = REG_BUF_BG3VOFS + line->slide;
 }
 
-static void info_line_slid_out(struct RasterNode *line)
+static void info_line_slid_out(RasterNode *line)
 {
     REG_BG2VOFS = REG_BUF_BG2VOFS + line->slide;
     REG_BG3VOFS = REG_BUF_BG3VOFS + line->slide;
     line->fn = NULL;
 }
 
-static void info_line_slide_out_end(struct RasterNode *line)
+static void info_line_slide_out_end(RasterNode *line)
 {
     if (line->link->fn == NULL)
         line->fn = NULL;
@@ -2527,19 +2527,19 @@ static void info_line_slide_out_end(struct RasterNode *line)
 
 void hint_window_start_slide_out(void)
 {
-    struct RasterNode *line = raster_line_add(hint_window_slide_out, 134, NULL);
+    RasterNode *line = raster_line_add(hint_window_slide_out, 134, NULL);
 
     line->slide = 0;
 }
 
-static void hint_window_slid_out(struct RasterNode *line)
+static void hint_window_slid_out(RasterNode *line)
 {
     *(vs16 *)REG_ADDR_BG2VOFS = -26;
     REG_BG3VOFS = REG_BUF_BG3VOFS - 32;
     line->fn = NULL;
 }
 
-static void info_line_slide_in(struct RasterNode *line)
+static void info_line_slide_in(RasterNode *line)
 {
     line->slide -= 3;
 
@@ -2554,7 +2554,7 @@ static void info_line_slide_in(struct RasterNode *line)
     }
 }
 
-static void info_line_slide_in_gap(struct RasterNode *line)
+static void info_line_slide_in_gap(RasterNode *line)
 {
     line->line = 25 - line->link->slide;
 
@@ -2569,7 +2569,7 @@ static void info_line_slide_in_gap(struct RasterNode *line)
     }
 }
 
-static void info_line_slide_in_end(struct RasterNode *line)
+static void info_line_slide_in_end(RasterNode *line)
 {
     if (line->link->fn == NULL)
     {
@@ -2598,7 +2598,7 @@ void hp_panel_load_tiles(void)
 
 void hp_panel_set_mode(u32 index, s32 mode)
 {
-    struct TaskNode *panel = gWorld->hpPanels[index];
+    TaskNode *panel = gWorld->hpPanels[index];
     void *callback;
 
     if (panel != NULL && panel->index != mode)
@@ -2636,7 +2636,7 @@ void hp_panels_close(void)
 
 void hp_panel_close(u32 index)
 {
-    struct TaskNode *panel = gWorld->hpPanels[index];
+    TaskNode *panel = gWorld->hpPanels[index];
 
     if (panel != NULL)
         panel->fn = hp_panel_slide_out;
@@ -2666,9 +2666,9 @@ void dodge_signs_update(void)
 }
 
 /* The same as a function; nothing calls it. */
-struct TaskNode *dodge_sign_get(u32 index)
+TaskNode *dodge_sign_get(u32 index)
 {
-    struct TaskNode *sign;
+    TaskNode *sign;
 
     if (gWorld->hideSigns)
         return NULL;
@@ -2687,9 +2687,9 @@ struct TaskNode *dodge_sign_get(u32 index)
  * sign shrinks into place. */
 static void dodge_sign_update(u32 index)
 {
-    struct TaskNode *sign;
-    struct ActorPart *bro = gWorld->heroes[index];
-    struct Sprite *sprite;
+    TaskNode *sign;
+    ActorPart *bro = gWorld->heroes[index];
+    Sprite *sprite;
     s32 frame;
     u8 state;
 
@@ -2761,7 +2761,7 @@ static void dodge_sign_update(u32 index)
 
 static void dodge_sign_release(s32 index)
 {
-    struct TaskNode *sign = gWorld->dodgeSigns[index];
+    TaskNode *sign = gWorld->dodgeSigns[index];
 
     if (sign != NULL)
     {
@@ -2772,10 +2772,10 @@ static void dodge_sign_release(s32 index)
 }
 
 /* Half transparent while the bro can't dodge */
-static void dodge_sign_idle(struct TaskNode *sign)
+static void dodge_sign_idle(TaskNode *sign)
 {
-    struct Sprite *sprite;
-    struct ActorPart *bro;
+    Sprite *sprite;
+    ActorPart *bro;
     s16 index;
     s32 translucent;
 
@@ -2804,9 +2804,9 @@ static void dodge_sign_idle(struct TaskNode *sign)
     }
 }
 
-static void dodge_sign_shrink(struct TaskNode *sign)
+static void dodge_sign_shrink(TaskNode *sign)
 {
-    struct Sprite *sprite;
+    Sprite *sprite;
 
     if (gWorld->hidePanels)
     {
@@ -2839,15 +2839,15 @@ void dodge_signs_release(void)
 /* Moves the target to the nearest one in the direction pressed, or the farthest one the other way when there
  * is none. `mode` (World.targetMode): SIDE_HERO one of the bros or going back (NULL), SIDE_OUT the other bro,
  * with TARGET_BOTH the bro itself, else the enemies. Returns 1. */
-bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
+bool target_pick_by_dpad(ActorPart *actor, s32 mode)
 {
-    struct Actor *target;
-    struct Actor *self;
-    struct ActorPart *cand;
+    Actor *target;
+    Actor *self;
+    ActorPart *cand;
     s32 targetX;
     s32 targetY;
-    struct ActorPart *bestAhead;
-    struct ActorPart *bestBehind;
+    ActorPart *bestAhead;
+    ActorPart *bestBehind;
     s32 bestBehindScore;
     s32 bestScore;
     s32 i;
@@ -2872,7 +2872,7 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
         {
             if (gSys.keys[1].fired & DPAD_DOWN)
             {
-                struct ActorPart *part = other_hero(actor);
+                ActorPart *part = other_hero(actor);
                 target = &part->body;
             }
         }
@@ -2883,7 +2883,7 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
     }
     else if (mode == SIDE_HERO)
     {
-        struct ActorPart *part = actor;
+        ActorPart *part = actor;
         self = &part->body;
 
         if (target == self && (gSys.keys[1].fired & DPAD_UP))
@@ -2918,7 +2918,7 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
             target = NULL;
         else if (gSys.keys[1].fired & DPAD_DOWN)
         {
-            struct ActorPart *part = actor;
+            ActorPart *part = actor;
             target = &part->body;
         }
     }
@@ -3091,13 +3091,13 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
 
         if (bestAhead != NULL)
         {
-            struct ActorPart *part = bestAhead;
+            ActorPart *part = bestAhead;
             target = &part->body;
         }
 
         else if (bestBehind != NULL)
         {
-            struct ActorPart *part = bestBehind;
+            ActorPart *part = bestBehind;
             target = &part->body;
         }
     }

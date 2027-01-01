@@ -8,14 +8,12 @@ struct ModelFace;
 struct SpinModel;
 struct ViewModel;
 
-struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tris, s32 count, u32 tile,
-                                   u32 palette, u32 affine);
-void view_model_draw(struct ViewModel *model, u32 *colourCount);
-void view_model_free(struct ViewModel *model, u32 flags);
-struct SpinModel *spin_model_build(struct SpinModel *model, struct ModelFace *tris, s32 count, u32 palette,
-                                   u32 affine);
-void spin_model_draw(struct SpinModel *model, u32 *matrixCount);
-void spin_model_free(struct SpinModel *model, u32 flags);
+ViewModel *view_model_build(ViewModel *model, ModelFace *tris, s32 count, u32 tile, u32 palette, u32 affine);
+void view_model_draw(ViewModel *model, u32 *colourCount);
+void view_model_free(ViewModel *model, u32 flags);
+SpinModel *spin_model_build(SpinModel *model, ModelFace *tris, s32 count, u32 palette, u32 affine);
+void spin_model_draw(SpinModel *model, u32 *matrixCount);
+void spin_model_free(SpinModel *model, u32 flags);
 
 /* Uncovers the screen in cells that turn over, one diagonal after the other. */
 struct CellGrid : public Task

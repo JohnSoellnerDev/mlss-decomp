@@ -14,14 +14,14 @@ enum ShellEffect
     EFFECT_SPIN_DUST_RIGHT = 0x27B2
 };
 
-void unused_roy_quake_end(struct Actor *obj);
-void roy_quake_next_spin(struct Actor *obj);
-void roy_quake_rise(struct Actor *obj);
-void roy_quake_jump(struct Actor *obj);
-void roy_quake_crouch(struct Actor *obj);
-void roy_quake_approach(struct Actor *obj);
-u32 roy_quake(struct Actor *obj);
+void unused_roy_quake_end(Actor *obj);
+void roy_quake_next_spin(Actor *obj);
+void roy_quake_rise(Actor *obj);
+void roy_quake_jump(Actor *obj);
+void roy_quake_crouch(Actor *obj);
+void roy_quake_approach(Actor *obj);
+u32 roy_quake(Actor *obj);
 
-u32 koopaling_spin(struct Actor *obj);
+u32 koopaling_spin(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_KOOPALING_SHELL_H */

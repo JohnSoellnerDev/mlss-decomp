@@ -4,16 +4,16 @@
 #include "global.h"
 
 #include "struct/task.h"
-struct StacheDrawTask;
-struct MiniObj;
-struct MiniObjList;
-struct StacheBar;
-struct StacheBarEnd;
-struct StacheClock;
-struct StacheGame;
-struct StacheMouth;
-struct StacheScores;
-struct StacheStar;
+class StacheDrawTask;
+class MiniObj;
+class MiniObjList;
+class StacheBar;
+class StacheBarEnd;
+class StacheClock;
+class StacheGame;
+class StacheMouth;
+class StacheScores;
+class StacheStar;
 
 /* Draws the sprites of "Star Stache Smash" each frame, whatever the game itself does; the game is its
  * parent. */

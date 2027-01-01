@@ -23,7 +23,7 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-static inline void flee_set_tuning(struct Actor *self)
+static inline void flee_set_tuning(Actor *self)
 {
     s32 speed;
     s32 over;
@@ -84,23 +84,23 @@ static inline void flee_set_tuning(struct Actor *self)
         gWorkBuf->scratch[FLEE_STUMBLE_COINS] = self->part->level;
 }
 
-static void flee_init(struct Actor *self);
-static void flee_hop_back(struct Actor *self);
-static void flee_hop_land(struct Actor *self);
-static void flee_first_run(struct Actor *self);
-static void flee_leave(struct Actor *self);
-static void flee_leave_wait(struct Actor *self);
-static void flee_run_again(struct Actor *self);
-static void flee_stumble_wait(struct Actor *self);
-static void flee_other_wait_start(struct Actor *self);
-static void flee_other_wait(struct Actor *self);
+static void flee_init(Actor *self);
+static void flee_hop_back(Actor *self);
+static void flee_hop_land(Actor *self);
+static void flee_first_run(Actor *self);
+static void flee_leave(Actor *self);
+static void flee_leave_wait(Actor *self);
+static void flee_run_again(Actor *self);
+static void flee_stumble_wait(Actor *self);
+static void flee_other_wait_start(Actor *self);
+static void flee_other_wait(Actor *self);
 
-u32 flee_start(struct Actor *self)
+u32 flee_start(Actor *self)
 {
-    struct BroStats *stats = gParty->bros - (self->part->id + 1);
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    BroStats *stats = gParty->bros - (self->part->id + 1);
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -123,10 +123,10 @@ u32 flee_start(struct Actor *self)
     return 1;
 }
 
-static void flee_init(struct Actor *self)
+static void flee_init(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     /* The averages of the enemies go to vx (level), vy (stache) and vz (speed) of both bros. */
     s32 count = 0;
@@ -137,7 +137,7 @@ static void flee_init(struct Actor *self)
 
     for (i = 0; i < 6; i++)
     {
-        struct ActorPart *enemy = gWorld->slots[i];
+        ActorPart *enemy = gWorld->slots[i];
 
         if (enemy->body.side == SIDE_ENEMY)
         {
@@ -164,10 +164,10 @@ static void flee_init(struct Actor *self)
     self->state = flee_hop_back;
 }
 
-static void flee_hop_back(struct Actor *self)
+static void flee_hop_back(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (self == mario)
         sprite_set_action(self, FLEE_RUN, SPRITE_MARIO_FLEE, 0);
@@ -179,7 +179,7 @@ static void flee_hop_back(struct Actor *self)
     self->sprite->endMode = ANIM_HOLD_LAST;
 
     /* The hop away from the enemies; the bro whose turn it is starts from its usual place. */
-    struct Actor *active = &gWorld->active->body;
+    Actor *active = &gWorld->active->body;
 
     if (self == active)
     {
@@ -204,10 +204,10 @@ static void flee_hop_back(struct Actor *self)
     self->state = flee_hop_land;
 }
 
-static void flee_hop_land(struct Actor *self)
+static void flee_hop_land(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(self);
     if (self->arrived)
@@ -221,10 +221,10 @@ static void flee_hop_land(struct Actor *self)
 }
 
 /* The child holds the coins that fall. */
-static void flee_first_run(struct Actor *self)
+static void flee_first_run(Actor *self)
 {
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *child;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *child;
 
     if (self->sprite->animDone)
     {
@@ -239,10 +239,10 @@ static void flee_first_run(struct Actor *self)
     }
 }
 
-static void flee_run(struct Actor *self)
+static void flee_run(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     u32 particleDelay;
     u32 rnd;
     s32 stopX;
@@ -304,10 +304,10 @@ static void flee_run(struct Actor *self)
     }
 }
 
-static void flee_leave(struct Actor *self)
+static void flee_leave(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(self);
     if (self->arrived)
@@ -333,7 +333,7 @@ static void flee_leave(struct Actor *self)
     }
 }
 
-static void flee_leave_wait(struct Actor *self)
+static void flee_leave_wait(Actor *self)
 {
     if (self->child->node->chain->next == NULL)
     {
@@ -343,10 +343,10 @@ static void flee_leave_wait(struct Actor *self)
     }
 }
 
-static void flee_run_again(struct Actor *self)
+static void flee_run_again(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (self == mario)
         sprite_set_action(self, FLEE_RUN, SPRITE_MARIO_FLEE, 0);
@@ -363,7 +363,7 @@ static void flee_run_again(struct Actor *self)
     play_sound(SE_BRO_RUN, -1);
 }
 
-static void flee_stumble(struct Actor *self)
+static void flee_stumble(Actor *self)
 {
     hero_hide_button(self);
     if (self == &gWorld->slots[SLOT_MARIO]->body)
@@ -392,10 +392,10 @@ static void flee_stumble(struct Actor *self)
     self->state = flee_stumble_wait;
 }
 
-static void flee_stumble_wait(struct Actor *self)
+static void flee_stumble_wait(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(self);
     if (self->work[FLEE_STUMBLES] != 0)
@@ -422,7 +422,7 @@ static void flee_stumble_wait(struct Actor *self)
 }
 
 /* The bro whose turn it isn't stumbles for a moment first. */
-static void flee_other_wait_start(struct Actor *self)
+static void flee_other_wait_start(Actor *self)
 {
     if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
     {
@@ -440,10 +440,10 @@ static void flee_other_wait_start(struct Actor *self)
     self->state = flee_other_wait;
 }
 
-static void flee_other_wait(struct Actor *self)
+static void flee_other_wait(Actor *self)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(self);
     if (self->arrived)
@@ -459,10 +459,10 @@ static void flee_other_wait(struct Actor *self)
     }
 }
 
-void flee_coins_fall(struct Actor *self)
+void flee_coins_fall(Actor *self)
 {
-    struct SpriteNode *prev = self->node->chain;
-    struct SpriteNode *particle;
+    SpriteNode *prev = self->node->chain;
+    SpriteNode *particle;
 
     while (1)
     {
@@ -494,14 +494,14 @@ void flee_coins_fall(struct Actor *self)
     }
 }
 
-void flee_drop_coin(struct Actor *self)
+void flee_drop_coin(Actor *self)
 {
     s32 speedBase = 0x180;
 
     if (gParty->coins != 0)
     {
-        struct SpriteNode *coin;
-        struct SpriteNode *head;
+        SpriteNode *coin;
+        SpriteNode *head;
 
         gParty->coins--;
 

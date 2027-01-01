@@ -24,7 +24,7 @@ public:
     s16 timer;   /* frames left to slide or hold */
     s16 state;   /* enum SlideBannerState */
     u16 xOfs[2]; /* pixels that spread the longer words of some languages */
-    struct Sprite *sprites[2];
+    Sprite *sprites[2];
     s32 x[2];
 
     SlideBanner();
@@ -44,7 +44,7 @@ enum ZoomBannerState
 class ZoomBanner
 {
 public:
-    struct Sprite *sprite;
+    Sprite *sprite;
     s32 angle; /* 8.8 gSineTable index */
     s32 state; /* enum ZoomBannerState */
     s32 timer;
@@ -67,7 +67,7 @@ struct DropBanner
 {
     struct
     {
-        struct Sprite *sprite;
+        Sprite *sprite;
         s32 x;
         s32 y;
         s32 speedX;

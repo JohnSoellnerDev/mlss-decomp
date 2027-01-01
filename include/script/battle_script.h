@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct BattleScript;
+class BattleScript;
 struct BattleThread;
-struct Emotes;
+class Emotes;
 
 #endif /* GUARD_SCRIPT_BATTLE_SCRIPT_H */

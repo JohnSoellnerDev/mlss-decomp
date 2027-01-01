@@ -1,4 +1,4 @@
-/* The list of tasks (struct Task): what runs in every frame, by priority. */
+/* The list of tasks (class Task): what runs in every frame, by priority. */
 
 #include "global.h"
 #include "struct/sys.h"
@@ -42,7 +42,7 @@ void Task::resume()
    becomes its parent. */
 Task::Task(u8 prio, const char *tag)
 {
-    struct Task *node;
+    Task *node;
     u32 position;
     s32 j;
 
@@ -113,10 +113,10 @@ Task::Task(u8 prio, const char *tag)
    -period frames. */
 void run_tasks(void)
 {
-    struct Task *task;
+    Task *task;
     bool done;
     s32 period;
-    struct Task *node;
+    Task *node;
 
     if (gSys.listHead != NULL)
     {
@@ -178,7 +178,7 @@ void run_tasks(void)
 /* Pauses all tasks but those with the lowest and the highest priority. */
 void tasks_pause_all(void)
 {
-    struct Task *task = gSys.listHead;
+    Task *task = gSys.listHead;
 
     for (; task != NULL; task = task->next)
     {
@@ -191,7 +191,7 @@ void tasks_pause_all(void)
 
 void tasks_resume_all(void)
 {
-    struct Task *task;
+    Task *task;
 
     for (task = gSys.listHead; task != NULL; task = task->next)
     {
@@ -199,9 +199,9 @@ void tasks_resume_all(void)
     }
 }
 
-bool task_is_linked(struct Task *task)
+bool task_is_linked(Task *task)
 {
-    struct Task *node;
+    Task *node;
 
     for (node = gSys.listHead; node != NULL; node = node->next)
     {

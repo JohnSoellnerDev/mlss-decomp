@@ -30,22 +30,22 @@ enum ThrownHammerAction
     HAMMER_SPINS = 0
 };
 
-static void hammer_fly(struct Actor *obj);
-static void hammer_bro_jump_throw_fall(struct Actor *obj);
-static void jump_hammer_fly(struct Actor *obj);
-static s32 hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void hammer_deflected(struct Actor *obj);
-static void hammer_bro_throw_wind_up(struct Actor *obj);
-static void hammer_bro_throw_swing(struct Actor *obj);
-static void hammer_bro_jump_throw_crouch(struct Actor *obj);
-static void hammer_bro_jump_throw_jump(struct Actor *obj);
-static void hammer_bro_throw_end(struct Actor *obj);
-static void hammer_bro_jump_throw_end(struct Actor *obj);
+static void hammer_fly(Actor *obj);
+static void hammer_bro_jump_throw_fall(Actor *obj);
+static void jump_hammer_fly(Actor *obj);
+static s32 hammer_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void hammer_deflected(Actor *obj);
+static void hammer_bro_throw_wind_up(Actor *obj);
+static void hammer_bro_throw_swing(Actor *obj);
+static void hammer_bro_jump_throw_crouch(Actor *obj);
+static void hammer_bro_jump_throw_jump(Actor *obj);
+static void hammer_bro_throw_end(Actor *obj);
+static void hammer_bro_jump_throw_end(Actor *obj);
 
 /* The hammer flies in an arc to the place of the target */
-static void hammer_throw(struct Actor *hammer, struct Actor *obj, s32 aimXOfs, s32 aimHOfs)
+static void hammer_throw(Actor *hammer, Actor *obj, s32 aimXOfs, s32 aimHOfs)
 {
-    struct ActorPart *target;
+    ActorPart *target;
 
     hammer->onEnd = actor_end_attack;
     hammer->attack = obj->attack;
@@ -69,11 +69,11 @@ static void hammer_throw(struct Actor *hammer, struct Actor *obj, s32 aimXOfs, s
                       92 * ONE_PIXEL, 0x466, 0x100, NULL);
 }
 
-static void hammer_bro_throw_release(struct Actor *obj)
+static void hammer_bro_throw_release(Actor *obj)
 {
     s32 aimHOfs = 4;
     s32 aimXOfs = 10;
-    struct Actor *child;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -96,7 +96,7 @@ static void hammer_bro_throw_release(struct Actor *obj)
     }
 }
 
-static void hammer_fly(struct Actor *obj)
+static void hammer_fly(Actor *obj)
 {
     obj->dx = obj->dx * 0x100 / 256;
     obj->dy = obj->dy * 0x100 / 256;
@@ -114,11 +114,11 @@ static void hammer_fly(struct Actor *obj)
 }
 
 /* At the top of the jump. */
-static void hammer_bro_jump_throw_release(struct Actor *obj)
+static void hammer_bro_jump_throw_release(Actor *obj)
 {
     s32 aimHOfs = 4;
     s32 aimXOfs = 10;
-    struct Actor *child;
+    Actor *child;
 
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
@@ -149,7 +149,7 @@ static void hammer_bro_jump_throw_release(struct Actor *obj)
     }
 }
 
-static void hammer_bro_jump_throw_fall(struct Actor *obj)
+static void hammer_bro_jump_throw_fall(Actor *obj)
 {
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
@@ -166,7 +166,7 @@ static void hammer_bro_jump_throw_fall(struct Actor *obj)
     }
 }
 
-static void jump_hammer_fly(struct Actor *obj)
+static void jump_hammer_fly(Actor *obj)
 {
     obj->dx = obj->dx * 0x100 / 256;
     obj->dy = obj->dy * 0x100 / 256;
@@ -183,7 +183,7 @@ static void jump_hammer_fly(struct Actor *obj)
     }
 }
 
-u32 hammer_bro_random(struct Actor *obj)
+u32 hammer_bro_random(Actor *obj)
 {
     if (rand_below(1, mt19937_next()) != 0)
         obj->state = hammer_bro_throw_wind_up;
@@ -193,19 +193,19 @@ u32 hammer_bro_random(struct Actor *obj)
     return 1;
 }
 
-u32 hammer_bro_throw(struct Actor *obj)
+u32 hammer_bro_throw(Actor *obj)
 {
     obj->state = hammer_bro_throw_wind_up;
     return 1;
 }
 
-u32 hammer_bro_jump_throw(struct Actor *obj)
+u32 hammer_bro_jump_throw(Actor *obj)
 {
     obj->state = hammer_bro_jump_throw_crouch;
     return 1;
 }
 
-static s32 hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 hammer_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = hammer_contact_check(obj, partner, face);
 
@@ -221,7 +221,7 @@ static s32 hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fa
     return contact;
 }
 
-static void hammer_deflected(struct Actor *obj)
+static void hammer_deflected(Actor *obj)
 {
     /* A shot that a hammer knocked back falls until it is off the screen. */
     s32 x;
@@ -240,14 +240,14 @@ static void hammer_deflected(struct Actor *obj)
         actor_release(obj);
 }
 
-static void hammer_bro_throw_wind_up(struct Actor *obj)
+static void hammer_bro_throw_wind_up(Actor *obj)
 {
     obj->timer = 48;
     actor_play_timed(obj, HAMMER_BRO_WINDS_UP, 27);
     obj->savedState = hammer_bro_throw_swing;
 }
 
-static void hammer_bro_throw_swing(struct Actor *obj)
+static void hammer_bro_throw_swing(Actor *obj)
 {
     sprite_set_action(obj, HAMMER_BRO_WINDS_UP, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -255,14 +255,14 @@ static void hammer_bro_throw_swing(struct Actor *obj)
     obj->state = hammer_bro_throw_release;
 }
 
-static void hammer_bro_jump_throw_crouch(struct Actor *obj)
+static void hammer_bro_jump_throw_crouch(Actor *obj)
 {
     obj->timer = 48;
     actor_play_timed(obj, HAMMER_BRO_WINDS_UP_IN_JUMP, 27);
     obj->savedState = hammer_bro_jump_throw_jump;
 }
 
-static void hammer_bro_jump_throw_jump(struct Actor *obj)
+static void hammer_bro_jump_throw_jump(Actor *obj)
 {
     obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, 0x499, 0xFD, NULL);
     play_sound(SE_ENEMY_JUMP, -1);
@@ -272,13 +272,13 @@ static void hammer_bro_jump_throw_jump(struct Actor *obj)
     obj->state = hammer_bro_jump_throw_release;
 }
 
-static void hammer_bro_throw_end(struct Actor *obj)
+static void hammer_bro_throw_end(Actor *obj)
 {
     if (obj->sprite->animDone)
         actor_end_attack(obj);
 }
 
-static void hammer_bro_jump_throw_end(struct Actor *obj)
+static void hammer_bro_jump_throw_end(Actor *obj)
 {
     if (obj->sprite->animDone)
         actor_end_attack(obj);

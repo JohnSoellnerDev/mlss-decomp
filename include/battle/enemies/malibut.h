@@ -5,10 +5,10 @@
 
 struct Actor;
 
-u32 malibut_gesture(struct Actor *obj);
-u32 malibut_breathe_in(struct Actor *obj);
-u32 malibut_toss(struct Actor *obj);
-u32 malibut_bubble_big(struct Actor *obj);
-u32 malibut_bubble_small(struct Actor *obj);
+u32 malibut_gesture(Actor *obj);
+u32 malibut_breathe_in(Actor *obj);
+u32 malibut_toss(Actor *obj);
+u32 malibut_bubble_big(Actor *obj);
+u32 malibut_bubble_small(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_MALIBUT_H */

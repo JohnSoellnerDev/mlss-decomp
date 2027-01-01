@@ -112,43 +112,42 @@ enum PopplePhase
     POPPLE_OUT = 2 /* knocked away, or missed */
 };
 
-static void rookie_throw_run(struct Actor *obj);
-static void rookie_throw_aim(struct Actor *obj);
-static void rookie_throw_watch(struct Actor *obj);
-static void popple_thrown_fly(struct Actor *obj);
-static void popple_thrown_walk_home(struct Actor *obj);
-static s32 popple_thrown_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static void rookie_slam_fall(struct Actor *obj);
-static void rookie_slam_part(struct Actor *obj);
-static void rookie_slam_popple_home(struct Actor *obj);
-static void rookie_slam_jump_home(struct Actor *obj);
-static void rookie_throw_call_popple(struct Actor *obj);
-static void rookie_throw_approach(struct Actor *obj);
-static void rookie_throw_meet(struct Actor *obj);
-static void rookie_throw_load(struct Actor *obj);
-static void rookie_throw_loaded(struct Actor *obj);
-static void rookie_slam_call_popple(struct Actor *obj);
-static void rookie_slam_approach(struct Actor *obj);
-static void rookie_slam_meet(struct Actor *obj);
-static void rookie_throw_wind_up(struct Actor *obj);
-static void rookie_throw_cheer(struct Actor *obj);
-static s32 popple_thrown_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void rookie_slam_charge(struct Actor *obj);
-static void rookie_slam_at_top(struct Actor *obj);
-static void quake_wave_wait(struct Actor *obj);
-static void quake_wave_run(struct Actor *obj);
-static s32 quake_wave_touch(struct Actor *obj, struct Actor *part, s32 face);
-static s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 face);
-static void quake_ripple_run(struct Actor *obj);
+static void rookie_throw_run(Actor *obj);
+static void rookie_throw_aim(Actor *obj);
+static void rookie_throw_watch(Actor *obj);
+static void popple_thrown_fly(Actor *obj);
+static void popple_thrown_walk_home(Actor *obj);
+static s32 popple_thrown_touch(Actor *obj, Actor *partner, s32 face);
+static void rookie_slam_fall(Actor *obj);
+static void rookie_slam_part(Actor *obj);
+static void rookie_slam_popple_home(Actor *obj);
+static void rookie_slam_jump_home(Actor *obj);
+static void rookie_throw_call_popple(Actor *obj);
+static void rookie_throw_approach(Actor *obj);
+static void rookie_throw_meet(Actor *obj);
+static void rookie_throw_load(Actor *obj);
+static void rookie_throw_loaded(Actor *obj);
+static void rookie_slam_call_popple(Actor *obj);
+static void rookie_slam_approach(Actor *obj);
+static void rookie_slam_meet(Actor *obj);
+static void rookie_throw_wind_up(Actor *obj);
+static void rookie_throw_cheer(Actor *obj);
+static s32 popple_thrown_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void rookie_slam_charge(Actor *obj);
+static void rookie_slam_at_top(Actor *obj);
+static void quake_wave_wait(Actor *obj);
+static void quake_wave_run(Actor *obj);
+static s32 quake_wave_touch(Actor *obj, Actor *part, s32 face);
+static s32 quake_ripple_touch(Actor *obj, Actor *target, s32 face);
+static void quake_ripple_run(Actor *obj);
 
 /* The second layer is a child of Rookie and plays the same actions. */
-static void rookie_throw_pick_up(struct Actor *obj)
+static void rookie_throw_pick_up(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        struct Actor *child =
-            actor_spawn(obj->part, SPRITE_ROOKIE_THROW_2, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
-                        obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
+        Actor *child = actor_spawn(obj->part, SPRITE_ROOKIE_THROW_2, obj->baseX / ONE_PIXEL,
+                                   obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
 
         obj->child = child;
         child->drawGroup = obj->drawGroup;
@@ -163,7 +162,7 @@ static void rookie_throw_pick_up(struct Actor *obj)
     }
 }
 
-static void rookie_throw_run(struct Actor *obj)
+static void rookie_throw_run(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -185,7 +184,7 @@ static void rookie_throw_run(struct Actor *obj)
     }
 }
 
-static void rookie_throw_aim(struct Actor *obj)
+static void rookie_throw_aim(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -202,9 +201,9 @@ static void rookie_throw_aim(struct Actor *obj)
 }
 
 /* Popple flies on an arc over speed / 358 frames. */
-static void rookie_throw_release(struct Actor *obj)
+static void rookie_throw_release(Actor *obj)
 {
-    struct Actor *shot;
+    Actor *shot;
     s32 dx;
     s32 speed;
     s32 half;
@@ -258,7 +257,7 @@ static void rookie_throw_release(struct Actor *obj)
     }
 }
 
-static void rookie_throw_watch(struct Actor *obj)
+static void rookie_throw_watch(Actor *obj)
 {
     s32 phase = gWorld->slots[0]->body.work[POPPLE_PHASE];
 
@@ -288,7 +287,7 @@ static void rookie_throw_watch(struct Actor *obj)
     }
 }
 
-static void popple_thrown_fly(struct Actor *obj)
+static void popple_thrown_fly(Actor *obj)
 {
     s32 fromMid;
     s32 fromMidSq;
@@ -312,7 +311,7 @@ static void popple_thrown_fly(struct Actor *obj)
     }
 }
 
-static void popple_thrown_bounce(struct Actor *obj)
+static void popple_thrown_bounce(Actor *obj)
 {
     obj->pos.z += obj->work[HOP_SPEED];
     obj->work[HOP_SPEED] -= obj->work[HOP_GRAVITY];
@@ -337,7 +336,7 @@ static void popple_thrown_bounce(struct Actor *obj)
     }
 }
 
-static void popple_thrown_walk_home(struct Actor *obj)
+static void popple_thrown_walk_home(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -353,7 +352,7 @@ static void popple_thrown_walk_home(struct Actor *obj)
     obj->state = NULL;
 }
 
-static s32 popple_thrown_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 popple_thrown_touch(Actor *obj, Actor *partner, s32 face)
 {
     contact_list_remove(obj);
     obj->pos.x = obj->target->part->homeX;
@@ -375,7 +374,7 @@ static s32 popple_thrown_touch(struct Actor *obj, struct Actor *partner, s32 fac
     return 0;
 }
 
-static void popple_thrown_drop(struct Actor *obj)
+static void popple_thrown_drop(Actor *obj)
 {
     obj->pos.z = 0;
     sprite_set_action(obj, POPPLE_SOOTY_WALKS_OFF, SPRITE_POPPLE_BURNT, 0);
@@ -395,9 +394,9 @@ static void popple_thrown_drop(struct Actor *obj)
     obj->state = popple_thrown_walk_home;
 }
 
-static void rookie_slam_pick_up(struct Actor *obj)
+static void rookie_slam_pick_up(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -420,7 +419,7 @@ static void rookie_slam_pick_up(struct Actor *obj)
     }
 }
 
-static void rookie_slam_leap(struct Actor *obj)
+static void rookie_slam_leap(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -443,9 +442,9 @@ static void rookie_slam_leap(struct Actor *obj)
     }
 }
 
-static void rookie_slam_turn_over(struct Actor *obj)
+static void rookie_slam_turn_over(Actor *obj)
 {
-    struct Actor *rider;
+    Actor *rider;
 
     if (--obj->timer <= 0)
     {
@@ -468,12 +467,12 @@ static void rookie_slam_turn_over(struct Actor *obj)
 
 /* Two waves run to each side: a slow one that hurts and a fast, half as wide one that can only make a hero
  * stumble. */
-static void rookie_slam_fall(struct Actor *obj)
+static void rookie_slam_fall(Actor *obj)
 {
-    struct Actor *leftA;
-    struct Actor *rightA;
-    struct Actor *leftB;
-    struct Actor *rightB;
+    Actor *leftA;
+    Actor *rightA;
+    Actor *leftB;
+    Actor *rightB;
 
     obj->child->child->pos.z = obj->pos.z + 16 * ONE_PIXEL;
     obj->pos.z -= obj->work[FALL_SPEED];
@@ -561,7 +560,7 @@ static void rookie_slam_fall(struct Actor *obj)
 }
 
 /* The arc home for one of the two. */
-static void slam_arc_start(struct Actor *obj, s32 speed)
+static void slam_arc_start(Actor *obj, s32 speed)
 {
     s32 distX = obj->targetX - obj->dx * ONE_PIXEL;
     s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
@@ -575,11 +574,11 @@ static void slam_arc_start(struct Actor *obj, s32 speed)
     obj->work[ARC_DY] = distY;
 }
 
-static void rookie_slam_part(struct Actor *obj)
+static void rookie_slam_part(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
-        struct Actor *partner = &gWorld->slots[0]->body;
+        Actor *partner = &gWorld->slots[0]->body;
 
         sprite_show(partner->sprite);
         partner->pos.x = obj->pos.x;
@@ -616,7 +615,7 @@ static void rookie_slam_part(struct Actor *obj)
     }
 }
 
-static void rookie_slam_popple_home(struct Actor *obj)
+static void rookie_slam_popple_home(Actor *obj)
 {
     s32 fromMiddle;
 
@@ -635,7 +634,7 @@ static void rookie_slam_popple_home(struct Actor *obj)
     }
 }
 
-static void rookie_slam_jump_home(struct Actor *obj)
+static void rookie_slam_jump_home(Actor *obj)
 {
     s32 fromMiddle;
 
@@ -659,22 +658,22 @@ static void rookie_slam_jump_home(struct Actor *obj)
     }
 }
 
-s32 rookie_throw(struct Actor *obj)
+s32 rookie_throw(Actor *obj)
 {
     obj->state = rookie_throw_call_popple;
     return 1;
 }
 
-static void rookie_throw_call_popple(struct Actor *obj)
+static void rookie_throw_call_popple(Actor *obj)
 {
     sprite_set_action(&gWorld->slots[0]->body, POPPLE_BECKONS, SAME_SPRITE, 0);
     obj->state = rookie_throw_approach;
 }
 
-static void rookie_throw_approach(struct Actor *obj)
+static void rookie_throw_approach(Actor *obj)
 {
     /* Once Popple has finished what he does, both go on; the Rookie walks to Popple. */
-    struct Actor *popple = &gWorld->slots[0]->body;
+    Actor *popple = &gWorld->slots[0]->body;
 
     if (popple->sprite->animDone)
     {
@@ -693,7 +692,7 @@ static void rookie_throw_approach(struct Actor *obj)
     }
 }
 
-static void rookie_throw_meet(struct Actor *obj)
+static void rookie_throw_meet(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -705,14 +704,14 @@ static void rookie_throw_meet(struct Actor *obj)
     }
 }
 
-static void rookie_throw_load(struct Actor *obj)
+static void rookie_throw_load(Actor *obj)
 {
     obj->frameCount++;
     if (obj->frameCount == 55)
         play_sound(SE_FLARE, -1);
     if (obj->sprite->animDone)
     {
-        struct Actor *partner = &gWorld->slots[0]->body;
+        Actor *partner = &gWorld->slots[0]->body;
 
         sprite_set_action(obj, ROOKIE_FIRE_ENDS, SAME_SPRITE, 0);
         sprite_set_action(partner, POPPLE_BURNS, SPRITE_POPPLE_BURNT, 0);
@@ -720,7 +719,7 @@ static void rookie_throw_load(struct Actor *obj)
     }
 }
 
-static void rookie_throw_loaded(struct Actor *obj)
+static void rookie_throw_loaded(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -729,22 +728,22 @@ static void rookie_throw_loaded(struct Actor *obj)
     }
 }
 
-s32 rookie_slam(struct Actor *obj)
+s32 rookie_slam(Actor *obj)
 {
     obj->state = rookie_slam_call_popple;
     return 1;
 }
 
-static void rookie_slam_call_popple(struct Actor *obj)
+static void rookie_slam_call_popple(Actor *obj)
 {
     sprite_set_action(&gWorld->slots[0]->body, POPPLE_BECKONS, SAME_SPRITE, 0);
     obj->state = rookie_slam_approach;
 }
 
-static void rookie_slam_approach(struct Actor *obj)
+static void rookie_slam_approach(Actor *obj)
 {
     /* Once Popple has finished what he does, both go on; the Rookie walks to Popple. */
-    struct Actor *popple = &gWorld->slots[0]->body;
+    Actor *popple = &gWorld->slots[0]->body;
 
     if (popple->sprite->animDone)
     {
@@ -763,7 +762,7 @@ static void rookie_slam_approach(struct Actor *obj)
     }
 }
 
-static void rookie_slam_meet(struct Actor *obj)
+static void rookie_slam_meet(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -772,7 +771,7 @@ static void rookie_slam_meet(struct Actor *obj)
     }
 }
 
-static void rookie_throw_wind_up(struct Actor *obj)
+static void rookie_throw_wind_up(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -782,7 +781,7 @@ static void rookie_throw_wind_up(struct Actor *obj)
     }
 }
 
-static void rookie_throw_cheer(struct Actor *obj)
+static void rookie_throw_cheer(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -801,7 +800,7 @@ static void rookie_throw_cheer(struct Actor *obj)
     }
 }
 
-static s32 popple_thrown_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 popple_thrown_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 slot = enemy_hit_by_hammer(obj, partner, face);
 
@@ -813,7 +812,7 @@ static s32 popple_thrown_hit_by_hammer(struct Actor *obj, struct Actor *partner,
     return CONTACT_PARRIED;
 }
 
-static void rookie_slam_charge(struct Actor *obj)
+static void rookie_slam_charge(Actor *obj)
 {
     obj->frameCount++;
     if (obj->frameCount == 70)
@@ -829,7 +828,7 @@ static void rookie_slam_charge(struct Actor *obj)
     }
 }
 
-static void rookie_slam_at_top(struct Actor *obj)
+static void rookie_slam_at_top(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -838,13 +837,13 @@ static void rookie_slam_at_top(struct Actor *obj)
     }
 }
 
-static void quake_wave_wait(struct Actor *obj)
+static void quake_wave_wait(Actor *obj)
 {
     if (--obj->timer <= 0)
         obj->state = quake_wave_run;
 }
 
-static void quake_wave_run(struct Actor *obj)
+static void quake_wave_run(Actor *obj)
 {
     s32 speed = obj->work[ROLL_SPEED] + 20;
 
@@ -867,7 +866,7 @@ static void quake_wave_run(struct Actor *obj)
     actor_release(obj);
 }
 
-static s32 quake_wave_touch(struct Actor *obj, struct Actor *part, s32 face)
+static s32 quake_wave_touch(Actor *obj, Actor *part, s32 face)
 {
     u32 result = enemy_attack_hit(obj, part, FACE_UNKNOWN);
 
@@ -876,7 +875,7 @@ static s32 quake_wave_touch(struct Actor *obj, struct Actor *part, s32 face)
 }
 
 /* A chance of 51 % that the hero stumbles. */
-static s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 face)
+static s32 quake_ripple_touch(Actor *obj, Actor *target, s32 face)
 {
     u8 roll = mt19937_next() % 100;
 
@@ -889,7 +888,7 @@ static s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 face)
     obj->state = quake_ripple_run;
 }
 
-static void quake_ripple_run(struct Actor *obj)
+static void quake_ripple_run(Actor *obj)
 {
     s32 speed = obj->work[ROLL_SPEED] + 20;
 

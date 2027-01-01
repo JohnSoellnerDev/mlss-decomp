@@ -5,6 +5,6 @@
 
 struct Actor;
 
-s32 chopper_bros_start(struct Actor *self);
+s32 chopper_bros_start(Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_CHOPPER_BROS_H */

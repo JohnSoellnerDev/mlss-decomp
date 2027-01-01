@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct DialogWindow;
-struct TileCanvas;
+class DialogWindow;
+class TileCanvas;
 
 extern u8 *const gTextGameOver[]; /* said in both games */
 

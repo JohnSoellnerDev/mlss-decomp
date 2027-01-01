@@ -59,25 +59,25 @@ enum YoBroSound
 
 #define YOYO_STRING_NODES 5
 
-static void yo_bro_yoyo_wind_up(struct Actor *obj);
-static void yo_bro_yoyo_swing(struct Actor *obj);
-static void yo_bro_yoyo_catch(struct Actor *obj);
-static void yo_bro_yoyo_end(struct Actor *obj);
-static void yo_bro_yoyo_feint(struct Actor *obj);
-static void yo_bro_yoyo_feint_end(struct Actor *obj);
-static void yoyo_start(struct Actor *obj);
-static void yoyo_fly(struct Actor *obj);
-static void yoyo_turn(struct Actor *obj);
-static void yoyo_return(struct Actor *obj);
-static s32 yoyo_on_jump(struct Actor *obj, struct Actor *partner, s32 face);
-static void yoyo_string_update(struct Actor *obj);
+static void yo_bro_yoyo_wind_up(Actor *obj);
+static void yo_bro_yoyo_swing(Actor *obj);
+static void yo_bro_yoyo_catch(Actor *obj);
+static void yo_bro_yoyo_end(Actor *obj);
+static void yo_bro_yoyo_feint(Actor *obj);
+static void yo_bro_yoyo_feint_end(Actor *obj);
+static void yoyo_start(Actor *obj);
+static void yoyo_fly(Actor *obj);
+static void yoyo_turn(Actor *obj);
+static void yoyo_return(Actor *obj);
+static s32 yoyo_on_jump(Actor *obj, Actor *partner, s32 face);
+static void yoyo_string_update(Actor *obj);
 
 /* The yo-yo, and the string between it and his hand, which is drawn at several places. */
-static void yo_bro_yoyo_throw(struct Actor *obj)
+static void yo_bro_yoyo_throw(Actor *obj)
 {
-    struct Actor *yoyo;
-    struct Actor *string;
-    struct SpriteNode *tail;
+    Actor *yoyo;
+    Actor *string;
+    SpriteNode *tail;
     s32 i;
 
     if (obj->sprite->animDone)
@@ -121,13 +121,13 @@ static void yo_bro_yoyo_throw(struct Actor *obj)
 }
 
 /* Yo Bro throws his yo-yo at the bro, who has to jump over it. With an argument he only pretends to. */
-u32 yo_bro_yoyo_start(struct Actor *obj)
+u32 yo_bro_yoyo_start(Actor *obj)
 {
     obj->state = obj->work[PICK_VARIANT] != 0 ? yo_bro_yoyo_feint : yo_bro_yoyo_wind_up;
     return 1;
 }
 
-static void yo_bro_yoyo_wind_up(struct Actor *obj)
+static void yo_bro_yoyo_wind_up(Actor *obj)
 {
     sprite_set_action(obj, -obj->target->part->id != -PART_ID_MARIO ? YO_BRO_WHIRLS_GREEN : YO_BRO_WHIRLS_RED,
                       SAME_SPRITE, 0);
@@ -137,7 +137,7 @@ static void yo_bro_yoyo_wind_up(struct Actor *obj)
     play_sound(SE_THROW_RELEASE, -1);
 }
 
-static void yo_bro_yoyo_swing(struct Actor *obj)
+static void yo_bro_yoyo_swing(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -152,7 +152,7 @@ static void yo_bro_yoyo_swing(struct Actor *obj)
 }
 
 /* Waits until the yo-yo is back. */
-static void yo_bro_yoyo_catch(struct Actor *obj)
+static void yo_bro_yoyo_catch(Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -165,7 +165,7 @@ static void yo_bro_yoyo_catch(struct Actor *obj)
     }
 }
 
-static void yo_bro_yoyo_end(struct Actor *obj)
+static void yo_bro_yoyo_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -174,7 +174,7 @@ static void yo_bro_yoyo_end(struct Actor *obj)
     }
 }
 
-static void yo_bro_yoyo_feint(struct Actor *obj)
+static void yo_bro_yoyo_feint(Actor *obj)
 {
     sprite_set_action(obj, -obj->target->part->id != -PART_ID_MARIO ? YO_BRO_FEINTS_GREEN : YO_BRO_FEINTS_RED,
                       SAME_SPRITE, 0);
@@ -183,7 +183,7 @@ static void yo_bro_yoyo_feint(struct Actor *obj)
     obj->state = yo_bro_yoyo_feint_end;
 }
 
-static void yo_bro_yoyo_feint_end(struct Actor *obj)
+static void yo_bro_yoyo_feint_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -196,9 +196,9 @@ static void yo_bro_yoyo_feint_end(struct Actor *obj)
     }
 }
 
-static void yoyo_start(struct Actor *obj)
+static void yoyo_start(Actor *obj)
 {
-    struct ActorPart *part = obj->target->part;
+    ActorPart *part = obj->target->part;
 
     path_set_end(obj, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL + 4, 0x100);
     path_set_speed(obj, 0x300);
@@ -209,7 +209,7 @@ static void yoyo_start(struct Actor *obj)
     play_sound(SE_THROW_RELEASE, -1);
 }
 
-static void yoyo_fly(struct Actor *obj)
+static void yoyo_fly(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -225,9 +225,9 @@ static void yoyo_fly(struct Actor *obj)
 }
 
 /* At the bro it stays for a moment before it goes back. */
-static void yoyo_turn(struct Actor *obj)
+static void yoyo_turn(Actor *obj)
 {
-    struct Actor *src;
+    Actor *src;
 
     if (!path_advance(obj))
     {
@@ -241,7 +241,7 @@ static void yoyo_turn(struct Actor *obj)
     }
 }
 
-static void yoyo_return(struct Actor *obj)
+static void yoyo_return(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -251,16 +251,16 @@ static void yoyo_return(struct Actor *obj)
 }
 
 /* A jump does not stop it. */
-static s32 yoyo_on_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 yoyo_on_jump(Actor *obj, Actor *partner, s32 face)
 {
     return CONTACT_HITS;
 }
 
 /* Spreads the pieces of the string evenly between the hand and the yo-yo. */
-static void yoyo_string_update(struct Actor *obj)
+static void yoyo_string_update(Actor *obj)
 {
-    struct ActorPart *part;
-    struct SpriteNode *anchor;
+    ActorPart *part;
+    SpriteNode *anchor;
     s32 baseX;
     s32 baseY;
     s32 baseZ;
@@ -268,7 +268,7 @@ static void yoyo_string_update(struct Actor *obj)
     s32 stepX;
     s32 stepY;
     s32 stepZ;
-    struct SpriteNode *node;
+    SpriteNode *node;
     s32 i;
 
     part = obj->part;

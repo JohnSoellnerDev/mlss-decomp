@@ -38,14 +38,14 @@ struct ResultGain
 
 struct ResultCount
 {
-    struct ResultCount *next;
-    void (*fn)(struct ResultCount *);
-    struct TaskNode *owner; /* its timer is the clock */
+    ResultCount *next;
+    void (*fn)(ResultCount *);
+    TaskNode *owner; /* its timer is the clock */
 
     union
     {
-        struct ResultGain *gain; /* a node of the sprite nodes' pool */
-        s32 total;               /* with the gain, once it has been added */
+        ResultGain *gain; /* a node of the sprite nodes' pool */
+        s32 total;        /* with the gain, once it has been added */
     };
 
     s16 until; /* bits 0-11: it is drawn in palette 12 until then; bit 12: x is its left edge */

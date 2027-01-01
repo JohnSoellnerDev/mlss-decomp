@@ -39,11 +39,11 @@ class TileRing
 public:
     u16 ring[0x400];
 
-    struct RingCursor cursor;
+    RingCursor cursor;
     u16 *mapBuf; /* the unpacked map (TileRing::init_packed) */
     u16 *srcMap;
-    struct Surface *surfaces; /* of each map column (TileRing::scan_surfaces) */
-    u32 vramDest;             /* where TileRing::copy_to_vram copies the ring to */
+    Surface *surfaces; /* of each map column (TileRing::scan_surfaces) */
+    u32 vramDest;      /* where TileRing::copy_to_vram copies the ring to */
     s32 lastX;
 
     s32 lastY;
@@ -55,19 +55,19 @@ public:
     TileRing();
     ~TileRing();
     void init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32 y, s32 vramDest,
-                     struct Surface *surfaces);
-    void init(u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest, struct Surface *surfaces);
+                     Surface *surfaces);
+    void init(u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest, Surface *surfaces);
     void scroll(u32 x, u32 y);
-    struct Surface tile_surface(u16 tile, s32 row);
-    struct Surface scan_column(u32 col);
+    Surface tile_surface(u16 tile, s32 row);
+    Surface scan_column(u32 col);
     s16 ground_y(s32 pos);
     s16 ground_y_below(s32 xpos, s32 ypos);
     s32 slope_step(s32 pos);
     s32 ground_angle(s32 x, s32 y);
     void scan_surfaces();
-    struct Surface surface_above(u32 x, u32 y);
-    struct Surface surface_below(u32 x, u32 y);
-    struct Surface column_surface(u32 x);
+    Surface surface_above(u32 x, u32 y);
+    Surface surface_below(u32 x, u32 y);
+    Surface column_surface(u32 x);
     void copy_to_vram();
     void free_buffers();
 };

@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 cyclone_bros_start(struct Actor *self);
+u32 cyclone_bros_start(Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_CYCLONE_BROS_H */

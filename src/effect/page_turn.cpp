@@ -35,7 +35,7 @@ struct OamHalf
 struct OamEntry
 {
     u16 attr0;
-    struct OamHalf attr1;
+    OamHalf attr1;
     u16 attr2;
     u16 affine;
 };
@@ -52,7 +52,7 @@ extern const u32 gTileBlock5x2Table[];
 extern u8 gShadowShapeTiles[];
 
 static void page_turn_vblank(void);
-static void page_turn_task(struct TaskNode *task);
+static void page_turn_task(TaskNode *task);
 
 /* Puts the pattern of gTileBlock5x2Table on BG2, in palette 8. */
 static void page_turn_load_bg2(void)
@@ -74,9 +74,9 @@ static void page_turn_load_bg2(void)
 
 /* The screen turns around its middle line like a page, to one side for n > 0 and back for n < 0; n is the
  * speed. */
-static struct TaskNode *page_turn_start(s32 n)
+static TaskNode *page_turn_start(s32 n)
 {
-    struct TaskNode *task;
+    TaskNode *task;
 
     page_turn_load_bg2();
     gWorld->savedIrq = gSys.irqCallback;
@@ -129,7 +129,7 @@ static void page_turn_end_vblank(void)
 /* Sets the scroll offsets of each line so that the layers shrink to the middle: those of the upper page
  * between the lines 0 and `rows`, those of the lower page below. The sprites are moved and squeezed with
  * them. */
-static void page_turn_task(struct TaskNode *task)
+static void page_turn_task(TaskNode *task)
 {
     s32 upperLayers;
     s32 lowerLayers;
@@ -153,13 +153,13 @@ static void page_turn_task(struct TaskNode *task)
     s32 shift;
     s32 line;
     u32 vofs;
-    struct OamEntry *oamBase;
-    struct OamEntry *oam;
+    OamEntry *oamBase;
+    OamEntry *oam;
     u32 attr0;
     u16 flips;
     s32 half;
     u16 mode;
-    struct OamEntry *matrix;
+    OamEntry *matrix;
 
     gWorld->lineBuffer ^= 1;
     upperLayers = task->index;
@@ -222,7 +222,7 @@ static void page_turn_task(struct TaskNode *task)
         dst += 4;
     }
 
-    oamBase = (struct OamEntry *)gSys.oam[gSys.oamBank];
+    oamBase = (OamEntry *)gSys.oam[gSys.oamBank];
     oam = oamBase;
 
     if (speed > 0)
@@ -235,25 +235,25 @@ static void page_turn_task(struct TaskNode *task)
 
         scale = lowerStep + 0x100;
 
-        struct OamAffineParams *matrix28 = &gSys.affine[gSys.oamBank][28];
+        OamAffineParams *matrix28 = &gSys.affine[gSys.oamBank][28];
         matrix28->pa = 0x100;
         matrix28->pb = 0;
         matrix28->pc = 0;
         matrix28->pd = scale;
 
-        struct OamAffineParams *matrix29 = &gSys.affine[gSys.oamBank][29];
+        OamAffineParams *matrix29 = &gSys.affine[gSys.oamBank][29];
         matrix29->pa = -0x100;
         matrix29->pb = 0;
         matrix29->pc = 0;
         matrix29->pd = scale;
 
-        struct OamAffineParams *matrix30 = &gSys.affine[gSys.oamBank][30];
+        OamAffineParams *matrix30 = &gSys.affine[gSys.oamBank][30];
         matrix30->pa = 0x100;
         matrix30->pb = 0;
         matrix30->pc = 0;
         matrix30->pd = -scale;
 
-        struct OamAffineParams *matrix31 = &gSys.affine[gSys.oamBank][31];
+        OamAffineParams *matrix31 = &gSys.affine[gSys.oamBank][31];
         matrix31->pa = -0x100;
         matrix31->pb = 0;
         matrix31->pc = 0;
@@ -307,25 +307,25 @@ static void page_turn_task(struct TaskNode *task)
 
         scale = upperStep + 0x100;
 
-        struct OamAffineParams *matrix28 = &gSys.affine[gSys.oamBank][28];
+        OamAffineParams *matrix28 = &gSys.affine[gSys.oamBank][28];
         matrix28->pa = 0x100;
         matrix28->pb = 0;
         matrix28->pc = 0;
         matrix28->pd = scale;
 
-        struct OamAffineParams *matrix29 = &gSys.affine[gSys.oamBank][29];
+        OamAffineParams *matrix29 = &gSys.affine[gSys.oamBank][29];
         matrix29->pa = -0x100;
         matrix29->pb = 0;
         matrix29->pc = 0;
         matrix29->pd = scale;
 
-        struct OamAffineParams *matrix30 = &gSys.affine[gSys.oamBank][30];
+        OamAffineParams *matrix30 = &gSys.affine[gSys.oamBank][30];
         matrix30->pa = 0x100;
         matrix30->pb = 0;
         matrix30->pc = 0;
         matrix30->pd = -scale;
 
-        struct OamAffineParams *matrix31 = &gSys.affine[gSys.oamBank][31];
+        OamAffineParams *matrix31 = &gSys.affine[gSys.oamBank][31];
         matrix31->pa = -0x100;
         matrix31->pb = 0;
         matrix31->pc = 0;
@@ -376,9 +376,9 @@ void shadow_upload_tiles(void)
 }
 
 /* page_turn_start with the layers of the two pages swapped */
-struct TaskNode *page_turn_start_swapped(s32 dir)
+TaskNode *page_turn_start_swapped(s32 dir)
 {
-    struct TaskNode *task = page_turn_start(dir);
+    TaskNode *task = page_turn_start(dir);
 
     if (dir < 0)
         task->index = 0x34;

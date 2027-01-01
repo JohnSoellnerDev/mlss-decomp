@@ -20,7 +20,7 @@ extern u8 gUnpackQueueHead; /* unpack queue head: the slot the search for a free
 
 /* Decompresses a block: queued for the time a frame has left, or at once when gUnpackTask is NULL. Returns
  * true if the job was queued. */
-bool submit_unpack_job(struct UnpackJob *job)
+bool submit_unpack_job(UnpackJob *job)
 {
     if (gUnpackTask == unpack_queue_run)
     {

@@ -5,12 +5,12 @@
 
 struct Actor;
 
-s32 trunkle_roll(struct Actor *obj);
+s32 trunkle_roll(Actor *obj);
 
-s32 trunkle_punch(struct Actor *obj);
-s32 trunkle_inhale(struct Actor *obj);
-s32 trunkle_shoot_both(struct Actor *obj);
-s32 trunkle_shoot_luigi(struct Actor *obj);
-s32 trunkle_shoot_mario(struct Actor *obj);
+s32 trunkle_punch(Actor *obj);
+s32 trunkle_inhale(Actor *obj);
+s32 trunkle_shoot_both(Actor *obj);
+s32 trunkle_shoot_luigi(Actor *obj);
+s32 trunkle_shoot_mario(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_TRUNKLE_H */

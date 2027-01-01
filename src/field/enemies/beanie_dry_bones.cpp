@@ -24,24 +24,24 @@ enum DryBonesAnim /* one for each side, but the skull */
     DRY_BONES_ANIM_SKULL = 8 /* its frames show it turned */
 };
 
-static void beanie_chase(struct Room *room, struct Enemy *enemy);
-static void beanie_zone_chase(struct Room *room, struct Enemy *enemy);
-static void beanie_enter_wander(struct Room *room, struct Enemy *enemy);
-static void beanie_enter_chase(struct Room *room, struct Enemy *enemy);
-static void beanie_dash(struct Room *room, struct Enemy *enemy);
-static void beanie_rest(struct Room *room, struct Enemy *enemy);
-static void beanie_zone_enter_wander(struct Room *room, struct Enemy *enemy);
-static void dry_bones_ready_skull(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void dry_bones_throw(struct Room *room, struct Enemy *enemy);
-static void dry_bones_throw_skull(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void dry_bones_fly_skull(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void dry_bones_zone_throw(struct Room *room, struct Enemy *enemy);
-static void dry_bones_enter_wander(struct Room *room, struct Enemy *enemy);
-static void dry_bones_catch_skull(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
-static void dry_bones_zone_enter_wander(struct Room *room, struct Enemy *enemy);
+static void beanie_chase(Room *room, Enemy *enemy);
+static void beanie_zone_chase(Room *room, Enemy *enemy);
+static void beanie_enter_wander(Room *room, Enemy *enemy);
+static void beanie_enter_chase(Room *room, Enemy *enemy);
+static void beanie_dash(Room *room, Enemy *enemy);
+static void beanie_rest(Room *room, Enemy *enemy);
+static void beanie_zone_enter_wander(Room *room, Enemy *enemy);
+static void dry_bones_ready_skull(Room *room, Enemy *enemy, EnemySteps *steps);
+static void dry_bones_throw(Room *room, Enemy *enemy);
+static void dry_bones_throw_skull(Room *room, Enemy *enemy, EnemySteps *steps);
+static void dry_bones_fly_skull(Room *room, Enemy *enemy, EnemySteps *steps);
+static void dry_bones_zone_throw(Room *room, Enemy *enemy);
+static void dry_bones_enter_wander(Room *room, Enemy *enemy);
+static void dry_bones_catch_skull(Room *room, Enemy *enemy, EnemySteps *steps);
+static void dry_bones_zone_enter_wander(Room *room, Enemy *enemy);
 
 /* Wanders and looks for the active bro every lookInterval frames; one in sight is chased. */
-static void beanie_wander(struct Room *room, struct Enemy *enemy)
+static void beanie_wander(Room *room, Enemy *enemy)
 {
     u8 broIndex;
 
@@ -52,8 +52,8 @@ static void beanie_wander(struct Room *room, struct Enemy *enemy)
         if (room->find_able_bro(&broIndex))
         {
             s16 box[BOX_SIZE];
-            const struct BeanieParams *params = enemy->ai.tables[AI_PARAMS];
-            struct FieldObj *bro = *(room->entries + broIndex);
+            const BeanieParams *params = enemy->ai.tables[AI_PARAMS];
+            FieldObj *bro = *(room->entries + broIndex);
 
             box[BOX_LEFT] = params->sight.left * 16;
             box[BOX_AHEAD] = params->sight.ahead * 16;
@@ -77,10 +77,10 @@ static void beanie_wander(struct Room *room, struct Enemy *enemy)
 
 /* Faces the active bro and waits. Once ready it dashes if they are close enough (attack), else it goes back
  * to wandering. */
-static void beanie_chase(struct Room *room, struct Enemy *enemy)
+static void beanie_chase(Room *room, Enemy *enemy)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObj *bro;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObj *bro;
     u8 broIndex;
     u16 dir;
 
@@ -99,7 +99,7 @@ static void beanie_chase(struct Room *room, struct Enemy *enemy)
     if (ai->ready)
     {
         s16 box[BOX_SIZE];
-        const struct BeanieParams *params = ai->tables[AI_PARAMS];
+        const BeanieParams *params = ai->tables[AI_PARAMS];
         const s8 *edge = &params->attack.left;
 
         enemy->state = OBJ_STATE_TURN_WALK;
@@ -131,7 +131,7 @@ static void beanie_chase(struct Room *room, struct Enemy *enemy)
 }
 
 /* As beanie_wander, for a Beanie that only goes for a bro in its zone. */
-static void beanie_zone_wander(struct Room *room, struct Enemy *enemy)
+static void beanie_zone_wander(Room *room, Enemy *enemy)
 {
     u8 broIndex;
 
@@ -142,8 +142,8 @@ static void beanie_zone_wander(struct Room *room, struct Enemy *enemy)
         if (room->find_able_bro(&broIndex))
         {
             s16 box[BOX_SIZE];
-            const struct HuntSensor *sensor = enemy->ai.tables[AI_SENSOR];
-            struct FieldObj *bro = *(room->entries + broIndex);
+            const HuntSensor *sensor = enemy->ai.tables[AI_SENSOR];
+            FieldObj *bro = *(room->entries + broIndex);
 
             box[BOX_LEFT] = sensor->zone.left * 16 + 8;
             box[BOX_TOP] = sensor->zone.top * 16 + 8;
@@ -152,7 +152,7 @@ static void beanie_zone_wander(struct Room *room, struct Enemy *enemy)
 
             if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
-                const struct BeanieParams *params = enemy->ai.tables[AI_PARAMS];
+                const BeanieParams *params = enemy->ai.tables[AI_PARAMS];
 
                 box[BOX_LEFT] = params->sight.left * 16;
                 box[BOX_AHEAD] = params->sight.ahead * 16;
@@ -177,14 +177,14 @@ static void beanie_zone_wander(struct Room *room, struct Enemy *enemy)
 
 /* Runs after the bro it has seen. When a move is over it dashes if he is in front of it, or gives up if he
  * has left its area. */
-static void beanie_zone_chase(struct Room *room, struct Enemy *enemy)
+static void beanie_zone_chase(Room *room, Enemy *enemy)
 {
     u8 broIndex;
 
-    struct FieldObj *bro;
+    FieldObj *bro;
     u16 heading;
 
-    struct FieldObjAi *ai = &enemy->ai;
+    FieldObjAi *ai = &enemy->ai;
 
     if (!room->find_able_bro(&broIndex))
         broIndex = room->leader;
@@ -200,7 +200,7 @@ static void beanie_zone_chase(struct Room *room, struct Enemy *enemy)
 
     if (ai->ready)
     {
-        const struct HuntSensor *sensor = ai->tables[AI_SENSOR];
+        const HuntSensor *sensor = ai->tables[AI_SENSOR];
         s16 box[BOX_SIZE];
 
         bro = *(room->entries + broIndex);
@@ -214,7 +214,7 @@ static void beanie_zone_chase(struct Room *room, struct Enemy *enemy)
 
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
-            const struct BeanieParams *params = ai->tables[AI_PARAMS];
+            const BeanieParams *params = ai->tables[AI_PARAMS];
             const s8 *edge = &params->attack.left;
 
             box[BOX_LEFT] = *edge * 16;
@@ -244,14 +244,14 @@ static void beanie_zone_chase(struct Room *room, struct Enemy *enemy)
 }
 
 /* Behaviour 12: a Beanie. */
-void beanie_start(struct Room *room, struct Enemy *enemy)
+void beanie_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
     enemy->moveStopsAtObjs = 1;
     beanie_enter_wander(room, enemy);
 }
 
-static void beanie_enter_wander(struct Room *room, struct Enemy *enemy)
+static void beanie_enter_wander(Room *room, Enemy *enemy)
 {
     enemy_load_packed_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
@@ -263,7 +263,7 @@ static void beanie_enter_wander(struct Room *room, struct Enemy *enemy)
 }
 
 /* Loads the parameters of the chase and changes to ai.nextState. */
-static void beanie_enter_chase(struct Room *room, struct Enemy *enemy)
+static void beanie_enter_chase(Room *room, Enemy *enemy)
 {
     enemy_load_packed_wander(enemy, HUNT_CHASE);
     enemy->ai.state = enemy->ai.nextState;
@@ -274,14 +274,14 @@ static void beanie_enter_chase(struct Room *room, struct Enemy *enemy)
 }
 
 /* Dashes at the bro. After that it either lies down for a while (glideChance percent) or wanders on. */
-static void beanie_dash(struct Room *room, struct Enemy *enemy)
+static void beanie_dash(Room *room, Enemy *enemy)
 {
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
 
     if (enemy->ai.ready)
     {
         if (rand_below(100, mt19937_next()) <
-            ((const struct BeanieParams *)enemy->ai.tables[AI_PARAMS])->glideChance)
+            ((const BeanieParams *)enemy->ai.tables[AI_PARAMS])->glideChance)
         {
             enemy_load_waits(enemy, BEANIE_GLIDE_WAIT);
             enemy->ai.steps.now = beanie_start_rest;
@@ -296,7 +296,7 @@ static void beanie_dash(struct Room *room, struct Enemy *enemy)
 }
 
 /* Lies on the ground, then walks back to where the dash started. */
-static void beanie_rest(struct Room *room, struct Enemy *enemy)
+static void beanie_rest(Room *room, Enemy *enemy)
 {
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
 
@@ -310,14 +310,14 @@ static void beanie_rest(struct Room *room, struct Enemy *enemy)
 }
 
 /* Behaviour 13: a Beanie that only goes for a bro in its zone. */
-void beanie_zone_start(struct Room *room, struct Enemy *enemy)
+void beanie_zone_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
     enemy->moveStopsAtObjs = 1;
     beanie_zone_enter_wander(room, enemy);
 }
 
-static void beanie_zone_enter_wander(struct Room *room, struct Enemy *enemy)
+static void beanie_zone_enter_wander(Room *room, Enemy *enemy)
 {
     enemy_load_packed_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
@@ -329,9 +329,9 @@ static void beanie_zone_enter_wander(struct Room *room, struct Enemy *enemy)
 }
 
 /* Wanders and looks for the active bro every lookInterval frames; it throws its skull at one in sight. */
-static void dry_bones_wander(struct Room *room, struct Enemy *enemy)
+static void dry_bones_wander(Room *room, Enemy *enemy)
 {
-    struct EnemySteps *steps = &enemy->ai.steps;
+    EnemySteps *steps = &enemy->ai.steps;
     u8 broIndex;
 
     steps->now(room, enemy, steps);
@@ -341,8 +341,8 @@ static void dry_bones_wander(struct Room *room, struct Enemy *enemy)
         if (room->find_able_bro(&broIndex))
         {
             s16 box[BOX_SIZE];
-            struct FieldObj *bro = *(room->entries + broIndex);
-            const struct HuntParams *params = enemy->ai.tables[AI_PARAMS];
+            FieldObj *bro = *(room->entries + broIndex);
+            const HuntParams *params = enemy->ai.tables[AI_PARAMS];
 
             box[BOX_LEFT] = params->sight.left * 16;
             box[BOX_AHEAD] = params->sight.ahead * 16;
@@ -370,11 +370,11 @@ static void dry_bones_wander(struct Room *room, struct Enemy *enemy)
 
 /* Takes off its skull, on the side it faces, and picks one of the four throws; the skull flies after that
  * throw's wait. */
-static void dry_bones_ready_skull(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void dry_bones_ready_skull(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObj *skull = enemy->body;
-    struct FieldObjAi *skullAi = &skull->ai;
-    struct FieldObjWander *throws = &skullAi->params.wander;
+    FieldObj *skull = enemy->body;
+    FieldObjAi *skullAi = &skull->ai;
+    FieldObjWander *throws = &skullAi->params.wander;
     s32 spawnX;
     s32 spawnY;
     s32 spawnZ;
@@ -436,10 +436,10 @@ static void dry_bones_ready_skull(struct Room *room, struct Enemy *enemy, struct
 }
 
 /* Runs the throw. If the skull would start inside a wall it is put away and the Dry Bones wanders on. */
-static void dry_bones_throw(struct Room *room, struct Enemy *enemy)
+static void dry_bones_throw(Room *room, Enemy *enemy)
 {
-    struct FieldObj *skull = enemy->body;
-    struct FieldObj *bro = room->entry_or_bro(ROOM_ACTIVE_BRO);
+    FieldObj *skull = enemy->body;
+    FieldObj *bro = room->entry_or_bro(ROOM_ACTIVE_BRO);
 
     if (enemy_body_blocked(room, skull, skull->posX, skull->posY, skull->posZ + skull->zOffset, 1, NULL))
     {
@@ -459,10 +459,10 @@ static void dry_bones_throw(struct Room *room, struct Enemy *enemy)
 }
 
 /* Throws the skull in the direction it faces; the throw has a random length. */
-static void dry_bones_throw_skull(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void dry_bones_throw_skull(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObj *skull = enemy->body;
-    struct FieldObj *bro = room->entry_or_bro(ROOM_ACTIVE_BRO);
+    FieldObj *skull = enemy->body;
+    FieldObj *bro = room->entry_or_bro(ROOM_ACTIVE_BRO);
     s32 dist;
     s32 x;
     s32 y;
@@ -484,9 +484,9 @@ static void dry_bones_throw_skull(struct Room *room, struct Enemy *enemy, struct
 }
 
 /* Flies the skull out and back. A wall turns it round. */
-static void dry_bones_fly_skull(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void dry_bones_fly_skull(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct Enemy *skull = (struct Enemy *)enemy->body;
+    Enemy *skull = (Enemy *)enemy->body;
     s16 speed;
 
     if ((skull->tileSides & OBJ_SIDES_X) || (skull->tileSides & OBJ_SIDES_Y))
@@ -509,9 +509,9 @@ static void dry_bones_fly_skull(struct Room *room, struct Enemy *enemy, struct E
 }
 
 /* As dry_bones_wander, for a Dry Bones that only goes for a bro in its zone. */
-static void dry_bones_zone_wander(struct Room *room, struct Enemy *enemy)
+static void dry_bones_zone_wander(Room *room, Enemy *enemy)
 {
-    struct EnemySteps *steps = &enemy->ai.steps;
+    EnemySteps *steps = &enemy->ai.steps;
     u8 broIndex;
 
     steps->now(room, enemy, steps);
@@ -521,8 +521,8 @@ static void dry_bones_zone_wander(struct Room *room, struct Enemy *enemy)
         if (room->find_able_bro(&broIndex))
         {
             s16 box[BOX_SIZE];
-            struct FieldObj *bro = *(room->entries + broIndex);
-            const struct HuntSensor *sensor = enemy->ai.tables[AI_SENSOR];
+            FieldObj *bro = *(room->entries + broIndex);
+            const HuntSensor *sensor = enemy->ai.tables[AI_SENSOR];
 
             box[BOX_LEFT] = sensor->zone.left * 16 + 8;
             box[BOX_TOP] = sensor->zone.top * 16 + 8;
@@ -531,7 +531,7 @@ static void dry_bones_zone_wander(struct Room *room, struct Enemy *enemy)
 
             if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
-                const struct HuntParams *params = enemy->ai.tables[AI_PARAMS];
+                const HuntParams *params = enemy->ai.tables[AI_PARAMS];
 
                 box[BOX_LEFT] = params->sight.left * 16;
                 box[BOX_AHEAD] = params->sight.ahead * 16;
@@ -559,10 +559,10 @@ static void dry_bones_zone_wander(struct Room *room, struct Enemy *enemy)
 }
 
 /* As dry_bones_throw, and stops when the bro has left the zone or its sight. */
-static void dry_bones_zone_throw(struct Room *room, struct Enemy *enemy)
+static void dry_bones_zone_throw(Room *room, Enemy *enemy)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObj *skull = enemy->body;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObj *skull = enemy->body;
     u8 broIndex;
 
     room->entry_or_bro(ROOM_ACTIVE_BRO);
@@ -570,8 +570,8 @@ static void dry_bones_zone_throw(struct Room *room, struct Enemy *enemy)
         room->find_able_bro(&broIndex))
     {
         s16 box[BOX_SIZE];
-        struct FieldObj *bro = *(room->entries + broIndex);
-        const struct HuntSensor *sensor = ai->tables[AI_SENSOR];
+        FieldObj *bro = *(room->entries + broIndex);
+        const HuntSensor *sensor = ai->tables[AI_SENSOR];
 
         box[BOX_LEFT] = sensor->zone.left * 16 + 8;
         box[BOX_TOP] = sensor->zone.top * 16 + 8;
@@ -580,7 +580,7 @@ static void dry_bones_zone_throw(struct Room *room, struct Enemy *enemy)
 
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
-            const struct HuntParams *params = ai->tables[AI_PARAMS];
+            const HuntParams *params = ai->tables[AI_PARAMS];
 
             box[BOX_LEFT] = params->sight.left * 16;
             box[BOX_AHEAD] = params->sight.ahead * 16;
@@ -608,7 +608,7 @@ static void dry_bones_zone_throw(struct Room *room, struct Enemy *enemy)
 }
 
 /* Behaviour 14: a Dry Bones. */
-void dry_bones_start(struct Room *room, struct Enemy *enemy)
+void dry_bones_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
     enemy->body->allowsActions = 0;
@@ -617,12 +617,12 @@ void dry_bones_start(struct Room *room, struct Enemy *enemy)
     dry_bones_enter_wander(room, enemy);
 }
 
-static void dry_bones_enter_wander(struct Room *room, struct Enemy *enemy)
+static void dry_bones_enter_wander(Room *room, Enemy *enemy)
 {
     enemy_load_packed_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
     enemy_load_timer(enemy, HUNT_LOOK_INTERVAL);
-    enemy_load_packed_wander((struct Enemy *)enemy->body, HUNT_CHASE);
+    enemy_load_packed_wander((Enemy *)enemy->body, HUNT_CHASE);
     enemy->ai.state = dry_bones_wander;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;
@@ -630,9 +630,9 @@ static void dry_bones_enter_wander(struct Room *room, struct Enemy *enemy)
 }
 
 /* Puts the skull on again as soon as it is turned the way the body faces. */
-static void dry_bones_catch_skull(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void dry_bones_catch_skull(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObj *skull = enemy->body;
+    FieldObj *skull = enemy->body;
     u8 frame = skull->sprite->frame;
 
     if (frame == (enemy->dir >> 1))
@@ -649,7 +649,7 @@ static void dry_bones_catch_skull(struct Room *room, struct Enemy *enemy, struct
 }
 
 /* Behaviour 15: a Dry Bones that only goes for a bro in its zone. */
-void dry_bones_zone_start(struct Room *room, struct Enemy *enemy)
+void dry_bones_zone_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
     enemy->body->allowsActions = 0;
@@ -657,12 +657,12 @@ void dry_bones_zone_start(struct Room *room, struct Enemy *enemy)
     dry_bones_zone_enter_wander(room, enemy);
 }
 
-static void dry_bones_zone_enter_wander(struct Room *room, struct Enemy *enemy)
+static void dry_bones_zone_enter_wander(Room *room, Enemy *enemy)
 {
     enemy_load_packed_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
     enemy_load_timer(enemy, HUNT_LOOK_INTERVAL);
-    enemy_load_packed_wander((struct Enemy *)enemy->body, HUNT_CHASE);
+    enemy_load_packed_wander((Enemy *)enemy->body, HUNT_CHASE);
     enemy->ai.state = dry_bones_zone_wander;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;

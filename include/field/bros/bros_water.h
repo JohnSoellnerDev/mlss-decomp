@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct FieldObj;
-struct Room;
+class FieldObj;
+class Room;
 
 /* Room::bros_shot_state: these, or the kind of the shot that flies (TOOL_SPRAY, TOOL_SPIT, TOOL_SPIT_ALL) */
 #define SHOT_NONE        0

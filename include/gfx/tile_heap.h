@@ -3,6 +3,6 @@
 
 #include "global.h"
 
-struct TileHeap;
+class TileHeap;
 
 #endif /* GUARD_GFX_TILE_HEAP_H */

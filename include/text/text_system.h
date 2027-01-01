@@ -4,10 +4,10 @@
 #include "global.h"
 #include "struct/text_printer.h"
 
-struct Emotes;
+class Emotes;
 
-u32 text_measure_pages(struct TextPrinter printer, u32 mode);
-void text_insert_command(struct TextPrinter *printer, u32 measuring);
+u32 text_measure_pages(TextPrinter printer, u32 mode);
+void text_insert_command(TextPrinter *printer, u32 measuring);
 
 void text_insert_free(void);
 void text_insert_alloc(void);

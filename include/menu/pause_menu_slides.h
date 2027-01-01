@@ -4,6 +4,6 @@
 #include "global.h"
 
 struct BgLayer;
-struct PauseMenu;
+class PauseMenu;
 
 #endif /* GUARD_MENU_PAUSE_MENU_SLIDES_H */

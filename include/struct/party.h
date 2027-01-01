@@ -114,10 +114,10 @@ struct PartySpriteRec
  * (worn gear included), with the order the gear rows were got in (party_init, party_give). */
 struct Party
 {
-    struct BroStats bros[2];
+    BroStats bros[2];
 
-    struct PartySpriteRec sprites[2]; /* gPartySpriteRecs points at them */
-    u16 coins;                        /* 9999 max */
+    PartySpriteRec sprites[2];   /* gPartySpriteRecs points at them */
+    u16 coins;                   /* 9999 max */
     u8 items[170 - 138];         /* per gItemTable entry: the amount carried (99 max, or ITEM_NEVER_HAD) */
     u8 beans[178 - 170];         /* per gBeanTable entry (99 max, or ITEM_NEVER_HAD) */
     u8 keyItems[186 - 178];      /* one bit per GOODS_KEY_ITEM */
@@ -135,10 +135,10 @@ struct Party
 #define MAX_GEAR  9 /* of one kind */
 #define MAX_ITEMS 99
 
-extern struct Party *gParty; /* the party block: the bros' records, money, items and gear */
+extern Party *gParty; /* the party block: the bros' records, money, items and gear */
 
 /* the two sprite records in the party block (gParty->sprites) */
-extern struct PartySpriteRec *gPartySpriteRecs;
-extern const struct LevelExp gLevelExpTable[2][99];
+extern PartySpriteRec *gPartySpriteRecs;
+extern const LevelExp gLevelExpTable[2][99];
 
 #endif /* GUARD_STRUCT_PARTY_H */

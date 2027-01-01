@@ -65,30 +65,30 @@ enum GlurpAttack
 #define SE_GLURP_SLIDE    0x5C
 #define HITBOX_GLURP_SLAM 0x1428
 
-static void glurp_hit_wait(struct Actor *obj);
-static void glurp_attack_start(struct Actor *obj);
-static void glurp_strike_arrive(struct Actor *obj);
-static void glurp_strike_wind_up(struct Actor *obj);
-static void glurp_strike_raise(struct Actor *obj);
-static void glurp_strike_hit(struct Actor *obj);
-static void glurp_attack_recover(struct Actor *obj);
-static void glurp_attack_go_home(struct Actor *obj);
-static void glurp_attack_back_home(struct Actor *obj);
-static void glurp_attack_end(struct Actor *obj);
-static void glurp_spit_arrive(struct Actor *obj);
-static void glurp_spit_wind_up(struct Actor *obj);
-static void glurp_spit_inhale(struct Actor *obj);
-static void glurp_spit_open_mouth(struct Actor *obj);
-static void glurp_cover_arrive(struct Actor *obj);
-static void glurp_cover_wind_up(struct Actor *obj);
-static void glurp_cover_hit(struct Actor *obj);
-static void glurp_spittle_start(struct Actor *obj);
-static void glurp_spittle_fly(struct Actor *obj);
-static s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 glurp_spittle_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
+static void glurp_hit_wait(Actor *obj);
+static void glurp_attack_start(Actor *obj);
+static void glurp_strike_arrive(Actor *obj);
+static void glurp_strike_wind_up(Actor *obj);
+static void glurp_strike_raise(Actor *obj);
+static void glurp_strike_hit(Actor *obj);
+static void glurp_attack_recover(Actor *obj);
+static void glurp_attack_go_home(Actor *obj);
+static void glurp_attack_back_home(Actor *obj);
+static void glurp_attack_end(Actor *obj);
+static void glurp_spit_arrive(Actor *obj);
+static void glurp_spit_wind_up(Actor *obj);
+static void glurp_spit_inhale(Actor *obj);
+static void glurp_spit_open_mouth(Actor *obj);
+static void glurp_cover_arrive(Actor *obj);
+static void glurp_cover_wind_up(Actor *obj);
+static void glurp_cover_hit(Actor *obj);
+static void glurp_spittle_start(Actor *obj);
+static void glurp_spittle_fly(Actor *obj);
+static s32 glurp_spittle_touch(Actor *obj, Actor *partner, s32 face);
+static s32 glurp_spittle_hit_by_jump(Actor *obj, Actor *partner, s32 face);
 
 /* Where it stops: in front of the hero to strike, 64 pixels away to spit, or right on the hero. */
-static void glurp_attack_approach(struct Actor *obj)
+static void glurp_attack_approach(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -141,9 +141,9 @@ static void glurp_attack_approach(struct Actor *obj)
     }
 }
 
-static void glurp_spit_shoot(struct Actor *obj)
+static void glurp_spit_shoot(Actor *obj)
 {
-    struct Actor *shot;
+    Actor *shot;
 
     if (obj->sprite->animDone)
     {
@@ -173,14 +173,14 @@ static void glurp_spit_shoot(struct Actor *obj)
     }
 }
 
-s32 glurp_strike(struct Actor *obj)
+s32 glurp_strike(Actor *obj)
 {
     obj->work[PICK_VARIANT] = GLURP_ATTACK_STRIKE;
     obj->state = glurp_attack_start;
     return 1;
 }
 
-s32 glurp_spit(struct Actor *obj)
+s32 glurp_spit(Actor *obj)
 {
     obj->work[PICK_VARIANT] = GLURP_ATTACK_SPIT;
     obj->state = glurp_attack_start;
@@ -188,14 +188,14 @@ s32 glurp_spit(struct Actor *obj)
 }
 
 /* No Glurp uses this one: it stands over the hero. */
-s32 glurp_cover(struct Actor *obj)
+s32 glurp_cover(Actor *obj)
 {
     obj->work[PICK_VARIANT] = GLURP_ATTACK_COVER;
     obj->state = glurp_attack_start;
     return 1;
 }
 
-static s32 glurp_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 glurp_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     s32 contact = enemy_hit_by_hammer(obj, partner, face);
 
@@ -210,13 +210,13 @@ static s32 glurp_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fac
     return CONTACT_PARRIED;
 }
 
-static void glurp_hit_wait(struct Actor *obj)
+static void glurp_hit_wait(Actor *obj)
 {
     if (--obj->timer <= 0)
         obj->state = enemy_go_home_when_there;
 }
 
-static void glurp_attack_start(struct Actor *obj)
+static void glurp_attack_start(Actor *obj)
 {
     if (!is_unpacking())
     {
@@ -226,7 +226,7 @@ static void glurp_attack_start(struct Actor *obj)
 }
 
 /* Only this attack can be stopped with the hammer. */
-static void glurp_strike_arrive(struct Actor *obj)
+static void glurp_strike_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -239,7 +239,7 @@ static void glurp_strike_arrive(struct Actor *obj)
     }
 }
 
-static void glurp_strike_wind_up(struct Actor *obj)
+static void glurp_strike_wind_up(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -248,7 +248,7 @@ static void glurp_strike_wind_up(struct Actor *obj)
     }
 }
 
-static void glurp_strike_raise(struct Actor *obj)
+static void glurp_strike_raise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -258,7 +258,7 @@ static void glurp_strike_raise(struct Actor *obj)
     }
 }
 
-static void glurp_strike_hit(struct Actor *obj)
+static void glurp_strike_hit(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer < 0)
     {
@@ -271,7 +271,7 @@ static void glurp_strike_hit(struct Actor *obj)
     }
 }
 
-static void glurp_attack_recover(struct Actor *obj)
+static void glurp_attack_recover(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -280,7 +280,7 @@ static void glurp_attack_recover(struct Actor *obj)
     }
 }
 
-static void glurp_attack_go_home(struct Actor *obj)
+static void glurp_attack_go_home(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -299,7 +299,7 @@ static void glurp_attack_go_home(struct Actor *obj)
     }
 }
 
-static void glurp_attack_back_home(struct Actor *obj)
+static void glurp_attack_back_home(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -308,7 +308,7 @@ static void glurp_attack_back_home(struct Actor *obj)
     }
 }
 
-static void glurp_attack_end(struct Actor *obj)
+static void glurp_attack_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -317,7 +317,7 @@ static void glurp_attack_end(struct Actor *obj)
     }
 }
 
-static void glurp_spit_arrive(struct Actor *obj)
+static void glurp_spit_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -327,7 +327,7 @@ static void glurp_spit_arrive(struct Actor *obj)
     }
 }
 
-static void glurp_spit_wind_up(struct Actor *obj)
+static void glurp_spit_wind_up(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -336,7 +336,7 @@ static void glurp_spit_wind_up(struct Actor *obj)
     }
 }
 
-static void glurp_spit_inhale(struct Actor *obj)
+static void glurp_spit_inhale(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -348,7 +348,7 @@ static void glurp_spit_inhale(struct Actor *obj)
     }
 }
 
-static void glurp_spit_open_mouth(struct Actor *obj)
+static void glurp_spit_open_mouth(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer < 0)
     {
@@ -359,7 +359,7 @@ static void glurp_spit_open_mouth(struct Actor *obj)
     }
 }
 
-static void glurp_cover_arrive(struct Actor *obj)
+static void glurp_cover_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -369,7 +369,7 @@ static void glurp_cover_arrive(struct Actor *obj)
     }
 }
 
-static void glurp_cover_wind_up(struct Actor *obj)
+static void glurp_cover_wind_up(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -379,7 +379,7 @@ static void glurp_cover_wind_up(struct Actor *obj)
     }
 }
 
-static void glurp_cover_hit(struct Actor *obj)
+static void glurp_cover_hit(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer < 0)
     {
@@ -389,7 +389,7 @@ static void glurp_cover_hit(struct Actor *obj)
     }
 }
 
-static void glurp_spittle_start(struct Actor *obj)
+static void glurp_spittle_start(Actor *obj)
 {
     obj->pos.x -= 0x166;
 
@@ -401,14 +401,14 @@ static void glurp_spittle_start(struct Actor *obj)
     }
 }
 
-static void glurp_spittle_fly(struct Actor *obj)
+static void glurp_spittle_fly(Actor *obj)
 {
     obj->pos.x -= 0x166;
     if (obj->pos.x / ONE_PIXEL <= -32)
         actor_release(obj);
 }
 
-static s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 glurp_spittle_touch(Actor *obj, Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     effect_spawn_at(EFFECT_SPITTLE_HITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -418,7 +418,7 @@ static s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 fac
     return 0;
 }
 
-static s32 glurp_spittle_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 glurp_spittle_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     s32 contact = jump_contact_check(obj, partner, face);
 

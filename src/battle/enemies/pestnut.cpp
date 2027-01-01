@@ -39,20 +39,20 @@ enum PestnutAction
     PESTNUT_ROLLS_HOME = 5
 };
 
-static void pestnut_roll_go_home(struct Actor *obj);
-static void pestnut_sneak_leave(struct Actor *obj);
-static void pestnut_sneak_run(struct Actor *obj);
-static void pestnut_roll_start(struct Actor *obj);
-static void pestnut_roll_curl_up(struct Actor *obj);
-static void pestnut_sneak_start(struct Actor *obj);
-static void pestnut_sneak_hop(struct Actor *obj);
-static void pestnut_roll_aim(struct Actor *obj);
-static void pestnut_roll_end(struct Actor *obj);
-static s32 pestnut_sneak_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
-static void pestnut_sneak_go_home(struct Actor *obj);
-static void pestnut_sneak_end(struct Actor *obj);
+static void pestnut_roll_go_home(Actor *obj);
+static void pestnut_sneak_leave(Actor *obj);
+static void pestnut_sneak_run(Actor *obj);
+static void pestnut_roll_start(Actor *obj);
+static void pestnut_roll_curl_up(Actor *obj);
+static void pestnut_sneak_start(Actor *obj);
+static void pestnut_sneak_hop(Actor *obj);
+static void pestnut_roll_aim(Actor *obj);
+static void pestnut_roll_end(Actor *obj);
+static s32 pestnut_sneak_hit_by_jump(Actor *obj, Actor *partner, s32 face);
+static void pestnut_sneak_go_home(Actor *obj);
+static void pestnut_sneak_end(Actor *obj);
 
-static void pestnut_roll_approach(struct Actor *obj)
+static void pestnut_roll_approach(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -70,7 +70,7 @@ static void pestnut_roll_approach(struct Actor *obj)
     }
 }
 
-static void pestnut_roll_run(struct Actor *obj)
+static void pestnut_roll_run(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -92,7 +92,7 @@ static void pestnut_roll_run(struct Actor *obj)
     }
 }
 
-static void pestnut_roll_go_home(struct Actor *obj)
+static void pestnut_roll_go_home(Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
@@ -112,7 +112,7 @@ static void pestnut_roll_go_home(struct Actor *obj)
     }
 }
 
-static void pestnut_sneak_hopping(struct Actor *obj)
+static void pestnut_sneak_hopping(Actor *obj)
 {
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
@@ -136,7 +136,7 @@ static void pestnut_sneak_hopping(struct Actor *obj)
     }
 }
 
-static void pestnut_sneak_leave(struct Actor *obj)
+static void pestnut_sneak_leave(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -156,11 +156,11 @@ static void pestnut_sneak_leave(struct Actor *obj)
     }
 }
 
-static void pestnut_sneak_run(struct Actor *obj)
+static void pestnut_sneak_run(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        struct ActorPart *part;
+        ActorPart *part;
 
         if (--obj->timer < 0)
         {
@@ -190,7 +190,7 @@ static void pestnut_sneak_run(struct Actor *obj)
     }
 }
 
-u32 pestnut_random(struct Actor *obj)
+u32 pestnut_random(Actor *obj)
 {
     if (rand_below(1, mt19937_next()) != 0)
         obj->state = pestnut_roll_start;
@@ -201,19 +201,19 @@ u32 pestnut_random(struct Actor *obj)
 }
 
 /* The arguments: its speed and how long it takes aim. */
-u32 pestnut_roll(struct Actor *obj)
+u32 pestnut_roll(Actor *obj)
 {
     obj->state = pestnut_roll_start;
     return 1;
 }
 
-static void pestnut_roll_start(struct Actor *obj)
+static void pestnut_roll_start(Actor *obj)
 {
     if (is_unpacking() == 0)
         obj->state = pestnut_roll_curl_up;
 }
 
-static void pestnut_roll_curl_up(struct Actor *obj)
+static void pestnut_roll_curl_up(Actor *obj)
 {
     sprite_set_action(obj, PESTNUT_ROLLS, SAME_SPRITE, 0);
     play_sound(SE_ENEMY_ROLL, -1);
@@ -223,19 +223,19 @@ static void pestnut_roll_curl_up(struct Actor *obj)
 
 /* It leaves the screen on the right and comes back at the hero from a given side. The arguments: unused,
  * where it comes back, in pixels from the hero, and its speed. */
-u32 pestnut_sneak(struct Actor *obj)
+u32 pestnut_sneak(Actor *obj)
 {
     obj->state = pestnut_sneak_start;
     return 1;
 }
 
-static void pestnut_sneak_start(struct Actor *obj)
+static void pestnut_sneak_start(Actor *obj)
 {
     if (is_unpacking() == 0)
         obj->state = pestnut_sneak_hop;
 }
 
-static void pestnut_sneak_hop(struct Actor *obj)
+static void pestnut_sneak_hop(Actor *obj)
 {
     s32 ground;
 
@@ -246,7 +246,7 @@ static void pestnut_sneak_hop(struct Actor *obj)
     obj->state = pestnut_sneak_hopping;
 }
 
-static void pestnut_roll_aim(struct Actor *obj)
+static void pestnut_roll_aim(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -256,7 +256,7 @@ static void pestnut_roll_aim(struct Actor *obj)
     }
 }
 
-static void pestnut_roll_end(struct Actor *obj)
+static void pestnut_roll_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -265,7 +265,7 @@ static void pestnut_roll_end(struct Actor *obj)
     }
 }
 
-static void pestnut_sneak_resume(struct Actor *obj)
+static void pestnut_sneak_resume(Actor *obj)
 {
     if (obj->sprite->anim == PESTNUT_STANDS)
     {
@@ -274,7 +274,7 @@ static void pestnut_sneak_resume(struct Actor *obj)
     }
 }
 
-static s32 pestnut_sneak_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 pestnut_sneak_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     u32 result;
 
@@ -286,7 +286,7 @@ static s32 pestnut_sneak_hit_by_jump(struct Actor *obj, struct Actor *partner, s
     return result;
 }
 
-static void pestnut_sneak_go_home(struct Actor *obj)
+static void pestnut_sneak_go_home(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -306,7 +306,7 @@ static void pestnut_sneak_go_home(struct Actor *obj)
     }
 }
 
-static void pestnut_sneak_end(struct Actor *obj)
+static void pestnut_sneak_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {

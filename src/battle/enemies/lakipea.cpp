@@ -45,30 +45,30 @@ enum LakipeaAction
 #define EFFECT_SHARPEA_EGG_BREAKS 0xC6E /* dust */
 #define ENEMY_SHARPEA             0x16  /* ActorPart.id */
 
-static void hatching_egg_first_hop(struct Actor *obj);
-static void hatching_egg_second_hop(struct Actor *obj);
-static void hatched_sharpea_run(struct Actor *obj);
-static void hatched_sharpea_back_off(struct Actor *obj);
-static void plain_egg_first_hop(struct Actor *obj);
-static void plain_egg_second_hop(struct Actor *obj);
-static void plain_egg_third_hop(struct Actor *obj);
-static s32 lakipea_egg_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void lakipea_egg_fall(struct Actor *obj);
-static void lakipea_throw_hatching(struct Actor *obj);
-static void lakipea_throw_hatching_look(struct Actor *obj);
-static void lakipea_throw_hatching_raise(struct Actor *obj);
-static void lakipea_throw_hatching_swing(struct Actor *obj);
-static void lakipea_throw_hatching_end(struct Actor *obj);
-static void hatched_sharpea_uncurl(struct Actor *obj);
-static void hatched_sharpea_hop(struct Actor *obj);
-static void lakipea_throw_plain(struct Actor *obj);
-static void lakipea_throw_plain_look(struct Actor *obj);
-static void lakipea_throw_plain_raise(struct Actor *obj);
-static void lakipea_throw_plain_swing(struct Actor *obj);
-static void lakipea_throw_plain_end(struct Actor *obj);
+static void hatching_egg_first_hop(Actor *obj);
+static void hatching_egg_second_hop(Actor *obj);
+static void hatched_sharpea_run(Actor *obj);
+static void hatched_sharpea_back_off(Actor *obj);
+static void plain_egg_first_hop(Actor *obj);
+static void plain_egg_second_hop(Actor *obj);
+static void plain_egg_third_hop(Actor *obj);
+static s32 lakipea_egg_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void lakipea_egg_fall(Actor *obj);
+static void lakipea_throw_hatching(Actor *obj);
+static void lakipea_throw_hatching_look(Actor *obj);
+static void lakipea_throw_hatching_raise(Actor *obj);
+static void lakipea_throw_hatching_swing(Actor *obj);
+static void lakipea_throw_hatching_end(Actor *obj);
+static void hatched_sharpea_uncurl(Actor *obj);
+static void hatched_sharpea_hop(Actor *obj);
+static void lakipea_throw_plain(Actor *obj);
+static void lakipea_throw_plain_look(Actor *obj);
+static void lakipea_throw_plain_raise(Actor *obj);
+static void lakipea_throw_plain_swing(Actor *obj);
+static void lakipea_throw_plain_end(Actor *obj);
 
 /* The egg spins and can be hit with the hammer */
-static void egg_throw(struct Actor *egg, struct Actor *obj)
+static void egg_throw(Actor *egg, Actor *obj)
 {
     egg->onEnd = actor_end_attack;
     egg->attack = obj->attack;
@@ -88,9 +88,9 @@ static void egg_throw(struct Actor *egg, struct Actor *obj)
     egg->ground = obj->target->part->homeZ;
 }
 
-static void lakipea_throw_hatching_release(struct Actor *obj)
+static void lakipea_throw_hatching_release(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -120,7 +120,7 @@ static void lakipea_throw_hatching_release(struct Actor *obj)
     }
 }
 
-static void hatching_egg_first_hop(struct Actor *obj)
+static void hatching_egg_first_hop(Actor *obj)
 {
     obj->dh += obj->dhStep;
 
@@ -131,7 +131,7 @@ static void hatching_egg_first_hop(struct Actor *obj)
     if (obj->pos.z <= obj->ground)
     {
         /* An egg lands and hops on, half of the way to the hero. */
-        struct ActorPart *ownerPart;
+        ActorPart *ownerPart;
         s32 halfX;
         s32 halfY;
 
@@ -148,9 +148,9 @@ static void hatching_egg_first_hop(struct Actor *obj)
     }
 }
 
-static void hatching_egg_second_hop(struct Actor *obj)
+static void hatching_egg_second_hop(Actor *obj)
 {
-    struct ActorPart *spawned;
+    ActorPart *spawned;
 
     obj->dh += obj->dhStep;
 
@@ -175,7 +175,7 @@ static void hatching_egg_second_hop(struct Actor *obj)
     }
 }
 
-static void hatched_sharpea_hopping(struct Actor *obj)
+static void hatched_sharpea_hopping(Actor *obj)
 {
     obj->dx = obj->dx * 260 / 256;
     obj->dy = obj->dy * 260 / 256;
@@ -195,7 +195,7 @@ static void hatched_sharpea_hopping(struct Actor *obj)
     }
 }
 
-static void hatched_sharpea_run(struct Actor *obj)
+static void hatched_sharpea_run(Actor *obj)
 {
     obj->targetX = obj->target->part->homeX;
     obj->targetY = obj->target->part->homeY;
@@ -213,7 +213,7 @@ static void hatched_sharpea_run(struct Actor *obj)
     obj->state = hatched_sharpea_back_off;
 }
 
-static void hatched_sharpea_back_off(struct Actor *obj)
+static void hatched_sharpea_back_off(Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
@@ -233,9 +233,9 @@ static void hatched_sharpea_back_off(struct Actor *obj)
     }
 }
 
-static void lakipea_throw_plain_release(struct Actor *obj)
+static void lakipea_throw_plain_release(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -264,7 +264,7 @@ static void lakipea_throw_plain_release(struct Actor *obj)
     }
 }
 
-static void plain_egg_first_hop(struct Actor *obj)
+static void plain_egg_first_hop(Actor *obj)
 {
     obj->dh += obj->dhStep;
 
@@ -275,7 +275,7 @@ static void plain_egg_first_hop(struct Actor *obj)
     if (obj->pos.z <= obj->ground)
     {
         /* An egg lands and hops on, half of the way to the hero. */
-        struct ActorPart *ownerPart;
+        ActorPart *ownerPart;
         s32 halfX;
         s32 halfY;
 
@@ -293,9 +293,9 @@ static void plain_egg_first_hop(struct Actor *obj)
     }
 }
 
-static void plain_egg_second_hop(struct Actor *obj)
+static void plain_egg_second_hop(Actor *obj)
 {
-    struct ActorPart *target;
+    ActorPart *target;
     s32 targetH;
 
     obj->dh += obj->dhStep;
@@ -317,7 +317,7 @@ static void plain_egg_second_hop(struct Actor *obj)
     }
 }
 
-static void plain_egg_third_hop(struct Actor *obj)
+static void plain_egg_third_hop(Actor *obj)
 {
     obj->dh += obj->dhStep;
 
@@ -337,7 +337,7 @@ static void plain_egg_third_hop(struct Actor *obj)
 
 /* If there is room for another enemy, a Sharpea hatches where the egg lands; else the egg flies on at the
  * hero. */
-u32 lakipea_throw_egg(struct Actor *obj)
+u32 lakipea_throw_egg(Actor *obj)
 {
     obj->work[EGG_SLOT] = find_enemy_slot(ENEMY_SHARPEA);
     if (obj->work[EGG_SLOT] >= 0)
@@ -348,19 +348,19 @@ u32 lakipea_throw_egg(struct Actor *obj)
     return 1;
 }
 
-u32 lakipea_throw_hatching_start(struct Actor *obj)
+u32 lakipea_throw_hatching_start(Actor *obj)
 {
     obj->state = lakipea_throw_hatching;
     return 1;
 }
 
-u32 lakipea_throw_plain_start(struct Actor *obj)
+u32 lakipea_throw_plain_start(Actor *obj)
 {
     obj->state = lakipea_throw_plain;
     return 1;
 }
 
-static s32 lakipea_egg_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 lakipea_egg_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 result = hammer_contact_check(obj, partner, face);
 
@@ -376,7 +376,7 @@ static s32 lakipea_egg_hit_by_hammer(struct Actor *obj, struct Actor *partner, s
     return result;
 }
 
-static void lakipea_egg_fall(struct Actor *obj)
+static void lakipea_egg_fall(Actor *obj)
 {
     /* A shot that a hammer knocked back falls until it is off the screen. */
     s32 x;
@@ -395,13 +395,13 @@ static void lakipea_egg_fall(struct Actor *obj)
         actor_release(obj);
 }
 
-static void lakipea_throw_hatching(struct Actor *obj)
+static void lakipea_throw_hatching(Actor *obj)
 {
     if (!is_unpacking())
         obj->state = lakipea_throw_hatching_look;
 }
 
-static void lakipea_throw_hatching_look(struct Actor *obj)
+static void lakipea_throw_hatching_look(Actor *obj)
 {
     sprite_set_action(
         obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_DIVES_FOR_MARIO : LAKIPEA_DIVES_FOR_LUIGI,
@@ -411,7 +411,7 @@ static void lakipea_throw_hatching_look(struct Actor *obj)
     obj->state = lakipea_throw_hatching_raise;
 }
 
-static void lakipea_throw_hatching_raise(struct Actor *obj)
+static void lakipea_throw_hatching_raise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -423,7 +423,7 @@ static void lakipea_throw_hatching_raise(struct Actor *obj)
     }
 }
 
-static void lakipea_throw_hatching_swing(struct Actor *obj)
+static void lakipea_throw_hatching_swing(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -437,13 +437,13 @@ static void lakipea_throw_hatching_swing(struct Actor *obj)
     }
 }
 
-static void lakipea_throw_hatching_end(struct Actor *obj)
+static void lakipea_throw_hatching_end(Actor *obj)
 {
     if (obj->sprite->animDone)
         actor_end_attack(obj);
 }
 
-static void hatched_sharpea_uncurl(struct Actor *obj)
+static void hatched_sharpea_uncurl(Actor *obj)
 {
     contact_list_add_enemy(obj);
     sprite_set_action(obj, SHARPEA_UNCURLS, SAME_SPRITE, 0);
@@ -452,7 +452,7 @@ static void hatched_sharpea_uncurl(struct Actor *obj)
     obj->state = hatched_sharpea_hop;
 }
 
-static void hatched_sharpea_hop(struct Actor *obj)
+static void hatched_sharpea_hop(Actor *obj)
 {
     s32 targetH;
 
@@ -466,13 +466,13 @@ static void hatched_sharpea_hop(struct Actor *obj)
     }
 }
 
-static void lakipea_throw_plain(struct Actor *obj)
+static void lakipea_throw_plain(Actor *obj)
 {
     if (!is_unpacking())
         obj->state = lakipea_throw_plain_look;
 }
 
-static void lakipea_throw_plain_look(struct Actor *obj)
+static void lakipea_throw_plain_look(Actor *obj)
 {
     sprite_set_action(
         obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_DIVES_FOR_MARIO : LAKIPEA_DIVES_FOR_LUIGI,
@@ -482,7 +482,7 @@ static void lakipea_throw_plain_look(struct Actor *obj)
     obj->state = lakipea_throw_plain_raise;
 }
 
-static void lakipea_throw_plain_raise(struct Actor *obj)
+static void lakipea_throw_plain_raise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -494,7 +494,7 @@ static void lakipea_throw_plain_raise(struct Actor *obj)
     }
 }
 
-static void lakipea_throw_plain_swing(struct Actor *obj)
+static void lakipea_throw_plain_swing(Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -508,7 +508,7 @@ static void lakipea_throw_plain_swing(struct Actor *obj)
     }
 }
 
-static void lakipea_throw_plain_end(struct Actor *obj)
+static void lakipea_throw_plain_end(Actor *obj)
 {
     if (obj->sprite->animDone)
         actor_end_attack(obj);

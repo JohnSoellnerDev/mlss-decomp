@@ -30,14 +30,14 @@ public:
     u8 *pageTiles; /* textBuf, aligned: the text of the five pages, FORMAT_PAGE_TILES each */
     u16 *pageMaps; /* their tilemaps, FORMAT_PAGE_MAP entries each */
     void *printerCode;
-    struct TextPrinter *printer;
-    struct Task *oamTask;
+    TextPrinter *printer;
+    Task *oamTask;
     u16 *windowMap;
 
     u16 nextBlock; /* save block to erase next */
     u8 filler3E[0x40 - 0x3E];
-    struct PopupWindow window;
-    struct Sprite *cursor;
+    PopupWindow window;
+    Sprite *cursor;
 
     FormatScreen(u8 prio, const char *tag);
     ~FormatScreen();
@@ -66,9 +66,9 @@ public:
     u16 *map;
 
     void *printerCode;
-    struct TextPrinter *printer;
+    TextPrinter *printer;
     u16 *windowMap;
-    struct PopupWindow window;
+    PopupWindow window;
 
     SaveErrorScreen(u32 prio, const char *tag);
     ~SaveErrorScreen();

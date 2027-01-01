@@ -1,4 +1,4 @@
-/* The map of a room (struct FieldMap): its layers and how they scroll and are drawn. */
+/* The map of a room (class FieldMap): its layers and how they scroll and are drawn. */
 
 #include "global.h"
 #include "field/field_map.h"
@@ -49,7 +49,7 @@ static void set_layer_priorities(void)
 
 /* Constructor of a room's map: takes the settings of the area (gAreaLayerCfg) and places its layers.
  * FieldMap::run loads the rest. (x, y) is the camera, fader runs the palette animations. */
-FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, struct PaletteFader *fader)
+FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, PaletteFader *fader)
     : Task(prio, tag)
 {
     s16 i;
@@ -64,7 +64,7 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, struct 
     tilemap = new (1, "MPDW", 0) u16[MAP_TILEMAP_SIZE / sizeof(u16)];
     metatiles = new (1, "MPCL", 0) u16[MAP_METATILES_SIZE / sizeof(u16[4])][4];
     grid = new (1, "MIDS", 0) u8[MAP_GRID_SIZE];
-    gridTiles = new (1, "MIDT", 0) MapTile[MAP_GRID_TILES_SIZE / sizeof(struct MapTile)];
+    gridTiles = new (1, "MIDT", 0) MapTile[MAP_GRID_TILES_SIZE / sizeof(MapTile)];
     tileBuf = new (1, "CMPW", 0) u8[MAP_TILE_PART_SIZE];
     CpuFastFill(0, bgBuf, MAP_BG_SIZE);
 

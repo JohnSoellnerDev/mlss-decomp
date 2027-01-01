@@ -19,10 +19,11 @@ enum AnimEnd
     ANIM_DELETE     /* the sprite is freed */
 };
 
+struct OamNode;
 struct Sprite;
 
 /* Called by sprite_step_anim at the end of an animation, or every step (Sprite.callAlways) */
-typedef void (*SpriteCallback)(struct Sprite *sprite, s32 arg);
+typedef void (*SpriteCallback)(Sprite *sprite, s32 arg);
 
 #define TILE_MAP_FILLED 1 /* the first byte of Sprite.tileMap once it is made */
 
@@ -100,12 +101,12 @@ struct Sprite
     u16 vramSize;
     u8 filler32[0x34 - 0x32];
 
-    struct OamNode *oamNodes; /* its first entry in the frame's OAM list */
+    OamNode *oamNodes; /* its first entry in the frame's OAM list */
     u8 *animSet;
-    u8 *animData; /* the current animation */
-    u8 *cellData; /* the parts of the current cell */
-    u8 *tileMap;  /* where each cell's tiles went (sprite_make_tile_map), after TILE_MAP_FILLED */
-    struct UnpackJob *tileJob; /* the unpacking of packedTiles to tiles */
+    u8 *animData;       /* the current animation */
+    u8 *cellData;       /* the parts of the current cell */
+    u8 *tileMap;        /* where each cell's tiles went (sprite_make_tile_map), after TILE_MAP_FILLED */
+    UnpackJob *tileJob; /* the unpacking of packedTiles to tiles */
     u8 *tiles;
     const u8 *packedTiles; /* NULL once they are unpacked */
 
@@ -113,8 +114,8 @@ struct Sprite
     u8 *dmaList;             /* the tiles the last frame asked to copy */
     SpriteCallback callback; /* called by sprite_step_anim with the sprite and callbackArg */
     s32 callbackArg;
-    struct Sprite *prev;
-    struct Sprite *next;
+    Sprite *prev;
+    Sprite *next;
 };
 
 #define SPRITE_ID_NONE 0xFFFF

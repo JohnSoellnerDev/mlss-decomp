@@ -60,7 +60,7 @@ enum DiagonalWay
 };
 
 /* One frame of a move that is counted in frames. Returns 0 once it is over. */
-static bool enemy_advance_move(struct FieldObj *enemy)
+static bool enemy_advance_move(FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
         return false;
@@ -71,14 +71,14 @@ static bool enemy_advance_move(struct FieldObj *enemy)
     return enemy->moveTime != 0;
 }
 
-static u8 enemy_dirs_to(struct FieldObj *enemy, struct FieldObj *other, u16 margin, s8 chanceX, s8 chanceY,
-                        u16 boxFlags, u16 boxIndex);
+static u8 enemy_dirs_to(FieldObj *enemy, FieldObj *other, u16 margin, s8 chanceX, s8 chanceY, u16 boxFlags,
+                        u16 boxIndex);
 
 /* As enemy_load_wander, for the enemies whose moves are counted in frames: their groups 1, 4, 5 and 6 have
  * another layout. */
-void enemy_load_wander_raw(struct Enemy *enemy)
+void enemy_load_wander_raw(Enemy *enemy)
 {
-    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    FieldObjWander *wander = &enemy->ai.params.wander;
     s8 *cursor;
     u16 *src = enemy->ai.tables[AI_PARAMS];
     s16 groups = *src++;
@@ -136,7 +136,7 @@ void enemy_load_wander_raw(struct Enemy *enemy)
 
 /* Loads four edges, in tiles of the map, as a pixel box for obj_is_in_area. flags (BOX_*) say where they are
  * and their type, `index` is their offset there. */
-void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
+void enemy_load_box(s16 *box, FieldObj *enemy, u16 flags, u16 index)
 {
     u32 inSensor = !(flags & BOX_IN_PARAMS);
 
@@ -178,7 +178,7 @@ void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
 }
 
 /* As enemy_load_box, for a box that is given as the distances to each side. */
-void enemy_load_box_mirrored(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
+void enemy_load_box_mirrored(s16 *box, FieldObj *enemy, u16 flags, u16 index)
 {
     s8 inSensor = !(flags & BOX_IN_PARAMS);
 
@@ -203,7 +203,7 @@ void enemy_load_box_mirrored(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
 
 /* Loads an EnemyBox as pixels for obj_sees. flags (BOX_*) say where it is and the type of its
  * edges, `index` is their offset there. */
-void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
+void enemy_load_box_oriented(s16 *box, FieldObj *enemy, u16 flags, u16 index)
 {
     u32 inSensor = !(flags & BOX_IN_PARAMS);
 
@@ -253,7 +253,7 @@ void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
 }
 
 /* Which of the bros stand in the enemy's home, grown by margin pixels (enum ZoneHit). */
-s8 enemy_bros_in_home(struct Room *room, struct FieldObj *enemy, s32 margin)
+s8 enemy_bros_in_home(Room *room, FieldObj *enemy, s32 margin)
 {
     s16 *edge = enemy->ai.tables[AI_SENSOR];
     s16 box[BOX_SIZE];
@@ -280,7 +280,7 @@ s8 enemy_bros_in_home(struct Room *room, struct FieldObj *enemy, s32 margin)
 
 /* Which of the bros are in the enemy's home, grown by margin pixels, and also touch the given box (enum
  * ZoneHit). */
-s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin)
+s8 enemy_bros_in_reach(Room *room, FieldObj *enemy, u32 margin)
 {
     s16 box[BOX_SIZE];
     s8 inHome = enemy_bros_in_home(room, enemy, margin);
@@ -325,7 +325,7 @@ s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin)
 
 /* Whether the enemy's box (see enemy_load_box_oriented) touches the bros that `kind` asks for (enum
  * BoxHitKind). */
-bool enemy_box_hits_bros(struct Room *room, struct FieldObj *enemy, u16 boxFlags, u16 boxIndex, u16 kind)
+bool enemy_box_hits_bros(Room *room, FieldObj *enemy, u16 boxFlags, u16 boxIndex, u16 kind)
 {
     s16 box[BOX_SIZE];
 
@@ -366,7 +366,7 @@ bool enemy_box_hits_bros(struct Room *room, struct FieldObj *enemy, u16 boxFlags
 
 /* Whether the enemy's hitbox at (x, y, z) runs into a blocking tile: looks at the point itself, then at the
  * four corners. */
-u8 enemy_body_blocked(struct Room *room, struct FieldObj *enemy, s32 x, s32 y, s32 z, u8 dir, u16 *hitFlags)
+u8 enemy_body_blocked(Room *room, FieldObj *enemy, s32 x, s32 y, s32 z, u8 dir, u16 *hitFlags)
 {
     u8 hit = enemy_cell_blocks(room, x, y, z, enemy->tileBoxHeight, dir, hitFlags);
 
@@ -426,7 +426,7 @@ void vec2_sub_int(s32 *a, s32 *b, s32 *out)
         out[i] = a[i] - b[i];
 }
 
-void vec3_sub_int(struct Vec3 *a, struct Vec3 *b, struct Vec3 *out)
+void vec3_sub_int(Vec3 *a, Vec3 *b, Vec3 *out)
 {
     out->x = a->x - b->x;
     out->y = a->y - b->y;
@@ -544,7 +544,7 @@ void vec3_normalize_fx8(s32 *v, s32 *out)
 }
 
 /* Wanders to the end of the move, then goes on with steps->next. */
-static void enemy_stroll(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void enemy_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (!enemy_advance_move(enemy))
         steps->now = steps->next;
@@ -552,7 +552,7 @@ static void enemy_stroll(struct Room *room, struct Enemy *enemy, struct EnemySte
 
 /* Wanders; goes on with steps->extra once a bro is in the enemy's home, with steps->next when the move is
  * over. */
-static void enemy_watch_home(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void enemy_watch_home(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
     {
@@ -564,7 +564,7 @@ static void enemy_watch_home(struct Room *room, struct Enemy *enemy, struct Enem
 }
 
 /* Wanders; goes on with steps->extra once a bro is in reach, with steps->next when the move is over. */
-static void enemy_watch_reach(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void enemy_watch_reach(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (enemy_bros_in_reach(room, enemy, 0) != ZONE_HIT_NONE)
     {
@@ -576,7 +576,7 @@ static void enemy_watch_reach(struct Room *room, struct Enemy *enemy, struct Ene
 }
 
 /* Wanders; a bro in reach starts the rush. */
-static void enemy_wander_rush(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void enemy_wander_rush(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (enemy_bros_in_reach(room, enemy, 0) != ZONE_HIT_NONE)
     {
@@ -588,7 +588,7 @@ static void enemy_wander_rush(struct Room *room, struct Enemy *enemy, struct Ene
 }
 
 /* Moves to the place the bro was at, then goes on with steps->extra. */
-static void enemy_rush(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void enemy_rush(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (!enemy_advance_move(enemy))
         steps->now = steps->extra;
@@ -596,12 +596,12 @@ static void enemy_rush(struct Room *room, struct Enemy *enemy, struct EnemySteps
 
 /* Whether the tile at (x, y) stops an enemy that is `span` high and stands at height z. Sets bit 0 of
  * *hitFlags for a tile that is open at the top. */
-bool enemy_cell_blocks(struct Room *room, s32 x, s32 y, s32 z, s32 span, u8 dir, u16 *hitFlags)
+bool enemy_cell_blocks(Room *room, s32 x, s32 y, s32 z, s32 span, u8 dir, u16 *hitFlags)
 {
     s32 floorZ;
     s32 stepZ;
     s32 ceilZ;
-    struct MapTile *tile;
+    MapTile *tile;
 
     tile = room->map->map_tile_heights(x, y, &floorZ, &stepZ, &ceilZ, true, dir != 0);
     if (hitFlags != NULL && (tile->kind == TILE_KIND_HARD || tile->kind == TILE_KIND_SHOTS_PASS))
@@ -626,7 +626,7 @@ bool enemy_cell_blocks(struct Room *room, s32 x, s32 y, s32 z, s32 span, u8 dir,
     return true;
 }
 
-bool objs_overlap_x_1(struct FieldObj *a, struct FieldObj *b)
+bool objs_overlap_x_1(FieldObj *a, FieldObj *b)
 {
     u16 halfA = DIV(a->boxWidth, 2);
     u16 halfB = DIV(b->boxWidth, 2);
@@ -634,13 +634,13 @@ bool objs_overlap_x_1(struct FieldObj *a, struct FieldObj *b)
     return a->posX + halfA >= b->posX - halfB && a->posX - halfA <= b->posX + halfB;
 }
 
-bool objs_overlap_y_1(struct FieldObj *enemy, struct FieldObj *other)
+bool objs_overlap_y_1(FieldObj *enemy, FieldObj *other)
 {
     return enemy->posY >= other->posY - other->boxDepth && enemy->posY - enemy->boxDepth <= other->posY;
 }
 
 /* Whether two hitboxes overlap in height */
-bool objs_overlap_z_1(struct FieldObj *a, struct FieldObj *b)
+bool objs_overlap_z_1(FieldObj *a, FieldObj *b)
 {
     s32 aStart = a->posZ + a->zOffset;
     s32 bStart = b->posZ + b->zOffset;
@@ -651,7 +651,7 @@ bool objs_overlap_z_1(struct FieldObj *a, struct FieldObj *b)
 }
 
 /* Whether two hitboxes overlap. */
-bool objs_overlap(struct FieldObj *a, struct FieldObj *b)
+bool objs_overlap(FieldObj *a, FieldObj *b)
 {
     bool result = false;
 
@@ -662,7 +662,7 @@ bool objs_overlap(struct FieldObj *a, struct FieldObj *b)
 
 /* Starts a move to (x, y), relative to the enemy if `relative`, with `speed` along the way; enemy_move_step_1
  * and its copies run it. */
-void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, bool relative)
+void enemy_start_move(FieldObj *enemy, s32 x, s32 y, s32 speed, bool relative)
 {
     s32 frames;
 
@@ -698,7 +698,7 @@ void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, bool rela
 }
 
 /* Starts a vertical move to the height z, relative to the current one if `relative`. */
-void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, bool relative)
+void enemy_start_move_z(FieldObj *enemy, s32 z, s32 speed, bool relative)
 {
     s32 frames;
 
@@ -721,7 +721,7 @@ void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, bool relative)
 }
 
 /* Starts a straight move through the air to (x, y, z), relative to the enemy if `relative`. */
-void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed, bool relative)
+void enemy_start_move_xyz(FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed, bool relative)
 {
     s32 frames;
 
@@ -764,7 +764,7 @@ void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed
 }
 
 /* Starts a move to (x, y), relative to the enemy if `relative`, that takes `frames` frames. */
-void enemy_start_timed_move(struct FieldObj *enemy, s32 x, s32 y, u16 frames, bool relative)
+void enemy_start_timed_move(FieldObj *enemy, s32 x, s32 y, u16 frames, bool relative)
 {
     if (relative != 0)
     {
@@ -787,7 +787,7 @@ void enemy_start_timed_move(struct FieldObj *enemy, s32 x, s32 y, u16 frames, bo
 
 /* Starts a move of `dist` pixels to one of the sides where it stays inside the enemy's home. Returns which
  * (enum StraightWay), -1 if there is none. */
-s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
+s8 enemy_wander_straight(FieldObj *enemy, u16 dist, s32 speed)
 {
     s16 *edge = enemy->ai.tables[AI_SENSOR];
     s32 x = enemy->posX;
@@ -868,7 +868,7 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
 }
 
 /* The same for the four diagonals (enum DiagonalWay). */
-s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed)
+s8 enemy_wander_diagonal(FieldObj *enemy, u16 dist, s32 speed)
 {
     s16 *edge = enemy->ai.tables[AI_SENSOR];
     s32 x = enemy->posX;
@@ -942,8 +942,8 @@ s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed)
 /* Starts a move of `dist` pixels along one axis towards `other`, with a chance per axis (enemy_dirs_to); if
  * none comes up the enemy goes to a random side. Returns -1 if there is no room. The
  * other results are of no use: the two ways number the sides differently. */
-s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, u16 dist, u16 speed,
-                   s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex)
+s8 enemy_wander_to(Room *room, FieldObj *enemy, FieldObj *other, u16 dist, u16 speed, s8 chanceX, s8 chanceY,
+                   u16 boxFlags, u16 boxIndex)
 {
     u8 dir = enemy_dirs_to(enemy, other, dist, chanceX, chanceY, boxFlags, boxIndex);
 
@@ -1025,8 +1025,8 @@ s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *o
 
 /* The same for the four diagonals. The diagonal towards `other` is never taken: the test for it can not be
  * true. */
-s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, u16 dist,
-                            u16 speed, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex)
+s8 enemy_wander_to_diagonal(Room *room, FieldObj *enemy, FieldObj *other, u16 dist, u16 speed, s8 chanceX,
+                            s8 chanceY, u16 boxFlags, u16 boxIndex)
 {
     s32 isDiagonal = 1;
     u8 dir = enemy_dirs_to(enemy, other, dist, chanceX, chanceY, boxFlags, boxIndex);
@@ -1081,7 +1081,7 @@ s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct Fi
 
 /* One frame of a leap (enemy_start_leap_z): up while the speed lasts, then down again to moveStartOffset.
  * Returns 0 when it is over. */
-bool enemy_leap_z_step(struct FieldObj *enemy)
+bool enemy_leap_z_step(FieldObj *enemy)
 {
     s32 rise = DIV(enemy->moveDestZ - enemy->moveStartZ, 4);
 
@@ -1118,8 +1118,8 @@ bool enemy_leap_z_step(struct FieldObj *enemy)
 
 /* The directions (enum WanderDirs) that lead towards `other` by `margin` pixels and stay inside the box.
  * Each axis comes up only with its chance in percent. */
-static u8 enemy_dirs_to(struct FieldObj *enemy, struct FieldObj *other, u16 margin, s8 chanceX, s8 chanceY,
-                        u16 boxFlags, u16 boxIndex)
+static u8 enemy_dirs_to(FieldObj *enemy, FieldObj *other, u16 margin, s8 chanceX, s8 chanceY, u16 boxFlags,
+                        u16 boxIndex)
 {
     s16 box[BOX_SIZE];
     s32 left;
@@ -1175,9 +1175,9 @@ static u8 enemy_dirs_to(struct FieldObj *enemy, struct FieldObj *other, u16 marg
 }
 
 /* Starts a wandering move with a random speed and length through `start_move`. */
-static void enemy_start_random_wander(struct FieldObj *enemy, s8 (*start_move)(struct FieldObj *, u16, s32))
+static void enemy_start_random_wander(FieldObj *enemy, s8 (*start_move)(FieldObj *, u16, s32))
 {
-    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    FieldObjWander *wander = &enemy->ai.params.wander;
     s16 dist = *(wander->length + rand_below(2, mt19937_next()));
     s16 speed = *(wander->speed + rand_below(4, mt19937_next()));
 
@@ -1188,7 +1188,7 @@ static void enemy_start_random_wander(struct FieldObj *enemy, s8 (*start_move)(s
     enemy->state = OBJ_STATE_TURN_WALK;
 }
 
-bool enemy_move_step_6(struct FieldObj *enemy)
+bool enemy_move_step_6(FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
         return false;
@@ -1200,7 +1200,7 @@ bool enemy_move_step_6(struct FieldObj *enemy)
 }
 
 /* Starts a vertical move to `target` that takes `frames` frames. */
-void enemy_start_timed_move_z(struct FieldObj *enemy, s32 target, u16 frames, u8 relative)
+void enemy_start_timed_move_z(FieldObj *enemy, s32 target, u16 frames, u8 relative)
 {
     if (relative != 0)
         target += enemy->posZ + enemy->zOffset;
@@ -1212,7 +1212,7 @@ void enemy_start_timed_move_z(struct FieldObj *enemy, s32 target, u16 frames, u8
     enemy->moveStepZ = DIV(target, frames);
 }
 
-bool enemy_move_step_z_2(struct FieldObj *enemy)
+bool enemy_move_step_z_2(FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
         return false;
@@ -1222,7 +1222,7 @@ bool enemy_move_step_z_2(struct FieldObj *enemy)
     return enemy->moveTime != 0;
 }
 
-bool enemy_move_step_5(struct FieldObj *enemy)
+bool enemy_move_step_5(FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
         return false;
@@ -1234,7 +1234,7 @@ bool enemy_move_step_5(struct FieldObj *enemy)
 }
 
 /* The same for a vertical move (enemy_start_move_z). */
-bool enemy_move_step_z_1(struct FieldObj *enemy)
+bool enemy_move_step_z_1(FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
         return false;
@@ -1245,7 +1245,7 @@ bool enemy_move_step_z_1(struct FieldObj *enemy)
 }
 
 /* The same for a move through the air (enemy_start_move_xyz). */
-bool enemy_move_step_xyz(struct FieldObj *enemy)
+bool enemy_move_step_xyz(FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
         return false;
@@ -1257,34 +1257,34 @@ bool enemy_move_step_xyz(struct FieldObj *enemy)
     return enemy->moveTime != 0;
 }
 
-u8 enemy_move_step_4(struct FieldObj *enemy)
+u8 enemy_move_step_4(FieldObj *enemy)
 {
     return enemy_advance_move(enemy);
 }
 
-u8 enemy_move_step_3(struct FieldObj *enemy)
+u8 enemy_move_step_3(FieldObj *enemy)
 {
     return enemy_advance_move(enemy);
 }
 
-u8 enemy_move_step_2(struct FieldObj *enemy)
+u8 enemy_move_step_2(FieldObj *enemy)
 {
     return enemy_advance_move(enemy);
 }
 
-u32 enemy_move_step_1(struct FieldObj *enemy)
+u32 enemy_move_step_1(FieldObj *enemy)
 {
     return enemy_advance_move(enemy);
 }
 
-void enemy_set_fall(struct FieldObj *enemy, s32 speed, s32 gravity)
+void enemy_set_fall(FieldObj *enemy, s32 speed, s32 gravity)
 {
     enemy->speedZ = speed;
     enemy->gravity = gravity;
 }
 
 /* Unused: one frame of a free fall; returns whether the enemy is still in the air. */
-u32 enemy_fall_step_z(struct FieldObj *enemy)
+u32 enemy_fall_step_z(FieldObj *enemy)
 {
     u32 moving;
 
@@ -1303,7 +1303,7 @@ u32 enemy_fall_step_z(struct FieldObj *enemy)
 }
 
 /* Starts a leap up to `target`, relative to the enemy if `relative`. It falls back to endOffset. */
-void enemy_start_leap_z(struct FieldObj *enemy, s32 target, u16 speed, u8 relative, s32 endOffset)
+void enemy_start_leap_z(FieldObj *enemy, s32 target, u16 speed, u8 relative, s32 endOffset)
 {
     if (relative != 0)
         target += enemy->posZ + enemy->zOffset;
@@ -1320,58 +1320,58 @@ void enemy_start_leap_z(struct FieldObj *enemy, s32 target, u16 speed, u8 relati
 }
 
 /* Runs the current step. */
-void enemy_run(struct Room *room, struct Enemy *enemy)
+void enemy_run(Room *room, Enemy *enemy)
 {
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
 }
 
 /* Starts a wandering move without looking for a bro, e.g. after the way home. */
-void enemy_start_stroll(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+void enemy_start_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy_start_random_wander(enemy, enemy_wander_straight);
     steps->now = enemy_stroll;
 }
 
 /* Unused: the same as enemy_start_stroll for a diagonal move. */
-void enemy_start_stroll_diagonal(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+void enemy_start_stroll_diagonal(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy_start_random_wander(enemy, enemy_wander_diagonal);
     steps->now = enemy_stroll;
 }
 
 /* Unused: starts a wandering move that watches the enemy's home. */
-void enemy_start_watch_home(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+void enemy_start_watch_home(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy_start_random_wander(enemy, enemy_wander_straight);
     steps->now = enemy_watch_home;
 }
 
 /* Unused: the same as enemy_start_watch_home for diagonal moves. */
-void enemy_start_watch_home_diagonal(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+void enemy_start_watch_home_diagonal(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy_start_random_wander(enemy, enemy_wander_diagonal);
     steps->now = enemy_watch_home;
 }
 
 /* Unused: starts a wandering move that watches the enemy's reach. */
-void enemy_start_watch_reach(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+void enemy_start_watch_reach(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy_start_random_wander(enemy, enemy_wander_straight);
     steps->now = enemy_watch_reach;
 }
 
 /* Unused: starts a wandering move that turns into a rush at a bro in reach. */
-void enemy_start_wander_rush(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+void enemy_start_wander_rush(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy_start_random_wander(enemy, enemy_wander_straight);
     steps->now = enemy_wander_rush;
 }
 
 /* Turns to the active bro and starts a move to them; its place is kept as the home to come back to. */
-void enemy_start_rush(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+void enemy_start_rush(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObj *bro = room->front;
+    FieldObjAi *ai = &enemy->ai;
+    FieldObj *bro = room->front;
 
     enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                          ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
@@ -1384,9 +1384,9 @@ void enemy_start_rush(struct Room *room, struct Enemy *enemy, struct EnemySteps 
 }
 
 /* Waits ai.waitTimer frames, then goes on with ai.steps.afterWait. */
-void enemy_wait(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+void enemy_wait(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &enemy->ai;
+    FieldObjAi *ai = &enemy->ai;
 
     if (--ai->waitTimer == 0)
     {
@@ -1397,7 +1397,7 @@ void enemy_wait(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps
 }
 
 /* Waits ai.waitTimer frames, then runs ai.steps.afterWait at once. */
-void enemy_wait_then_run(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+void enemy_wait_then_run(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (--enemy->ai.waitTimer == 0)
     {
@@ -1409,7 +1409,7 @@ void enemy_wait_then_run(struct Room *room, struct Enemy *enemy, struct EnemySte
 }
 
 /* Distance between two objects in the XY plane (ignores height). */
-s32 enemy_distance_xy(struct FieldObj *from, struct FieldObj *to)
+s32 enemy_distance_xy(FieldObj *from, FieldObj *to)
 {
     s32 dx = from->posX - to->posX;
     s32 dy = from->posY - to->posY;
@@ -1418,7 +1418,7 @@ s32 enemy_distance_xy(struct FieldObj *from, struct FieldObj *to)
 }
 
 /* Straight-line distance between two objects in 3D. Height is z plus dz for both. */
-s32 enemy_distance_xyz(struct FieldObj *from, struct FieldObj *to)
+s32 enemy_distance_xyz(FieldObj *from, FieldObj *to)
 {
     s32 dx = from->posX - to->posX;
     s32 dy = from->posY - to->posY;
@@ -1429,7 +1429,7 @@ s32 enemy_distance_xyz(struct FieldObj *from, struct FieldObj *to)
 
 /* Whether `point` lies in the box around `center`, edges included; the box says in pixels how far it reaches
  * to each side. */
-bool box_around_contains(struct Box6 *box, struct FieldObj *center, struct FieldObj *point)
+bool box_around_contains(Box6 *box, FieldObj *center, FieldObj *point)
 {
     s32 x = DIV(center->posX, ONE_PIXEL);
     s32 y = DIV(center->posY, ONE_PIXEL);

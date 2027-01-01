@@ -75,6 +75,6 @@ struct GameVars
 #define VAR_MAP_GOAL      0x1BC8 /* place on the map where to go, 0: none */
 #define VAR_GAME_OVER     0x1BE5 /* which Game Over screen comes, 0: none */
 
-extern struct GameVars *gGameVars;
+extern GameVars *gGameVars;
 
 #endif /* GUARD_STRUCT_GAME_VARS_H */

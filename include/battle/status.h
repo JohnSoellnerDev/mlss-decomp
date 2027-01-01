@@ -6,33 +6,33 @@
 struct ActorPart;
 struct TaskNode;
 
-bool status_inflict(struct ActorPart *battler, u32 mask, s32 value, u32 extra);
-void status_copy(struct ActorPart *src, struct ActorPart *dst);
-bool status_try_poison_short(struct ActorPart *battler, s32 chance);
-bool status_try_down(struct ActorPart *battler, s32 value);
-bool status_try_tripped(struct ActorPart *battler, s32 chance);
-bool status_try_heavy(struct ActorPart *battler, s32 chance);
-bool status_try_light(struct ActorPart *battler, s32 chance);
+bool status_inflict(ActorPart *battler, u32 mask, s32 value, u32 extra);
+void status_copy(ActorPart *src, ActorPart *dst);
+bool status_try_poison_short(ActorPart *battler, s32 chance);
+bool status_try_down(ActorPart *battler, s32 value);
+bool status_try_tripped(ActorPart *battler, s32 chance);
+bool status_try_heavy(ActorPart *battler, s32 chance);
+bool status_try_light(ActorPart *battler, s32 chance);
 
-bool status_change_pow(struct ActorPart *battler, u16 factor, s32 chance);
-bool status_change_def(struct ActorPart *battler, u16 factor, s32 chance);
-bool status_change_speed(struct ActorPart *battler, u16 factor, s32 chance);
-void status_end_down(struct ActorPart *battler);
-void status_end_weight(struct ActorPart *battler);
+bool status_change_pow(ActorPart *battler, u16 factor, s32 chance);
+bool status_change_def(ActorPart *battler, u16 factor, s32 chance);
+bool status_change_speed(ActorPart *battler, u16 factor, s32 chance);
+void status_end_down(ActorPart *battler);
+void status_end_weight(ActorPart *battler);
 
-void bro_get_up_finish(struct TaskNode *task);
-void bro_cured_finish(struct TaskNode *task);
-void bro_cured_wait(struct TaskNode *task);
-void bro_cured_start(struct TaskNode *task);
-void bro_cured_load(struct TaskNode *task);
+void bro_get_up_finish(TaskNode *task);
+void bro_cured_finish(TaskNode *task);
+void bro_cured_wait(TaskNode *task);
+void bro_cured_start(TaskNode *task);
+void bro_cured_load(TaskNode *task);
 
-void status_end_speed_down(struct ActorPart *battler);
-void status_end_def_down(struct ActorPart *battler);
-void status_end_pow_down(struct ActorPart *battler);
-void status_end_sealed(struct ActorPart *battler);
-void status_end_poison(struct ActorPart *battler);
+void status_end_speed_down(ActorPart *battler);
+void status_end_def_down(ActorPart *battler);
+void status_end_pow_down(ActorPart *battler);
+void status_end_sealed(ActorPart *battler);
+void status_end_poison(ActorPart *battler);
 
-void part_cache_front_sprite(struct ActorPart *battler);
-void status_end_stats(struct ActorPart *battler, u32 mask);
+void part_cache_front_sprite(ActorPart *battler);
+void status_end_stats(ActorPart *battler, u32 mask);
 
 #endif /* GUARD_BATTLE_STATUS_H */

@@ -5,7 +5,7 @@
 
 struct Actor;
 
-u32 limbo_bro_ram_start(struct Actor *obj);
-u32 limbo_bro_light_start(struct Actor *obj);
+u32 limbo_bro_ram_start(Actor *obj);
+u32 limbo_bro_light_start(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_LIMBO_BRO_H */

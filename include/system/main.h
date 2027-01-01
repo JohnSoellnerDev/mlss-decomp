@@ -33,7 +33,7 @@ public:
 };
 
 extern u8 gUnpackSuspended;
-extern struct LinkState *gMultiLink;
+extern LinkState *gMultiLink;
 
 /* A packet of the multiplayer link */
 struct LinkPacket

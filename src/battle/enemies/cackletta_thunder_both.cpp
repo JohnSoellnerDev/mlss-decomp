@@ -24,18 +24,18 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-static void cackletta_thunder_both_start(struct Actor *obj);
-static void cackletta_thunder_both_point(struct Actor *obj);
-static void cackletta_thunder_both_end(struct Actor *obj);
-static void thunder_both_start(struct Actor *obj);
-static void thunder_both_appear(struct Actor *obj);
-static void thunder_both_vanish(struct Actor *obj);
+static void cackletta_thunder_both_start(Actor *obj);
+static void cackletta_thunder_both_point(Actor *obj);
+static void cackletta_thunder_both_end(Actor *obj);
+static void thunder_both_start(Actor *obj);
+static void thunder_both_appear(Actor *obj);
+static void thunder_both_vanish(Actor *obj);
 
-void cackletta_thunder_both_strike(struct Actor *obj)
+void cackletta_thunder_both_strike(Actor *obj)
 {
-    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *strike;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *strike;
 
     path_advance_flagged(obj);
     if (obj->arrived)
@@ -64,7 +64,7 @@ void cackletta_thunder_both_strike(struct Actor *obj)
 }
 
 /* The argument: whether she raises her arms first. */
-u32 cackletta_thunder_both(struct Actor *obj)
+u32 cackletta_thunder_both(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_thunder_both_start;
@@ -73,7 +73,7 @@ u32 cackletta_thunder_both(struct Actor *obj)
     return 1;
 }
 
-static void cackletta_thunder_both_start(struct Actor *obj)
+static void cackletta_thunder_both_start(Actor *obj)
 {
     if (obj->work[THUNDER_WIND_UP] != 0)
     {
@@ -86,7 +86,7 @@ static void cackletta_thunder_both_start(struct Actor *obj)
     obj->state = cackletta_thunder_both_point;
 }
 
-static void cackletta_thunder_both_point(struct Actor *obj)
+static void cackletta_thunder_both_point(Actor *obj)
 {
     if (obj->work[THUNDER_WIND_UP] == 0 || obj->sprite->animDone)
     {
@@ -98,7 +98,7 @@ static void cackletta_thunder_both_point(struct Actor *obj)
     }
 }
 
-static void cackletta_thunder_both_end(struct Actor *obj)
+static void cackletta_thunder_both_end(Actor *obj)
 {
     if (obj->sprite->anim != CACKLETTA_STANDS)
     {
@@ -112,7 +112,7 @@ static void cackletta_thunder_both_end(struct Actor *obj)
         obj->state = NULL;
 }
 
-static void thunder_both_start(struct Actor *obj)
+static void thunder_both_start(Actor *obj)
 {
     obj->pos.y += ONE_PIXEL;
     obj->pos.z = 38 * ONE_PIXEL;
@@ -127,7 +127,7 @@ static void thunder_both_start(struct Actor *obj)
     obj->state = thunder_both_appear;
 }
 
-static void thunder_both_appear(struct Actor *obj)
+static void thunder_both_appear(Actor *obj)
 {
     path_advance_flagged(obj);
     if (obj->arrived)
@@ -140,7 +140,7 @@ static void thunder_both_appear(struct Actor *obj)
     }
 }
 
-static void thunder_both_burn(struct Actor *obj)
+static void thunder_both_burn(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -151,15 +151,15 @@ static void thunder_both_burn(struct Actor *obj)
     }
 }
 
-static void thunder_both_vanish(struct Actor *obj)
+static void thunder_both_vanish(Actor *obj)
 {
     if (obj->sprite->animDone)
         actor_release(obj);
 }
 
-void thunder_both_strike(struct Actor *obj)
+void thunder_both_strike(Actor *obj)
 {
-    struct Actor *hero = obj->target;
+    Actor *hero = obj->target;
 
     if (obj->sprite->animDone)
     {

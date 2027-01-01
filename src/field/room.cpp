@@ -1,4 +1,4 @@
-/* The room (struct Room): making it, for a map or from the saved data; one frame of it; what it is filled
+/* The room (class Room): making it, for a map or from the saved data; one frame of it; what it is filled
  * with; leaving it for menus, shops, battles and other rooms; the camera. */
 
 #include "global.h"
@@ -297,7 +297,7 @@ Room::~Room()
 }
 
 /* Distance on the ground */
-static s32 unit_distance(struct FieldObj *a, struct FieldObj *b)
+static s32 unit_distance(FieldObj *a, FieldObj *b)
 {
     s32 dx = a->posX - b->posX;
     s32 dy = a->posY - b->posY;
@@ -309,8 +309,8 @@ static s32 unit_distance(struct FieldObj *a, struct FieldObj *b)
 void Room::run()
 {
     s32 i;
-    struct BroButtonState marioButton;
-    struct BroButtonState luigiButton;
+    BroButtonState marioButton;
+    BroButtonState luigiButton;
     u32 areaFlags;
     u32 underwater;
     s32 j;
@@ -364,8 +364,8 @@ void Room::run()
 
         if (fromSave)
         {
-            struct SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
-            struct SaveBro *bro;
+            SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
+            SaveBro *bro;
 
             cameraFollows = saved->cameraFollows;
             maySwitch = saved->maySwitch;
@@ -402,12 +402,12 @@ void Room::run()
         build_entries(objList);
         if (fromSave)
         {
-            struct SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
-            struct SaveBro *bro = &saved->bros[leader];
-            struct SaveBro *partner;
+            SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
+            SaveBro *bro = &saved->bros[leader];
+            SaveBro *partner;
 
-            front = (struct Bro *)entries[leader];
-            back = (struct Bro *)entries[leader ^ 1];
+            front = (Bro *)entries[leader];
+            back = (Bro *)entries[leader ^ 1];
             front->defaultRecord = bro->dir;
             front->posX = bro->x * ONE_PIXEL;
             front->posY = bro->y * ONE_PIXEL;
@@ -433,7 +433,7 @@ void Room::run()
             }
             else
             {
-                struct FieldObj *other;
+                FieldObj *other;
 
                 leftBro = leader ^ 1;
                 leftBroRoom = partner->room;
@@ -606,11 +606,11 @@ void Room::run()
 
         if (startsBattle)
         {
-            struct Enemy *enemy;
+            Enemy *enemy;
 
             if (entries[battleEntry]->type == FIELD_OBJ_ENEMY)
             {
-                enemy = (struct Enemy *)entries[battleEntry];
+                enemy = (Enemy *)entries[battleEntry];
                 if (enemy->hidesBodyForBattle)
                 {
                     enemy->body->active = 0;
@@ -618,7 +618,7 @@ void Room::run()
                 }
             }
 
-            enemy = (struct Enemy *)entries[battleEntry];
+            enemy = (Enemy *)entries[battleEntry];
 
             switch (battle.result)
             {
@@ -647,7 +647,7 @@ void Room::run()
 
         for (i = 0; i < entryCount; i++)
         {
-            struct Enemy *e = (struct Enemy *)entries[i];
+            Enemy *e = (Enemy *)entries[i];
 
             if (e->visible)
                 e->show_sprite();
@@ -655,8 +655,8 @@ void Room::run()
 
         oamTask = new (0, "FMDR", 0) RoomSpriteTask(8, "FMDR");
         entryTask = new (0, "FMPR", 0) RoomTriggerTask(5, "FMPR");
-        front = (struct Bro *)entries[leader];
-        back = (struct Bro *)entries[leader ^ 1];
+        front = (Bro *)entries[leader];
+        back = (Bro *)entries[leader ^ 1];
         front->partner = back;
         back->partner = front;
 
@@ -702,8 +702,8 @@ void Room::run()
         {
             if (newRoom)
             {
-                marioButton = *((struct Bro *)entries[0])->button;
-                luigiButton = *((struct Bro *)entries[1])->button;
+                marioButton = *((Bro *)entries[0])->button;
+                luigiButton = *((Bro *)entries[1])->button;
             }
 
             switch (pairMove)
@@ -764,8 +764,8 @@ void Room::run()
 
             if (newRoom)
             {
-                *((struct Bro *)entries[0])->button = marioButton;
-                *((struct Bro *)entries[1])->button = luigiButton;
+                *((Bro *)entries[0])->button = marioButton;
+                *((Bro *)entries[1])->button = luigiButton;
             }
         }
         else if (resetsAction)
@@ -817,7 +817,7 @@ void Room::run()
         fader->resume();
         if (!tornDown)
         {
-            struct FieldScript *runner = this->script;
+            FieldScript *runner = this->script;
             u32 script;
 
             if (runsEnterScript)
@@ -841,7 +841,7 @@ void Room::run()
 
         for (i = 0; i < entryCount; i++)
         {
-            struct Enemy *e = (struct Enemy *)entries[i];
+            Enemy *e = (Enemy *)entries[i];
 
             e->map = map;
             if (e->type == FIELD_OBJ_ENEMY && e->body != NULL)
@@ -980,11 +980,11 @@ void Room::run()
  * doing (Room.phase), lets the bros and the objects move, then moves the camera and places all sprites. */
 void Room::update()
 {
-    struct FieldObj **parts; /* walks obj->entries or a slice of it */
-    struct FieldObj *support;
+    FieldObj **parts; /* walks obj->entries or a slice of it */
+    FieldObj *support;
     s32 prio;
-    struct WaterShot **shot;
-    struct RoomZone *zone;
+    WaterShot **shot;
+    RoomZone *zone;
     s32 i;
 
     if (minigame != NO_MINIGAME)
@@ -1149,8 +1149,8 @@ void Room::update()
         gFieldScript->vars[FIELD_VAR_LEAD_HERO - 16] = leader;
         gFieldScript->vars[FIELD_VAR_CAMERA_TARGET - 16] = cameraTarget;
 
-        front = (struct Bro *)entries[leader];
-        back = (struct Bro *)entries[leader ^ 1];
+        front = (Bro *)entries[leader];
+        back = (Bro *)entries[leader ^ 1];
         front->leads = 1;
         back->leads = 0;
         front->button->key = A_BUTTON;
@@ -1265,7 +1265,7 @@ void Room::update()
             leader ^= 1;
             gFieldScript->vars[FIELD_VAR_LEAD_HERO - 16] = leader;
 
-            back = (struct Bro *)entries[leader ^ 1];
+            back = (Bro *)entries[leader ^ 1];
             u16 leftRoom = leftBroRoom;
             u8 dir = leftBroDir;
             s32 x = leftBroX;
@@ -1384,13 +1384,13 @@ void Room::update()
 
         if (blockStart != 0)
         {
-            struct FieldObj **list = &entries[blockStart];
+            FieldObj **list = &entries[blockStart];
             s32 j = blockCount;
 
             for (; j != 0; j--, list++)
             {
                 if (!(*list)->disabled)
-                    ((struct Block *)(*list))->step_anim(runCount);
+                    ((Block *)(*list))->step_anim(runCount);
             }
         }
 
@@ -1424,11 +1424,11 @@ void Room::update()
         back->update_doing(pairMove);
         if (enemyCount != 0)
         {
-            struct FieldObj **list = &entries[enemyStart];
+            FieldObj **list = &entries[enemyStart];
             s32 j = enemyCount;
 
             for (; j != 0; j--, list++)
-                ((struct Enemy *)(*list))->step_toss();
+                ((Enemy *)(*list))->step_toss();
         }
 
         shot = shots;
@@ -1556,7 +1556,7 @@ void Room::update()
         {
             back->sort_among(entries, entryCount);
 
-            struct FieldObj **list = entries;
+            FieldObj **list = entries;
 
             front->sort_among(pairMove == PAIR_MOVE_UNDERGROUND ? list + 1 : list,
                               pairMove == PAIR_MOVE_UNDERGROUND ? entryCount - 1 : entryCount);
@@ -1622,7 +1622,7 @@ void Room::play_buzzer()
  * too many, past the end of the block. */
 void Room::save_backup()
 {
-    CpuCopy32(gGameVars, backup->vars, sizeof(struct RoomBackup));
+    CpuCopy32(gGameVars, backup->vars, sizeof(RoomBackup));
     backup->maySwitch = maySwitch;
     backup->playerSteers = playerSteers;
     backup->leader = leader;
@@ -1636,7 +1636,7 @@ void Room::save_backup()
 /* Goes back to the copy Room::save_backup took. */
 void Room::restore_backup()
 {
-    CpuCopy32(backup->vars, gGameVars, sizeof(struct RoomBackup));
+    CpuCopy32(backup->vars, gGameVars, sizeof(RoomBackup));
     maySwitch = backup->maySwitch;
     playerSteers = backup->playerSteers;
     leader = backup->leader;
@@ -1652,7 +1652,7 @@ void Room::restore_backup()
 void Room::step_contacts()
 {
     s32 first;
-    struct FieldObj **slot;
+    FieldObj **slot;
 
     if (charStart != 0)
     {
@@ -1678,7 +1678,7 @@ void Room::step_contacts()
 
     if (boardStart != 0)
     {
-        struct FieldObj **slot = &entries[boardStart];
+        FieldObj **slot = &entries[boardStart];
         u32 remaining = boardCount;
 
         while (remaining != 0)
@@ -1706,7 +1706,7 @@ void Room::step_contacts()
 
     if (enemyStart != 0)
     {
-        struct FieldObj **slot = &entries[enemyStart];
+        FieldObj **slot = &entries[enemyStart];
         u32 remaining = enemyCount;
 
         while (remaining != 0)
@@ -1726,7 +1726,7 @@ void Room::step_contacts()
             }
 
             (*slot)->resolve_contacts(&entries[sel], count, 0);
-            ((struct Enemy *)(*slot))->end_blink();
+            ((Enemy *)(*slot))->end_blink();
             remaining--;
             slot++;
         }
@@ -1747,7 +1747,7 @@ void Room::step_contacts()
         remaining = barrelCount + rockCount;
         while (remaining != 0)
         {
-            struct FieldObj *e = *slot;
+            FieldObj *e = *slot;
 
             if (e->sprite->anim == ANIM_BREAKS && e->sprite->animDone)
             {
@@ -1769,7 +1769,7 @@ void Room::step_entries()
 {
     s32 first;
     u32 remaining;
-    struct FieldObj **slot;
+    FieldObj **slot;
 
     if (charStart != 0)
         first = charStart;
@@ -1805,8 +1805,8 @@ void Room::step_entries()
 /* Which bros' boxes overlap that of object `idx`: bit 0 for Mario, bit 1 for Luigi. */
 u32 Room::bros_touching(u32 idx)
 {
-    struct FieldObj *subject;
-    struct FieldObj *other;
+    FieldObj *subject;
+    FieldObj *other;
     u8 mask;
     s32 k;
     s32 leftS;
@@ -1886,11 +1886,11 @@ bool Room::test_keys(u32 which)
     {
     case KEYS_FRONT_BUTTON:
     {
-        struct KeyRecord *keys = this->keys;
+        KeyRecord *keys = this->keys;
 
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
-            struct BroButtonState *bro = front->button;
+            BroButtonState *bro = front->button;
 
             if (keys->pressed & bro->key)
                 return true;
@@ -1900,11 +1900,11 @@ bool Room::test_keys(u32 which)
 
     case KEYS_BACK_BUTTON:
     {
-        struct KeyRecord *keys = this->keys;
+        KeyRecord *keys = this->keys;
 
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
-            struct BroButtonState *bro = back->button;
+            BroButtonState *bro = back->button;
 
             if (keys->pressed & bro->key)
                 return true;
@@ -1914,8 +1914,8 @@ bool Room::test_keys(u32 which)
 
     case KEYS_FRONT_SWITCH:
     {
-        struct KeyRecord *keys = this->keys;
-        struct BroButtonState *bro = back->button;
+        KeyRecord *keys = this->keys;
+        BroButtonState *bro = back->button;
 
         if (keys->held & bro->switchKey)
             break;
@@ -1928,8 +1928,8 @@ bool Room::test_keys(u32 which)
 
     case KEYS_BACK_SWITCH:
     {
-        struct KeyRecord *keys = this->keys;
-        struct BroButtonState *bro = front->button;
+        KeyRecord *keys = this->keys;
+        BroButtonState *bro = front->button;
 
         if (keys->held & bro->switchKey)
             break;
@@ -2007,9 +2007,9 @@ bool Room::step_konami_code()
 /* Writes what the save file keeps of the room: how the bros act together, and where each of them is. */
 void Room::write_save()
 {
-    struct SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
-    struct SaveBro *lead;
-    struct SaveBro *partner;
+    SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
+    SaveBro *lead;
+    SaveBro *partner;
 
     saved->cameraFollows = cameraFollows;
     saved->maySwitch = maySwitch;
@@ -2057,9 +2057,9 @@ void Room::write_save()
 
 /* The number of the bean spot the bro stands on, with 0x80 added if he is only near it, or -1. Mario finds
  * only the hidden ones. */
-u32 Room::find_bean_spot(struct FieldObj *entry)
+u32 Room::find_bean_spot(FieldObj *entry)
 {
-    struct BeanSpot *spot;
+    BeanSpot *spot;
     s32 i;
     s16 x;
     s16 y;
@@ -2113,7 +2113,7 @@ u32 Room::find_bean_spot(struct FieldObj *entry)
  * popups are in use, the one that is furthest on is replaced. */
 void Room::show_popup(s32 x, s32 y, s32 z, s32 h, s32 drop, bool unused, bool sound)
 {
-    struct RoomPopup *slot;
+    RoomPopup *slot;
     s32 i;
     s32 furthest;
     s32 picture;
@@ -2174,13 +2174,13 @@ void Room::build_item_message(u32 unused, s32 kind, u32 id, u32 flag)
 
     if (kind >= DROP_MUSHROOM && kind <= DROP_GREEN_PEPPER)
     {
-        const struct ItemEntry *item = &gItemTable[id]; /* not used */
+        const ItemEntry *item = &gItemTable[id]; /* not used */
 
         name = gItemTable[id].names[gSys.lang][0];
     }
     else if (kind >= DROP_BEAN)
     {
-        const struct KeyItemEntry *bean = &gBeanTable[id]; /* not used */
+        const KeyItemEntry *bean = &gBeanTable[id]; /* not used */
 
         name = gBeanTable[id].names[gSys.lang][0];
     }
@@ -2236,7 +2236,7 @@ void Room::load_palettes(u16 id)
 void Room::create_sprites(u16 def)
 {
     s32 i;
-    struct FieldObj *e;
+    FieldObj *e;
 
     for (i = 0; i < ROOM_POPUPS; i++)
     {
@@ -2269,7 +2269,7 @@ void Room::build_entries(u32 def)
     s32 slot;
     u8 kind;
     u32 firstWalker;
-    struct FieldObj *entry;
+    FieldObj *entry;
 
     room_objs_count(def, &entryCount);
 
@@ -2302,14 +2302,14 @@ void Room::build_entries(u32 def)
             else
                 entry->set_speeds(0x200, 0x200, 0x52C, DEFAULT_GRAVITY);
 
-            ((struct Bro *)entry)->button = &buttons[index];
+            ((Bro *)entry)->button = &buttons[index];
             entries[index] = entry;
 
             break;
 
         case FIELD_OBJ_CHAR:
         {
-            struct FieldObj *character = new (1, "FCHR", 1) FieldObj(def, index);
+            FieldObj *character = new (1, "FCHR", 1) FieldObj(def, index);
 
             entries[index] = character;
 
@@ -2321,7 +2321,7 @@ void Room::build_entries(u32 def)
 
         case FIELD_OBJ_BOARD:
         {
-            struct FieldObj *board = new (1, "FBRD", 1) FieldObj(def, index);
+            FieldObj *board = new (1, "FBRD", 1) FieldObj(def, index);
 
             entries[index] = board;
 
@@ -2333,7 +2333,7 @@ void Room::build_entries(u32 def)
 
         case FIELD_OBJ_ENEMY:
         {
-            struct Enemy *enemy = new (1, "FMON", 1) Enemy(def, index);
+            Enemy *enemy = new (1, "FMON", 1) Enemy(def, index);
 
             entries[index] = enemy;
 
@@ -2347,7 +2347,7 @@ void Room::build_entries(u32 def)
 
         case FIELD_OBJ_BARREL:
         {
-            struct FieldObj *barrel = new (1, "FBRL", 1) FieldObj(def, index);
+            FieldObj *barrel = new (1, "FBRL", 1) FieldObj(def, index);
 
             entries[index] = barrel;
 
@@ -2375,7 +2375,7 @@ void Room::build_entries(u32 def)
 
         case FIELD_OBJ_SCREEN:
         {
-            struct OverlayObj *obj = new (1, "FSPL", 1) OverlayObj(def, index);
+            OverlayObj *obj = new (1, "FSPL", 1) OverlayObj(def, index);
 
             entries[index] = obj;
             if (screenStart == 0)
@@ -2386,7 +2386,7 @@ void Room::build_entries(u32 def)
 
         case FIELD_OBJ_BLOCK:
         {
-            struct Block *block = new (1, "FBLK", 1) Block(def, index);
+            Block *block = new (1, "FBLK", 1) Block(def, index);
 
             entries[index] = block;
             if (blockStart == 0)
@@ -2405,7 +2405,7 @@ void Room::build_entries(u32 def)
         entries[index]->index = index;
     }
 
-    ((struct Bro *)entries[leader])->leads = 1;
+    ((Bro *)entries[leader])->leads = 1;
     firstWalker = charStart;
     if (firstWalker == 0)
     {
@@ -2427,18 +2427,18 @@ void Room::build_entries(u32 def)
 void Room::build_blocks()
 {
     u8 *header;
-    struct BlockDef *def;
+    BlockDef *def;
     u16 blockId;
     s32 count;
     s32 i;
     u8 type;
-    struct Block *item;
+    Block *item;
     u32 tag;
 
     header = blockTable;
     blockId = (header[2] << 8) | header[1];
     count = header[0];
-    def = (struct BlockDef *)(header - ((header[4] << 8) | header[3]));
+    def = (BlockDef *)(header - ((header[4] << 8) | header[3]));
     beanSpotCount = 0;
 
     for (i = 0; i < count; i++, blockId++, def++)
@@ -2884,7 +2884,7 @@ void Room::stop_waves()
 }
 
 /* Shows a popup above an object, `offset` pixels higher than usual. */
-void Room::show_popup_above(struct FieldObj *entry, u32 count, bool unused, s32 offset, bool sound)
+void Room::show_popup_above(FieldObj *entry, u32 count, bool unused, s32 offset, bool sound)
 {
     show_popup(entry->posX, entry->posY, entry->posZ, entry->zOffset + 15 * ONE_PIXEL + offset * ONE_PIXEL,
                count, unused, sound);
@@ -2892,7 +2892,7 @@ void Room::show_popup_above(struct FieldObj *entry, u32 count, bool unused, s32 
 
 void Room::hide_popups()
 {
-    struct RoomPopup *popup = gfx->popups;
+    RoomPopup *popup = gfx->popups;
     s32 i;
 
     for (i = 0; i < ROOM_POPUPS; i++, popup++)
@@ -2904,7 +2904,7 @@ void Room::hide_popups()
 
 /* A battle begins because `lead` met the enemy `other` (mode: enum BattleStart): stops the enemy and the
  * bros, plays the sound for it and starts the transition. scrolls: the camera first moves to the bros. */
-void Room::meet_enemy(u32 mode, struct Bro *lead, struct Enemy *other, bool scrolls)
+void Room::meet_enemy(u32 mode, Bro *lead, Enemy *other, bool scrolls)
 {
     sound_stop_all();
     script->clear_text_box();
@@ -2971,7 +2971,7 @@ void Room::set_battle(u32 battle, u8 index, u8 body, u32 start, u32 background, 
 /* Starts the battle of Room::set_battle. The bros get back the look they had before the transition. */
 void Room::start_battle()
 {
-    struct Bro *part;
+    Bro *part;
     s32 i;
 
     gbplayer_link_close();
@@ -3090,7 +3090,7 @@ void Room::take_exit()
 /* Moves the popups along with the camera. */
 void Room::place_popups()
 {
-    struct RoomPopup *popup = gfx->popups;
+    RoomPopup *popup = gfx->popups;
     s32 i;
 
     for (i = 0; i < ROOM_POPUPS; i++, popup++)
@@ -3160,14 +3160,14 @@ void Room::load_tile_maps()
  * in rooms where they come first. */
 void Room::revive_enemies()
 {
-    struct FieldObj **child;
+    FieldObj **child;
     s32 i;
 
     if (enemyStart != 0)
     {
         child = &entries[2];
         for (i = 0; i < enemyCount; i++)
-            ((struct Enemy *)(*child++))->revive();
+            ((Enemy *)(*child++))->revive();
     }
 }
 
@@ -3179,7 +3179,7 @@ void Room::destroy_entries()
 
     for (i = 0; i < entryCount; i++)
     {
-        struct FieldObj *e = entries[i];
+        FieldObj *e = entries[i];
 
         delete e;
     }
@@ -3281,7 +3281,7 @@ void Room::change_room(u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOff
 /* The circle is fully open or closed (called by the wipe). When it is open, the text layer is empty again. */
 static void room_circle_wipe_done(void *shape)
 {
-    struct WipeCircle *wipe = shape;
+    WipeCircle *wipe = shape;
 
     gSys.cpuCopy = 0;
     if (wipe->mode == FADE_CIRCLE_OPEN)
@@ -3346,7 +3346,7 @@ void Room::start_game_over()
         delete this;
 
         party_free();
-        gMemFill(0, gGameVars, sizeof(struct GameVars));
+        gMemFill(0, gGameVars, sizeof(GameVars));
 
         if (save_slot_in_use())
         {
@@ -3366,8 +3366,8 @@ void Room::start_game_over()
  * was left behind in this room is where he was; in another room he is not shown. */
 void Room::place_bros()
 {
-    struct FieldObj *back = this->back;
-    struct FieldObj *front = this->front;
+    FieldObj *back = this->back;
+    FieldObj *front = this->front;
 
     front->posX = enterX;
     front->posY = enterY;
@@ -3383,7 +3383,7 @@ void Room::place_bros()
         s32 middleZ;
         s32 upperZ;
         s32 height;
-        struct MapTile *tile;
+        MapTile *tile;
 
         front->map = map;
         tile = map->map_tile_heights(front->posX, front->posY, &lowerZ, &middleZ, &upperZ, true, true);
@@ -3453,7 +3453,7 @@ void Room::place_bros()
  * `snap`: the whole map is drawn again, which is also done for more than 32 pixels. */
 void Room::camera_jump_to_entry(s32 idx, u32 snap)
 {
-    struct FieldObj *target;
+    FieldObj *target;
     s16 prevX;
     s16 prevY;
     s16 relX;
@@ -3507,7 +3507,7 @@ void Room::camera_jump_to_entry(s32 idx, u32 snap)
  * so on), and keeps the camera on the map. A jump moves it up only near the upper edge. */
 void Room::camera_update(s32 focusIndex)
 {
-    struct FieldObj *focus;
+    FieldObj *focus;
     s16 prevFocusX;
     s32 prevFocusY;
     s16 relX;
@@ -3612,7 +3612,7 @@ void Room::camera_update(s32 focusIndex)
 
 /* Runs the script of `other`, which the bro touched. The script learns from which side the bro touched the
  * object, and what the bro is doing. */
-void Room::start_obj_script(struct Bro *bro, struct FieldObj *other)
+void Room::start_obj_script(Bro *bro, FieldObj *other)
 {
     u8 dir = DIR8_UP;
     u8 contact = 0;
@@ -3966,7 +3966,7 @@ void Room::camera_stop_following()
 /* Where object `index` is on the screen. */
 void Room::entry_screen_pos(u32 index, s32 *screenX, s32 *screenY)
 {
-    struct FieldObj *entry = entries[index];
+    FieldObj *entry = entries[index];
 
     *screenX = entry->posX / ONE_PIXEL - camX;
     *screenY = (entry->posY - entry->posZ - entry->zOffset) / ONE_PIXEL - camY;

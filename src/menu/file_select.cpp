@@ -96,12 +96,12 @@ struct FileSelectTexts
     u8 *text[SAVE_TEXT_COUNT];
 };
 
-extern struct FileSelectTexts *gFileSelectTexts[];
+extern FileSelectTexts *gFileSelectTexts[];
 
 /* Opens the file select screen; it fades in from fadeColor. The keys repeat faster while it is open. */
 FileSelect::FileSelect(u8 prio, const char *tag, u16 flags) : Task(prio, tag)
 {
-    struct PaletteFader *fader;
+    PaletteFader *fader;
 
     fadeColor = flags;
     keys = &gSys.keys[1];
@@ -505,7 +505,7 @@ void FileSelect::run()
                 timer |= TIMER_WRITES;
                 gSaveSlotCtl.bits.slot = freeSlots[choice - 1];
                 CpuCopy16(&save->slots[slot].data, &save->slots[freeSlots[choice - 1]].data,
-                          sizeof(struct SaveData));
+                          sizeof(SaveData));
                 save_slot_update(SAVE_SLOT_REFRESH);
                 nextBlock = 0;
                 sound_dma_reset();
@@ -589,7 +589,7 @@ void FileSelect::run()
 
         gSaveSlotCtl.bits.slot = slot;
         gSaveSlotCtl.bits.fromSave = 0;
-        DmaFill32(3, 0, &save->slots[slot].data, sizeof(struct SaveData));
+        DmaFill32(3, 0, &save->slots[slot].data, sizeof(SaveData));
         delete this;
 
         party_load();
@@ -1128,7 +1128,7 @@ u16 *FileSelect::draw_tabs(u16 *oam)
 void FileSelect::draw_texts()
 {
     u32 mode = redraw;
-    struct FileSelectTexts *texts;
+    FileSelectTexts *texts;
     u8 idx;
 
     if (mode == SAVE_REDRAW_TEXT)
@@ -1159,7 +1159,7 @@ void FileSelect::draw_texts()
         }
         else if (nextBlock == SAVE_BLOCK_FAILED)
         {
-            struct SaveMenuTexts *menuTexts = gSaveMenuTexts[gSys.lang];
+            SaveMenuTexts *menuTexts = gSaveMenuTexts[gSys.lang];
             u32 i;
 
             text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
@@ -1234,7 +1234,7 @@ void FileSelect::draw_texts()
         gMemFill(0, areaTiles, AREA_NAME_SIZE);
         if (infos[slot].area == NO_AREA)
         {
-            struct SaveMenuTexts *menuTexts = gSaveMenuTexts[gSys.lang];
+            SaveMenuTexts *menuTexts = gSaveMenuTexts[gSys.lang];
 
             text_printer_setup(&areaPrinter, areaTiles, AREA_NAME_WIDTH, 0, 0, 0, 0, 2, 11, 4);
             text_set_string(&areaPrinter, 0, 8, menuTexts->text[SAVE_MENU_TEXT_NO_SAVE]);
@@ -1333,7 +1333,7 @@ u16 *FileSelect::draw_levels(u16 *oam)
 void FileSelectDrawTask::run()
 {
     u16 *oam = gSys.oamCur;
-    struct FileSelect *menu = (struct FileSelect *)parent;
+    FileSelect *menu = (FileSelect *)parent;
 
     if (menu->state > FILE_SELECT_INIT_SPRITES)
     {

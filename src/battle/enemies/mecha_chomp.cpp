@@ -64,21 +64,21 @@ enum MechaChompKind
     MECHA_CHOMP_BROKEN = 1 /* its first child are the sparks */
 };
 
-static void chomp_head_fly(struct Actor *obj);
-static void chomp_chain_follow(struct Actor *obj);
-static void mecha_chomp_add_part(struct Actor *obj);
-static void mecha_chomp_launch_start(struct Actor *obj);
-static void mecha_chomp_launch_arrive(struct Actor *obj);
-static void mecha_chomp_launch_open(struct Actor *obj);
-static void mecha_chomp_launch_wait(struct Actor *obj);
-static void mecha_chomp_launch_go_home(struct Actor *obj);
-static void mecha_chomp_launch_end(struct Actor *obj);
-static void chomp_head_arrive(struct Actor *obj);
-static void chomp_head_return(struct Actor *obj);
-static void chomp_chain_set_end(struct Actor *obj, s32 x, s32 y, s32 h);
-static s32 chomp_head_hit_by_jump(struct Actor *obj, struct Actor *owner, s32 face);
+static void chomp_head_fly(Actor *obj);
+static void chomp_chain_follow(Actor *obj);
+static void mecha_chomp_add_part(Actor *obj);
+static void mecha_chomp_launch_start(Actor *obj);
+static void mecha_chomp_launch_arrive(Actor *obj);
+static void mecha_chomp_launch_open(Actor *obj);
+static void mecha_chomp_launch_wait(Actor *obj);
+static void mecha_chomp_launch_go_home(Actor *obj);
+static void mecha_chomp_launch_end(Actor *obj);
+static void chomp_head_arrive(Actor *obj);
+static void chomp_head_return(Actor *obj);
+static void chomp_chain_set_end(Actor *obj, s32 x, s32 y, s32 h);
+static s32 chomp_head_hit_by_jump(Actor *obj, Actor *owner, s32 face);
 
-static void mecha_chomp_launch_approach(struct Actor *obj)
+static void mecha_chomp_launch_approach(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -106,11 +106,11 @@ static void mecha_chomp_launch_approach(struct Actor *obj)
 }
 
 /* The head, and behind it a chain of 6 links that hangs between it and the body. */
-static void mecha_chomp_launch_shoot(struct Actor *obj)
+static void mecha_chomp_launch_shoot(Actor *obj)
 {
-    struct Actor *head;
-    struct Actor *chain;
-    struct SpriteNode *chainLink;
+    Actor *head;
+    Actor *chain;
+    SpriteNode *chainLink;
     s32 i;
 
     if (!obj->sprite->animDone)
@@ -192,7 +192,7 @@ static void mecha_chomp_launch_shoot(struct Actor *obj)
         play_sound(SE_HEAVY_BLOW, -1);
 }
 
-static void chomp_head_fly(struct Actor *obj)
+static void chomp_head_fly(Actor *obj)
 {
     obj->dx = obj->baseX / ONE_PIXEL;
     obj->dy = obj->baseY / ONE_PIXEL;
@@ -211,12 +211,12 @@ static void chomp_head_fly(struct Actor *obj)
     obj->state = chomp_head_arrive;
 }
 
-static void chomp_head_wait(struct Actor *obj)
+static void chomp_head_wait(Actor *obj)
 {
     chomp_chain_set_end(obj->child, obj->pos.x, obj->pos.y, obj->pos.z);
     if (--obj->timer <= 0)
     {
-        struct Actor *chomp = &obj->part->body;
+        Actor *chomp = &obj->part->body;
 
         chomp->onEnd = actor_end_attack;
         chomp->attack = obj->attack;
@@ -245,7 +245,7 @@ static void chomp_head_wait(struct Actor *obj)
 }
 
 /* Spreads the links evenly between the body and the head. */
-static void chomp_chain_follow(struct Actor *obj)
+static void chomp_chain_follow(Actor *obj)
 {
     s32 endX = obj->targetX + 16 * ONE_PIXEL;
     s32 endY = obj->targetY;
@@ -259,7 +259,7 @@ static void chomp_chain_follow(struct Actor *obj)
     s32 spanX;
     s32 spanY;
     s32 spanZ;
-    struct SpriteNode *node;
+    SpriteNode *node;
     s32 i;
 
     world_to_screen(&screenX, &screenY, &screenZ, 0);
@@ -282,15 +282,15 @@ static void chomp_chain_follow(struct Actor *obj)
     }
 }
 
-void mecha_chomp_init(struct Actor *obj)
+void mecha_chomp_init(Actor *obj)
 {
     obj->onHit = mecha_chomp_add_part;
 }
 
 /* Only the broken one has the sparks. */
-static void mecha_chomp_add_part(struct Actor *obj)
+static void mecha_chomp_add_part(Actor *obj)
 {
-    struct Actor *sparks = actor_spawn_child(obj, SPRITE_MECHA_CHOMP_SPARKS, NULL);
+    Actor *sparks = actor_spawn_child(obj, SPRITE_MECHA_CHOMP_SPARKS, NULL);
 
     sparks->noShadow = 1;
     sparks->attached = 1;
@@ -300,7 +300,7 @@ static void mecha_chomp_add_part(struct Actor *obj)
     obj->state = NULL;
 }
 
-s32 mecha_chomp_launch(struct Actor *obj)
+s32 mecha_chomp_launch(Actor *obj)
 {
     obj->work[AIM_VARIANT] = MECHA_CHOMP_INTACT;
 
@@ -315,7 +315,7 @@ s32 mecha_chomp_launch(struct Actor *obj)
 }
 
 /* The broken one: its lamp shows the other hero than the one it attacks. */
-s32 mecha_chomp_launch_feint(struct Actor *obj)
+s32 mecha_chomp_launch_feint(Actor *obj)
 {
     obj->work[AIM_VARIANT] = MECHA_CHOMP_BROKEN;
 
@@ -329,7 +329,7 @@ s32 mecha_chomp_launch_feint(struct Actor *obj)
     return 1;
 }
 
-static void mecha_chomp_launch_start(struct Actor *obj)
+static void mecha_chomp_launch_start(Actor *obj)
 {
     if (!is_unpacking())
     {
@@ -343,7 +343,7 @@ static void mecha_chomp_launch_start(struct Actor *obj)
     }
 }
 
-static void mecha_chomp_launch_arrive(struct Actor *obj)
+static void mecha_chomp_launch_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -366,7 +366,7 @@ static void mecha_chomp_launch_arrive(struct Actor *obj)
     }
 }
 
-static void mecha_chomp_launch_open(struct Actor *obj)
+static void mecha_chomp_launch_open(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -379,9 +379,9 @@ static void mecha_chomp_launch_open(struct Actor *obj)
     }
 }
 
-static void mecha_chomp_launch_wait(struct Actor *obj)
+static void mecha_chomp_launch_wait(Actor *obj)
 {
-    struct Actor *head;
+    Actor *head;
 
     if (obj->work[AIM_VARIANT] == MECHA_CHOMP_BROKEN)
         head = obj->child->child;
@@ -401,7 +401,7 @@ static void mecha_chomp_launch_wait(struct Actor *obj)
     }
 }
 
-static void mecha_chomp_launch_go_home(struct Actor *obj)
+static void mecha_chomp_launch_go_home(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -420,7 +420,7 @@ static void mecha_chomp_launch_go_home(struct Actor *obj)
     }
 }
 
-static void mecha_chomp_launch_end(struct Actor *obj)
+static void mecha_chomp_launch_end(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -429,7 +429,7 @@ static void mecha_chomp_launch_end(struct Actor *obj)
     }
 }
 
-static void chomp_head_arrive(struct Actor *obj)
+static void chomp_head_arrive(Actor *obj)
 {
     chomp_chain_set_end(obj->child, obj->pos.x, obj->pos.y, obj->pos.z);
     if (obj->motionLeft == 0)
@@ -439,7 +439,7 @@ static void chomp_head_arrive(struct Actor *obj)
     }
 }
 
-static void chomp_head_return(struct Actor *obj)
+static void chomp_head_return(Actor *obj)
 {
     chomp_chain_set_end(obj->child, obj->pos.x, obj->pos.y, obj->pos.z);
     if (obj->motionLeft == 0)
@@ -449,14 +449,14 @@ static void chomp_head_return(struct Actor *obj)
     }
 }
 
-static void chomp_chain_set_end(struct Actor *obj, s32 x, s32 y, s32 h)
+static void chomp_chain_set_end(Actor *obj, s32 x, s32 y, s32 h)
 {
     obj->targetX = x;
     obj->targetY = y;
     obj->targetZ = h;
 }
 
-static s32 chomp_head_hit_by_jump(struct Actor *obj, struct Actor *owner, s32 face)
+static s32 chomp_head_hit_by_jump(Actor *obj, Actor *owner, s32 face)
 {
     s32 result = jump_contact_check(obj, owner, face);
 

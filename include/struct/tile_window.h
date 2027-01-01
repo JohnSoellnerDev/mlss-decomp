@@ -16,7 +16,7 @@
 #define TILE_WINDOW_MAP_WIDTH 32
 #define TILE_WINDOW_MAP_CELLS (TILE_WINDOW_MAP_WIDTH * 20)
 
-struct TileHeap;
+class TileHeap;
 
 /* One window's rectangle of tiles. */
 struct TileSlot
@@ -38,7 +38,7 @@ struct TileSlot
 /* `len` tilemap cells from cell `start` that still have to be copied to VRAM. */
 struct SpanNode
 {
-    struct SpanNode *next;
+    SpanNode *next;
     s16 start;
     s16 len;
 };
@@ -46,22 +46,22 @@ struct SpanNode
 /* Nodes of a second list, which nothing uses */
 struct TileWindowNode
 {
-    struct TileWindowNode *next;
+    TileWindowNode *next;
     u32 data[3];
 };
 
 class TileWindow
 {
 public:
-    struct TileSlot slots[TILE_WINDOW_SLOT_COUNT];
-    struct SpanNode spanPool[TILE_WINDOW_SPAN_COUNT];
-    struct SpanNode *freeSpans;  /* unused nodes of spanPool */
-    struct SpanNode *dirtySpans; /* waiting for TileWindow::flush, sorted by start */
-    struct TileWindowNode nodePool[TILE_WINDOW_NODE_COUNT];
-    struct TileWindowNode *freeNodes;
-    struct TileWindowNode *usedNodes;
-    struct TileHeap *tileHeaps[2]; /* free lists of each tilemap's tile block (BattleScript::create_text) */
-    u16 *tilemap;                  /* TILE_WINDOW_MAP_SIZE bytes */
+    TileSlot slots[TILE_WINDOW_SLOT_COUNT];
+    SpanNode spanPool[TILE_WINDOW_SPAN_COUNT];
+    SpanNode *freeSpans;  /* unused nodes of spanPool */
+    SpanNode *dirtySpans; /* waiting for TileWindow::flush, sorted by start */
+    TileWindowNode nodePool[TILE_WINDOW_NODE_COUNT];
+    TileWindowNode *freeNodes;
+    TileWindowNode *usedNodes;
+    TileHeap *tileHeaps[2]; /* free lists of each tilemap's tile block (BattleScript::create_text) */
+    u16 *tilemap;           /* TILE_WINDOW_MAP_SIZE bytes */
 
     TileWindow();
     ~TileWindow();

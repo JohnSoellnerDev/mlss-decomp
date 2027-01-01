@@ -72,16 +72,15 @@ enum AttackResult
     ATTACK_AVOIDED = 2    /* or blocked */
 };
 
-s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 unusedZ, s32 hit);
-s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face);
-u32 poison_hurt(struct Actor *actor);
+s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hit);
+s32 enemy_attack_hit(Actor *enemy, Actor *target, s32 face);
+u32 poison_hurt(Actor *actor);
 
 /* Takes `amount` off the HP of the target's part and records the hit in the target. */
-void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ,
-               s32 popupKind);
+void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ, s32 popupKind);
 
 /* Damage of a counter hit: half a plain attack's, times mult (8.8) when that is above 1.0; at least 1. */
-inline s32 Actor::counter_damage(struct Actor *target, s32 mult)
+inline s32 Actor::counter_damage(Actor *target, s32 mult)
 {
     s32 attack = part->pow;
     u16 attackScale = part->powScale;

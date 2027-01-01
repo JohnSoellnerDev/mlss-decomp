@@ -3,6 +3,6 @@
 
 #include "global.h"
 
-struct ShopMenu;
+class ShopMenu;
 
 #endif /* GUARD_MENU_SHOP_H */

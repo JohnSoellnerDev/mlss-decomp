@@ -7,6 +7,8 @@
 #include "struct/sprite.h"
 #include "struct/task.h"
 
+class AreaMapSpriteTask;
+
 /* An area with a map of its own, for each room (ended by 0xFFFF) */
 struct AreaMapEntry
 {
@@ -41,12 +43,12 @@ public:
     u16 markerX;   /* on the map */
     u16 markerY;
 
-    u16 room;                 /* looked up in gAreaMapTable */
-    struct Sprite *arrows[4]; /* at the edges: up, right, down, left */
-    struct Sprite *marker;
-    struct AreaMapSpriteTask *spriteTask;
-    struct FieldMap *map;
-    struct PaletteFader *fader; /* fades the screen in and out */
+    u16 room;          /* looked up in gAreaMapTable */
+    Sprite *arrows[4]; /* at the edges: up, right, down, left */
+    Sprite *marker;
+    AreaMapSpriteTask *spriteTask;
+    FieldMap *map;
+    PaletteFader *fader; /* fades the screen in and out */
 
     AreaMapScreen(u8 prio, const char *tag, u16 room);
     ~AreaMapScreen();

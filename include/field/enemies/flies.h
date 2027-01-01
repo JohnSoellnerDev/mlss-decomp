@@ -3,11 +3,12 @@
 
 #include "global.h"
 
+class Enemy;
 struct EnemySteps;
-struct FieldObj;
-struct Room;
+class FieldObj;
+class Room;
 
-void super_fly_start(struct Room *room, struct Enemy *enemy);
-void fighter_fly_start(struct Room *room, struct Enemy *enemy);
+void super_fly_start(Room *room, Enemy *enemy);
+void fighter_fly_start(Room *room, Enemy *enemy);
 
 #endif /* GUARD_FIELD_ENEMIES_FLIES_H */

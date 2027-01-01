@@ -3,10 +3,10 @@
 
 #include "global.h"
 
-struct CartNextStep;
-struct CartReadyStep;
-struct CartStep;
-struct OldCartEndStep;
-struct OldCartGame;
+class CartNextStep;
+class CartReadyStep;
+class CartStep;
+class OldCartEndStep;
+class OldCartGame;
 
 #endif /* GUARD_MINIGAME_OLD_CART_STEPS_H */

@@ -16,15 +16,15 @@
 #include "struct/sprite_node.h"
 #include "system/sound.h"
 
-static void queen_bean_wave_b_spread(struct Actor *self);
-static void queen_bean_wave_b_raise(struct Actor *self);
-static void queen_bean_wave_b_strike(struct Actor *self);
-static void queen_bean_wave_b_end(struct Actor *self);
+static void queen_bean_wave_b_spread(Actor *self);
+static void queen_bean_wave_b_raise(Actor *self);
+static void queen_bean_wave_b_strike(Actor *self);
+static void queen_bean_wave_b_end(Actor *self);
 
-static void queen_bean_wave_b_send(struct Actor *self)
+static void queen_bean_wave_b_send(Actor *self)
 {
     s32 i;
-    struct Actor *wave;
+    Actor *wave;
 
     if (self->sprite->animDone)
     {
@@ -48,7 +48,7 @@ static void queen_bean_wave_b_send(struct Actor *self)
 
         for (i = 0; i < 8; i++)
         {
-            struct SpriteNode *node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
+            SpriteNode *node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
             node->next = wave->pos.next;
             wave->pos.next = node;
         }
@@ -59,12 +59,12 @@ static void queen_bean_wave_b_send(struct Actor *self)
     }
 }
 
-static void queen_bean_wave_b_spread(struct Actor *self)
+static void queen_bean_wave_b_spread(Actor *self)
 {
-    struct SpriteNode *node;
-    struct SpriteNode *prev;
-    struct Actor *bro;
-    struct ActorPart *other;
+    SpriteNode *node;
+    SpriteNode *prev;
+    Actor *bro;
+    ActorPart *other;
     s32 radius;
     s32 i;
     s32 angle;
@@ -129,19 +129,19 @@ static void queen_bean_wave_b_spread(struct Actor *self)
         actor_release(self);
 }
 
-u32 queen_bean_wave_b_start(struct Actor *self)
+u32 queen_bean_wave_b_start(Actor *self)
 {
     self->state = queen_bean_wave_b_raise;
     return 1;
 }
 
-static void queen_bean_wave_b_raise(struct Actor *self)
+static void queen_bean_wave_b_raise(Actor *self)
 {
     sprite_set_action(self, QUEEN_BEAN_WAVE_RAISES_NEAR_ARM, SAME_SPRITE, 0);
     self->state = queen_bean_wave_b_strike;
 }
 
-static void queen_bean_wave_b_strike(struct Actor *self)
+static void queen_bean_wave_b_strike(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -153,7 +153,7 @@ static void queen_bean_wave_b_strike(struct Actor *self)
     }
 }
 
-static void queen_bean_wave_b_end(struct Actor *self)
+static void queen_bean_wave_b_end(Actor *self)
 {
     if (self->sprite->animDone)
         actor_end_attack(self);

@@ -5,7 +5,7 @@
 
 struct Actor;
 
-u32 boo_ambush_start(struct Actor *obj);
-u32 boo_swoop_start(struct Actor *obj);
+u32 boo_ambush_start(Actor *obj);
+u32 boo_swoop_start(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_BOO_H */

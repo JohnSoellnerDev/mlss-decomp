@@ -8,10 +8,10 @@
 class ShadowSprite
 {
 public:
-    struct ShadowSprite *prev;
-    struct ShadowSprite *next;
-    struct Sprite *sprite;
-    struct Sprite *shadow;
+    ShadowSprite *prev;
+    ShadowSprite *next;
+    Sprite *sprite;
+    Sprite *shadow;
 
     const u8 *frames;      /* per frame: the record within the mode, bit 7 mirrors it */
     const u8 *recordBases; /* first record of each mode */
@@ -68,18 +68,18 @@ public:
 class ShadowSpriteList
 {
 public:
-    struct ShadowSprite *head;
-    struct ShadowSprite *tail;
+    ShadowSprite *head;
+    ShadowSprite *tail;
     u32 count;
 
     ShadowSpriteList();
     virtual ~ShadowSpriteList();
-    void append(struct ShadowSprite *node);
-    void remove(struct ShadowSprite *node);
+    void append(ShadowSprite *node);
+    void remove(ShadowSprite *node);
     void clear();
-    u32 contains(struct ShadowSprite *node);
-    struct ShadowSprite *first();
-    struct ShadowSprite *last();
+    u32 contains(ShadowSprite *node);
+    ShadowSprite *first();
+    ShadowSprite *last();
     u32 size();
     void update_all();
 };

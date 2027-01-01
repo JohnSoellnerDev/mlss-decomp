@@ -16,6 +16,6 @@ struct CartMode
 
 #define CART_LEVEL_ENDLESS 6
 
-extern struct CartMode gCartMode;
+extern CartMode gCartMode;
 
 #endif /* GUARD_STRUCT_CART_MODE_H */

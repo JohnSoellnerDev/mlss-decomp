@@ -19,13 +19,13 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-extern struct RingTest *gRingTest;
+extern RingTest *gRingTest;
 
 static void ring_test_copy_tilemaps(void);
 
 /* Sets up both backgrounds and the object in the first frame, then lets the object fall. It never ends by
  * itself. */
-s32 RingTestMainState::step(struct RingTest *scene)
+s32 RingTestMainState::step(RingTest *scene)
 {
     s32 scrollX;
     s32 scrollY;
@@ -43,7 +43,7 @@ s32 RingTestMainState::step(struct RingTest *scene)
         scene->load_bg();
 
         scene->child = new (1, "7CHR", 0)
-            RingTestGroundObj(&(struct RingTestObjInit){ 120, 80, 0, 0x5004, 0 }, scene->tilesA, 20);
+            RingTestGroundObj(&(RingTestObjInit){ 120, 80, 0, 0x5004, 0 }, scene->tilesA, 20);
         scene->child->createSprite(1);
         scene->child->refreshSprite(1);
 
@@ -104,7 +104,7 @@ RingTestState::RingTestState()
 
 RingTestState::~RingTestState() {}
 
-s32 RingTestState::step(struct RingTest *scene)
+s32 RingTestState::step(RingTest *scene)
 {
     return 0;
 }
@@ -113,7 +113,7 @@ RingTestIdleState::RingTestIdleState() {}
 
 RingTestIdleState::~RingTestIdleState() {}
 
-s32 RingTestIdleState::step(struct RingTest *scene) {}
+s32 RingTestIdleState::step(RingTest *scene) {}
 
 RingTestMainState::RingTestMainState() {}
 

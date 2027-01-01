@@ -4,6 +4,6 @@
 #include "global.h"
 #include "struct/field_obj.h"
 
-struct FieldObj;
+class FieldObj;
 
 #endif /* GUARD_FIELD_BROS_BRO_CLASS_H */

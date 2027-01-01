@@ -38,12 +38,12 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-static void heal_popup_rest(struct TaskNode *task);
-static void hero_dropped_lie(struct Actor *obj);
+static void heal_popup_rest(TaskNode *task);
+static void hero_dropped_lie(Actor *obj);
 
-void heal_popup_rise(struct TaskNode *task)
+void heal_popup_rise(TaskNode *task)
 {
-    struct SpriteNode *node = task->data;
+    SpriteNode *node = task->data;
 
     node->y += node->vy;
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, 14, 0);
@@ -57,9 +57,9 @@ void heal_popup_rise(struct TaskNode *task)
     }
 }
 
-static void heal_popup_rest(struct TaskNode *task)
+static void heal_popup_rest(TaskNode *task)
 {
-    struct SpriteNode *node = task->data;
+    SpriteNode *node = task->data;
 
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, 14, 0);
     gWorld->popupBusy = 1;
@@ -78,14 +78,14 @@ static void heal_popup_rest(struct TaskNode *task)
 }
 
 /* Task: waits until the bro has landed. */
-void hero_hurt_land(struct TaskNode *task)
+void hero_hurt_land(TaskNode *task)
 {
     if (!hero_hurt_fall(task->obj))
         hero_hurt_end(task);
 }
 
 /* Lets the bro fall for one frame. Returns 0 once he is on the ground. */
-bool hero_hurt_fall(struct Actor *obj)
+bool hero_hurt_fall(Actor *obj)
 {
     bool inAir;
 
@@ -113,9 +113,9 @@ bool hero_hurt_fall(struct Actor *obj)
 }
 
 /* Task: the bro stays down, and the scripts learn that he is out. */
-void hero_ko_lie(struct TaskNode *task)
+void hero_ko_lie(TaskNode *task)
 {
-    struct Actor *obj = task->obj;
+    Actor *obj = task->obj;
 
     if (obj->sprite->animDone)
     {
@@ -138,7 +138,7 @@ void hero_ko_lie(struct TaskNode *task)
 }
 
 /* Once the bro has hit the ground he collapses. */
-void hero_dropped_fall(struct Actor *obj)
+void hero_dropped_fall(Actor *obj)
 {
     u32 anim;
 
@@ -159,7 +159,7 @@ void hero_dropped_fall(struct Actor *obj)
 }
 
 /* The bro stays down. */
-static void hero_dropped_lie(struct Actor *obj)
+static void hero_dropped_lie(Actor *obj)
 {
     if (obj->sprite->animDone)
     {

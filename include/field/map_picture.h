@@ -3,6 +3,6 @@
 
 #include "global.h"
 
-struct MapPicture;
+class MapPicture;
 
 #endif /* GUARD_FIELD_MAP_PICTURE_H */

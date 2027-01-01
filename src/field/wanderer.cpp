@@ -11,13 +11,13 @@
 #include "struct/room.h"
 #include "struct/sprite.h"
 
-static void wanderer_run(struct Room *room, struct Enemy *enemy);
-static void wanderer_walk(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+static void wanderer_run(Room *room, Enemy *enemy);
+static void wanderer_walk(Room *room, Enemy *enemy, EnemySteps *steps);
 
 /* Goes off into a random free direction, for one of two times and at one of four speeds. */
-static void wanderer_pick_way(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void wanderer_pick_way(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    FieldObjWander *wander = &enemy->ai.params.wander;
     s16 distance = wander->length[rand_below(2, mt19937_next())];
     s16 speed = wander->speed[rand_below(4, mt19937_next())];
 
@@ -29,13 +29,13 @@ static void wanderer_pick_way(struct Room *room, struct Enemy *enemy, struct Ene
     steps->now = wanderer_walk;
 }
 
-void wanderer_start_2(struct Room *room, struct Enemy *enemy)
+void wanderer_start_2(Room *room, Enemy *enemy)
 {
     wanderer_start(room, enemy);
 }
 
 /* A character that wanders about. */
-void wanderer_start(struct Room *room, struct Enemy *enemy)
+void wanderer_start(Room *room, Enemy *enemy)
 {
     enemy_load_wander_raw(enemy);
     enemy->ai.state = wanderer_run;
@@ -43,14 +43,14 @@ void wanderer_start(struct Room *room, struct Enemy *enemy)
 }
 
 /* Runs the character's state. */
-static void wanderer_run(struct Room *room, struct Enemy *enemy)
+static void wanderer_run(Room *room, Enemy *enemy)
 {
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
 }
 
 /* Walks. At the end of the way it waits for one of four times and picks the next one; near the bros it only
  * walks on the spot. */
-static void wanderer_walk(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+static void wanderer_walk(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     u8 moving = enemy_move_step_4(enemy);
 

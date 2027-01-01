@@ -3,6 +3,6 @@
 
 #include "global.h"
 
-struct PauseMenu;
+class PauseMenu;
 
 #endif /* GUARD_MENU_PAUSE_MENU_INPUT_H */

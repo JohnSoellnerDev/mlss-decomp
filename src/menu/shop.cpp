@@ -83,10 +83,10 @@ struct ShopTexts
     u8 *texts[17];
 };
 
-extern struct ShopTexts *gCastleItemShopTexts[];
-extern struct ShopTexts *gCastleGearShopTexts[];
-extern struct ShopTexts *gFungitownItemShopTexts[];
-extern struct ShopTexts *gFungitownGearShopTexts[];
+extern ShopTexts *gCastleItemShopTexts[];
+extern ShopTexts *gCastleGearShopTexts[];
+extern ShopTexts *gFungitownItemShopTexts[];
+extern ShopTexts *gFungitownGearShopTexts[];
 extern u8 gPriceRateStache[];
 extern u8 gPriceRateStart[];
 extern s32 gPriceRateLimits[][5];
@@ -100,7 +100,7 @@ ShopDrawTask::ShopDrawTask(u8 prio, const char *tag) : Task(prio, tag) {}
 /* Opens the menu of a shop, for buying or selling. It changes the repeat of the keys until it is closed. */
 ShopMenu::ShopMenu(u32 prio, const char *tag, u32 buying, u32 shop, s32 neg) : Task(prio, tag)
 {
-    struct ShopDrawTask *subTask;
+    ShopDrawTask *subTask;
 
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
@@ -1059,7 +1059,7 @@ u8 ShopMenu::buy_input()
  * nobody). The hand carries it there. L and R show the stats of the other bro. */
 u8 ShopMenu::gear_input()
 {
-    struct Room *room = (struct Room *)parent;
+    Room *room = (Room *)parent;
     u8 *carried[2];
 
     carried[0] = gParty->pantsCount;
@@ -1208,7 +1208,7 @@ u8 ShopMenu::gear_input()
         }
         else if (pick & SHOP_CHOSEN)
         {
-            struct KeyRecord *input = keySettings;
+            KeyRecord *input = keySettings;
 
             if (input->pressed & B_BUTTON)
             {
@@ -1292,7 +1292,7 @@ u8 ShopMenu::gear_input()
         }
         else
         {
-            struct KeyRecord *input;
+            KeyRecord *input;
 
             if (keySettings->pressed & B_BUTTON)
             {
@@ -1400,7 +1400,7 @@ u8 ShopMenu::gear_input()
     }
     else
     {
-        struct KeyRecord *input = keySettings;
+        KeyRecord *input = keySettings;
 
         if (input->pressed & B_BUTTON)
         {
@@ -2024,13 +2024,12 @@ u16 *ShopMenu::draw(u16 *oam)
 
 void ShopMenu::texts_step()
 {
-    struct Room *room = (struct Room *)parent;
+    Room *room = (Room *)parent;
 
     if (redraw == SHOP_TEXTS_DRAW)
     {
-        struct ShopTexts *texts[4] = { gCastleItemShopTexts[gSys.lang], gCastleGearShopTexts[gSys.lang],
-                                       gFungitownItemShopTexts[gSys.lang],
-                                       gFungitownGearShopTexts[gSys.lang] };
+        ShopTexts *texts[4] = { gCastleItemShopTexts[gSys.lang], gCastleGearShopTexts[gSys.lang],
+                                gFungitownItemShopTexts[gSys.lang], gFungitownGearShopTexts[gSys.lang] };
 
         if (redrawStep != 1)
         {
@@ -2300,7 +2299,7 @@ void ShopMenu::texts_step()
 
                             if ((gearList & 0x7F) == GEAR_PANTS)
                             {
-                                const struct GearRow *row = &gPantsTable[entries[pick & 0x7F] & 0x7F];
+                                const GearRow *row = &gPantsTable[entries[pick & 0x7F] & 0x7F];
 
                                 if ((row->wearers >> statsBro) & 1)
                                     icon = row->stat2;
@@ -2312,8 +2311,8 @@ void ShopMenu::texts_step()
 
                             if (icon < GEAR_STAT_MAX_HP)
                             {
-                                const struct GearEffectText *tiles = gGearEffectTexts;
-                                const struct GearEffectText *tile = &tiles[icon];
+                                const GearEffectText *tiles = gGearEffectTexts;
+                                const GearEffectText *tile = &tiles[icon];
                                 u16 x = tile->icon ? 128 : 107;
 
                                 if (icon != icons[gearList & 0x7F])
@@ -2325,8 +2324,8 @@ void ShopMenu::texts_step()
 
                         if (ids[gearList & 0x7F] != GEAR_NONE && icons[gearList & 0x7F] < GEAR_STAT_MAX_HP)
                         {
-                            const struct GearEffectText *tiles = gGearEffectTexts;
-                            const struct GearEffectText *tile = &tiles[icons[gearList & 0x7F]];
+                            const GearEffectText *tiles = gGearEffectTexts;
+                            const GearEffectText *tile = &tiles[icons[gearList & 0x7F]];
                             u16 x = tile->icon ? 24 : 3;
 
                             draw_text(question, 26, x, 18, tile->names[gSys.lang][0], TEXT_ON_BOX);
@@ -2402,7 +2401,7 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
     u32 steps;
     s32 tier;
     s32 prevLimit;
-    struct BroStats *hero;
+    BroStats *hero;
 
     if (wearers == WEARERS_BOTH)
     {
@@ -2534,7 +2533,7 @@ void ShopMenu::sell_list_fill()
         }
         else if (itemCount <= entry && entry < itemCount + pantsCount && pantsCount != 0)
         {
-            const struct GearRow *pants = gPantsTable;
+            const GearRow *pants = gPantsTable;
 
             basePrices[entry] = pants[entries[entry]].price;
             prices[entry] = get_price(pants[entries[entry]].price, pants[entries[entry]].rateClass,
@@ -2542,7 +2541,7 @@ void ShopMenu::sell_list_fill()
         }
         else if (itemCount + pantsCount <= entry && entry < count && badgeCount != 0)
         {
-            const struct GearRow *badges = gBadgeTable;
+            const GearRow *badges = gBadgeTable;
 
             basePrices[entry] = badges[entries[entry]].price;
             prices[entry] =
@@ -2573,7 +2572,7 @@ bool ShopMenu::is_fading()
  * the menu */
 void ShopDrawTask::run()
 {
-    struct ShopMenu *menu = (struct ShopMenu *)parent;
+    ShopMenu *menu = (ShopMenu *)parent;
     u16 *oam = gSys.oamCur;
 
     if (menu->state > SHOP_INIT_SPRITES)

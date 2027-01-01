@@ -5,6 +5,7 @@
 #include "struct/task.h"
 #include "struct/vec.h"
 
+class MiniObj;
 struct Sprite;
 
 /* The next step of an object's script (MiniObj.state) */
@@ -89,8 +90,8 @@ class MiniObjBase
 {
 public:
     s32 kind;
-    struct MiniObj *prev; /* in its MiniObjList */
-    struct MiniObj *next;
+    MiniObj *prev; /* in its MiniObjList */
+    MiniObj *next;
 
     MiniObjBase(u32 value);
     virtual ~MiniObjBase();
@@ -101,13 +102,13 @@ public:
 class MiniObj : public MiniObjBase
 {
 public:
-    struct Sprite *sprite;
-    struct Sprite *shadow;
+    Sprite *sprite;
+    Sprite *shadow;
 
-    struct Vec3 pos;
-    struct Vec3 target; /* of the move, or the center of the circle */
-    struct Vec3 start;  /* where the move began, relative to the center for the circle */
-    s32 jumpY;          /* height offset, negative is up */
+    Vec3 pos;
+    Vec3 target; /* of the move, or the center of the circle */
+    Vec3 start;  /* where the move began, relative to the center for the circle */
+    s32 jumpY;   /* height offset, negative is up */
 
     u32 state;         /* enum MiniObjState */
     const s16 *script; /* what MiniObj::run_script runs, NULL: nothing */
@@ -137,12 +138,12 @@ public:
         return kind;
     }
 
-    struct MiniObj *get_prev()
+    MiniObj *get_prev()
     {
         return prev;
     }
 
-    struct MiniObj *get_next()
+    MiniObj *get_next()
     {
         return next;
     }
@@ -197,7 +198,7 @@ class MissMarks
 {
 public:
     u32 unused;
-    struct MiniObj *marks[2][3];
+    MiniObj *marks[2][3];
 
     MissMarks();
     ~MissMarks();
@@ -215,7 +216,7 @@ class Banner
 {
 public:
     u32 active;
-    struct MiniObj *parts[BANNER_PARTS];
+    MiniObj *parts[BANNER_PARTS];
 
     Banner();
     ~Banner();
@@ -231,7 +232,7 @@ public:
 class NumberLabel
 {
 public:
-    struct MiniObj *parts[4];
+    MiniObj *parts[4];
 
     NumberLabel();
     ~NumberLabel();
@@ -293,15 +294,15 @@ public:
 class MiniObjListBase
 {
 public:
-    struct MiniObj *head;
-    struct MiniObj *tail;
+    MiniObj *head;
+    MiniObj *tail;
     u32 count;
 
     MiniObjListBase();
     virtual ~MiniObjListBase();
-    void append(struct MiniObj *obj);
-    void unlink(struct MiniObj *node);
-    void remove(struct MiniObj *node);
+    void append(MiniObj *obj);
+    void unlink(MiniObj *node);
+    void remove(MiniObj *node);
     void clear();
 };
 

@@ -5,16 +5,16 @@
 
 #include "struct/task.h"
 struct BattleParams;
-struct Task;
+class Task;
 struct TaskNode;
 
-void battle_start_music(struct TaskNode *node);
+void battle_start_music(TaskNode *node);
 
 /* Runs a battle */
 class BattleTask : public Task
 {
 public:
-    BattleTask(u32 prio, const char *tag, struct BattleParams *params);
+    BattleTask(u32 prio, const char *tag, BattleParams *params);
     ~BattleTask();
     virtual void run();
 };

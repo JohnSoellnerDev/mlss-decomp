@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct FieldObj;
-struct Room;
+class FieldObj;
+class Room;
 
 #endif /* GUARD_FIELD_ROOM_CHANGE_H */

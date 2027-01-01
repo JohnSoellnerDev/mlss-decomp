@@ -37,17 +37,17 @@ extern const u32 gSoulBallTurns[];
 
 #define BALL_CIRCLE_Y 108
 
-static void soul_hand_spawn_right(struct Actor *obj, u16 attacks);
-static void soul_hand_spawn_left(struct Actor *obj, u16 attacks);
-static void soul_ball_spit(struct Actor *obj);
-static void soul_ball_end(struct Actor *obj);
-static void soul_ball_appear(struct Actor *obj);
+static void soul_hand_spawn_right(Actor *obj, u16 attacks);
+static void soul_hand_spawn_left(Actor *obj, u16 attacks);
+static void soul_ball_spit(Actor *obj);
+static void soul_ball_end(Actor *obj);
+static void soul_ball_appear(Actor *obj);
 
 /* The hands grow out of the arms that are left. When both attack, each takes one bro. */
-void soul_hands_appear(struct Actor *obj)
+void soul_hands_appear(Actor *obj)
 {
-    struct Actor *arm;
-    struct Actor *bro;
+    Actor *arm;
+    Actor *bro;
 
     if (obj->sprite->animDone)
     {
@@ -83,7 +83,7 @@ void soul_hands_appear(struct Actor *obj)
 
 /* When the time is up, the hand comes down: from now on it catches a bro who touches it, and the hammer
  * drives it away. */
-void soul_hand_strike(struct Actor *obj)
+void soul_hand_strike(Actor *obj)
 {
     obj->part->enemyState = 1;
 
@@ -110,9 +110,9 @@ void soul_hand_strike(struct Actor *obj)
 }
 
 /* Catches the bro; whoever he carries falls, too. */
-s32 soul_hand_on_touch(struct Actor *obj, struct Actor *partner, s32 face)
+s32 soul_hand_on_touch(Actor *obj, Actor *partner, s32 face)
 {
-    struct ActorPart *entry;
+    ActorPart *entry;
 
     if (obj->work[WORK_SOUL_HAND_BUSY] != 0)
         return -1;
@@ -134,7 +134,7 @@ s32 soul_hand_on_touch(struct Actor *obj, struct Actor *partner, s32 face)
 }
 
 /* Only the hammer itself counts, not the bro who holds it. */
-s32 soul_hand_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+s32 soul_hand_on_hammer(Actor *obj, Actor *partner, s32 face)
 {
     if (partner != partner->part->body.child)
         return CONTACT_HITS;
@@ -158,11 +158,11 @@ s32 soul_hand_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 }
 
 /* Spreads the pieces of the arm between the shoulder and the hand. */
-static void soul_arm_update(struct Actor *obj)
+static void soul_arm_update(Actor *obj)
 {
-    struct SpriteNode *handPos;
-    struct Actor *hand;
-    struct SpriteNode *node;
+    SpriteNode *handPos;
+    Actor *hand;
+    SpriteNode *node;
     s32 originX, originY, originZ;
     s32 deltaX, deltaY, deltaZ;
     s32 step;
@@ -187,9 +187,9 @@ static void soul_arm_update(struct Actor *obj)
 }
 
 /* An arm is a chain of points from the shoulder to the hand; it hits or rests */
-static void soul_arm_init(struct Actor *arm, struct Actor *obj, u16 attacks)
+static void soul_arm_init(Actor *arm, Actor *obj, u16 attacks)
 {
-    struct SpriteNode *tail;
+    SpriteNode *tail;
     s32 i;
 
     arm->noShadow = 1;
@@ -218,10 +218,10 @@ static void soul_arm_init(struct Actor *arm, struct Actor *obj, u16 attacks)
         obj->state = soul_hand_rest;
 }
 
-static void soul_hand_spawn_right(struct Actor *obj, u16 attacks)
+static void soul_hand_spawn_right(Actor *obj, u16 attacks)
 {
-    struct Actor *hand;
-    struct Actor *arm;
+    Actor *hand;
+    Actor *arm;
 
     hand = actor_spawn_child(obj, SPRITE_SOUL_RIGHT_HAND, NULL);
     sprite_set_action(
@@ -242,10 +242,10 @@ static void soul_hand_spawn_right(struct Actor *obj, u16 attacks)
     soul_arm_init(arm, obj, attacks);
 }
 
-static void soul_hand_spawn_left(struct Actor *obj, u16 attacks)
+static void soul_hand_spawn_left(Actor *obj, u16 attacks)
 {
-    struct Actor *hand;
-    struct Actor *arm;
+    Actor *hand;
+    Actor *arm;
 
     hand = actor_spawn_child(obj, SPRITE_SOUL_LEFT_HAND, NULL);
     sprite_set_action(
@@ -267,7 +267,7 @@ static void soul_hand_spawn_left(struct Actor *obj, u16 attacks)
 }
 
 /* The ball turns round one way or the other, depending on the bro's place. */
-void soul_ball_charge(struct Actor *obj)
+void soul_ball_charge(Actor *obj)
 {
     sprite_set_action(obj, HEART_CHARGES_BALL, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -280,9 +280,9 @@ void soul_ball_charge(struct Actor *obj)
     play_sound(SE_APPARITION, -1);
 }
 
-static void soul_ball_spit(struct Actor *obj)
+static void soul_ball_spit(Actor *obj)
 {
-    struct Actor *ball;
+    Actor *ball;
 
     if (obj->sprite->animDone)
     {
@@ -302,7 +302,7 @@ static void soul_ball_spit(struct Actor *obj)
     }
 }
 
-static void soul_ball_end(struct Actor *obj)
+static void soul_ball_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -311,7 +311,7 @@ static void soul_ball_end(struct Actor *obj)
     }
 }
 
-static void soul_ball_appear(struct Actor *obj)
+static void soul_ball_appear(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -322,7 +322,7 @@ static void soul_ball_appear(struct Actor *obj)
 }
 
 /* Turns round until it faces the left, and flies past the bros again. */
-static void soul_ball_circle(struct Actor *obj)
+static void soul_ball_circle(Actor *obj)
 {
     if (obj->sprite->endMode == ANIM_HOLD_LAST)
     {
@@ -348,7 +348,7 @@ static void soul_ball_circle(struct Actor *obj)
     }
 }
 
-void soul_ball_fly(struct Actor *obj)
+void soul_ball_fly(Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -357,7 +357,7 @@ void soul_ball_fly(struct Actor *obj)
     }
 }
 
-static void soul_ball_fly_back(struct Actor *obj)
+static void soul_ball_fly_back(Actor *obj)
 {
     if (obj->sprite->endMode == ANIM_HOLD_LAST)
     {
@@ -377,7 +377,7 @@ static void soul_ball_fly_back(struct Actor *obj)
 }
 
 /* The ball flies back, faster with every hit. At the last one it bursts. */
-s32 soul_ball_on_hammer(struct Actor *obj, struct Actor *bro, s32 face)
+s32 soul_ball_on_hammer(Actor *obj, Actor *bro, s32 face)
 {
     if (bro != bro->part->body.child)
         return CONTACT_HITS;

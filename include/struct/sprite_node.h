@@ -3,11 +3,13 @@
 
 #include "global.h"
 
+struct Sprite;
+
 /* A point of a draw chain (struct DrawNode): one of the world's 0x1C-byte nodes (World.nodePool),
  * taken by sprite_node_alloc and given back by sprite_node_release. */
 struct SpriteNode
 {
-    struct SpriteNode *next;
+    SpriteNode *next;
     s32 x; /* 8.8 fixed point */
     s32 y;
     s32 z; /* height */
@@ -28,11 +30,11 @@ struct SpriteNode
  * whose sprite is gone go back on the free list. */
 struct DrawNode
 {
-    struct DrawNode *next;
+    DrawNode *next;
 
-    struct Sprite *sprite;
-    struct SpriteNode *chain; /* the first point is mostly the owner itself */
-    u8 layer    : 5;          /* nonzero: drawn on an OAM layer of its own (set from gWorld->affineNext,
+    Sprite *sprite;
+    SpriteNode *chain; /* the first point is mostly the owner itself */
+    u8 layer    : 5;   /* nonzero: drawn on an OAM layer of its own (set from gWorld->affineNext,
                       * then the layer it got each frame); 0: drawn on the shared rows */
     u8 noShadow : 1;
     u8 rest     : 2;

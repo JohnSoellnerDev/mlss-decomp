@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct FieldObj;
+class FieldObj;
 struct KeyRecord;
-struct Room;
+class Room;
 
 #endif /* GUARD_FIELD_BROS_BROS_WALK_H */

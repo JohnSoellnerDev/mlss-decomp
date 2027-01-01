@@ -61,9 +61,9 @@ enum RookieEffect
 #define FIRE_DIRECTION 0x4000
 
 /* Throws the hammer in an arc at the hero's place, aimed from yOfs and hOfs beside it. */
-static void hammer_launch(struct Actor *obj, s32 yOfs, s32 hOfs)
+static void hammer_launch(Actor *obj, s32 yOfs, s32 hOfs)
 {
-    struct ActorPart *target;
+    ActorPart *target;
 
     obj->ground = obj->target->part->homeZ;
     target = obj->target->part;
@@ -72,41 +72,41 @@ static void hammer_launch(struct Actor *obj, s32 yOfs, s32 hOfs)
                                 72 * ONE_PIXEL, obj->work[HAMMER_GRAVITY], 0x100, NULL);
 }
 
-static void rookie_jump_fire_fall(struct Actor *obj);
-static void rookie_fire_start(struct Actor *obj);
-static void rookie_fire_open_mouth(struct Actor *obj);
-static void rookie_fire_inhale(struct Actor *obj);
-static void rookie_fire_aim(struct Actor *obj);
-static void rookie_fire_breathe(struct Actor *obj);
-static void rookie_fire_end(struct Actor *obj);
-static void rookie_jump_fire_start(struct Actor *obj);
-static void rookie_jump_fire_open_mouth(struct Actor *obj);
-static void rookie_jump_fire_inhale(struct Actor *obj);
-static void rookie_jump_fire_jump(struct Actor *obj);
-static void rookie_hammer_start(struct Actor *obj);
-static void rookie_hammer_take_out(struct Actor *obj);
-static void rookie_hammer_swing(struct Actor *obj);
-static void rookie_jump_hammer_start(struct Actor *obj);
-static void rookie_jump_hammer_crouch(struct Actor *obj);
-static void rookie_jump_hammer_jump(struct Actor *obj);
-static s32 trail_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void trail_hammer_deflected(struct Actor *obj);
-static void rookie_hammer_end(struct Actor *obj);
-static void trail_hammer_launch(struct Actor *obj);
-static void trail_hammer_spawn_next(struct Actor *obj);
-static void trail_hammer_fly(struct Actor *obj);
-static void rookie_jump_hammer_throw(struct Actor *obj);
-static void rookie_jump_hammer_fall(struct Actor *obj);
-static void ghost_hammer_launch(struct Actor *obj);
-static void ghost_hammer_fly(struct Actor *obj);
-static s32 ghost_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void ghost_hammer_deflected(struct Actor *obj);
-static void afterimage_task(struct TaskNode *task);
-static void rookie_breathe_fire(struct Actor *obj);
-static void rookie_fire_fly(struct Actor *obj);
+static void rookie_jump_fire_fall(Actor *obj);
+static void rookie_fire_start(Actor *obj);
+static void rookie_fire_open_mouth(Actor *obj);
+static void rookie_fire_inhale(Actor *obj);
+static void rookie_fire_aim(Actor *obj);
+static void rookie_fire_breathe(Actor *obj);
+static void rookie_fire_end(Actor *obj);
+static void rookie_jump_fire_start(Actor *obj);
+static void rookie_jump_fire_open_mouth(Actor *obj);
+static void rookie_jump_fire_inhale(Actor *obj);
+static void rookie_jump_fire_jump(Actor *obj);
+static void rookie_hammer_start(Actor *obj);
+static void rookie_hammer_take_out(Actor *obj);
+static void rookie_hammer_swing(Actor *obj);
+static void rookie_jump_hammer_start(Actor *obj);
+static void rookie_jump_hammer_crouch(Actor *obj);
+static void rookie_jump_hammer_jump(Actor *obj);
+static s32 trail_hammer_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void trail_hammer_deflected(Actor *obj);
+static void rookie_hammer_end(Actor *obj);
+static void trail_hammer_launch(Actor *obj);
+static void trail_hammer_spawn_next(Actor *obj);
+static void trail_hammer_fly(Actor *obj);
+static void rookie_jump_hammer_throw(Actor *obj);
+static void rookie_jump_hammer_fall(Actor *obj);
+static void ghost_hammer_launch(Actor *obj);
+static void ghost_hammer_fly(Actor *obj);
+static s32 ghost_hammer_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void ghost_hammer_deflected(Actor *obj);
+static void afterimage_task(TaskNode *task);
+static void rookie_breathe_fire(Actor *obj);
+static void rookie_fire_fly(Actor *obj);
 
 /* An unused shot that gets faster until it leaves the screen. */
-void unused_shot_fly(struct Actor *obj)
+void unused_shot_fly(Actor *obj)
 {
     s32 screen[3];
 
@@ -127,7 +127,7 @@ void unused_shot_fly(struct Actor *obj)
 }
 
 /* At the top of the jump. */
-static void rookie_jump_fire_breathe(struct Actor *obj)
+static void rookie_jump_fire_breathe(Actor *obj)
 {
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
@@ -148,7 +148,7 @@ static void rookie_jump_fire_breathe(struct Actor *obj)
     }
 }
 
-static void rookie_jump_fire_fall(struct Actor *obj)
+static void rookie_jump_fire_fall(Actor *obj)
 {
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
@@ -166,9 +166,9 @@ static void rookie_jump_fire_fall(struct Actor *obj)
     }
 }
 
-static void rookie_hammer_throw(struct Actor *obj)
+static void rookie_hammer_throw(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -212,7 +212,7 @@ static void rookie_hammer_throw(struct Actor *obj)
 }
 
 /* Not used: one of the four attacks. */
-u32 rookie_random(struct Actor *obj)
+u32 rookie_random(Actor *obj)
 {
     u32 choice = rand_below(4, mt19937_next());
 
@@ -237,19 +237,19 @@ u32 rookie_random(struct Actor *obj)
     return 1;
 }
 
-u32 rookie_fire(struct Actor *obj)
+u32 rookie_fire(Actor *obj)
 {
     obj->state = rookie_fire_start;
     return 1;
 }
 
-static void rookie_fire_start(struct Actor *obj)
+static void rookie_fire_start(Actor *obj)
 {
     if (!is_unpacking())
         obj->state = rookie_fire_open_mouth;
 }
 
-static void rookie_fire_open_mouth(struct Actor *obj)
+static void rookie_fire_open_mouth(Actor *obj)
 {
     sprite_set_action(obj, ROOKIE_FIRE_STARTS, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -257,7 +257,7 @@ static void rookie_fire_open_mouth(struct Actor *obj)
     obj->state = rookie_fire_inhale;
 }
 
-static void rookie_fire_inhale(struct Actor *obj)
+static void rookie_fire_inhale(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -271,7 +271,7 @@ static void rookie_fire_inhale(struct Actor *obj)
     }
 }
 
-static void rookie_fire_aim(struct Actor *obj)
+static void rookie_fire_aim(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -282,7 +282,7 @@ static void rookie_fire_aim(struct Actor *obj)
     }
 }
 
-static void rookie_fire_breathe(struct Actor *obj)
+static void rookie_fire_breathe(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -295,7 +295,7 @@ static void rookie_fire_breathe(struct Actor *obj)
     }
 }
 
-static void rookie_fire_end(struct Actor *obj)
+static void rookie_fire_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -304,19 +304,19 @@ static void rookie_fire_end(struct Actor *obj)
     }
 }
 
-u32 rookie_jump_fire(struct Actor *obj)
+u32 rookie_jump_fire(Actor *obj)
 {
     obj->state = rookie_jump_fire_start;
     return 1;
 }
 
-static void rookie_jump_fire_start(struct Actor *obj)
+static void rookie_jump_fire_start(Actor *obj)
 {
     if (!is_unpacking())
         obj->state = rookie_jump_fire_open_mouth;
 }
 
-static void rookie_jump_fire_open_mouth(struct Actor *obj)
+static void rookie_jump_fire_open_mouth(Actor *obj)
 {
     sprite_set_action(obj, ROOKIE_FIRE_STARTS, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -324,7 +324,7 @@ static void rookie_jump_fire_open_mouth(struct Actor *obj)
     obj->state = rookie_jump_fire_inhale;
 }
 
-static void rookie_jump_fire_inhale(struct Actor *obj)
+static void rookie_jump_fire_inhale(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -339,7 +339,7 @@ static void rookie_jump_fire_inhale(struct Actor *obj)
     }
 }
 
-static void rookie_jump_fire_jump(struct Actor *obj)
+static void rookie_jump_fire_jump(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -353,19 +353,19 @@ static void rookie_jump_fire_jump(struct Actor *obj)
 }
 
 /* The argument: the gravity of the hammer. */
-u32 rookie_hammer(struct Actor *obj)
+u32 rookie_hammer(Actor *obj)
 {
     obj->state = rookie_hammer_start;
     return 1;
 }
 
-static void rookie_hammer_start(struct Actor *obj)
+static void rookie_hammer_start(Actor *obj)
 {
     if (!is_unpacking())
         obj->state = rookie_hammer_take_out;
 }
 
-static void rookie_hammer_take_out(struct Actor *obj)
+static void rookie_hammer_take_out(Actor *obj)
 {
     sprite_set_action(obj, ROOKIE_RAISES_HAMMER, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -373,7 +373,7 @@ static void rookie_hammer_take_out(struct Actor *obj)
     obj->state = rookie_hammer_swing;
 }
 
-static void rookie_hammer_swing(struct Actor *obj)
+static void rookie_hammer_swing(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -387,19 +387,19 @@ static void rookie_hammer_swing(struct Actor *obj)
 }
 
 /* The argument: the gravity of the hammer. */
-u32 rookie_jump_hammer(struct Actor *obj)
+u32 rookie_jump_hammer(Actor *obj)
 {
     obj->state = rookie_jump_hammer_start;
     return 1;
 }
 
-static void rookie_jump_hammer_start(struct Actor *obj)
+static void rookie_jump_hammer_start(Actor *obj)
 {
     if (!is_unpacking())
         obj->state = rookie_jump_hammer_crouch;
 }
 
-static void rookie_jump_hammer_crouch(struct Actor *obj)
+static void rookie_jump_hammer_crouch(Actor *obj)
 {
     sprite_set_action(obj, ROOKIE_RAISES_HAMMER, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -407,7 +407,7 @@ static void rookie_jump_hammer_crouch(struct Actor *obj)
     obj->state = rookie_jump_hammer_jump;
 }
 
-static void rookie_jump_hammer_jump(struct Actor *obj)
+static void rookie_jump_hammer_jump(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -422,7 +422,7 @@ static void rookie_jump_hammer_jump(struct Actor *obj)
     }
 }
 
-static s32 trail_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 trail_hammer_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = hammer_contact_check(obj, partner, face);
 
@@ -441,7 +441,7 @@ static s32 trail_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, 
     return contact;
 }
 
-static void trail_hammer_deflected(struct Actor *obj)
+static void trail_hammer_deflected(Actor *obj)
 {
     /* A shot that a hammer knocked back falls until it is off the screen. */
     s32 x;
@@ -460,7 +460,7 @@ static void trail_hammer_deflected(struct Actor *obj)
         actor_release(obj);
 }
 
-static void rookie_hammer_end(struct Actor *obj)
+static void rookie_hammer_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -469,16 +469,16 @@ static void rookie_hammer_end(struct Actor *obj)
     }
 }
 
-static void trail_hammer_launch(struct Actor *obj)
+static void trail_hammer_launch(Actor *obj)
 {
     hammer_launch(obj, 3, -8);
     obj->state = trail_hammer_spawn_next;
 }
 
 /* Two frames behind each hammer flies the next copy, which cannot hurt. */
-static void trail_hammer_spawn_next(struct Actor *obj)
+static void trail_hammer_spawn_next(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     obj->dx = obj->dx * 0x100 / 256;
     obj->dy = obj->dy * 0x100 / 256;
@@ -529,7 +529,7 @@ static void trail_hammer_spawn_next(struct Actor *obj)
 }
 
 /* The timer runs only after the hammer in front was hit back; then this one follows. */
-static void trail_hammer_fly(struct Actor *obj)
+static void trail_hammer_fly(Actor *obj)
 {
     obj->dx = obj->dx * 0x100 / 256;
     obj->dy = obj->dy * 0x100 / 256;
@@ -570,9 +570,9 @@ static void trail_hammer_fly(struct Actor *obj)
     actor_release(obj);
 }
 
-static void rookie_jump_hammer_throw(struct Actor *obj)
+static void rookie_jump_hammer_throw(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
@@ -619,7 +619,7 @@ static void rookie_jump_hammer_throw(struct Actor *obj)
     obj->state = rookie_jump_hammer_fall;
 }
 
-static void rookie_jump_hammer_fall(struct Actor *obj)
+static void rookie_jump_hammer_fall(Actor *obj)
 {
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
@@ -640,13 +640,13 @@ static void rookie_jump_hammer_fall(struct Actor *obj)
     actor_end_attack(obj);
 }
 
-static void ghost_hammer_launch(struct Actor *obj)
+static void ghost_hammer_launch(Actor *obj)
 {
     hammer_launch(obj, -1, -8);
     obj->state = ghost_hammer_fly;
 }
 
-static void ghost_hammer_fly(struct Actor *obj)
+static void ghost_hammer_fly(Actor *obj)
 {
     obj->dx = obj->dx * 0x100 / 256;
     obj->dy = obj->dy * 0x100 / 256;
@@ -664,8 +664,8 @@ static void ghost_hammer_fly(struct Actor *obj)
     {
         obj->timer = 2;
 
-        struct Sprite *ghost = sprite_new(0, SPRITE_HAMMER_AFTERIMAGE, 1, -1, -1, -1, -1);
-        struct TaskNode *task;
+        Sprite *ghost = sprite_new(0, SPRITE_HAMMER_AFTERIMAGE, 1, -1, -1, -1, -1);
+        TaskNode *task;
         sprite_set_anim(ghost, 0, -1, NULL, 0);
         sprite_turn_on(ghost);
         sprite_set_anim(ghost, 0, obj->sprite->frame, NULL, 0);
@@ -692,7 +692,7 @@ static void ghost_hammer_fly(struct Actor *obj)
     actor_release(obj);
 }
 
-static s32 ghost_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 ghost_hammer_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = hammer_contact_check(obj, partner, face);
 
@@ -708,7 +708,7 @@ static s32 ghost_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, 
     return contact;
 }
 
-static void ghost_hammer_deflected(struct Actor *obj)
+static void ghost_hammer_deflected(Actor *obj)
 {
     s32 screenX;
     s32 screenY;
@@ -730,8 +730,8 @@ static void ghost_hammer_deflected(struct Actor *obj)
     {
         obj->timer = 2;
 
-        struct Sprite *ghost = sprite_new(0, SPRITE_HAMMER_AFTERIMAGE, 1, -1, -1, -1, -1);
-        struct TaskNode *task;
+        Sprite *ghost = sprite_new(0, SPRITE_HAMMER_AFTERIMAGE, 1, -1, -1, -1, -1);
+        TaskNode *task;
         sprite_set_anim(ghost, 0, -1, NULL, 0);
         sprite_turn_on(ghost);
         sprite_set_anim(ghost, 0, obj->sprite->frame, NULL, 0);
@@ -755,7 +755,7 @@ static void ghost_hammer_deflected(struct Actor *obj)
     }
 }
 
-static void afterimage_task(struct TaskNode *task)
+static void afterimage_task(TaskNode *task)
 {
     if (++task->timer > 9)
     {
@@ -765,16 +765,16 @@ static void afterimage_task(struct TaskNode *task)
 }
 
 /* A ball of fire and one more actor for the puffs behind it. */
-static void rookie_breathe_fire(struct Actor *obj)
+static void rookie_breathe_fire(Actor *obj)
 {
     s32 x = obj->pos.x / ONE_PIXEL - 20;
     s32 y = obj->pos.y / ONE_PIXEL + 1;
     s32 h = obj->pos.z / ONE_PIXEL + 16;
-    struct Actor *target = obj->target;
-    struct Actor *trail;
-    struct ActorPart *targetPart;
+    Actor *target = obj->target;
+    Actor *trail;
+    ActorPart *targetPart;
     s32 dist;
-    struct Actor *child = actor_spawn(obj->part, SPRITE_ROOKIE_FIRE, x, y, h, 1, 1);
+    Actor *child = actor_spawn(obj->part, SPRITE_ROOKIE_FIRE, x, y, h, 1, 1);
 
     child->child = obj->child;
     obj->child = child;
@@ -813,12 +813,12 @@ static void rookie_breathe_fire(struct Actor *obj)
     child->state = rookie_fire_fly;
 }
 
-static void rookie_fire_fly(struct Actor *obj)
+static void rookie_fire_fly(Actor *obj)
 {
-    struct Actor *child;
-    struct SpriteNode *node;
-    struct SpriteNode *tail;
-    struct SpriteNode *head;
+    Actor *child;
+    SpriteNode *node;
+    SpriteNode *tail;
+    SpriteNode *head;
     s32 screenX;
     s32 screenY;
     s32 screenH;

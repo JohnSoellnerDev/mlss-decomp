@@ -17,7 +17,7 @@ enum CounterEffect
 class CartCounter
 {
 public:
-    struct Sprite *digits[3]; /* hundreds, tens and ones */
+    Sprite *digits[3]; /* hundreds, tens and ones */
     u8 fillerC[8];
     s32 x; /* 24.8 (nothing reads it) */
     s32 y;
@@ -65,7 +65,7 @@ class CartTitle
 public:
     s16 timer; /* frames it has held */
     u8 filler02[2];
-    struct Sprite *sprite;
+    Sprite *sprite;
     s16 state; /* enum CartTitleState */
     u8 filler0A[2];
 

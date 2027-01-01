@@ -5,6 +5,6 @@
 
 struct Actor;
 
-s32 dry_bones_toss_head(struct Actor *obj);
+s32 dry_bones_toss_head(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_DRY_BONES_H */

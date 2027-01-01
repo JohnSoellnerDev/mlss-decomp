@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct BattleScript;
+class BattleScript;
 struct BattleThread;
 
 struct ScriptThread;

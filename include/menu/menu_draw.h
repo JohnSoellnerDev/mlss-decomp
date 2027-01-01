@@ -62,7 +62,7 @@ enum MenuTextColor
 };
 
 u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width, s32 palette, s32 spacing);
-u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width);
+u8 draw_number_attrs(u8 flags, s32 value, OamAttrs *oam, u16 x, u16 y, u16 width);
 u16 *draw_coins_and_time(u16 *oam, u8 hours, u8 minutes, u16 value);
 u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active);
 u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst);

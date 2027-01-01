@@ -17,8 +17,10 @@ struct CartLines
     u16 wavePhase;
 };
 
+struct CartSpawn;
 struct Sprite;
-struct TileRing;
+struct Surface;
+class TileRing;
 
 /* What a CartObj is: the kind of its CartSpawn. */
 enum CartObjKind
@@ -135,10 +137,10 @@ enum CartHeroState
 class CartObj
 {
 public:
-    struct Sprite *sprite;
+    Sprite *sprite;
 
-    struct Vec2 pos;
-    struct Vec2 prev;
+    Vec2 pos;
+    Vec2 prev;
 
     /* Each with its bytes: [0] the fraction, [1] the whole pixels. */
     union
@@ -181,11 +183,11 @@ public:
     u8 flags; /* CART_OBJ_NEAR_SCREEN */
     u8 filler2F;
 
-    CartObj(const struct CartSpawn *spawn);
+    CartObj(const CartSpawn *spawn);
     CartObj();
     virtual ~CartObj();
-    virtual u32 update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg) = 0;
-    virtual void place_sprite(struct Vec2 *cam);
+    virtual u32 update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg) = 0;
+    virtual void place_sprite(Vec2 *cam);
     virtual void move_by_speed(s32 extraY);
     virtual void update_speed();
     virtual void show_sprite();
@@ -225,8 +227,8 @@ public:
 
     void free_sprite();
     void set_anim(s16 kind);
-    struct Sprite *get_sprite();
-    void set_pos(struct Vec2 *pos);
+    Sprite *get_sprite();
+    void set_pos(Vec2 *pos);
 };
 
 #define CART_LIGHT_FULL_SCALE 0x10000
@@ -244,10 +246,10 @@ enum CartLightFlags
 class CartLight
 {
 public:
-    u16 *rows;          /* REG_WIN0H for each scanline */
-    struct Vec2 scroll; /* minus the centre */
-    struct Vec2 offset; /* the centre, from the hero */
-    s16 wobbleX;        /* added to the offset each frame of the wobble */
+    u16 *rows;   /* REG_WIN0H for each scanline */
+    Vec2 scroll; /* minus the centre */
+    Vec2 offset; /* the centre, from the hero */
+    s16 wobbleX; /* added to the offset each frame of the wobble */
     u8 filler16[2];
     s16 wobbleY;
     u8 filler1A[2];
@@ -258,7 +260,7 @@ public:
     s16 unused;
     u8 filler26[2];
 
-    struct Sprite *sprite;
+    Sprite *sprite;
     s16 flags; /* enum CartLightFlags */
     u8 filler2E[2];
 
@@ -272,11 +274,11 @@ public:
     ~CartLight();
     void move_by_keys();
     void update(u32 unused);
-    void follow_mario(struct Vec2 *mario);
-    void build_rows(struct Vec2 *mario);
-    struct Vec2 *get_offset();
-    void set(struct Vec2 *centre, struct Vec2 *mario, s32 radius);
-    u32 hits(struct Vec2 *point, struct Vec2 *mario);
+    void follow_mario(Vec2 *mario);
+    void build_rows(Vec2 *mario);
+    Vec2 *get_offset();
+    void set(Vec2 *centre, Vec2 *mario, s32 radius);
+    u32 hits(Vec2 *point, Vec2 *mario);
     void start_wobble(s32 speedY);
     void turn_on();
     void turn_off();
@@ -310,10 +312,10 @@ struct CartSpawn
 struct CartLevel
 {
     const void *marioMap; /* packed map of BG1, and its surface table (not used) */
-    struct Surface *marioSurfaces;
+    Surface *marioSurfaces;
     const void *luigiMap; /* BG3 */
-    struct Surface *luigiSurfaces;
-    struct CartSpawn *spawns;
+    Surface *luigiSurfaces;
+    CartSpawn *spawns;
 
     const void *mapBack; /* BG0 */
     u16 width;           /* 256 px units */
@@ -323,8 +325,8 @@ struct CartLevel
     u8 filler1E[0x2];
 };
 
-struct CartStep;
+class CartStep;
 
-extern struct CartLines *gCartLines;
+extern CartLines *gCartLines;
 
 #endif /* GUARD_STRUCT_CART_OBJ_H */

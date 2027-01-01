@@ -55,24 +55,24 @@ enum SandFistHitbox
     HITBOX_SAND_FIST_SINKS = 0x151D
 };
 
-static void oucher_glass_drop_release(struct Actor *obj);
-static void oucher_glass_drop_start(struct Actor *obj);
-static void glass_fist_rise(struct Actor *obj);
-static void oucher_glass_fist_start(struct Actor *obj);
-static void oucher_glass_fist_raise(struct Actor *obj);
-static void oucher_glass_drop_wait(struct Actor *obj);
-static void oucher_glass_fist_wait(struct Actor *obj);
-static void glass_drop_fall(struct Actor *obj);
-static s32 glass_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void glass_drop_burst(struct Actor *obj);
-static void glass_fist_grow(struct Actor *obj);
-static void glass_fist_full(struct Actor *obj);
-static void glass_fist_end(struct Actor *obj);
-static s32 glass_fist_jumped_high(struct Actor *obj, struct Actor *other, s32 face);
-static s32 glass_fist_jumped_middle(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 glass_fist_jumped_low(struct Actor *obj, struct Actor *partner, s32 face);
+static void oucher_glass_drop_release(Actor *obj);
+static void oucher_glass_drop_start(Actor *obj);
+static void glass_fist_rise(Actor *obj);
+static void oucher_glass_fist_start(Actor *obj);
+static void oucher_glass_fist_raise(Actor *obj);
+static void oucher_glass_drop_wait(Actor *obj);
+static void oucher_glass_fist_wait(Actor *obj);
+static void glass_drop_fall(Actor *obj);
+static s32 glass_drop_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void glass_drop_burst(Actor *obj);
+static void glass_fist_grow(Actor *obj);
+static void glass_fist_full(Actor *obj);
+static void glass_fist_end(Actor *obj);
+static s32 glass_fist_jumped_high(Actor *obj, Actor *other, s32 face);
+static s32 glass_fist_jumped_middle(Actor *obj, Actor *partner, s32 face);
+static s32 glass_fist_jumped_low(Actor *obj, Actor *partner, s32 face);
 
-static void oucher_glass_drop_raise(struct Actor *obj)
+static void oucher_glass_drop_raise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -89,9 +89,9 @@ static void oucher_glass_drop_raise(struct Actor *obj)
     }
 }
 
-static void oucher_glass_drop_release(struct Actor *obj)
+static void oucher_glass_drop_release(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (--obj->timer > 0)
         return;
@@ -122,13 +122,13 @@ static void oucher_glass_drop_release(struct Actor *obj)
     obj->state = oucher_glass_drop_wait;
 }
 
-s32 oucher_glass_drop(struct Actor *obj)
+s32 oucher_glass_drop(Actor *obj)
 {
     obj->state = oucher_glass_drop_start;
     return 1;
 }
 
-static void oucher_glass_drop_start(struct Actor *obj)
+static void oucher_glass_drop_start(Actor *obj)
 {
     if (!is_unpacking())
     {
@@ -137,9 +137,9 @@ static void oucher_glass_drop_start(struct Actor *obj)
     }
 }
 
-static void oucher_glass_fist_release(struct Actor *obj)
+static void oucher_glass_fist_release(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (--obj->timer > 0)
         return;
@@ -165,7 +165,7 @@ static void oucher_glass_fist_release(struct Actor *obj)
     obj->state = oucher_glass_fist_wait;
 }
 
-static void glass_fist_rise(struct Actor *obj)
+static void glass_fist_rise(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -179,13 +179,13 @@ static void glass_fist_rise(struct Actor *obj)
     }
 }
 
-s32 oucher_glass_fist(struct Actor *obj)
+s32 oucher_glass_fist(Actor *obj)
 {
     obj->state = oucher_glass_fist_start;
     return 1;
 }
 
-static void oucher_glass_fist_start(struct Actor *obj)
+static void oucher_glass_fist_start(Actor *obj)
 {
     if (!is_unpacking())
     {
@@ -194,7 +194,7 @@ static void oucher_glass_fist_start(struct Actor *obj)
     }
 }
 
-static void oucher_glass_fist_raise(struct Actor *obj)
+static void oucher_glass_fist_raise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -208,7 +208,7 @@ static void oucher_glass_fist_raise(struct Actor *obj)
     }
 }
 
-static void oucher_glass_drop_wait(struct Actor *obj)
+static void oucher_glass_drop_wait(Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -217,7 +217,7 @@ static void oucher_glass_drop_wait(struct Actor *obj)
     }
 }
 
-static void oucher_glass_fist_wait(struct Actor *obj)
+static void oucher_glass_fist_wait(Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -227,7 +227,7 @@ static void oucher_glass_fist_wait(struct Actor *obj)
 }
 
 /* The path is a parabola in x. */
-static void glass_drop_fall(struct Actor *obj)
+static void glass_drop_fall(Actor *obj)
 {
     s32 dxPx;
     s32 drop;
@@ -246,7 +246,7 @@ static void glass_drop_fall(struct Actor *obj)
     }
 }
 
-static s32 glass_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 glass_drop_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = hammer_contact_check(obj, partner, face);
 
@@ -257,7 +257,7 @@ static s32 glass_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s3
     return CONTACT_PARRIED;
 }
 
-static void glass_drop_burst(struct Actor *obj)
+static void glass_drop_burst(Actor *obj)
 {
     play_sound(SE_SHOT_BURST, -1);
     effect_spawn_at(EFFECT_SAND_BALL_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -265,7 +265,7 @@ static void glass_drop_burst(struct Actor *obj)
     actor_release(obj);
 }
 
-static void glass_fist_grow(struct Actor *obj)
+static void glass_fist_grow(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -276,7 +276,7 @@ static void glass_fist_grow(struct Actor *obj)
     }
 }
 
-static void glass_fist_full(struct Actor *obj)
+static void glass_fist_full(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -287,18 +287,18 @@ static void glass_fist_full(struct Actor *obj)
     }
 }
 
-static void glass_fist_end(struct Actor *obj)
+static void glass_fist_end(Actor *obj)
 {
     if (obj->sprite->animDone)
         actor_release(obj);
 }
 
-static s32 glass_fist_jumped_high(struct Actor *obj, struct Actor *other, s32 face)
+static s32 glass_fist_jumped_high(Actor *obj, Actor *other, s32 face)
 {
     return jump_contact_check(obj, other, face);
 }
 
-static s32 glass_fist_jumped_middle(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 glass_fist_jumped_middle(Actor *obj, Actor *partner, s32 face)
 {
     s32 result = jump_contact_check(obj, partner, face);
 
@@ -311,7 +311,7 @@ static s32 glass_fist_jumped_middle(struct Actor *obj, struct Actor *partner, s3
     return result;
 }
 
-static s32 glass_fist_jumped_low(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 glass_fist_jumped_low(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = jump_contact_check(obj, partner, face);
 

@@ -53,21 +53,21 @@ extern const s16 gKissPathSpeeds[];
 extern s32 gKissPathX;
 extern s32 gKissPathY;
 
-static void kiss_start(struct Actor *obj);
-static void starkiss_kiss_start(struct Actor *obj);
-static void starkiss_kiss_walk(struct Actor *obj);
-static void starkiss_kiss_show_hero(struct Actor *obj);
-static void starkiss_kiss_pucker(struct Actor *obj);
-static void starkiss_kiss_end(struct Actor *obj);
-static s32 kiss_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static void kiss_burst_on_hero(struct Actor *obj);
-static s32 kiss_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
-static void kiss_burst(struct Actor *obj);
-static void kiss_fly(struct Actor *obj);
+static void kiss_start(Actor *obj);
+static void starkiss_kiss_start(Actor *obj);
+static void starkiss_kiss_walk(Actor *obj);
+static void starkiss_kiss_show_hero(Actor *obj);
+static void starkiss_kiss_pucker(Actor *obj);
+static void starkiss_kiss_end(Actor *obj);
+static s32 kiss_touch(Actor *obj, Actor *partner, s32 face);
+static void kiss_burst_on_hero(Actor *obj);
+static s32 kiss_hit_by_jump(Actor *obj, Actor *partner, s32 face);
+static void kiss_burst(Actor *obj);
+static void kiss_fly(Actor *obj);
 
-static void starkiss_kiss_blow(struct Actor *obj)
+static void starkiss_kiss_blow(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -101,7 +101,7 @@ static void starkiss_kiss_blow(struct Actor *obj)
 }
 
 /* From the Starkiss through four points around the hero. */
-static void kiss_start(struct Actor *obj)
+static void kiss_start(Actor *obj)
 {
     s32 i;
 
@@ -121,7 +121,7 @@ static void kiss_start(struct Actor *obj)
     obj->state = kiss_fly;
 }
 
-u32 starkiss_kiss(struct Actor *obj)
+u32 starkiss_kiss(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[CURVE_HERO] = PARTY_MARIO;
@@ -134,7 +134,7 @@ u32 starkiss_kiss(struct Actor *obj)
     return 1;
 }
 
-static void starkiss_kiss_start(struct Actor *obj)
+static void starkiss_kiss_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -145,7 +145,7 @@ static void starkiss_kiss_start(struct Actor *obj)
     }
 }
 
-static void starkiss_kiss_walk(struct Actor *obj)
+static void starkiss_kiss_walk(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -164,7 +164,7 @@ static void starkiss_kiss_walk(struct Actor *obj)
     }
 }
 
-static void starkiss_kiss_show_hero(struct Actor *obj)
+static void starkiss_kiss_show_hero(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -178,7 +178,7 @@ static void starkiss_kiss_show_hero(struct Actor *obj)
     }
 }
 
-static void starkiss_kiss_pucker(struct Actor *obj)
+static void starkiss_kiss_pucker(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -188,7 +188,7 @@ static void starkiss_kiss_pucker(struct Actor *obj)
     }
 }
 
-static void starkiss_kiss_end(struct Actor *obj)
+static void starkiss_kiss_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -198,7 +198,7 @@ static void starkiss_kiss_end(struct Actor *obj)
     }
 }
 
-static s32 kiss_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 kiss_touch(Actor *obj, Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = kiss_burst_on_hero;
@@ -207,7 +207,7 @@ static s32 kiss_touch(struct Actor *obj, struct Actor *partner, s32 face)
     return 0;
 }
 
-static void kiss_burst_on_hero(struct Actor *obj)
+static void kiss_burst_on_hero(Actor *obj)
 {
     effect_spawn_at(EFFECT_KISS_BURST, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL,
                     obj);
@@ -216,7 +216,7 @@ static void kiss_burst_on_hero(struct Actor *obj)
     actor_release(obj);
 }
 
-static s32 kiss_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 kiss_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = jump_contact_check(obj, partner, face);
 
@@ -228,7 +228,7 @@ static s32 kiss_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
     return CONTACT_PARRIED;
 }
 
-static void kiss_burst(struct Actor *obj)
+static void kiss_burst(Actor *obj)
 {
     effect_spawn_at(EFFECT_KISS_BURST, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL,
                     obj);
@@ -236,7 +236,7 @@ static void kiss_burst(struct Actor *obj)
     actor_release(obj);
 }
 
-static void kiss_fly(struct Actor *obj)
+static void kiss_fly(Actor *obj)
 {
     s32 screen[3];
 

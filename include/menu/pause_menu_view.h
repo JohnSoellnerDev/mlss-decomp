@@ -4,8 +4,8 @@
 #include "global.h"
 
 #include "struct/task.h"
-struct PauseMenu;
-struct Task;
+class PauseMenu;
+class Task;
 
 bool unpack_queue_empty(void);
 

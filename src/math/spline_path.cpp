@@ -139,7 +139,7 @@ void quat_normalize(s32 *quat)
 
 /* Turns the arm by an angle (0x100: a full turn) around the axis, as q^-1 * arm * q with the quaternion of
  * half the angle. mid is q^-1 * arm. */
-void swing_rotate(struct Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
+void swing_rotate(Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
 {
     s32 cosine;
     s32 ax;
@@ -304,8 +304,8 @@ void quat_mul_vec(s32 *q, s32 vx, s32 vy, s32 vz)
     q[3] = (-qx * vx - qy * vy - qz * vz) / 256;
 }
 
-void swing_init(struct Swing *swing, s32 dx, s32 dy, s32 dz, s32 axisX, s32 axisY, s32 axisZ, u16 scaleX,
-                u16 scaleY, u16 scaleZ)
+void swing_init(Swing *swing, s32 dx, s32 dy, s32 dz, s32 axisX, s32 axisY, s32 axisZ, u16 scaleX, u16 scaleY,
+                u16 scaleZ)
 {
     swing->arm[0] = dx;
     swing->arm[1] = dy;

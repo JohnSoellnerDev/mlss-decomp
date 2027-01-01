@@ -22,37 +22,37 @@
 #include "struct/world.h"
 #include "system/ram_routines.h"
 
-static s32 dodge_jump_mario_start(struct Actor *self);
-static void dodge_jump_mario_take_off(struct Actor *self);
-static void dodge_jump_mario_rise(struct Actor *self);
-static void dodge_jump_mario_fall(struct Actor *self);
-static void dodge_jump_mario_land(struct Actor *self);
-static void dodge_jump_float(struct Actor *self);
-static s32 dodge_jump_luigi_start(struct Actor *self);
-static void dodge_jump_luigi_take_off(struct Actor *self);
-static void dodge_jump_luigi_rise(struct Actor *self);
-static void dodge_jump_luigi_fall(struct Actor *self);
-static void dodge_jump_luigi_land(struct Actor *self);
-static void dodge_hammer_mario_start(struct Actor *self);
-static void dodge_hammer_mario_raise(struct Actor *self);
-static void dodge_hammer_mario_lower(struct Actor *self);
-static void dodge_hammer_mario_hold(struct Actor *self);
-static void dodge_hammer_mario_swing(struct Actor *self);
-static void dodge_hammer_mario_swing_end(struct Actor *self);
-static void dodge_hammer_luigi_start(struct Actor *self);
-static void dodge_hammer_luigi_raise(struct Actor *self);
-static void dodge_hammer_luigi_lower(struct Actor *self);
-static void dodge_hammer_luigi_hold(struct Actor *self);
-static void dodge_hammer_luigi_swing(struct Actor *self);
-static void dodge_hammer_luigi_swing_end(struct Actor *self);
-static void float_jump_mario_fall(struct Actor *self);
-static void float_jump_mario_land(struct Actor *self);
-static void float_jump_luigi_fall(struct Actor *self);
-static void float_jump_luigi_land(struct Actor *self);
+static s32 dodge_jump_mario_start(Actor *self);
+static void dodge_jump_mario_take_off(Actor *self);
+static void dodge_jump_mario_rise(Actor *self);
+static void dodge_jump_mario_fall(Actor *self);
+static void dodge_jump_mario_land(Actor *self);
+static void dodge_jump_float(Actor *self);
+static s32 dodge_jump_luigi_start(Actor *self);
+static void dodge_jump_luigi_take_off(Actor *self);
+static void dodge_jump_luigi_rise(Actor *self);
+static void dodge_jump_luigi_fall(Actor *self);
+static void dodge_jump_luigi_land(Actor *self);
+static void dodge_hammer_mario_start(Actor *self);
+static void dodge_hammer_mario_raise(Actor *self);
+static void dodge_hammer_mario_lower(Actor *self);
+static void dodge_hammer_mario_hold(Actor *self);
+static void dodge_hammer_mario_swing(Actor *self);
+static void dodge_hammer_mario_swing_end(Actor *self);
+static void dodge_hammer_luigi_start(Actor *self);
+static void dodge_hammer_luigi_raise(Actor *self);
+static void dodge_hammer_luigi_lower(Actor *self);
+static void dodge_hammer_luigi_hold(Actor *self);
+static void dodge_hammer_luigi_swing(Actor *self);
+static void dodge_hammer_luigi_swing_end(Actor *self);
+static void float_jump_mario_fall(Actor *self);
+static void float_jump_mario_land(Actor *self);
+static void float_jump_luigi_fall(Actor *self);
+static void float_jump_luigi_land(Actor *self);
 
 /* The bro gets out of the way of an attack with a jump, by its button: how high and how quick depends on its
  * state. Returns 1. */
-s32 hero_dodge_by_jump(struct Actor *self)
+s32 hero_dodge_by_jump(Actor *self)
 {
     if (gWorld->carrying)
     {
@@ -95,9 +95,9 @@ s32 hero_dodge_by_jump(struct Actor *self)
     return 1;
 }
 
-static s32 dodge_jump_mario_start(struct Actor *self)
+static s32 dodge_jump_mario_start(Actor *self)
 {
-    struct BroStats *stats;
+    BroStats *stats;
 
     self->attack = gMarioSoloAttacks;
     stats = &gParty->bros[PARTY_MARIO];
@@ -111,7 +111,7 @@ static s32 dodge_jump_mario_start(struct Actor *self)
     return 1;
 }
 
-static void dodge_jump_mario_take_off(struct Actor *self)
+static void dodge_jump_mario_take_off(Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
     self->dhStep = -88;
@@ -121,7 +121,7 @@ static void dodge_jump_mario_take_off(struct Actor *self)
     self->state = dodge_jump_mario_rise;
 }
 
-static void dodge_jump_mario_rise(struct Actor *self)
+static void dodge_jump_mario_rise(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -139,7 +139,7 @@ static void dodge_jump_mario_rise(struct Actor *self)
     }
 }
 
-static void dodge_jump_mario_fall(struct Actor *self)
+static void dodge_jump_mario_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -154,7 +154,7 @@ static void dodge_jump_mario_fall(struct Actor *self)
     }
 }
 
-static void dodge_jump_mario_land(struct Actor *self)
+static void dodge_jump_mario_land(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -165,7 +165,7 @@ static void dodge_jump_mario_land(struct Actor *self)
 
 /* With the gear for it the bro floats at the top of its jump as long as its button is held, 12 frames at
  * most. */
-bool dodge_jump_try_float(struct Actor *self)
+bool dodge_jump_try_float(Actor *self)
 {
     if (self->part->gearEffect[WORN_ACCESSORY] != GEAR_EFFECT_FLOAT_JUMP)
         return false;
@@ -190,7 +190,7 @@ bool dodge_jump_try_float(struct Actor *self)
     return true;
 }
 
-static void dodge_jump_float(struct Actor *self)
+static void dodge_jump_float(Actor *self)
 {
     if (self->timer > 0)
     {
@@ -207,9 +207,9 @@ static void dodge_jump_float(struct Actor *self)
     gWorld->savedState[~self->part->id] = NULL;
 }
 
-static s32 dodge_jump_luigi_start(struct Actor *self)
+static s32 dodge_jump_luigi_start(Actor *self)
 {
-    struct BroStats *stats;
+    BroStats *stats;
 
     self->attack = gLuigiSoloAttacks;
     stats = &gParty->bros[PARTY_LUIGI];
@@ -221,7 +221,7 @@ static s32 dodge_jump_luigi_start(struct Actor *self)
     return 1;
 }
 
-static void dodge_jump_luigi_take_off(struct Actor *self)
+static void dodge_jump_luigi_take_off(Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
     self->start_jump(40 * ONE_PIXEL, 72);
@@ -232,7 +232,7 @@ static void dodge_jump_luigi_take_off(struct Actor *self)
     self->state = dodge_jump_luigi_rise;
 }
 
-static void dodge_jump_luigi_rise(struct Actor *self)
+static void dodge_jump_luigi_rise(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -250,7 +250,7 @@ static void dodge_jump_luigi_rise(struct Actor *self)
     }
 }
 
-static void dodge_jump_luigi_fall(struct Actor *self)
+static void dodge_jump_luigi_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -265,7 +265,7 @@ static void dodge_jump_luigi_fall(struct Actor *self)
     }
 }
 
-static void dodge_jump_luigi_land(struct Actor *self)
+static void dodge_jump_luigi_land(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -274,7 +274,7 @@ static void dodge_jump_luigi_land(struct Actor *self)
     }
 }
 
-void dodge_hammer_end(struct Actor *self)
+void dodge_hammer_end(Actor *self)
 {
     if (self->side == SIDE_HERO)
     {
@@ -296,7 +296,7 @@ void dodge_hammer_end(struct Actor *self)
     }
 }
 
-static void dodge_hammer_take(struct Actor *self)
+static void dodge_hammer_take(Actor *self)
 {
     if (self->part->id == PART_ID_MARIO)
         dodge_hammer_mario_start(self);
@@ -305,7 +305,7 @@ static void dodge_hammer_take(struct Actor *self)
 }
 
 /* The bro raises its hammer against an attack. Returns 1. */
-s32 hero_dodge_by_hammer(struct Actor *self)
+s32 hero_dodge_by_hammer(Actor *self)
 {
     if (gWorld->carrying)
     {
@@ -332,7 +332,7 @@ s32 hero_dodge_by_hammer(struct Actor *self)
 
 /* The hammer is gone and the hero can act again. */
 /* Ends the action when the bro was hit meanwhile. */
-static u32 dodge_hammer_interrupted(struct Actor *self)
+static u32 dodge_hammer_interrupted(Actor *self)
 {
     if (self->hold == 0)
         return false;
@@ -342,7 +342,7 @@ static u32 dodge_hammer_interrupted(struct Actor *self)
     return true;
 }
 
-static void dodge_hammer_finish(struct Actor *self)
+static void dodge_hammer_finish(Actor *self)
 {
     if (dodge_hammer_interrupted(self) == 0 && self->sprite->animDone)
     {
@@ -351,9 +351,9 @@ static void dodge_hammer_finish(struct Actor *self)
 }
 
 /* The child is the head of the hammer: it only hits something during the swing. */
-static void dodge_hammer_mario_start(struct Actor *self)
+static void dodge_hammer_mario_start(Actor *self)
 {
-    struct Actor *hammer;
+    Actor *hammer;
 
     hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
                          self->baseZ / ONE_PIXEL, 0, 1);
@@ -377,7 +377,7 @@ static void dodge_hammer_mario_start(struct Actor *self)
     dodge_hammer_mario_raise(self);
 }
 
-static void dodge_hammer_mario_raise(struct Actor *self)
+static void dodge_hammer_mario_raise(Actor *self)
 {
     self->state = dodge_hammer_mario_raise;
     if (dodge_hammer_interrupted(self) != 0)
@@ -418,7 +418,7 @@ static void dodge_hammer_mario_raise(struct Actor *self)
 }
 
 /* He takes the hammer down. */
-static void dodge_hammer_lower(struct Actor *self, s32 sprite, s32 speed)
+static void dodge_hammer_lower(Actor *self, s32 sprite, s32 speed)
 {
     sprite_set_action(self, HAMMER_POSE_DOWN, sprite, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
@@ -428,7 +428,7 @@ static void dodge_hammer_lower(struct Actor *self, s32 sprite, s32 speed)
 }
 
 /* The button was let go too early: the hammer goes down again without a swing. */
-static void dodge_hammer_mario_lower(struct Actor *self)
+static void dodge_hammer_mario_lower(Actor *self)
 {
     self->state = dodge_hammer_mario_lower;
     if (dodge_hammer_interrupted(self) != 0)
@@ -462,7 +462,7 @@ static void dodge_hammer_mario_lower(struct Actor *self)
 
 /* Swings as soon as the button is let go. After 50 frames the hammer gets too heavy and drops, unless the bro
  * wears the gear for a firm grip. */
-static void dodge_hammer_mario_hold(struct Actor *self)
+static void dodge_hammer_mario_hold(Actor *self)
 {
     if (dodge_hammer_interrupted(self) != 0)
         return;
@@ -470,7 +470,7 @@ static void dodge_hammer_mario_hold(struct Actor *self)
     {
         self->work[WORK_SWING_WAIT] = 1;
 
-        struct Actor *hammer;
+        Actor *hammer;
 
         hammer = self->child;
         hammer->work[WORK_SWING_ANGLE] = 180 << 8;
@@ -516,12 +516,12 @@ static void dodge_hammer_mario_hold(struct Actor *self)
 }
 
 /* The head of the hammer runs on a circle around the bro, ever faster. */
-static void dodge_hammer_mario_swing(struct Actor *self)
+static void dodge_hammer_mario_swing(Actor *self)
 {
     if (dodge_hammer_interrupted(self) != 0)
         return;
 
-    struct Actor *hammer;
+    Actor *hammer;
     u32 turn;
     s32 centerZ;
 
@@ -570,7 +570,7 @@ static void dodge_hammer_mario_swing(struct Actor *self)
     }
 }
 
-static void dodge_hammer_mario_swing_end(struct Actor *self)
+static void dodge_hammer_mario_swing_end(Actor *self)
 {
     if (self->part != NULL)
         self->part->locked = 0;
@@ -580,9 +580,9 @@ static void dodge_hammer_mario_swing_end(struct Actor *self)
     }
 }
 
-static void dodge_hammer_luigi_start(struct Actor *self)
+static void dodge_hammer_luigi_start(Actor *self)
 {
-    struct Actor *hammer;
+    Actor *hammer;
 
     hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
                          self->baseZ / ONE_PIXEL, 0, 1);
@@ -606,7 +606,7 @@ static void dodge_hammer_luigi_start(struct Actor *self)
     dodge_hammer_luigi_raise(self);
 }
 
-static void dodge_hammer_luigi_raise(struct Actor *self)
+static void dodge_hammer_luigi_raise(Actor *self)
 {
     self->state = dodge_hammer_luigi_raise;
     if (dodge_hammer_interrupted(self) != 0)
@@ -646,7 +646,7 @@ static void dodge_hammer_luigi_raise(struct Actor *self)
     self->timer++;
 }
 
-static void dodge_hammer_luigi_lower(struct Actor *self)
+static void dodge_hammer_luigi_lower(Actor *self)
 {
     self->state = dodge_hammer_luigi_lower;
     if (dodge_hammer_interrupted(self) != 0)
@@ -678,7 +678,7 @@ static void dodge_hammer_luigi_lower(struct Actor *self)
     self->timer -= 3;
 }
 
-static void dodge_hammer_luigi_hold(struct Actor *self)
+static void dodge_hammer_luigi_hold(Actor *self)
 {
     if (dodge_hammer_interrupted(self) != 0)
         return;
@@ -686,7 +686,7 @@ static void dodge_hammer_luigi_hold(struct Actor *self)
     {
         self->work[WORK_SWING_WAIT] = 1;
 
-        struct Actor *hammer;
+        Actor *hammer;
 
         hammer = self->child;
         hammer->work[WORK_SWING_ANGLE] = 180 << 8;
@@ -731,12 +731,12 @@ static void dodge_hammer_luigi_hold(struct Actor *self)
     self->timer++;
 }
 
-static void dodge_hammer_luigi_swing(struct Actor *self)
+static void dodge_hammer_luigi_swing(Actor *self)
 {
     if (dodge_hammer_interrupted(self) != 0)
         return;
 
-    struct Actor *hammer;
+    Actor *hammer;
     u32 turn;
     s32 centerZ;
 
@@ -785,7 +785,7 @@ static void dodge_hammer_luigi_swing(struct Actor *self)
     }
 }
 
-static void dodge_hammer_luigi_swing_end(struct Actor *self)
+static void dodge_hammer_luigi_swing_end(Actor *self)
 {
     if (self->part != NULL)
         self->part->locked = 0;
@@ -796,7 +796,7 @@ static void dodge_hammer_luigi_swing_end(struct Actor *self)
 }
 
 /* Not used: a jump that falls slower while the button is held */
-void float_jump_mario_rise(struct Actor *self)
+void float_jump_mario_rise(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -816,7 +816,7 @@ void float_jump_mario_rise(struct Actor *self)
     self->state = float_jump_mario_fall;
 }
 
-static void float_jump_mario_fall(struct Actor *self)
+static void float_jump_mario_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -837,7 +837,7 @@ static void float_jump_mario_fall(struct Actor *self)
     self->state = float_jump_mario_land;
 }
 
-static void float_jump_mario_land(struct Actor *self)
+static void float_jump_mario_land(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -846,7 +846,7 @@ static void float_jump_mario_land(struct Actor *self)
     }
 }
 
-void float_jump_luigi_rise(struct Actor *self)
+void float_jump_luigi_rise(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -866,7 +866,7 @@ void float_jump_luigi_rise(struct Actor *self)
     self->state = float_jump_luigi_fall;
 }
 
-static void float_jump_luigi_fall(struct Actor *self)
+static void float_jump_luigi_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -887,7 +887,7 @@ static void float_jump_luigi_fall(struct Actor *self)
     self->state = float_jump_luigi_land;
 }
 
-static void float_jump_luigi_land(struct Actor *self)
+static void float_jump_luigi_land(Actor *self)
 {
     if (self->sprite->animDone)
     {

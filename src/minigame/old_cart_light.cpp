@@ -19,7 +19,7 @@ struct Sprite;
 /* The light is on and full size; the picture is blended by the shade of the game mode. */
 OldCartLight::OldCartLight()
 {
-    struct OldCartLine *lines;
+    OldCartLine *lines;
     s32 i;
 
     scroll.x = 0;
@@ -106,7 +106,7 @@ void OldCartLight::update(u8 enable)
 
 /* Keeps the light on the screen, wobbles it for a while after a landing, and places it at its offset from
  * Mario. */
-void OldCartLight::follow_mario(struct Vec2 *target)
+void OldCartLight::follow_mario(Vec2 *target)
 {
     s32 x = offset.x + target->x;
     s32 y = offset.y + target->y;
@@ -138,13 +138,13 @@ void OldCartLight::follow_mario(struct Vec2 *target)
 }
 
 /* Scrolls every line of BG2 so that the round picture gets the radius of the light and lies at its centre. */
-void OldCartLight::build_rows(struct Vec2 *pos)
+void OldCartLight::build_rows(Vec2 *pos)
 {
     s32 cx = (pos->x + offset.x) >> 8;
     s32 cy = (pos->y + offset.y) >> 8;
     s32 r = (radius * (scale / 256)) / 256;
     s32 i;
-    struct OldCartLine *lines = this->lines;
+    OldCartLine *lines = this->lines;
 
     for (i = 0; i < SCREEN_HEIGHT; i++)
     {
@@ -173,7 +173,7 @@ OldCartLight::~OldCartLight()
 void old_cart_light_nop(void) {}
 
 /* Puts the light on `target`, with Mario at `anchor`. */
-void OldCartLight::set(struct Vec2 *target, struct Vec2 *anchor, s32 zoom)
+void OldCartLight::set(Vec2 *target, Vec2 *anchor, s32 zoom)
 {
     radius = zoom;
     offset = *anchor;
@@ -184,7 +184,7 @@ void OldCartLight::set(struct Vec2 *target, struct Vec2 *anchor, s32 zoom)
 }
 
 /* Whether something is in the light: at most three quarters of its radius from its centre. */
-s32 OldCartLight::hits(struct Vec2 *target, struct Vec2 *origin)
+s32 OldCartLight::hits(Vec2 *target, Vec2 *origin)
 {
     s32 x = origin->x + offset.x;
     s32 y = origin->y + offset.y;
@@ -218,7 +218,7 @@ void OldCartLight::turn_off()
 
 void OldCartLight::build_rows_at_origin()
 {
-    struct Vec2 origin;
+    Vec2 origin;
 
     origin.x = origin.y = 0;
     build_rows(&origin);

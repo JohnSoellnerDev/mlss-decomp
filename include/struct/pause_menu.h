@@ -5,12 +5,13 @@
 #include "struct/task.h"
 #include "struct/items.h"
 
-struct TileHeap;
+class SplinePath;
+class TileHeap;
 
 struct KeyRecord;
-struct MapPicture;
-struct MenuScript;
-struct PaletteFader;
+class MapPicture;
+class MenuScript;
+class PaletteFader;
 struct Sprite;
 
 /* A layer slides out, gets another picture and slides in again. */
@@ -42,7 +43,7 @@ struct BgLayer
 /* A sprite of the menu that moves around. */
 struct TweenEntry
 {
-    struct Sprite *sprite;
+    Sprite *sprite;
 
     /* the sprite's state, kept by PauseMenu::tween_save_sprite_state (unused) */
     u16 savedX;
@@ -159,25 +160,25 @@ enum PauseMenuPage
 class PauseMenu : public Task
 {
 public:
-    struct Task *child;
-    struct PaletteFader *fader; /* fades the palettes */
-    struct MenuScript *script;
-    struct MapPicture *mapPicture;
-    struct SplinePath *spline; /* path of the icon (SplinePath::start) */
-    struct Sprite *cursor;
-    struct Sprite *title;
-    struct Sprite *pageTitle;
-    struct Sprite *bro;
-    struct Sprite *item;
-    struct Sprite *bros[2];
-    struct Sprite *marks[2]; /* map: where the bros are */
-    struct Sprite *mark;     /* map: where to go */
-    struct Sprite *starPieces[4];
-    struct Sprite *neonEggs[7];
-    struct Sprite *badge;
+    Task *child;
+    PaletteFader *fader; /* fades the palettes */
+    MenuScript *script;
+    MapPicture *mapPicture;
+    SplinePath *spline; /* path of the icon (SplinePath::start) */
+    Sprite *cursor;
+    Sprite *title;
+    Sprite *pageTitle;
+    Sprite *bro;
+    Sprite *item;
+    Sprite *bros[2];
+    Sprite *marks[2]; /* map: where the bros are */
+    Sprite *mark;     /* map: where to go */
+    Sprite *starPieces[4];
+    Sprite *neonEggs[7];
+    Sprite *badge;
 
-    struct BgLayer *layers; /* the slider, then the layers of BG2, BG1 and BG0 */
-    u8 items[26];           /* the lists of enum Bag */
+    BgLayer *layers; /* the slider, then the layers of BG2, BG1 and BG0 */
+    u8 items[26];    /* the lists of enum Bag */
     u8 keyItems[52];
     u8 beans[4];
     u8 pants[46]; /* the lists of enum GearList */
@@ -201,8 +202,8 @@ public:
     u8 busy; /* enum PageFade */
     u8 filler157;
 
-    struct TweenEntry *tweens; /* 12 sprites the scripts move */
-    struct TileHeap *textHeap; /* the text buffers come from it */
+    TweenEntry *tweens; /* 12 sprites the scripts move */
+    TileHeap *textHeap; /* the text buffers come from it */
     u8 filler160[0x164 - 0x160];
     s16 slideSpeed;
     u8 filler166;
@@ -216,7 +217,7 @@ public:
     s32 mapSize; /* size of the unpacked tilemap */
     u16 vramEnd; /* VRAM offset after the graphics loaded so far */
     u16 dispcnt;
-    struct KeyRecord *keys;
+    KeyRecord *keys;
     u16 savedKeyMask; /* the key settings from before the menu was opened */
     u8 savedKeyDelay;
     u8 savedKeyInterval;
@@ -286,7 +287,7 @@ public:
     u16 *status_draw(u16 *oam);
     u16 *map_draw_labels(u16 *oam);
     u32 slider_step();
-    u32 layer_step(struct BgLayer *layer, u8 bg);
+    u32 layer_step(BgLayer *layer, u8 bg);
     void transition_step();
     u16 *draw_bro_levels(u16 *oam);
     void texts_redraw();

@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct FieldObj;
+class FieldObj;
 struct RoomZoneTable;
 
 /* The definition of an object. All in bytes, as it need not be aligned; several values share some of them. */
@@ -28,14 +28,14 @@ struct ObjDef
 #define NO_DEF_SPRITE_KIND  0x7F
 #define NO_DEF_SPRITE_EXTRA 0x3F
 
-struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj);
-void enemy_body_load_def(u8 index, struct FieldObj *source, struct FieldObj *obj);
-bool enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj);
+FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj);
+void enemy_body_load_def(u8 index, FieldObj *source, FieldObj *obj);
+bool enemy_find_body_def(u16 objList, u8 *index, FieldObj *obj);
 u32 room_objs_type(u16 objList, u8 index);
 u8 room_objs_count(u16 objList, u8 *count);
 u8 *room_objs_palettes(u16 objList, u8 *count);
 u8 *room_objs_sprites(u16 objList, u8 *count);
-struct RoomZoneTable *get_room_zones(u16 index);
+RoomZoneTable *get_room_zones(u16 index);
 u8 *get_room_blocks(u16 index);
 
 #endif /* GUARD_FIELD_OBJ_DEFS_H */

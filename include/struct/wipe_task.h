@@ -4,6 +4,8 @@
 #include "global.h"
 #include "struct/task.h"
 
+struct Vec2;
+
 /* Where a round wipe closes */
 struct WipeCircle
 {
@@ -49,7 +51,7 @@ struct WipeTime
 class WipeTask : public Task
 {
 public:
-    struct Vec2 *points; /* of the shape, or -1 when the windows were in use */
+    Vec2 *points; /* of the shape, or -1 when the windows were in use */
     void (*release)(void *shape);
     void *shape; /* the struct WipeCircle, or the function that gives the points */
     u8 filler28[0x32 - 0x28];
@@ -57,7 +59,7 @@ public:
     u8 vertexCount;
     u8 kind; /* enum WipeKind */
     u8 filler34[0x40 - 0x34];
-    struct WipeTime time;
+    WipeTime time;
 
     WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape, u32 window, u32 windowArg,
              void (*release)(void *shape));

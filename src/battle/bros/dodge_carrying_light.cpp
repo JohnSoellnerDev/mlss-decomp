@@ -14,34 +14,34 @@
 #include "struct/sys.h"
 #include "system/interwork_glue.h"
 
-static void carry_light_hammer_mario_raise(struct Actor *self);
-static void carry_light_hammer_mario_lower(struct Actor *self);
-static void carry_light_hammer_mario_hold(struct Actor *self);
-static void carry_light_hammer_luigi_raise(struct Actor *self);
-static void carry_light_hammer_luigi_lower(struct Actor *self);
-static void carry_light_hammer_luigi_hold(struct Actor *self);
-static u32 carry_light_jump_mario_start(struct Actor *self);
-static void carry_light_jump_mario_wind_up(struct Actor *self);
-static void carry_light_jump_mario_take_off(struct Actor *self);
-static void carry_light_jump_mario_rise(struct Actor *self);
-static void carry_light_jump_mario_fall(struct Actor *self);
-static void carry_light_jump_mario_land(struct Actor *self);
-static u32 carry_light_jump_luigi_start(struct Actor *self);
-static void carry_light_jump_luigi_wind_up(struct Actor *self);
-static void carry_light_jump_luigi_take_off(struct Actor *self);
-static void carry_light_jump_luigi_rise(struct Actor *self);
-static void carry_light_jump_luigi_fall(struct Actor *self);
-static void carry_light_jump_luigi_land(struct Actor *self);
-static void carry_light_hammer_take(struct Actor *self);
-static void carry_light_hammer_finish(struct Actor *self);
-static void carry_light_hammer_mario_swing_start(struct Actor *self);
-static void carry_light_hammer_mario_swing_end(struct Actor *self);
-static void carry_light_hammer_luigi_swing_start(struct Actor *self);
-static void carry_light_hammer_luigi_swing_end(struct Actor *self);
+static void carry_light_hammer_mario_raise(Actor *self);
+static void carry_light_hammer_mario_lower(Actor *self);
+static void carry_light_hammer_mario_hold(Actor *self);
+static void carry_light_hammer_luigi_raise(Actor *self);
+static void carry_light_hammer_luigi_lower(Actor *self);
+static void carry_light_hammer_luigi_hold(Actor *self);
+static u32 carry_light_jump_mario_start(Actor *self);
+static void carry_light_jump_mario_wind_up(Actor *self);
+static void carry_light_jump_mario_take_off(Actor *self);
+static void carry_light_jump_mario_rise(Actor *self);
+static void carry_light_jump_mario_fall(Actor *self);
+static void carry_light_jump_mario_land(Actor *self);
+static u32 carry_light_jump_luigi_start(Actor *self);
+static void carry_light_jump_luigi_wind_up(Actor *self);
+static void carry_light_jump_luigi_take_off(Actor *self);
+static void carry_light_jump_luigi_rise(Actor *self);
+static void carry_light_jump_luigi_fall(Actor *self);
+static void carry_light_jump_luigi_land(Actor *self);
+static void carry_light_hammer_take(Actor *self);
+static void carry_light_hammer_finish(Actor *self);
+static void carry_light_hammer_mario_swing_start(Actor *self);
+static void carry_light_hammer_mario_swing_end(Actor *self);
+static void carry_light_hammer_luigi_swing_start(Actor *self);
+static void carry_light_hammer_luigi_swing_end(Actor *self);
 
-static void carry_light_hammer_mario_start(struct Actor *self)
+static void carry_light_hammer_mario_start(Actor *self)
 {
-    struct Actor *hammer;
+    Actor *hammer;
 
     hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
                          self->baseZ / ONE_PIXEL, 0, 1);
@@ -65,7 +65,7 @@ static void carry_light_hammer_mario_start(struct Actor *self)
     carry_light_hammer_mario_raise(self);
 }
 
-static void carry_light_hammer_mario_raise(struct Actor *self)
+static void carry_light_hammer_mario_raise(Actor *self)
 {
     self->state = carry_light_hammer_mario_raise;
 
@@ -106,7 +106,7 @@ static void carry_light_hammer_mario_raise(struct Actor *self)
     self->timer++;
 }
 
-static void carry_light_hammer_mario_lower(struct Actor *self)
+static void carry_light_hammer_mario_lower(Actor *self)
 {
     self->state = carry_light_hammer_mario_lower;
 
@@ -147,7 +147,7 @@ static void carry_light_hammer_mario_lower(struct Actor *self)
     self->timer -= 2;
 }
 
-static void carry_light_hammer_mario_hold(struct Actor *self)
+static void carry_light_hammer_mario_hold(Actor *self)
 {
     if (self->hold)
     {
@@ -199,7 +199,7 @@ static void carry_light_hammer_mario_hold(struct Actor *self)
     self->timer++;
 }
 
-static void carry_light_hammer_mario_swing(struct Actor *self)
+static void carry_light_hammer_mario_swing(Actor *self)
 {
     if (self->hold)
     {
@@ -207,7 +207,7 @@ static void carry_light_hammer_mario_swing(struct Actor *self)
         return;
     }
 
-    struct Actor *hammer;
+    Actor *hammer;
     u32 turn;
     s32 centerZ;
 
@@ -256,9 +256,9 @@ static void carry_light_hammer_mario_swing(struct Actor *self)
     }
 }
 
-static void carry_light_hammer_luigi_start(struct Actor *self)
+static void carry_light_hammer_luigi_start(Actor *self)
 {
-    struct Actor *hammer;
+    Actor *hammer;
 
     hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
                          self->baseZ / ONE_PIXEL, 0, 1);
@@ -282,7 +282,7 @@ static void carry_light_hammer_luigi_start(struct Actor *self)
     carry_light_hammer_luigi_raise(self);
 }
 
-static void carry_light_hammer_luigi_raise(struct Actor *self)
+static void carry_light_hammer_luigi_raise(Actor *self)
 {
     self->state = carry_light_hammer_luigi_raise;
 
@@ -323,7 +323,7 @@ static void carry_light_hammer_luigi_raise(struct Actor *self)
     self->timer++;
 }
 
-static void carry_light_hammer_luigi_lower(struct Actor *self)
+static void carry_light_hammer_luigi_lower(Actor *self)
 {
     self->state = carry_light_hammer_luigi_lower;
 
@@ -364,7 +364,7 @@ static void carry_light_hammer_luigi_lower(struct Actor *self)
     self->timer -= 3;
 }
 
-static void carry_light_hammer_luigi_hold(struct Actor *self)
+static void carry_light_hammer_luigi_hold(Actor *self)
 {
     if (self->hold)
     {
@@ -416,7 +416,7 @@ static void carry_light_hammer_luigi_hold(struct Actor *self)
     self->timer++;
 }
 
-static void carry_light_hammer_luigi_swing(struct Actor *self)
+static void carry_light_hammer_luigi_swing(Actor *self)
 {
     if (self->hold)
     {
@@ -424,7 +424,7 @@ static void carry_light_hammer_luigi_swing(struct Actor *self)
         return;
     }
 
-    struct Actor *hammer;
+    Actor *hammer;
     u32 turn;
     s32 centerZ;
 
@@ -473,7 +473,7 @@ static void carry_light_hammer_luigi_swing(struct Actor *self)
     }
 }
 
-u32 carry_light_jump_start(struct Actor *self)
+u32 carry_light_jump_start(Actor *self)
 {
     if (self->part->id == PART_ID_MARIO)
         carry_light_jump_mario_start(self);
@@ -484,9 +484,9 @@ u32 carry_light_jump_start(struct Actor *self)
     return 1;
 }
 
-static u32 carry_light_jump_mario_start(struct Actor *self)
+static u32 carry_light_jump_mario_start(Actor *self)
 {
-    struct BroStats *stats;
+    BroStats *stats;
 
     self->attack = gMarioSoloAttacks;
     stats = &gParty->bros[PARTY_MARIO];
@@ -512,7 +512,7 @@ static u32 carry_light_jump_mario_start(struct Actor *self)
     return 1;
 }
 
-static void carry_light_jump_mario_wind_up(struct Actor *self)
+static void carry_light_jump_mario_wind_up(Actor *self)
 {
     if (--self->work[WORK_SWING_WAIT] <= 0)
     {
@@ -521,7 +521,7 @@ static void carry_light_jump_mario_wind_up(struct Actor *self)
     }
 }
 
-static void carry_light_jump_mario_take_off(struct Actor *self)
+static void carry_light_jump_mario_take_off(Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
     self->start_jump(40 * ONE_PIXEL, 88);
@@ -532,7 +532,7 @@ static void carry_light_jump_mario_take_off(struct Actor *self)
     self->state = carry_light_jump_mario_rise;
 }
 
-static void carry_light_jump_mario_rise(struct Actor *self)
+static void carry_light_jump_mario_rise(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -550,7 +550,7 @@ static void carry_light_jump_mario_rise(struct Actor *self)
     }
 }
 
-static void carry_light_jump_mario_fall(struct Actor *self)
+static void carry_light_jump_mario_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -565,7 +565,7 @@ static void carry_light_jump_mario_fall(struct Actor *self)
     }
 }
 
-static void carry_light_jump_mario_land(struct Actor *self)
+static void carry_light_jump_mario_land(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -574,9 +574,9 @@ static void carry_light_jump_mario_land(struct Actor *self)
     }
 }
 
-static u32 carry_light_jump_luigi_start(struct Actor *self)
+static u32 carry_light_jump_luigi_start(Actor *self)
 {
-    struct BroStats *stats;
+    BroStats *stats;
 
     self->attack = gLuigiSoloAttacks;
     stats = &gParty->bros[PARTY_LUIGI];
@@ -602,7 +602,7 @@ static u32 carry_light_jump_luigi_start(struct Actor *self)
     return 1;
 }
 
-static void carry_light_jump_luigi_wind_up(struct Actor *self)
+static void carry_light_jump_luigi_wind_up(Actor *self)
 {
     if (--self->work[WORK_SWING_WAIT] <= 0)
     {
@@ -611,7 +611,7 @@ static void carry_light_jump_luigi_wind_up(struct Actor *self)
     }
 }
 
-static void carry_light_jump_luigi_take_off(struct Actor *self)
+static void carry_light_jump_luigi_take_off(Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
     self->start_jump(40 * ONE_PIXEL, 72);
@@ -622,7 +622,7 @@ static void carry_light_jump_luigi_take_off(struct Actor *self)
     self->state = carry_light_jump_luigi_rise;
 }
 
-static void carry_light_jump_luigi_rise(struct Actor *self)
+static void carry_light_jump_luigi_rise(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -640,7 +640,7 @@ static void carry_light_jump_luigi_rise(struct Actor *self)
     }
 }
 
-static void carry_light_jump_luigi_fall(struct Actor *self)
+static void carry_light_jump_luigi_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
@@ -655,7 +655,7 @@ static void carry_light_jump_luigi_fall(struct Actor *self)
     }
 }
 
-static void carry_light_jump_luigi_land(struct Actor *self)
+static void carry_light_jump_luigi_land(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -664,7 +664,7 @@ static void carry_light_jump_luigi_land(struct Actor *self)
     }
 }
 
-u32 carry_light_hammer_start(struct Actor *self)
+u32 carry_light_hammer_start(Actor *self)
 {
     self->hitOnce = 0;
     self->skipHurt = 0;
@@ -675,7 +675,7 @@ u32 carry_light_hammer_start(struct Actor *self)
     return 1;
 }
 
-static void carry_light_hammer_take(struct Actor *self)
+static void carry_light_hammer_take(Actor *self)
 {
     if (self->part->id == PART_ID_MARIO)
         carry_light_hammer_mario_start(self);
@@ -683,7 +683,7 @@ static void carry_light_hammer_take(struct Actor *self)
         carry_light_hammer_luigi_start(self);
 }
 
-static void carry_light_hammer_finish(struct Actor *self)
+static void carry_light_hammer_finish(Actor *self)
 {
     if (self->hold)
         dodge_hammer_end(self);
@@ -691,7 +691,7 @@ static void carry_light_hammer_finish(struct Actor *self)
         dodge_hammer_end(self);
 }
 
-static void carry_light_hammer_mario_swing_start(struct Actor *self)
+static void carry_light_hammer_mario_swing_start(Actor *self)
 {
     if (self->hold)
     {
@@ -705,7 +705,7 @@ static void carry_light_hammer_mario_swing_start(struct Actor *self)
         return;
     }
 
-    struct Actor *hammer;
+    Actor *hammer;
 
     hammer = self->child;
     hammer->work[WORK_SWING_ANGLE] = 180 << 8;
@@ -716,7 +716,7 @@ static void carry_light_hammer_mario_swing_start(struct Actor *self)
     self->state = carry_light_hammer_mario_swing;
 }
 
-static void carry_light_hammer_mario_swing_end(struct Actor *self)
+static void carry_light_hammer_mario_swing_end(Actor *self)
 {
     if (self->part != NULL)
         self->part->locked = 0;
@@ -727,7 +727,7 @@ static void carry_light_hammer_mario_swing_end(struct Actor *self)
         dodge_hammer_end(self);
 }
 
-static void carry_light_hammer_luigi_swing_start(struct Actor *self)
+static void carry_light_hammer_luigi_swing_start(Actor *self)
 {
     if (self->hold)
     {
@@ -741,7 +741,7 @@ static void carry_light_hammer_luigi_swing_start(struct Actor *self)
         return;
     }
 
-    struct Actor *hammer;
+    Actor *hammer;
 
     hammer = self->child;
     hammer->work[WORK_SWING_ANGLE] = 180 << 8;
@@ -752,7 +752,7 @@ static void carry_light_hammer_luigi_swing_start(struct Actor *self)
     self->state = carry_light_hammer_luigi_swing;
 }
 
-static void carry_light_hammer_luigi_swing_end(struct Actor *self)
+static void carry_light_hammer_luigi_swing_end(Actor *self)
 {
     if (self->part != NULL)
         self->part->locked = 0;

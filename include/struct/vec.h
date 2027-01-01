@@ -14,7 +14,7 @@ struct Vec2
 /* A scroll position, as a point or by axis */
 union ScrollPos
 {
-    struct Vec2 pos;
+    Vec2 pos;
     s32 axis[2];
 };
 

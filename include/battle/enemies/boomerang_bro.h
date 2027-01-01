@@ -5,9 +5,9 @@
 
 struct Actor;
 
-void boomerang_loop_start(struct Actor *obj);
+void boomerang_loop_start(Actor *obj);
 
-u32 boomerang_bro_throw_straight(struct Actor *obj);
-u32 boomerang_bro_throw_wide(struct Actor *obj);
+u32 boomerang_bro_throw_straight(Actor *obj);
+u32 boomerang_bro_throw_wide(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_BOOMERANG_BRO_H */

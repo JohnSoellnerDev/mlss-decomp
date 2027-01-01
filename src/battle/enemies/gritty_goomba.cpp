@@ -36,17 +36,17 @@ enum GrittyGoombaEffect
     EFFECT_CHARGE_DUST = 0xED2
 };
 
-static void gritty_goomba_charge_dust(struct Actor *obj);
-static void gritty_goomba_charge_start(struct Actor *obj);
-static void gritty_goomba_charge_dig_out(struct Actor *obj);
-static void gritty_goomba_charge_approach(struct Actor *obj);
-static void gritty_goomba_charge_show_target(struct Actor *obj);
-static void gritty_goomba_charge_wind_up(struct Actor *obj);
-static void gritty_goomba_charge_end(struct Actor *obj);
-static s32 gritty_goomba_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
+static void gritty_goomba_charge_dust(Actor *obj);
+static void gritty_goomba_charge_start(Actor *obj);
+static void gritty_goomba_charge_dig_out(Actor *obj);
+static void gritty_goomba_charge_approach(Actor *obj);
+static void gritty_goomba_charge_show_target(Actor *obj);
+static void gritty_goomba_charge_wind_up(Actor *obj);
+static void gritty_goomba_charge_end(Actor *obj);
+static s32 gritty_goomba_touch(Actor *obj, Actor *partner, s32 face);
+static s32 gritty_goomba_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 
-static void gritty_goomba_charge_run(struct Actor *obj)
+static void gritty_goomba_charge_run(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -72,7 +72,7 @@ static void gritty_goomba_charge_run(struct Actor *obj)
     }
 }
 
-static void gritty_goomba_charge_dust(struct Actor *obj)
+static void gritty_goomba_charge_dust(Actor *obj)
 {
     if (++obj->timer >= 16)
     {
@@ -90,7 +90,7 @@ static void gritty_goomba_charge_dust(struct Actor *obj)
 }
 
 /* The Gritty Goomba's attack: walks to the middle, shows who it is after and runs into that hero. */
-u32 gritty_goomba_charge(struct Actor *obj)
+u32 gritty_goomba_charge(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[AIM_HERO] = PARTY_MARIO;
@@ -101,7 +101,7 @@ u32 gritty_goomba_charge(struct Actor *obj)
     return 1;
 }
 
-static void gritty_goomba_charge_start(struct Actor *obj)
+static void gritty_goomba_charge_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -110,7 +110,7 @@ static void gritty_goomba_charge_start(struct Actor *obj)
     }
 }
 
-static void gritty_goomba_charge_dig_out(struct Actor *obj)
+static void gritty_goomba_charge_dig_out(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -122,7 +122,7 @@ static void gritty_goomba_charge_dig_out(struct Actor *obj)
     }
 }
 
-static void gritty_goomba_charge_approach(struct Actor *obj)
+static void gritty_goomba_charge_approach(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -141,7 +141,7 @@ static void gritty_goomba_charge_approach(struct Actor *obj)
     }
 }
 
-static void gritty_goomba_charge_show_target(struct Actor *obj)
+static void gritty_goomba_charge_show_target(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -157,7 +157,7 @@ static void gritty_goomba_charge_show_target(struct Actor *obj)
     }
 }
 
-static void gritty_goomba_charge_wind_up(struct Actor *obj)
+static void gritty_goomba_charge_wind_up(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer < 0)
     {
@@ -170,7 +170,7 @@ static void gritty_goomba_charge_wind_up(struct Actor *obj)
     }
 }
 
-static void gritty_goomba_charge_end(struct Actor *obj)
+static void gritty_goomba_charge_end(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -179,7 +179,7 @@ static void gritty_goomba_charge_end(struct Actor *obj)
     }
 }
 
-static s32 gritty_goomba_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 gritty_goomba_touch(Actor *obj, Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
@@ -188,7 +188,7 @@ static s32 gritty_goomba_touch(struct Actor *obj, struct Actor *partner, s32 fac
     return 0;
 }
 
-static s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 gritty_goomba_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = hammer_contact_check(obj, partner, face);
 

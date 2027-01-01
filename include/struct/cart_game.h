@@ -6,13 +6,16 @@
 #include "minigame/tile_ring.h"
 #include "struct/vec.h"
 
-struct CartCounter;
-struct CartDrawTask;
-struct CartLight;
-struct CartTitle;
-struct SlideBanner;
-struct CartObj;
-struct CartStep;
+class CartCounter;
+class CartDrawTask;
+class CartHero;
+class CartLight;
+class CartObj;
+struct CartSpawn;
+class CartStep;
+class CartTitle;
+class DialogWindow;
+class SlideBanner;
 
 enum CartGameFlags
 {
@@ -39,24 +42,24 @@ enum CartResult
 class CartGame : public Task
 {
 public:
-    struct TileRing marioGround; /* BG1 */
-    struct TileRing luigiGround; /* BG3 */
-    struct TileRing back;        /* BG0 */
-    s32 bg1OffsetX;              /* added to the camera's scroll */
+    TileRing marioGround; /* BG1 */
+    TileRing luigiGround; /* BG3 */
+    TileRing back;        /* BG0 */
+    s32 bg1OffsetX;       /* added to the camera's scroll */
     s32 bg1OffsetY;
     s32 bg3OffsetX; /* BG0 scrolls at a quarter of it */
     s32 bg3OffsetY;
 
-    struct CartObj *objects[CART_OBJS]; /* NULL where free; the heroes are the first two */
-    struct CartHero *mario;
-    struct CartHero *luigi;
-    struct CartTitle *title;
-    struct SlideBanner *clearBanner;
-    struct DialogWindow *window;
-    struct CartStep *step; /* the step running now */
-    struct CartCounter *counter;
-    struct CartLight *light;
-    union ScrollPos scroll;
+    CartObj *objects[CART_OBJS]; /* NULL where free; the heroes are the first two */
+    CartHero *mario;
+    CartHero *luigi;
+    CartTitle *title;
+    SlideBanner *clearBanner;
+    DialogWindow *window;
+    CartStep *step; /* the step running now */
+    CartCounter *counter;
+    CartLight *light;
+    ScrollPos scroll;
 
     u8 filler1CC0[4];
     u16 flags; /* enum CartGameFlags */
@@ -83,7 +86,7 @@ public:
     s16 cooldownFrames; /* frames left on that sound's cooldown (CartGame::play_sound_once sets 0x5A) */
     s16 diamonds;       /* the counter's value at the end of the last level */
     u8 filler1F2E[2];
-    struct CartDrawTask *drawTask;
+    CartDrawTask *drawTask;
 
     CartGame(u8 prio, const char *tag);
     ~CartGame();
@@ -95,16 +98,16 @@ public:
     void move_light();
     void center_camera();
     s32 find_free_slot();
-    struct CartObj *spawn(const struct CartSpawn *spawn);
-    struct CartObj *find_obj(s32 kind);
-    struct CartObj *find_variant(s32 kind, s32 variant);
-    void set_step(struct CartStep *step);
+    CartObj *spawn(const CartSpawn *spawn);
+    CartObj *find_obj(s32 kind);
+    CartObj *find_variant(s32 kind, s32 variant);
+    void set_step(CartStep *step);
     void play_sound_once(s32 sound);
     void update_sound();
-    struct CartObj *create_obj(const struct CartSpawn *spawn);
+    CartObj *create_obj(const CartSpawn *spawn);
     void set_stopped(u32 stopped);
 };
 
-extern struct CartGame *gCartGame;
+extern CartGame *gCartGame;
 
 #endif /* GUARD_STRUCT_CART_GAME_H */

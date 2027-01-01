@@ -75,7 +75,7 @@ struct BattleEntry
     u8 gfxSizes;   /* entry of gBattleGfxSizes */
     s8 background; /* <= 0: the one of the room (gRoomBattleBackgrounds) */
     u32 script;
-    struct BattleEnemy enemies[6];
+    BattleEnemy enemies[6];
 };
 
 /* An entry of gBattleGfxSizes: the room for the graphics of the up to three kinds of enemies, in tiles */
@@ -114,7 +114,7 @@ struct MapTileAnim
     u16 *rects1[16];
 };
 
-struct PaletteFader;
+class PaletteFader;
 
 /* The background of a battle: two layers of metatiles (BG0 and BG1), BG1 the ground that follows the
  * camera, BG0 with its own parallax or drift. */
@@ -143,13 +143,13 @@ public:
     u16 *tilemap; /* 0x200 metatile numbers a layer */
     void *tileBuf;
     u16 (*metatiles)[4];
-    struct MapTileAnim tileAnims[4];
-    struct MapAnimSlot anim[16];
-    struct PaletteFader *fader; /* runs the palette animations */
-    u8 paletteAnims[4];         /* their slots in the fader */
-    u8 animLock;                /* stops the tile animations */
+    MapTileAnim tileAnims[4];
+    MapAnimSlot anim[16];
+    PaletteFader *fader; /* runs the palette animations */
+    u8 paletteAnims[4];  /* their slots in the fader */
+    u8 animLock;         /* stops the tile animations */
     u8 filler771[0x774 - 0x771];
-    BattleBackground(u8 prio, const char *tag, u16 selector, s16 x, s16 y, struct PaletteFader *fader);
+    BattleBackground(u8 prio, const char *tag, u16 selector, s16 x, s16 y, PaletteFader *fader);
     ~BattleBackground();
     virtual void run();
     void draw();
@@ -181,19 +181,19 @@ public:
     BattleMap(u8 prio, const char *tag, u8 cfg, u32 ptr);
     ~BattleMap();
     void scroll();
-    void place_actor_sprite(struct Actor *obj);
+    void place_actor_sprite(Actor *obj);
     s16 camera_x();
     s16 camera_y();
     void set_camera(s32 x, s32 y);
     void move_camera(s32 dx, s32 dy);
-    void place_sprite(struct Sprite *sprite, u32 x, u32 y, u32 z, u32 unused);
-    void place_sprite_flat(struct Sprite *sprite, s32 x, s32 y, s32 z);
+    void place_sprite(Sprite *sprite, u32 x, u32 y, u32 z, u32 unused);
+    void place_sprite_flat(Sprite *sprite, s32 x, s32 y, s32 z);
     void world_to_screen(s32 *x, s32 *y, s32 *z, u32 hide);
     void point_to_screen(s32 *x, s32 *y, s32 *z, u32 e);
     void screen_to_map(s32 *x, s32 *y);
 };
 
-extern const struct BattleEntry gBattles[];
-extern const struct BattlePlace gBattleLayouts[][6];
+extern const BattleEntry gBattles[];
+extern const BattlePlace gBattleLayouts[][6];
 
 #endif /* GUARD_STRUCT_BATTLE_PARAMS_H */

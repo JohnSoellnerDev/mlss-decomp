@@ -104,15 +104,15 @@ extern const u32 gFxOrangeRaysGrowSmallStart[];
 extern const u32 gFxYellowDiscGrowStart[];
 extern const u32 gFxCyanRaysShrinkStart[];
 
-static void fx_blue_flash_shrink(struct PointModel *obj)
+static void fx_blue_flash_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 size = *data++;
     s32 shrink = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -164,17 +164,17 @@ static void fx_blue_flash_shrink(struct PointModel *obj)
     *data = shrink;
 }
 
-static void fx_blue_spark_circle5_spread(struct PointModel *obj)
+static void fx_blue_spark_circle5_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -236,14 +236,14 @@ static void fx_blue_spark_circle5_spread(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_white_twinkle_pair_spread(struct PointModel *obj)
+static void fx_white_twinkle_pair_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -298,17 +298,17 @@ static void fx_white_twinkle_pair_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_blue_spark_circle6_spread(struct PointModel *obj)
+static void fx_blue_spark_circle6_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -370,14 +370,14 @@ static void fx_blue_spark_circle6_spread(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_white_twinkle_circle4_spread(struct PointModel *obj)
+static void fx_white_twinkle_circle4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -432,17 +432,17 @@ static void fx_white_twinkle_circle4_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_blue_spark_circle8_spread_1(struct PointModel *obj)
+static void fx_blue_spark_circle8_spread_1(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -504,14 +504,14 @@ static void fx_blue_spark_circle8_spread_1(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_white_twinkle_circle6_spread(struct PointModel *obj)
+static void fx_white_twinkle_circle6_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -566,15 +566,15 @@ static void fx_white_twinkle_circle6_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_blue_rays_shrink(struct PointModel *obj)
+static void fx_blue_rays_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 size = *data++;
     s32 shrink = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -620,15 +620,15 @@ static void fx_blue_rays_shrink(struct PointModel *obj)
     *data = shrink;
 }
 
-static void fx_blue_flash_shrink_large(struct PointModel *obj)
+static void fx_blue_flash_shrink_large(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 size = *data++;
     s32 shrink = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -674,17 +674,17 @@ static void fx_blue_flash_shrink_large(struct PointModel *obj)
     *data = shrink;
 }
 
-static void fx_blue_spark_circle8_spread_2(struct PointModel *obj)
+static void fx_blue_spark_circle8_spread_2(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -746,14 +746,14 @@ static void fx_blue_spark_circle8_spread_2(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_white_twinkle_circle8_spread(struct PointModel *obj)
+static void fx_white_twinkle_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -808,15 +808,15 @@ static void fx_white_twinkle_circle8_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_gold_flash_shrink(struct PointModel *obj)
+static void fx_gold_flash_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 size = *data++;
     s32 shrink = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -862,17 +862,17 @@ static void fx_gold_flash_shrink(struct PointModel *obj)
     *data = shrink;
 }
 
-static void fx_green_spark_pair_spread(struct PointModel *obj)
+static void fx_green_spark_pair_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -934,17 +934,17 @@ static void fx_green_spark_pair_spread(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_red_spark_pair_spread(struct PointModel *obj)
+static void fx_red_spark_pair_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1006,14 +1006,14 @@ static void fx_red_spark_pair_spread(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_gold_twinkle_pair_spread(struct PointModel *obj)
+static void fx_gold_twinkle_pair_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1068,17 +1068,17 @@ static void fx_gold_twinkle_pair_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_green_spark_circle3_spread(struct PointModel *obj)
+static void fx_green_spark_circle3_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1140,17 +1140,17 @@ static void fx_green_spark_circle3_spread(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_red_spark_circle3_spread(struct PointModel *obj)
+static void fx_red_spark_circle3_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1212,14 +1212,14 @@ static void fx_red_spark_circle3_spread(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_gold_twinkle_circle4_spread(struct PointModel *obj)
+static void fx_gold_twinkle_circle4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1274,17 +1274,17 @@ static void fx_gold_twinkle_circle4_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_green_spark_circle4_spread_1(struct PointModel *obj)
+static void fx_green_spark_circle4_spread_1(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1346,17 +1346,17 @@ static void fx_green_spark_circle4_spread_1(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_red_spark_circle4_spread_1(struct PointModel *obj)
+static void fx_red_spark_circle4_spread_1(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1418,14 +1418,14 @@ static void fx_red_spark_circle4_spread_1(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_gold_twinkle_circle6_spread(struct PointModel *obj)
+static void fx_gold_twinkle_circle6_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1480,15 +1480,15 @@ static void fx_gold_twinkle_circle6_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_gold_rays_shrink(struct PointModel *obj)
+static void fx_gold_rays_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 size = *data++;
     s32 shrink = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1534,15 +1534,15 @@ static void fx_gold_rays_shrink(struct PointModel *obj)
     *data = shrink;
 }
 
-static void fx_gold_flash_shrink_large(struct PointModel *obj)
+static void fx_gold_flash_shrink_large(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 size = *data++;
     s32 shrink = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1588,17 +1588,17 @@ static void fx_gold_flash_shrink_large(struct PointModel *obj)
     *data = shrink;
 }
 
-static void fx_green_spark_circle4_spread_2(struct PointModel *obj)
+static void fx_green_spark_circle4_spread_2(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1660,17 +1660,17 @@ static void fx_green_spark_circle4_spread_2(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_red_spark_circle4_spread_2(struct PointModel *obj)
+static void fx_red_spark_circle4_spread_2(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1732,14 +1732,14 @@ static void fx_red_spark_circle4_spread_2(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_gold_twinkle_circle8_spread(struct PointModel *obj)
+static void fx_gold_twinkle_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1794,14 +1794,14 @@ static void fx_gold_twinkle_circle8_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_white_rays_shrink(struct PointModel *obj)
+static void fx_white_rays_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 size = *data++;
     s32 shrink = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     s8 oamTaken;
     s32 i;
@@ -1847,14 +1847,14 @@ static void fx_white_rays_shrink(struct PointModel *obj)
     *data = shrink;
 }
 
-static void fx_white_ring_shrink(struct PointModel *obj)
+static void fx_white_ring_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 size = *data++;
     s32 shrink = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     s8 oamTaken;
     s32 i;
@@ -1900,7 +1900,7 @@ static void fx_white_ring_shrink(struct PointModel *obj)
     *data = shrink;
 }
 
-static void fx_white_twinkle_circle4_turn(struct PointModel *obj)
+static void fx_white_twinkle_circle4_turn(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -1908,7 +1908,7 @@ static void fx_white_twinkle_circle4_turn(struct PointModel *obj)
     s32 spin = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -1963,7 +1963,7 @@ static void fx_white_twinkle_circle4_turn(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_gold_twinkle_circle4_turn(struct PointModel *obj)
+static void fx_gold_twinkle_circle4_turn(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
@@ -1971,7 +1971,7 @@ static void fx_gold_twinkle_circle4_turn(struct PointModel *obj)
     s32 spin = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2026,15 +2026,15 @@ static void fx_gold_twinkle_circle4_turn(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_yellow_rays_shrink(struct PointModel *obj)
+static void fx_yellow_rays_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 size = *data++;
     s32 shrink = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2080,15 +2080,15 @@ static void fx_yellow_rays_shrink(struct PointModel *obj)
     *data = shrink;
 }
 
-static void fx_yellow_flash_shrink(struct PointModel *obj)
+static void fx_yellow_flash_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 size = *data++;
     s32 shrink = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2134,17 +2134,17 @@ static void fx_yellow_flash_shrink(struct PointModel *obj)
     *data = shrink;
 }
 
-static void fx_yellow_spark_circle8_spread(struct PointModel *obj)
+static void fx_yellow_spark_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2206,14 +2206,14 @@ static void fx_yellow_spark_circle8_spread(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_yellow_twinkle_circle8_spread(struct PointModel *obj)
+static void fx_yellow_twinkle_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2268,16 +2268,16 @@ static void fx_yellow_twinkle_circle8_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_green_smoke_ring4_spread(struct PointModel *obj)
+static void fx_green_smoke_ring4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2339,13 +2339,13 @@ static void fx_green_smoke_ring4_spread(struct PointModel *obj)
 }
 
 /* The word of its state fades but is not used. */
-static void fx_red_drops(struct PointModel *obj)
+static void fx_red_drops(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2387,13 +2387,13 @@ static void fx_red_drops(struct PointModel *obj)
 }
 
 /* The word of its state fades but is not used. */
-static void fx_blue_drops(struct PointModel *obj)
+static void fx_blue_drops(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2435,16 +2435,16 @@ static void fx_blue_drops(struct PointModel *obj)
 }
 
 /* Shrinks fast at first, then by 6 a frame. */
-static void fx_blue_disc_spin_shrink(struct PointModel *obj)
+static void fx_blue_disc_spin_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 size = *data++;
     s32 shrink = *data++;
     s32 turn = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2495,16 +2495,16 @@ static void fx_blue_disc_spin_shrink(struct PointModel *obj)
 }
 
 /* Grows; `shrink` starts below 0. */
-static void fx_red_disc_spin_grow(struct PointModel *obj)
+static void fx_red_disc_spin_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 size = *data++;
     s32 shrink = *data++;
     s32 turn = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2554,15 +2554,15 @@ static void fx_red_disc_spin_grow(struct PointModel *obj)
     *data = turn;
 }
 
-static void fx_star_twins_shrink_125(struct PointModel *obj)
+static void fx_star_twins_shrink_125(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2607,15 +2607,15 @@ static void fx_star_twins_shrink_125(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_twins_shrink_125_flip(struct PointModel *obj)
+static void fx_star_twins_shrink_125_flip(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2660,15 +2660,15 @@ static void fx_star_twins_shrink_125_flip(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_twins_shrink_140(struct PointModel *obj)
+static void fx_star_twins_shrink_140(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2713,15 +2713,15 @@ static void fx_star_twins_shrink_140(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_twins_shrink_140_flip(struct PointModel *obj)
+static void fx_star_twins_shrink_140_flip(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2766,15 +2766,15 @@ static void fx_star_twins_shrink_140_flip(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_twins_shrink_156(struct PointModel *obj)
+static void fx_star_twins_shrink_156(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2819,15 +2819,15 @@ static void fx_star_twins_shrink_156(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_twins_shrink_156_flip(struct PointModel *obj)
+static void fx_star_twins_shrink_156_flip(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2872,14 +2872,14 @@ static void fx_star_twins_shrink_156_flip(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_sparkle_circle6_spread(struct PointModel *obj)
+static void fx_sparkle_circle6_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2934,14 +2934,14 @@ static void fx_sparkle_circle6_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_sparkle_circle8_spread(struct PointModel *obj)
+static void fx_sparkle_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -2996,14 +2996,14 @@ static void fx_sparkle_circle8_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_spiky_flash_grow_tiny(struct PointModel *obj)
+static void fx_spiky_flash_grow_tiny(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3043,14 +3043,14 @@ static void fx_spiky_flash_grow_tiny(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_spiky_flash_grow_large(struct PointModel *obj)
+static void fx_spiky_flash_grow_large(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3090,16 +3090,16 @@ static void fx_spiky_flash_grow_large(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_star_circle6_spread_125(struct PointModel *obj)
+static void fx_star_circle6_spread_125(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3155,16 +3155,16 @@ static void fx_star_circle6_spread_125(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_circle6_spread_140(struct PointModel *obj)
+static void fx_star_circle6_spread_140(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3220,16 +3220,16 @@ static void fx_star_circle6_spread_140(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_star_circle6_spread_156(struct PointModel *obj)
+static void fx_star_circle6_spread_156(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 age = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3285,14 +3285,14 @@ static void fx_star_circle6_spread_156(struct PointModel *obj)
     *data = age;
 }
 
-static void fx_spiky_flash_grow_small(struct PointModel *obj)
+static void fx_spiky_flash_grow_small(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3332,14 +3332,14 @@ static void fx_spiky_flash_grow_small(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_spiky_flash_grow_medium(struct PointModel *obj)
+static void fx_spiky_flash_grow_medium(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3379,14 +3379,14 @@ static void fx_spiky_flash_grow_medium(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_shock_ring_grow_small(struct PointModel *obj)
+static void fx_shock_ring_grow_small(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3426,14 +3426,14 @@ static void fx_shock_ring_grow_small(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_shock_ring_grow_large(struct PointModel *obj)
+static void fx_shock_ring_grow_large(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3473,14 +3473,14 @@ static void fx_shock_ring_grow_large(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_ember_circle6_spread(struct PointModel *obj)
+static void fx_ember_circle6_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3535,14 +3535,14 @@ static void fx_ember_circle6_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_ember_circle8_spread(struct PointModel *obj)
+static void fx_ember_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3597,14 +3597,14 @@ static void fx_ember_circle8_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_big_ember_circle8_spread(struct PointModel *obj)
+static void fx_big_ember_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3659,14 +3659,14 @@ static void fx_big_ember_circle8_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_explosion_grow(struct PointModel *obj)
+static void fx_explosion_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3706,14 +3706,14 @@ static void fx_explosion_grow(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_fire_ring_grow_small(struct PointModel *obj)
+static void fx_fire_ring_grow_small(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3753,14 +3753,14 @@ static void fx_fire_ring_grow_small(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_fire_ring_grow_large(struct PointModel *obj)
+static void fx_fire_ring_grow_large(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3800,14 +3800,14 @@ static void fx_fire_ring_grow_large(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_flares_grow_small(struct PointModel *obj)
+static void fx_flares_grow_small(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3847,14 +3847,14 @@ static void fx_flares_grow_small(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_flares_grow_medium(struct PointModel *obj)
+static void fx_flares_grow_medium(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3894,14 +3894,14 @@ static void fx_flares_grow_medium(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_flares_grow_large(struct PointModel *obj)
+static void fx_flares_grow_large(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3941,14 +3941,14 @@ static void fx_flares_grow_large(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_explosion_grow_long(struct PointModel *obj)
+static void fx_explosion_grow_long(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -3988,14 +3988,14 @@ static void fx_explosion_grow_long(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_blue_spark_ring8_spread(struct PointModel *obj)
+static void fx_blue_spark_ring8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4050,15 +4050,15 @@ static void fx_blue_spark_ring8_spread(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_storm_ball_flat_grow(struct PointModel *obj)
+static void fx_storm_ball_flat_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4103,15 +4103,15 @@ static void fx_storm_ball_flat_grow(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_lightning_flat_grow_ease(struct PointModel *obj)
+static void fx_lightning_flat_grow_ease(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4156,15 +4156,15 @@ static void fx_lightning_flat_grow_ease(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_blue_disc_grow_ease(struct PointModel *obj)
+static void fx_blue_disc_grow_ease(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4210,15 +4210,15 @@ static void fx_blue_disc_grow_ease(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_bolts_grow_ease(struct PointModel *obj)
+static void fx_bolts_grow_ease(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4264,14 +4264,14 @@ static void fx_bolts_grow_ease(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_blue_disc_grow(struct PointModel *obj)
+static void fx_blue_disc_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4311,14 +4311,14 @@ static void fx_blue_disc_grow(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_bolts_grow(struct PointModel *obj)
+static void fx_bolts_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4359,15 +4359,15 @@ static void fx_bolts_grow(struct PointModel *obj)
 }
 
 /* It lies flat: its height is a fraction of its width. */
-static void fx_lightning_flat_grow(struct PointModel *obj)
+static void fx_lightning_flat_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4411,15 +4411,15 @@ static void fx_lightning_flat_grow(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_gold_disc_flat_grow(struct PointModel *obj)
+static void fx_gold_disc_flat_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4463,14 +4463,14 @@ static void fx_gold_disc_flat_grow(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_gold_cross_grow(struct PointModel *obj)
+static void fx_gold_cross_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4510,14 +4510,14 @@ static void fx_gold_cross_grow(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_star_glint_grow(struct PointModel *obj)
+static void fx_star_glint_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4557,14 +4557,14 @@ static void fx_star_glint_grow(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_gold_ring_grow(struct PointModel *obj)
+static void fx_gold_ring_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4604,16 +4604,16 @@ static void fx_gold_ring_grow(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_blue_cross_spin_grow(struct PointModel *obj)
+static void fx_blue_cross_spin_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
     s32 turn = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4661,16 +4661,16 @@ static void fx_blue_cross_spin_grow(struct PointModel *obj)
     *data = turn;
 }
 
-static void fx_swirl_ring_spin_grow(struct PointModel *obj)
+static void fx_swirl_ring_spin_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
     s32 turn = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4718,16 +4718,16 @@ static void fx_swirl_ring_spin_grow(struct PointModel *obj)
     *data = turn;
 }
 
-static void fx_smoke_ring8_spread_fast(struct PointModel *obj)
+static void fx_smoke_ring8_spread_fast(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4788,16 +4788,16 @@ static void fx_smoke_ring8_spread_fast(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_smoke_ring8_spread_slow(struct PointModel *obj)
+static void fx_smoke_ring8_spread_slow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4858,15 +4858,15 @@ static void fx_smoke_ring8_spread_slow(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_smoke_ring4_spread_small(struct PointModel *obj)
+static void fx_smoke_ring4_spread_small(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4926,15 +4926,15 @@ static void fx_smoke_ring4_spread_small(struct PointModel *obj)
     *data = zoomSpeed;
 }
 
-static void fx_splash_wide_grow(struct PointModel *obj)
+static void fx_splash_wide_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -4978,15 +4978,15 @@ static void fx_splash_wide_grow(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_splash_tall_grow(struct PointModel *obj)
+static void fx_splash_tall_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -5030,15 +5030,15 @@ static void fx_splash_tall_grow(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_flat_ring_grow(struct PointModel *obj)
+static void fx_flat_ring_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -5082,16 +5082,16 @@ static void fx_flat_ring_grow(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_spiked_ring_flat_grow_1(struct PointModel *obj)
+static void fx_spiked_ring_flat_grow_1(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
     s32 spin = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -5137,16 +5137,16 @@ static void fx_spiked_ring_flat_grow_1(struct PointModel *obj)
     *data = spin;
 }
 
-static void fx_spiked_ring_flat_grow_2(struct PointModel *obj)
+static void fx_spiked_ring_flat_grow_2(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
     s32 turn = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -5192,14 +5192,14 @@ static void fx_spiked_ring_flat_grow_2(struct PointModel *obj)
     *data = turn;
 }
 
-static void fx_orange_rays_grow_large(struct PointModel *obj)
+static void fx_orange_rays_grow_large(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -5239,14 +5239,14 @@ static void fx_orange_rays_grow_large(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_orange_rays_grow_small(struct PointModel *obj)
+static void fx_orange_rays_grow_small(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -5286,14 +5286,14 @@ static void fx_orange_rays_grow_small(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_yellow_disc_grow(struct PointModel *obj)
+static void fx_yellow_disc_grow(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 growth = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -5333,15 +5333,15 @@ static void fx_yellow_disc_grow(struct PointModel *obj)
     *data = size;
 }
 
-static void fx_cyan_rays_shrink(struct PointModel *obj)
+static void fx_cyan_rays_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 shrink = *data++;
     s32 size = *data++;
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
 
     s32 x, y, z;
-    struct OamNode *oam;
+    OamNode *oam;
     u32 partCount;
     u32 oamTaken;
     s32 i;

@@ -30,21 +30,21 @@ enum ShellTarget
 #define SHELL_SPEED_MAX   0x380
 #define SHELL_DUST_FRAMES 10
 
-static s32 shell_contact_hurt(struct Actor *body, struct Actor *partner, s32 face);
-static s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 face);
-static void shell_kick_at_enemy(struct Actor *self);
-static void shell_fly_to_enemy(struct Actor *self);
-static void shell_fly_to_bro(struct Actor *self);
-static void shell_wait(struct Actor *self);
-static void shell_withdraw(struct Actor *self);
-static void shell_lie(struct Actor *self);
-static void shell_lie_wait(struct Actor *self);
+static s32 shell_contact_hurt(Actor *body, Actor *partner, s32 face);
+static s32 shell_contact_jump(Actor *body, Actor *other, s32 face);
+static void shell_kick_at_enemy(Actor *self);
+static void shell_fly_to_enemy(Actor *self);
+static void shell_fly_to_bro(Actor *self);
+static void shell_wait(Actor *self);
+static void shell_withdraw(Actor *self);
+static void shell_lie(Actor *self);
+static void shell_lie_wait(Actor *self);
 
 /* A bro has jumped on the shell (obj->target). */
-u32 shell_start_bouncing(struct Actor *self)
+u32 shell_start_bouncing(Actor *self)
 {
-    struct Actor *target;
-    const struct Attack *attack;
+    Actor *target;
+    const Attack *attack;
 
     gWorld->showButtons = 1;
     self->work[3] = 0;
@@ -81,7 +81,7 @@ u32 shell_start_bouncing(struct Actor *self)
     return 1;
 }
 
-static s32 shell_contact_hurt(struct Actor *body, struct Actor *partner, s32 face)
+static s32 shell_contact_hurt(Actor *body, Actor *partner, s32 face)
 {
     enemy_attack_hit(body, partner, face);
     effect_spawn_at(EFFECT_SHELL_HITS_BRO, body->pos.x / ONE_PIXEL, body->pos.y / ONE_PIXEL,
@@ -90,7 +90,7 @@ static s32 shell_contact_hurt(struct Actor *body, struct Actor *partner, s32 fac
 }
 
 /* A bro has jumped on the shell again. It counts the bounces for the damage. */
-static s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 face)
+static s32 shell_contact_jump(Actor *body, Actor *other, s32 face)
 {
     s32 result;
     s32 speed;
@@ -123,10 +123,10 @@ static s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 face)
 }
 
 /* Off to any enemy the shell can hit, faster with every bounce */
-static void shell_kick_at_enemy(struct Actor *self)
+static void shell_kick_at_enemy(Actor *self)
 {
-    struct Actor *partner = NULL;
-    struct Actor *candidate;
+    Actor *partner = NULL;
+    Actor *candidate;
     s32 count = 0;
     s32 slot;
 
@@ -163,11 +163,11 @@ static void shell_kick_at_enemy(struct Actor *self)
 }
 
 /* From an enemy the shell comes back to the other bro, if that one still stands. */
-static void shell_fly_to_enemy(struct Actor *self)
+static void shell_fly_to_enemy(Actor *self)
 {
-    struct Actor *mario;
-    struct Actor *luigi;
-    struct Actor *target;
+    Actor *mario;
+    Actor *luigi;
+    Actor *target;
     s32 screenX;
     u16 hitStatus;
 
@@ -229,7 +229,7 @@ static void shell_fly_to_enemy(struct Actor *self)
     self->state = shell_fly_to_bro;
 }
 
-static void shell_fly_to_bro(struct Actor *self)
+static void shell_fly_to_bro(Actor *self)
 {
     s32 screenX;
 
@@ -250,12 +250,12 @@ static void shell_fly_to_bro(struct Actor *self)
     }
 }
 
-static void shell_wait(struct Actor *self)
+static void shell_wait(Actor *self)
 {
     self->state = shell_withdraw;
 }
 
-static void shell_withdraw(struct Actor *self)
+static void shell_withdraw(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -264,7 +264,7 @@ static void shell_withdraw(struct Actor *self)
     }
 }
 
-static void shell_lie(struct Actor *self)
+static void shell_lie(Actor *self)
 {
     if (self->sprite->animDone)
     {
@@ -275,4 +275,4 @@ static void shell_lie(struct Actor *self)
     }
 }
 
-static void shell_lie_wait(struct Actor *self) {}
+static void shell_lie_wait(Actor *self) {}

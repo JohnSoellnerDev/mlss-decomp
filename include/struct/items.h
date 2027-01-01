@@ -200,13 +200,13 @@ struct GearEffectText
     u8 filler5[0x8 - 0x5];
 };
 
-extern const struct ItemEntry gItemTable[];
-extern const struct KeyItemEntry gKeyItemTable[];
-extern const struct KeyItemEntry gBeanTable[];
-extern struct GearRow gBadgeTable[];
-extern struct GearRow gPantsTable[];
-extern struct AccessoryRow gAccessoryTable[];
-extern const struct GearEffectText gGearEffectTexts[];
+extern const ItemEntry gItemTable[];
+extern const KeyItemEntry gKeyItemTable[];
+extern const KeyItemEntry gBeanTable[];
+extern GearRow gBadgeTable[];
+extern GearRow gPantsTable[];
+extern AccessoryRow gAccessoryTable[];
+extern const GearEffectText gGearEffectTexts[];
 extern u16 gItemEffects[];
 
 #endif /* GUARD_STRUCT_ITEMS_H */

@@ -10,8 +10,8 @@
 /* The ring of command blocks around the active bro (World.commandRing) */
 struct CommandRing
 {
-    struct TaskNode *next;
-    void (*fn)(struct CommandRing *);
+    TaskNode *next;
+    void (*fn)(CommandRing *);
     u8 filler8[4];
     u8 *kinds; /* of each block (0x7F: a blank one, else added to base); NULL: only the block to go back */
     s16 index; /* the block in front */
@@ -24,9 +24,9 @@ struct CommandRing
 /* A command block that flies in an arc from `start` (in pixels) to its target */
 struct BlockFlight
 {
-    struct TaskNode *next;
-    void (*fn)(struct BlockFlight *);
-    struct Actor *obj;
+    TaskNode *next;
+    void (*fn)(BlockFlight *);
+    Actor *obj;
     u8 fillerC[4];
     s16 progress; /* 0 to 0x4000 */
     s16 startX;
@@ -36,10 +36,10 @@ struct BlockFlight
 /* The window at the bottom with hints about the active bro (World.hintWindow) */
 struct HintWindow
 {
-    struct TaskNode *next;
-    void (*fn)(struct HintWindow *);
+    TaskNode *next;
+    void (*fn)(HintWindow *);
     u8 filler8[4];
-    struct RasterNode *windowLine; /* sets the window up at its first scanline */
+    RasterNode *windowLine; /* sets the window up at its first scanline */
     u8 filler10[2];
     s16 scroll; /* of the text, 8.8 fixed point */
     u8 filler14[2];
@@ -53,8 +53,8 @@ struct HintWindow
 /* The window with one of the lists of enum BattleList (World.listWindow) */
 struct ListWindow
 {
-    struct TaskNode *next;
-    void (*fn)(struct ListWindow *);
+    TaskNode *next;
+    void (*fn)(ListWindow *);
     u8 *items;
     s32 kind; /* 0-2; LIST_NEW */
     s16 row;
@@ -95,7 +95,7 @@ enum BattleIcon
     CURSOR_ADVANCED_FRENCH = 31 /* and so on in the order of the languages */
 };
 
-void command_ring_close(struct CommandRing *ring);
+void command_ring_close(CommandRing *ring);
 void command_ring_draw_labels(void);
 s32 command_ring_move_cursor(u32 cursor, u32 count);
 s32 command_block_check_hit(u32 slot);
@@ -103,7 +103,7 @@ s32 command_block_check_hit(u32 slot);
 void draw_big_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle);
 void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred);
 void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture);
-void cursor_point_at_part(struct ActorPart *part, s32 action);
+void cursor_point_at_part(ActorPart *part, s32 action);
 void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase);
 void bros_level_icon_step(u16 block);
 
@@ -112,9 +112,9 @@ void list_window_set_registers(void);
 void info_line_open(void);
 void hint_window_open_sliding(void);
 
-bool target_pick_by_dpad(struct ActorPart *actor, s32 mode);
+bool target_pick_by_dpad(ActorPart *actor, s32 mode);
 void dodge_signs_release(void);
-struct TaskNode *dodge_sign_get(u32 index);
+TaskNode *dodge_sign_get(u32 index);
 void dodge_signs_update(void);
 void dodge_signs_show(u32 kind);
 void hp_panel_close(u32 index);
@@ -137,7 +137,7 @@ void info_line_start_slide_out(void);
 
 void list_window_close(void);
 void hint_window_close(void);
-void hint_window_change_text(struct HintWindow *window);
+void hint_window_change_text(HintWindow *window);
 void hint_window_open(void);
 
 void info_line_show_centered(u8 *text);
@@ -156,8 +156,8 @@ void draw_digits_luigi(u32 value, u32 x, s32 y, s32 centred);
 void draw_big_digits_mario(u32 value, u32 x, s32 y, s32 centred);
 void draw_digits_mario(u32 value, u32 x, s32 y, s32 centred);
 
-struct BlockFlight *command_block_put_back(void);
-struct BlockFlight *command_block_take_out(void);
+BlockFlight *command_block_put_back(void);
+BlockFlight *command_block_take_out(void);
 void command_block_hop(void);
 s32 command_ring_show(u32 count, u8 *kinds, u32 base);
 

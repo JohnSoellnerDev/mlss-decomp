@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct FieldObj;
+class FieldObj;
 struct RoomExit;
 struct RoomZone;
 struct RoomZoneTable;

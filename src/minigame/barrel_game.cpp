@@ -157,7 +157,7 @@ void BarrelClock::hide()
 }
 
 /* Makes the board: empty and locked, with Bink at its right. */
-BarrelBoard::BarrelBoard(struct MiniObjList *list)
+BarrelBoard::BarrelBoard(MiniObjList *list)
 {
     s32 i;
     s32 j;
@@ -194,9 +194,9 @@ BarrelBoard::BarrelBoard(struct MiniObjList *list)
 }
 
 /* Swaps two cells that are drawn in the wrong order */
-static void sort_cells(struct BarrelDraw *cells, s32 i, s32 j)
+static void sort_cells(BarrelDraw *cells, s32 i, s32 j)
 {
-    struct BarrelDraw swap;
+    BarrelDraw swap;
 
     if (cells[i].key > cells[j].key)
     {
@@ -210,7 +210,7 @@ static void sort_cells(struct BarrelDraw *cells, s32 i, s32 j)
  * one by one, otherwise only the values for the next pieces change. */
 void BarrelBoard::deal(const u8 *src, u8 shuffle, u8 throwIn)
 {
-    struct BarrelDraw cells[BARREL_CELLS];
+    BarrelDraw cells[BARREL_CELLS];
     s32 i;
     s32 j;
 
@@ -319,7 +319,7 @@ void BarrelClock::wind_up()
 BarrelBoard::~BarrelBoard() {}
 
 /* Gives a piece the look and the kind of a board value; 0 changes nothing. */
-void BarrelBoard::set_color(struct MiniObj *piece, u32 value)
+void BarrelBoard::set_color(MiniObj *piece, u32 value)
 {
     if (value != 0)
     {
@@ -362,7 +362,7 @@ s32 BarrelBoard::level()
  */
 void BarrelBoard::refill_row(s32 row)
 {
-    struct BarrelDraw cells[BARREL_BOARD_SIZE];
+    BarrelDraw cells[BARREL_BOARD_SIZE];
     s32 i;
     s32 j;
 
@@ -405,7 +405,7 @@ void BarrelBoard::refill_row(s32 row)
 /* The same for one column */
 void BarrelBoard::refill_column(s32 col)
 {
-    struct BarrelDraw cells[BARREL_BOARD_SIZE];
+    BarrelDraw cells[BARREL_BOARD_SIZE];
     s32 i;
     s32 j;
 
@@ -448,7 +448,7 @@ void BarrelBoard::refill_column(s32 col)
 /* One frame of the board: moves its pieces and goes on with what is under way (emptying, dealing, clearing
    lines, sliding). Then clears each row and column of six equal pieces and counts the score: 1, 4, 8 and
    16 points for one to four lines at once. */
-void BarrelBoard::step(struct MiniObjList *list)
+void BarrelBoard::step(MiniObjList *list)
 {
     s32 result;
     s32 count;
@@ -458,7 +458,7 @@ void BarrelBoard::step(struct MiniObjList *list)
     s32 colsCleared;
     s32 rowsCleared;
     u32 kind;
-    struct MiniObj *piece;
+    MiniObj *piece;
 
     rowsCleared = 0;
     colsCleared = 0;
@@ -508,7 +508,7 @@ void BarrelBoard::step(struct MiniObjList *list)
             col = timers[BARREL_COLUMNS][2];
             if (values[row][col] != 0)
             {
-                struct MiniObj *child = new (0, "K_S0", 0) MiniObj(0);
+                MiniObj *child = new (0, "K_S0", 0) MiniObj(0);
 
                 list->append(child);
                 child->create_sprite(4, SPRITE_BARREL_GAME, 0, 0, 2);
@@ -1111,7 +1111,7 @@ static void copy_gate(s32 srcX, s32 srcY, s32 dstX, s32 dstY)
 
 /* One frame of Mario: LEFT and RIGHT walk to another column, UP and DOWN slide the column while A is held.
    An arrow at the column shows the slide while he pushes. */
-void BarrelMario::step(struct BarrelBoard *board)
+void BarrelMario::step(BarrelBoard *board)
 {
     keep_frame();
     run_script();
@@ -1209,7 +1209,7 @@ void BarrelMario::go_home()
 
 /* One frame of Luigi: UP and DOWN walk to another row, LEFT and RIGHT slide the row while A is held. An
    arrow at the row shows the slide while he pushes. */
-void BarrelLuigi::step(struct BarrelBoard *board)
+void BarrelLuigi::step(BarrelBoard *board)
 {
     keep_frame();
     run_script();
@@ -1306,9 +1306,9 @@ void BarrelLuigi::go_home()
 }
 
 /* Makes the two bars that mark the cursors' row and column, hidden at first. */
-BarrelMarks::BarrelMarks(struct MiniObjList *list) : MiniObj(BARREL_OBJ_MARKS)
+BarrelMarks::BarrelMarks(MiniObjList *list) : MiniObj(BARREL_OBJ_MARKS)
 {
-    struct Sprite *sprite;
+    Sprite *sprite;
 
     row = new (0, "K_CH", 0) MiniObj(BARREL_OBJ_ROW_MARK);
     list->append(row);
@@ -1329,7 +1329,7 @@ BarrelMarks::BarrelMarks(struct MiniObjList *list) : MiniObj(BARREL_OBJ_MARKS)
 
 /* Moves the bars to the cursors: x of the column, y of the row. They light up (animation 5) while A is
    held and the board isn't locked. */
-void BarrelMarks::step(struct BarrelBoard *board, u32 x, u32 y)
+void BarrelMarks::step(BarrelBoard *board, u32 x, u32 y)
 {
     keep_frame();
 
@@ -1446,7 +1446,7 @@ BarrelGame::BarrelGame(u8 prio, const char *tag) : Task(prio, tag)
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON |
                       DISPCNT_OBJ_ON;
 
-    struct BarrelDrawTask *drawTask = new (0, "K_DR", 0) BarrelDrawTask(8, "K_DR");
+    BarrelDrawTask *drawTask = new (0, "K_DR", 0) BarrelDrawTask(8, "K_DR");
     this->drawTask = drawTask;
     this->drawTask->parent = this;
     state = BARREL_GAME_START;
@@ -1535,8 +1535,8 @@ void BarrelGame::run()
 /* The menu before a game: a timed game, leave, practice or the tutorial. */
 void BarrelGame::menu()
 {
-    struct Sprite *bink;
-    struct DialogSpot spot;
+    Sprite *bink;
+    DialogSpot spot;
     u32 flags;
 
     mario->run_script();
@@ -1701,8 +1701,8 @@ void BarrelGame::menu()
 /* The tutorial: walking first, then a row to clear with Mario, then one with Luigi. */
 void BarrelGame::tutorial()
 {
-    struct Sprite *bink;
-    struct DialogSpot spot;
+    Sprite *bink;
+    DialogSpot spot;
     u32 flags;
 
     bink = board->bink->sprite;
@@ -1889,8 +1889,8 @@ void BarrelGame::tutorial()
    minigame. */
 void BarrelGame::play()
 {
-    struct Sprite *bink;
-    struct DialogSpot spot;
+    Sprite *bink;
+    DialogSpot spot;
     u32 flags;
 
     bink = this->board->bink->sprite;
@@ -1933,7 +1933,7 @@ void BarrelGame::play()
 
         if (this->flags & BARREL_GAME_NO_CLOCK)
         {
-            struct BarrelBoard *board = this->board;
+            BarrelBoard *board = this->board;
 
             if (board->linesCleared >= BARREL_PRACTICE_LINES)
             {

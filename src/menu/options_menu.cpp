@@ -72,7 +72,7 @@ extern const u16 gSaveErrorScreenSizes[];
 
 /* Draws the frame of a popup window, w by h tiles at tile (x, y), into the tile map, copies that to VRAM and
    starts to open the window. */
-static void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u16 vram)
+static void popup_open(PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u16 vram)
 {
     s32 i;
     s32 j;
@@ -150,7 +150,7 @@ static void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u
 
 /* One frame of a popup window that opens or closes: window 0 shows it from its middle outwards, step/8 of it.
    Once it is open the whole screen shows again; once it is closed the frame's background is off. */
-static void popup_step(struct PopupWindow *win)
+static void popup_step(PopupWindow *win)
 {
     u8 halfWidth;
     u8 halfHeight;
@@ -378,7 +378,7 @@ OptionsMenu::~OptionsMenu()
 }
 
 /* Puts the cursor back to the option and closes the window */
-static void cursor_back(struct OptionsMenu *menu)
+static void cursor_back(OptionsMenu *menu)
 {
     menu->cursor->x = 40;
     menu->cursor->y = menu->item * 24 + 47;
@@ -797,7 +797,7 @@ bool OptionsMenu::save()
 }
 
 /* Prints the whole text; places in it are left out */
-static void print_text(struct OptionsMenu *menu)
+static void print_text(OptionsMenu *menu)
 {
     do
     {
@@ -958,7 +958,7 @@ void OptionsMenu::open_save_error()
    headings, the chosen language and the buttons "on" and "off". */
 void OptionsMenuSpriteTask::run()
 {
-    struct OptionsMenu *menu = (struct OptionsMenu *)parent;
+    OptionsMenu *menu = (OptionsMenu *)parent;
     u16 *oam = gSys.oamCur;
     u8 y = 64;
     s32 i;

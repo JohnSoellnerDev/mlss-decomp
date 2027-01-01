@@ -30,19 +30,19 @@ enum BlooperAction
     BLOOPER_ARRIVES = 7
 };
 
-static void blooper_dive_sink_2(struct Actor *obj);
-static void blooper_dive_drop(struct Actor *obj);
-static void blooper_dive_start(struct Actor *obj);
-static void blooper_dive_wind_up_1(struct Actor *obj);
-static void blooper_dive_sink_1(struct Actor *obj);
-static void blooper_dive_wind_up_2(struct Actor *obj);
-static void blooper_dive_wind_up_3(struct Actor *obj);
-static void blooper_dive_end(struct Actor *obj);
-static s32 blooper_dive_touch(struct Actor *obj, struct Actor *partner, s32 face);
-static void blooper_dive_return(struct Actor *obj);
+static void blooper_dive_sink_2(Actor *obj);
+static void blooper_dive_drop(Actor *obj);
+static void blooper_dive_start(Actor *obj);
+static void blooper_dive_wind_up_1(Actor *obj);
+static void blooper_dive_sink_1(Actor *obj);
+static void blooper_dive_wind_up_2(Actor *obj);
+static void blooper_dive_wind_up_3(Actor *obj);
+static void blooper_dive_end(Actor *obj);
+static s32 blooper_dive_touch(Actor *obj, Actor *partner, s32 face);
+static void blooper_dive_return(Actor *obj);
 
 /* Starts the way to the target point with a stroke */
-static void blooper_stroke(struct Actor *obj)
+static void blooper_stroke(Actor *obj)
 {
     obj->arrived = 1;
     obj->motionSpeed = 0x380;
@@ -56,9 +56,9 @@ static void blooper_stroke(struct Actor *obj)
 }
 
 /* Up and a third of the way to the hero. */
-static void blooper_dive_stroke_1(struct Actor *obj)
+static void blooper_dive_stroke_1(Actor *obj)
 {
-    struct Actor *target;
+    Actor *target;
 
     if (obj->sprite->animDone)
     {
@@ -76,9 +76,9 @@ static void blooper_dive_stroke_1(struct Actor *obj)
 }
 
 /* Two thirds of the way. */
-static void blooper_dive_stroke_2(struct Actor *obj)
+static void blooper_dive_stroke_2(Actor *obj)
 {
-    struct Actor *target;
+    Actor *target;
 
     if (obj->sprite->animDone)
     {
@@ -97,7 +97,7 @@ static void blooper_dive_stroke_2(struct Actor *obj)
 }
 
 /* From here on it can touch a hero who jumps. */
-static void blooper_dive_sink_2(struct Actor *obj)
+static void blooper_dive_sink_2(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -122,9 +122,9 @@ static void blooper_dive_sink_2(struct Actor *obj)
 }
 
 /* Above the hero, higher when it has seen the hero jump. */
-static void blooper_dive_stroke_3(struct Actor *obj)
+static void blooper_dive_stroke_3(Actor *obj)
 {
-    struct Actor *target;
+    Actor *target;
 
     if (obj->sprite->animDone)
     {
@@ -145,7 +145,7 @@ static void blooper_dive_stroke_3(struct Actor *obj)
     }
 }
 
-static void blooper_dive_drop(struct Actor *obj)
+static void blooper_dive_drop(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -171,7 +171,7 @@ static void blooper_dive_drop(struct Actor *obj)
 
 /* The Blooper's attack: swims to the hero in three strokes, sinking after each, and drops on it. Its place on
  * the field is kept in work.place. */
-s32 blooper_dive(struct Actor *obj)
+s32 blooper_dive(Actor *obj)
 {
     obj->work[PLACE_X] = obj->baseX / ONE_PIXEL;
     obj->work[PLACE_Y] = obj->baseY / ONE_PIXEL;
@@ -181,7 +181,7 @@ s32 blooper_dive(struct Actor *obj)
     return 1;
 }
 
-static void blooper_dive_start(struct Actor *obj)
+static void blooper_dive_start(Actor *obj)
 {
     if (!is_unpacking())
     {
@@ -190,7 +190,7 @@ static void blooper_dive_start(struct Actor *obj)
     }
 }
 
-static void blooper_dive_wind_up_1(struct Actor *obj)
+static void blooper_dive_wind_up_1(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -200,7 +200,7 @@ static void blooper_dive_wind_up_1(struct Actor *obj)
     }
 }
 
-static void blooper_dive_sink_1(struct Actor *obj)
+static void blooper_dive_sink_1(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -218,7 +218,7 @@ static void blooper_dive_sink_1(struct Actor *obj)
     }
 }
 
-static void blooper_dive_wind_up_2(struct Actor *obj)
+static void blooper_dive_wind_up_2(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -229,7 +229,7 @@ static void blooper_dive_wind_up_2(struct Actor *obj)
 }
 
 /* Notes in place.moved whether the hero has jumped, and in timer how long it took. */
-static void blooper_dive_wind_up_3(struct Actor *obj)
+static void blooper_dive_wind_up_3(Actor *obj)
 {
     if (obj->timer >= 0 && obj->timer < 0x4000 && obj->target->baseZ > 0)
         obj->work[PLACE_MOVED] = 1;
@@ -243,7 +243,7 @@ static void blooper_dive_wind_up_3(struct Actor *obj)
     }
 }
 
-static void blooper_dive_land(struct Actor *obj)
+static void blooper_dive_land(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -252,7 +252,7 @@ static void blooper_dive_land(struct Actor *obj)
     }
 }
 
-static void blooper_dive_end(struct Actor *obj)
+static void blooper_dive_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -261,7 +261,7 @@ static void blooper_dive_end(struct Actor *obj)
     }
 }
 
-static s32 blooper_dive_touch(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 blooper_dive_touch(Actor *obj, Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, partner, face);
     obj->motionLeft = 0;
@@ -270,7 +270,7 @@ static s32 blooper_dive_touch(struct Actor *obj, struct Actor *partner, s32 face
     return 0;
 }
 
-static void blooper_dive_return(struct Actor *obj)
+static void blooper_dive_return(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {

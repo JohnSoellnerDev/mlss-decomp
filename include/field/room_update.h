@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct Room;
+class Room;
 
 /* What the player can ask for; the switch keys (L, R) change what a bro's button does. */
 enum RoomKeys

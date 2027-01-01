@@ -95,7 +95,7 @@ void CartLight::update(u32 unused)
 
 /* Keeps the light on the screen and around Mario, runs its wobble, and hands its edges to the HBlank
  * interrupt. */
-void CartLight::follow_mario(struct Vec2 *mario)
+void CartLight::follow_mario(Vec2 *mario)
 {
     s32 x = offset.x + mario->x;
     s32 y = offset.y + mario->y;
@@ -127,7 +127,7 @@ void CartLight::follow_mario(struct Vec2 *mario)
 }
 
 /* Computes the left and right edge of the light for every line, 0 where it does not reach. */
-void CartLight::build_rows(struct Vec2 *mario)
+void CartLight::build_rows(Vec2 *mario)
 {
     s32 centerX;
     s32 centerY;
@@ -179,13 +179,13 @@ void CartLight::build_rows(struct Vec2 *mario)
     }
 }
 
-struct Vec2 *CartLight::get_offset()
+Vec2 *CartLight::get_offset()
 {
     return &offset;
 }
 
 /* Puts the light with a radius around a point of the screen, seen from Mario. */
-void CartLight::set(struct Vec2 *centre, struct Vec2 *mario, s32 radius)
+void CartLight::set(Vec2 *centre, Vec2 *mario, s32 radius)
 {
     this->radius = radius;
     offset = *mario;
@@ -197,7 +197,7 @@ void CartLight::set(struct Vec2 *centre, struct Vec2 *mario, s32 radius)
 }
 
 /* 1 when a point is in the inner three quarters of the light. */
-u32 CartLight::hits(struct Vec2 *point, struct Vec2 *mario)
+u32 CartLight::hits(Vec2 *point, Vec2 *mario)
 {
     s32 centreX = mario->x + offset.x;
     s32 centreY = mario->y + offset.y;
@@ -237,7 +237,7 @@ void CartLight::turn_off()
 /* The edges for a Mario at the corner of the screen. */
 void CartLight::build_rows_at_origin()
 {
-    struct Vec2 origin;
+    Vec2 origin;
 
     origin.x = origin.y = 0;
     build_rows(&origin);

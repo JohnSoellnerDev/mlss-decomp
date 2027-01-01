@@ -12,8 +12,9 @@
 #include "struct/cart_obj.h"
 #include "struct/vec.h"
 
-struct CartGameOverStep;
-struct CartTutorialStep;
+class CartGameOverStep;
+class CartTutorialStep;
+class DialogWindow;
 
 /* What the game does now (CartGame.step): explain it, set the level up, play, end the level... A step
  * replaces itself with the next one. */
@@ -26,7 +27,7 @@ public:
 
     virtual ~CartStep() {}
 
-    virtual s32 run(struct CartGame *game) {}
+    virtual s32 run(CartGame *game) {}
 
     virtual void nop() {}
 };
@@ -39,7 +40,7 @@ public:
 
     virtual ~CartSetupStep() {}
 
-    virtual s32 run(struct CartGame *game);
+    virtual s32 run(CartGame *game);
 
     virtual void nop() {}
 };
@@ -63,7 +64,7 @@ public:
 
     virtual ~CartReadyStep() {}
 
-    virtual s32 run(struct CartGame *game);
+    virtual s32 run(CartGame *game);
 
     virtual void nop() {}
 };
@@ -81,7 +82,7 @@ public:
 
     virtual ~CartPlayStep() {}
 
-    virtual s32 run(struct CartGame *game);
+    virtual s32 run(CartGame *game);
 
     virtual void nop() {}
 };
@@ -92,26 +93,26 @@ class CartTutorialStep : public CartStep
 public:
     s32 timer;
 
-    struct Vec2 savedMario;
-    struct Vec2 savedLuigi;
+    Vec2 savedMario;
+    Vec2 savedLuigi;
     s32 savedCounter;
-    struct Vec2 savedMarioDropper;
-    struct Vec2 savedLuigiDropper;
+    Vec2 savedMarioDropper;
+    Vec2 savedLuigiDropper;
 
-    struct DialogWindow *window;
+    DialogWindow *window;
     u8 filler34[4];
-    struct CartObj *mark; /* what to take; the exercise fails 48 pixels behind it */
-    s32 savedScale;       /* the light's */
+    CartObj *mark;  /* what to take; the exercise fails 48 pixels behind it */
+    s32 savedScale; /* the light's */
     s32 bars;
 
-    struct Vec2 savedGuide;
-    struct CartGuide *guide; /* explains; the texts appear at it */
+    Vec2 savedGuide;
+    CartGuide *guide; /* explains; the texts appear at it */
 
     CartTutorialStep();
 
     virtual ~CartTutorialStep() {}
 
-    virtual s32 run(struct CartGame *game);
+    virtual s32 run(CartGame *game);
 
     virtual void nop() {}
 
@@ -123,17 +124,17 @@ public:
 class CartNextStep : public CartStep
 {
 public:
-    struct CartObj *marioSign; /* CART_OBJ_MARIO_SIGN and CART_OBJ_LUIGI_SIGN */
-    struct CartObj *luigiSign;
+    CartObj *marioSign; /* CART_OBJ_MARIO_SIGN and CART_OBJ_LUIGI_SIGN */
+    CartObj *luigiSign;
     s32 timer;
     s32 unused;
     s32 bars; /* 8.8 */
 
-    CartNextStep(struct CartGame *game);
+    CartNextStep(CartGame *game);
 
     virtual ~CartNextStep() {}
 
-    virtual s32 run(struct CartGame *game);
+    virtual s32 run(CartGame *game);
 
     virtual void nop() {}
 };
@@ -145,7 +146,7 @@ public:
     u32 unused;
     s32 bars;
     s32 timer;
-    struct ZoomBanner *banner; /* in level 1 and the endless mode; else NULL */
+    ZoomBanner *banner; /* in level 1 and the endless mode; else NULL */
 
     CartClearStep()
     {
@@ -154,7 +155,7 @@ public:
 
     virtual ~CartClearStep() {}
 
-    virtual s32 run(struct CartGame *game);
+    virtual s32 run(CartGame *game);
 
     virtual void nop() {}
 };
@@ -163,19 +164,19 @@ public:
 class CartGameOverStep : public CartStep
 {
 public:
-    struct EndlessOverBanner *endlessBanner; /* in the endless mode, else NULL */
-    struct GameOverBanner *banner;           /* in the levels 1-5, else NULL */
+    EndlessOverBanner *endlessBanner; /* in the endless mode, else NULL */
+    GameOverBanner *banner;           /* in the levels 1-5, else NULL */
     s32 bars;
     s32 timer;
 
     CartGameOverStep();
     virtual ~CartGameOverStep();
-    virtual s32 run(struct CartGame *game);
+    virtual s32 run(CartGame *game);
 
     virtual void nop() {}
 };
 
-extern const struct CartLevel gCartLevels[];
+extern const CartLevel gCartLevels[];
 
 /* The texts of the mine cart game, in each language */
 extern u8 *const gTextCartLuigiJump[];

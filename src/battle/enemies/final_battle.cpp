@@ -64,28 +64,28 @@ extern s8 gSoulFistScript[];
 
 extern s8 gSoulFlameScript[];
 
-static void soul_fists_rise(struct Actor *obj);
-static void soul_fists_swing(struct Actor *obj);
-static void soul_fists_draw_in(struct Actor *obj);
-static void chain_links_place(struct Actor *obj);
-static void soul_flames_start(struct Actor *obj);
-static void soul_flames_circle(struct Actor *obj);
-static void soul_flames_fly_off(struct Actor *obj);
-static void soul_flames_follow(struct Actor *obj);
-static void soul_fists_charge(struct Actor *obj);
-static void soul_flames_charge(struct Actor *obj);
-static void soul_fists_arrive(struct Actor *obj);
-static void soul_fists_end(struct Actor *obj);
-static void soul_flames_end(struct Actor *obj);
-static s32 soul_flames_touch(struct Actor *obj, struct Actor *hero, s32 face);
+static void soul_fists_rise(Actor *obj);
+static void soul_fists_swing(Actor *obj);
+static void soul_fists_draw_in(Actor *obj);
+static void chain_links_place(Actor *obj);
+static void soul_flames_start(Actor *obj);
+static void soul_flames_circle(Actor *obj);
+static void soul_flames_fly_off(Actor *obj);
+static void soul_flames_follow(Actor *obj);
+static void soul_fists_charge(Actor *obj);
+static void soul_flames_charge(Actor *obj);
+static void soul_fists_arrive(Actor *obj);
+static void soul_fists_end(Actor *obj);
+static void soul_flames_end(Actor *obj);
+static s32 soul_flames_touch(Actor *obj, Actor *hero, s32 face);
 
 /* The two fists, and one more actor for the lumps both arms are made of, the links: a list of nine points and
  * its child for the tenth. */
-static void soul_fists_create(struct Actor *obj)
+static void soul_fists_create(Actor *obj)
 {
-    struct Actor *child;
-    struct SpriteNode *node;
-    struct SpriteNode *link;
+    Actor *child;
+    SpriteNode *node;
+    SpriteNode *link;
     s32 i;
 
     if (obj->sprite->animDone)
@@ -129,7 +129,7 @@ static void soul_fists_create(struct Actor *obj)
     }
 }
 
-static void soul_fists_rise(struct Actor *obj)
+static void soul_fists_rise(Actor *obj)
 {
     path_set_end(obj,
                  obj->part->body.baseX / ONE_PIXEL -
@@ -152,7 +152,7 @@ static void soul_fists_rise(struct Actor *obj)
 }
 
 /* How high a fist is in this step of the script. `second` and `first`: the height if only that one is up. */
-static s32 soul_fist_height(struct Actor *obj, s32 second, s32 first)
+static s32 soul_fist_height(Actor *obj, s32 second, s32 first)
 {
     s32 height;
     switch (gSoulFistScript[obj->work[SCRIPT_POS] + 1])
@@ -176,9 +176,9 @@ static s32 soul_fist_height(struct Actor *obj, s32 second, s32 first)
 
 /* The fists come to the angles at which the swings start, a fifth of the way each frame. Then u.dx is the
  * angle where a swing ends, dy its speed, targetY the speed right now. */
-static void soul_fists_wind_up(struct Actor *obj)
+static void soul_fists_wind_up(Actor *obj)
 {
-    struct Actor *owner = &obj->part->body;
+    Actor *owner = &obj->part->body;
     s32 pos;
     s32 count;
 
@@ -233,11 +233,11 @@ static void soul_fists_wind_up(struct Actor *obj)
 
 /* A swing goes half or all the way round, and each fist low enough to hit or high enough to miss. The head
  * looks up or down as a warning. */
-static void soul_fists_swing(struct Actor *obj)
+static void soul_fists_swing(Actor *obj)
 {
-    struct Actor *owner = &obj->part->body;
+    Actor *owner = &obj->part->body;
     s32 speed = obj->targetY * 31;
-    struct ActorPart *head;
+    ActorPart *head;
     u16 angle;
     s16 offset;
     s16 oldOffset;
@@ -358,7 +358,7 @@ static void soul_fists_swing(struct Actor *obj)
     }
 }
 
-static void soul_fists_draw_in(struct Actor *obj)
+static void soul_fists_draw_in(Actor *obj)
 {
     /* Both fists go on along their paths. */
     if (path_step(obj) | path_step(obj->child))
@@ -380,11 +380,11 @@ static void soul_fists_draw_in(struct Actor *obj)
 
 /* Five links to each fist. They start 36 pixels from the owner; vx of the first fist: how much of that has
  * come already (0x100: all). */
-static void chain_links_place(struct Actor *obj)
+static void chain_links_place(Actor *obj)
 {
-    struct SpriteNode *node = &obj->pos;
-    struct Actor *owner = &obj->part->body;
-    struct Actor *other = owner->child;
+    SpriteNode *node = &obj->pos;
+    Actor *owner = &obj->part->body;
+    Actor *other = owner->child;
     s32 progress;
     s32 dx;
     s32 dy;
@@ -450,13 +450,13 @@ static void chain_links_place(struct Actor *obj)
 
 /* Two flames opposite each other and a trail of ten sprites behind each. targetZ is the radius of the
  * ellipse. */
-static void soul_flames_create(struct Actor *obj)
+static void soul_flames_create(Actor *obj)
 {
-    struct Actor *flame;
-    struct Actor *other;
-    struct Actor *trail;
-    struct Sprite *sprite;
-    struct SpriteNode *node;
+    Actor *flame;
+    Actor *other;
+    Actor *trail;
+    Sprite *sprite;
+    SpriteNode *node;
     s32 i;
 
     if (obj->sprite->animDone)
@@ -524,7 +524,7 @@ static void soul_flames_create(struct Actor *obj)
     }
 }
 
-static void soul_flames_start(struct Actor *obj)
+static void soul_flames_start(Actor *obj)
 {
     s32 pos = 0;
     s32 rows;
@@ -559,7 +559,7 @@ static void soul_flames_start(struct Actor *obj)
 
 /* The first flame leads. The circle around the heroes gets smaller, and once it has its final size, the
  * flames hurt and follow the script. */
-static void soul_flames_circle(struct Actor *obj)
+static void soul_flames_circle(Actor *obj)
 {
     obj->targetY = (obj->targetY * 248 + obj->dy * 128) / 256;
 
@@ -579,7 +579,7 @@ static void soul_flames_circle(struct Actor *obj)
     }
 
     s32 scale = DIV(80 * ONE_PIXEL - obj->targetZ, 80 - obj->dh);
-    struct Sprite *sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     scale = (scale < 4) ? 4 : scale;
     sprite->scaleX = sprite->scaleY = scale;
     obj->targetX += obj->targetY;
@@ -616,14 +616,14 @@ static void soul_flames_circle(struct Actor *obj)
     }
 }
 
-static void soul_flames_fly_off(struct Actor *obj)
+static void soul_flames_fly_off(Actor *obj)
 {
     obj->dx += 0x33;
     obj->targetZ += obj->dx;
     if (obj->targetZ < 80 * ONE_PIXEL)
     {
         s32 scale = DIV(80 * ONE_PIXEL - obj->targetZ, 80 - obj->dh);
-        struct Sprite *sprite = obj->sprite;
+        Sprite *sprite = obj->sprite;
         scale = (scale < 4) ? 4 : scale;
         sprite->scaleX = sprite->scaleY = scale;
         obj->targetX += obj->targetY;
@@ -641,11 +641,11 @@ static void soul_flames_fly_off(struct Actor *obj)
 }
 
 /* The other flame: half a turn behind. It also moves the trails, of which every fifth sprite blinks. */
-static void soul_flames_follow(struct Actor *obj)
+static void soul_flames_follow(Actor *obj)
 {
-    struct Actor *leader = obj->part->body.child;
+    Actor *leader = obj->part->body.child;
     u32 n = 0;
-    struct SpriteNode *node = &obj->child->pos;
+    SpriteNode *node = &obj->child->pos;
 
     while (node != NULL)
     {
@@ -684,13 +684,13 @@ static void soul_flames_follow(struct Actor *obj)
 }
 
 /* The argument: the row of gSoulFistScript. */
-s32 soul_fists(struct Actor *obj)
+s32 soul_fists(Actor *obj)
 {
     obj->state = soul_fists_charge;
     return 1;
 }
 
-static void soul_fists_charge(struct Actor *obj)
+static void soul_fists_charge(Actor *obj)
 {
     sprite_set_action(obj, SOUL_DRAWS_ARMS_IN, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
@@ -701,13 +701,13 @@ static void soul_fists_charge(struct Actor *obj)
 }
 
 /* The argument: the row of gSoulFlameScript. */
-s32 soul_flames(struct Actor *obj)
+s32 soul_flames(Actor *obj)
 {
     obj->state = soul_flames_charge;
     return 1;
 }
 
-static void soul_flames_charge(struct Actor *obj)
+static void soul_flames_charge(Actor *obj)
 {
     sprite_set_action(obj, SOUL_POINTS_UP, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -718,7 +718,7 @@ static void soul_flames_charge(struct Actor *obj)
     obj->state = soul_flames_create;
 }
 
-static void soul_fists_arrive(struct Actor *obj)
+static void soul_fists_arrive(Actor *obj)
 {
     obj->pos.vx = 0;
 
@@ -732,7 +732,7 @@ static void soul_fists_arrive(struct Actor *obj)
     obj->state = soul_fists_wind_up;
 }
 
-static void soul_fists_end(struct Actor *obj)
+static void soul_fists_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -741,7 +741,7 @@ static void soul_fists_end(struct Actor *obj)
     }
 }
 
-static void soul_flames_end(struct Actor *obj)
+static void soul_flames_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -750,7 +750,7 @@ static void soul_flames_end(struct Actor *obj)
     }
 }
 
-static s32 soul_flames_touch(struct Actor *obj, struct Actor *hero, s32 face)
+static s32 soul_flames_touch(Actor *obj, Actor *hero, s32 face)
 {
     effect_spawn_at(EFFECT_SOUL_FLAME_HITS, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
                     obj->pos.z / ONE_PIXEL, hero);

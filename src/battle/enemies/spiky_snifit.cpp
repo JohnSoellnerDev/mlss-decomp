@@ -61,19 +61,19 @@ enum SpikySnifitSound
     SE_SNIFIT_ITEM_CAUGHT = 0x152
 };
 
-static void snifit_throw_start_hop(struct Actor *obj);
-static void snifit_throw_fly(struct Actor *obj);
-static void spiky_snifit_throw_start(struct Actor *obj);
-static void spiky_snifit_throw_reach_back(struct Actor *obj);
-static void spiky_snifit_throw_swing(struct Actor *obj);
-static void spiky_snifit_throw_end(struct Actor *obj);
-static s32 snifit_throw_touch_item(struct Actor *obj, struct Actor *partner, s32 face);
-static s32 snifit_throw_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-static void snifit_throw_knocked_down(struct Actor *obj);
+static void snifit_throw_start_hop(Actor *obj);
+static void snifit_throw_fly(Actor *obj);
+static void spiky_snifit_throw_start(Actor *obj);
+static void spiky_snifit_throw_reach_back(Actor *obj);
+static void spiky_snifit_throw_swing(Actor *obj);
+static void spiky_snifit_throw_end(Actor *obj);
+static s32 snifit_throw_touch_item(Actor *obj, Actor *partner, s32 face);
+static s32 snifit_throw_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+static void snifit_throw_knocked_down(Actor *obj);
 
-static void spiky_snifit_throw_release(struct Actor *obj)
+static void spiky_snifit_throw_release(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
     s32 spawnX;
     s32 spawnY;
     s32 spawnZ;
@@ -143,9 +143,9 @@ static void spiky_snifit_throw_release(struct Actor *obj)
     }
 }
 
-static void snifit_throw_start_hop(struct Actor *obj)
+static void snifit_throw_start_hop(Actor *obj)
 {
-    struct Actor *partner = obj->target;
+    Actor *partner = obj->target;
     s32 dx = (partner->part->homeX - obj->baseX) / 4;
     s32 dy = (partner->part->homeY - obj->baseY) / 4;
     s32 dist = gSqrt(dx * dx + dy * dy);
@@ -237,7 +237,7 @@ static void snifit_throw_start_hop(struct Actor *obj)
     obj->state = snifit_throw_fly;
 }
 
-static void snifit_throw_fly(struct Actor *obj)
+static void snifit_throw_fly(Actor *obj)
 {
     obj->dh += obj->dhStep;
 
@@ -272,7 +272,7 @@ static void snifit_throw_fly(struct Actor *obj)
 }
 
 /* The same, but the thing lands in front of the hero first and jumps over them if they stand still. */
-u32 spiky_snifit_throw_hop(struct Actor *obj)
+u32 spiky_snifit_throw_hop(Actor *obj)
 {
     u32 mode;
 
@@ -289,7 +289,7 @@ u32 spiky_snifit_throw_hop(struct Actor *obj)
 }
 
 /* The argument is what it throws: an item, or a spiked ball if it is negative. */
-u32 spiky_snifit_throw_straight(struct Actor *obj)
+u32 spiky_snifit_throw_straight(Actor *obj)
 {
     obj->state = spiky_snifit_throw_start;
     obj->onEnd = actor_end_attack;
@@ -302,13 +302,13 @@ u32 spiky_snifit_throw_straight(struct Actor *obj)
     return 1;
 }
 
-static void spiky_snifit_throw_start(struct Actor *obj)
+static void spiky_snifit_throw_start(Actor *obj)
 {
     sprite_set_action(obj, SPIKY_SNIFIT_STARTS, SAME_SPRITE, 0);
     obj->state = spiky_snifit_throw_reach_back;
 }
 
-static void spiky_snifit_throw_reach_back(struct Actor *obj)
+static void spiky_snifit_throw_reach_back(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -322,7 +322,7 @@ static void spiky_snifit_throw_reach_back(struct Actor *obj)
     }
 }
 
-static void spiky_snifit_throw_swing(struct Actor *obj)
+static void spiky_snifit_throw_swing(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -335,14 +335,14 @@ static void spiky_snifit_throw_swing(struct Actor *obj)
     }
 }
 
-static void spiky_snifit_throw_end(struct Actor *obj)
+static void spiky_snifit_throw_end(Actor *obj)
 {
     if (obj->sprite->animDone)
         actor_end_attack(obj);
 }
 
 /* The hero gets it. */
-static s32 snifit_throw_touch_item(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 snifit_throw_touch_item(Actor *obj, Actor *partner, s32 face)
 {
     battle_change_item_count(obj->work[THROWN_ITEM] & SNIFIT_ITEM_MASK, 1);
     effect_spawn_at(EFFECT_ITEM_HEALS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL,
@@ -353,7 +353,7 @@ static s32 snifit_throw_touch_item(struct Actor *obj, struct Actor *partner, s32
     return 0;
 }
 
-static s32 snifit_throw_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+static s32 snifit_throw_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     if (hammer_contact_check(obj, partner, face) == 0)
     {
@@ -367,7 +367,7 @@ static s32 snifit_throw_hit_by_hammer(struct Actor *obj, struct Actor *partner, 
     return CONTACT_PARRIED;
 }
 
-static void snifit_throw_knocked_down(struct Actor *obj)
+static void snifit_throw_knocked_down(Actor *obj)
 {
     s32 x;
     s32 y;

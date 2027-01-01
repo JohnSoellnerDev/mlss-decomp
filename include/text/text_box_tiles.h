@@ -4,8 +4,8 @@
 #include "global.h"
 
 struct TextBox;
-struct TextLayer;
-struct TileHeap;
+class TextLayer;
+class TileHeap;
 
 /* Four pixels of each of the box colours, twice */
 #define TEXT_FILL_WHITE 0x55555555

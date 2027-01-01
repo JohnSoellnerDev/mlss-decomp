@@ -5,7 +5,7 @@
 
 struct Actor;
 
-u32 chuck_guy_stab(struct Actor *obj);
-u32 chuck_guy_ram(struct Actor *obj);
+u32 chuck_guy_stab(Actor *obj);
+u32 chuck_guy_ram(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_CHUCK_GUY_H */

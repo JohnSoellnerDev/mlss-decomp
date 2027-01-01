@@ -39,12 +39,12 @@ enum SoulAction
     SOUL_LOOKS_DOWN = 40
 };
 
-u32 soul_phantoms(struct Actor *obj);
-u32 soul_dark_ball(struct Actor *obj);
-u32 soul_helper_strike(struct Actor *obj);
-u32 soul_helper_dismiss(struct Actor *obj);
-u32 soul_helper_shoot(struct Actor *obj);
-u32 soul_helper_call(struct Actor *obj);
-u32 soul_lightning(struct Actor *obj);
+u32 soul_phantoms(Actor *obj);
+u32 soul_dark_ball(Actor *obj);
+u32 soul_helper_strike(Actor *obj);
+u32 soul_helper_dismiss(Actor *obj);
+u32 soul_helper_shoot(Actor *obj);
+u32 soul_helper_call(Actor *obj);
+u32 soul_lightning(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_CACKLETTA_SOUL_H */

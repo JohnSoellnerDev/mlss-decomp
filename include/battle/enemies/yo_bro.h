@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 yo_bro_yoyo_start(struct Actor *obj);
+u32 yo_bro_yoyo_start(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_YO_BRO_H */

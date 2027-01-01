@@ -50,17 +50,17 @@ enum ChuckolatorEffect
     EFFECT_CHUCKOLATOR_STEP_BACK = 0xDBB
 };
 
-void chuckolator_wave_walk(struct Actor *obj);
-void chuckolator_wave_release(struct Actor *obj);
-void chuckolator_wave_walk_home(struct Actor *obj);
+void chuckolator_wave_walk(Actor *obj);
+void chuckolator_wave_release(Actor *obj);
+void chuckolator_wave_walk_home(Actor *obj);
 
-s32 chuckolator_wave_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-s32 chuckolator_wave_touch(struct Actor *obj, struct Actor *partner, s32 face);
+s32 chuckolator_wave_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+s32 chuckolator_wave_touch(Actor *obj, Actor *partner, s32 face);
 
-void chuckolator_wave_roll(struct Actor *obj);
-void chuckolator_wave_walk_on(struct Actor *obj);
-u32 chuckolator_charge(struct Actor *obj);
-u32 chuckolator_shoot(struct Actor *obj);
-u32 chuckolator_wave(struct Actor *obj);
+void chuckolator_wave_roll(Actor *obj);
+void chuckolator_wave_walk_on(Actor *obj);
+u32 chuckolator_charge(Actor *obj);
+u32 chuckolator_shoot(Actor *obj);
+u32 chuckolator_wave(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_CHUCKOLATOR_H */

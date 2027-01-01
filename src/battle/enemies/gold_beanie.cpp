@@ -21,11 +21,11 @@
 /* This far to the right on the screen it is out of sight. */
 #define FLEE_SCREEN_X (SCREEN_WIDTH + 32)
 
-static void gold_beanie_flee_part_way(struct Actor *obj);
-static void gold_beanie_flee_gone(struct Actor *obj);
-static void gold_beanie_flee_taunt(struct Actor *obj);
+static void gold_beanie_flee_part_way(Actor *obj);
+static void gold_beanie_flee_gone(Actor *obj);
+static void gold_beanie_flee_taunt(Actor *obj);
 
-static void gold_beanie_flee_run(struct Actor *obj)
+static void gold_beanie_flee_run(Actor *obj)
 {
     s32 dist;
 
@@ -62,7 +62,7 @@ static void gold_beanie_flee_run(struct Actor *obj)
     }
 }
 
-static void gold_beanie_flee_part_way(struct Actor *obj)
+static void gold_beanie_flee_part_way(Actor *obj)
 {
     s32 screenX = obj->part->homeX / ONE_PIXEL;
     s32 screenY = obj->part->homeY / ONE_PIXEL;
@@ -82,7 +82,7 @@ static void gold_beanie_flee_part_way(struct Actor *obj)
     obj->state = gold_beanie_flee_taunt;
 }
 
-static void gold_beanie_flee_on(struct Actor *obj)
+static void gold_beanie_flee_on(Actor *obj)
 {
     s32 dist;
 
@@ -111,13 +111,13 @@ static void gold_beanie_flee_on(struct Actor *obj)
 }
 
 /* It runs off the screen and is out of the battle. */
-u32 gold_beanie_flee(struct Actor *obj)
+u32 gold_beanie_flee(Actor *obj)
 {
     obj->state = gold_beanie_flee_run;
     return 1;
 }
 
-static void gold_beanie_flee_gone(struct Actor *obj)
+static void gold_beanie_flee_gone(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -126,7 +126,7 @@ static void gold_beanie_flee_gone(struct Actor *obj)
     }
 }
 
-static void gold_beanie_flee_taunt(struct Actor *obj)
+static void gold_beanie_flee_taunt(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {

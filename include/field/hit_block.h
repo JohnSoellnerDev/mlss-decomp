@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct FieldObj;
+class FieldObj;
 
 /* An entry of the room's block table: a block, or a place where a bean is buried. All in bytes, as it need
  * not be aligned. */

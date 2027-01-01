@@ -8,7 +8,7 @@
 
 /* GEAR_EFFECT_MUSHROOM_LUCK: raises the stache of a hero by 0.2, 0.2, 0.3 and 0.4 for each of the four kinds
  * of Mushrooms carried, at most 999. */
-inline void hero_add_mushroom_luck(struct ActorPart *hero)
+inline void hero_add_mushroom_luck(ActorPart *hero)
 {
     if (hero != NULL && hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_MUSHROOM_LUCK)
     {

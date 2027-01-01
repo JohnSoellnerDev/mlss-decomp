@@ -5,7 +5,7 @@
 
 struct TaskNode;
 
-void game_over_wipe_finish(struct TaskNode *owner);
+void game_over_wipe_finish(TaskNode *owner);
 void game_over_start(void);
 
 #endif /* GUARD_BATTLE_GAME_OVER_H */

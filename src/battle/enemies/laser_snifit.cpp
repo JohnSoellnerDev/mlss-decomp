@@ -50,17 +50,17 @@ enum LaserSnifitEffect
 #define SE_LASER_SNIFIT_SHOOTS 0xD3
 #define LASER_FULL_SIZE        0x140 /* 8.8 */
 
-static void laser_beam_grow(struct Actor *obj);
-static void laser_snifit_beam_approach(struct Actor *obj);
-static void laser_snifit_beam_arrive(struct Actor *obj);
-static void laser_snifit_beam_ready(struct Actor *obj);
-static void laser_snifit_beam_charge(struct Actor *obj);
-static void laser_snifit_beam_charge_wait(struct Actor *obj);
-static void laser_snifit_beam_end(struct Actor *obj);
-static void laser_beam_fly(struct Actor *obj);
+static void laser_beam_grow(Actor *obj);
+static void laser_snifit_beam_approach(Actor *obj);
+static void laser_snifit_beam_arrive(Actor *obj);
+static void laser_snifit_beam_ready(Actor *obj);
+static void laser_snifit_beam_charge(Actor *obj);
+static void laser_snifit_beam_charge_wait(Actor *obj);
+static void laser_snifit_beam_end(Actor *obj);
+static void laser_beam_fly(Actor *obj);
 
 /* A new half of the beam starts thin and grows */
-static void beam_init(struct Actor *beam, struct Actor *obj)
+static void beam_init(Actor *beam, Actor *obj)
 {
     beam->state = laser_beam_grow;
 
@@ -84,10 +84,10 @@ static void beam_init(struct Actor *beam, struct Actor *obj)
 
 /* Sends out the front and the back half of the beam. They grow until the timer of the Snifit, then fly
  * off. */
-static void laser_snifit_beam_shoot(struct Actor *obj)
+static void laser_snifit_beam_shoot(Actor *obj)
 {
-    struct Actor *front;
-    struct Actor *back;
+    Actor *front;
+    Actor *back;
 
     if (obj->sprite->animDone)
     {
@@ -120,7 +120,7 @@ static void laser_snifit_beam_shoot(struct Actor *obj)
     }
 }
 
-static void laser_beam_grow(struct Actor *obj)
+static void laser_beam_grow(Actor *obj)
 {
     s32 screenX;
     s32 screenY;
@@ -152,15 +152,15 @@ static void laser_beam_grow(struct Actor *obj)
 }
 
 /* The Laser Snifit's attack: stands in front of the hero, charges and shoots a beam at work[LASER_HEIGHT]. */
-u32 laser_snifit_beam(struct Actor *obj)
+u32 laser_snifit_beam(Actor *obj)
 {
     obj->state = laser_snifit_beam_approach;
     return 1;
 }
 
-static void laser_snifit_beam_approach(struct Actor *obj)
+static void laser_snifit_beam_approach(Actor *obj)
 {
-    struct Actor *target = obj->target;
+    Actor *target = obj->target;
 
     obj->targetX = target->part->homeX + obj->work[LASER_X] * ONE_PIXEL;
     obj->targetY = target->part->homeY;
@@ -176,7 +176,7 @@ static void laser_snifit_beam_approach(struct Actor *obj)
     play_sound(SE_ENEMY_WALK, -1);
 }
 
-static void laser_snifit_beam_arrive(struct Actor *obj)
+static void laser_snifit_beam_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -185,7 +185,7 @@ static void laser_snifit_beam_arrive(struct Actor *obj)
     }
 }
 
-static void laser_snifit_beam_ready(struct Actor *obj)
+static void laser_snifit_beam_ready(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
@@ -194,7 +194,7 @@ static void laser_snifit_beam_ready(struct Actor *obj)
     }
 }
 
-static void laser_snifit_beam_charge(struct Actor *obj)
+static void laser_snifit_beam_charge(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -207,7 +207,7 @@ static void laser_snifit_beam_charge(struct Actor *obj)
     }
 }
 
-static void laser_snifit_beam_charge_wait(struct Actor *obj)
+static void laser_snifit_beam_charge_wait(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
@@ -216,7 +216,7 @@ static void laser_snifit_beam_charge_wait(struct Actor *obj)
     }
 }
 
-static void laser_snifit_beam_end(struct Actor *obj)
+static void laser_snifit_beam_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -225,7 +225,7 @@ static void laser_snifit_beam_end(struct Actor *obj)
     }
 }
 
-static void laser_beam_fly(struct Actor *obj)
+static void laser_beam_fly(Actor *obj)
 {
     s32 screenX;
     s32 screenY;

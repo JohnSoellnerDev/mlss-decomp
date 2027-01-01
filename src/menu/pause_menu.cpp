@@ -63,8 +63,8 @@ struct PauseMenuScript
 };
 
 extern u16 *gCircleWindowLines;
-extern const struct PauseMenuScript gPauseMenuScripts[];
-extern const struct MapPlace gMapPlaces[];
+extern const PauseMenuScript gPauseMenuScripts[];
+extern const MapPlace gMapPlaces[];
 
 /* Lists a bag, also the items that are of no use here. */
 static u8 menu_items(u8 bag, u8 *out)
@@ -89,7 +89,7 @@ struct PauseMenuTexts
     u8 *text[42];
 };
 
-extern struct PauseMenuTexts *gPauseMenuTexts[];
+extern PauseMenuTexts *gPauseMenuTexts[];
 
 static void pause_circle_window_vblank(void);
 
@@ -98,7 +98,7 @@ PauseMenuView::PauseMenuView(u8 prio, const char *tag) : Task(prio, tag) {}
 /* Opens the pause menu. It changes the repeat of the keys until it is closed. */
 PauseMenu::PauseMenu(u32 prio, const char *tag, u32 mode, s32 b, u32 flag) : Task(prio, tag)
 {
-    struct Task *child;
+    Task *child;
 
     this->mode = mode;
 
@@ -160,7 +160,7 @@ PauseMenu::~PauseMenu()
  * is open. */
 void PauseMenu::run()
 {
-    struct Room *room = (struct Room *)parent;
+    Room *room = (Room *)parent;
     s32 size;
 
     switch (state)
@@ -471,7 +471,7 @@ void PauseMenu::run()
 
     case PAUSE_MAKE_TEXTS:
     {
-        struct MenuScript *script = new (0, "TMEV", 0) MenuScript(7, "TMEV");
+        MenuScript *script = new (0, "TMEV", 0) MenuScript(7, "TMEV");
 
         this->script = script;
         script->parent = this;
@@ -1059,7 +1059,7 @@ u8 PauseMenu::overview_input()
  * stops when the item is used; the stat stays for 60 frames. Returns 2 when the page closes. */
 u8 PauseMenu::items_input()
 {
-    struct Room *room = (struct Room *)parent;
+    Room *room = (Room *)parent;
     u32 cursorX[2] = { 172, 62 }; /* on Mario and on Luigi */
     bool applied;
 
@@ -1607,11 +1607,11 @@ u8 PauseMenu::items_input()
  * bro. */
 u8 PauseMenu::gear_input()
 {
-    struct Room *room;
+    Room *room;
     u8 *tables[3];
     u8 mode;
 
-    room = (struct Room *)parent;
+    room = (Room *)parent;
     mode = gearState;
     if (mode != 0)
     {
@@ -1904,9 +1904,9 @@ u8 PauseMenu::gear_input()
 /* The status page: B closes it, L and R turn to the other bro. */
 u32 PauseMenu::status_input()
 {
-    struct Room *room;
+    Room *room;
 
-    room = (struct Room *)parent;
+    room = (Room *)parent;
 
     if (statusState != 0)
     {
@@ -2025,7 +2025,7 @@ u32 PauseMenu::status_input()
 s32 PauseMenu::map_input()
 {
     s32 j;
-    struct Sprite **eggs;
+    Sprite **eggs;
     s32 i;
 
     if (keys->pressed & B_BUTTON)
@@ -2107,11 +2107,11 @@ s32 PauseMenu::map_input()
  * stands on the map: the bros, the goal, the missing pieces of the Beanstar and neon eggs. */
 void PauseMenu::create_sprites()
 {
-    struct Room *room;
+    Room *room;
     s32 i;
     s32 k;
 
-    room = (struct Room *)parent;
+    room = (Room *)parent;
     obj_palettes_load(5, PALETTES_PAUSE_MENU, 0, 0, 0, &slotMask, -1);
     cursor = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
 
@@ -2229,7 +2229,7 @@ void PauseMenu::create_sprites()
             {
                 if (area[0] == area[1])
                 {
-                    struct Sprite *mark = marks[i];
+                    Sprite *mark = marks[i];
                     s32 x = gMapPlaces[area[i]].x + (i != 0 ? -5 : 6);
 
                     mark->x = x;
@@ -2623,7 +2623,7 @@ u16 *PauseMenu::items_draw(u16 *oam)
 
     for (bro = 0; bro < 2; bro++)
     {
-        const struct ItemEntry *row = &gItemTable[items[itemPick[itemList] & 0x7F]];
+        const ItemEntry *row = &gItemTable[items[itemPick[itemList] & 0x7F]];
         u16 cur[6] = { gParty->bros[bro].maxHpBase, gParty->bros[bro].speed, gParty->bros[bro].stache,
                        gParty->bros[bro].maxBpBase, gParty->bros[bro].pow,   gParty->bros[bro].def };
         u16 max[6] = { 999, 999, 999, 999, 999, 999 };
@@ -3063,7 +3063,7 @@ u16 *PauseMenu::map_draw_labels(u16 *oam)
 u32 PauseMenu::slider_step()
 {
     u32 result = 0;
-    struct BgLayer *slide = layers;
+    BgLayer *slide = layers;
 
     if (slide->state == SLIDE_OVERVIEW)
         return 0;
@@ -3127,7 +3127,7 @@ u32 PauseMenu::slider_step()
 }
 
 /* One step of a layer that changes its picture. Returns 1 once it rests again. */
-u32 PauseMenu::layer_step(struct BgLayer *layer, u8 bg)
+u32 PauseMenu::layer_step(BgLayer *layer, u8 bg)
 {
     u32 result = 0;
 
@@ -3241,7 +3241,7 @@ void PauseMenu::window_v_follow(s16 value, u8 index)
 }
 
 /* The page of a bro shows him in a round window */
-static void circle_window_open(struct PauseMenu *menu)
+static void circle_window_open(PauseMenu *menu)
 {
     REG_BUF_WIN0H = WIN_RANGE(8, 0x49);
     REG_BUF_WIN0V = WIN_RANGE(0x10, 0x51);
@@ -3261,7 +3261,7 @@ static void circle_window_open(struct PauseMenu *menu)
 }
 
 /* The page has arrived: its layers stand at 0 */
-static void layers_reset(struct PauseMenu *menu)
+static void layers_reset(PauseMenu *menu)
 {
     menu->layers[2].x = 0;
     menu->layers[2].pos = 0;
@@ -3461,7 +3461,7 @@ void PauseMenu::transition_step()
 /* Draws the texts of the page again, or frees or allocates their buffers, by redraw. */
 void PauseMenu::texts_redraw()
 {
-    struct Room *room = (struct Room *)parent;
+    Room *room = (Room *)parent;
 
     switch (page)
     {
@@ -3469,7 +3469,7 @@ void PauseMenu::texts_redraw()
     {
         if (redraw == PAUSE_REDRAW_TEXTS)
         {
-            struct PauseMenuTexts *texts = gPauseMenuTexts[gSys.lang];
+            PauseMenuTexts *texts = gPauseMenuTexts[gSys.lang];
 
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             if (!test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && this->row == rowCount)
@@ -3744,7 +3744,7 @@ void PauseMenu::texts_redraw()
                 {
                     if ((gearList & 0x7F) == GEAR_PANTS)
                     {
-                        const struct GearRow *e = &gPantsTable[lists[gearList & 0x7F][gearCursor]];
+                        const GearRow *e = &gPantsTable[lists[gearList & 0x7F][gearCursor]];
 
                         if ((e->wearers >> gearBro) & 1)
                             draw_text(description, 27, 0, 6, e->names[gSys.lang][1], TEXT_NORMAL);
@@ -4274,14 +4274,14 @@ void PauseMenu::tween_save_sprite_state()
 void PauseMenuView::run()
 {
     s32 num;
-    struct PauseMenu *menu;
+    PauseMenu *menu;
     u16 langTiles[5] = { 33011, 33078, 33079, 33080, 33081 };
     u16 *oam;
     s32 i;
     s32 j;
     s32 k;
 
-    menu = (struct PauseMenu *)parent;
+    menu = (PauseMenu *)parent;
     oam = gSys.oamCur;
 
     if (menu->state <= PAUSE_MAKE_SPRITES)
@@ -4510,7 +4510,7 @@ bool unpack_queue_empty(void)
 /* Gives a sprite of the scripts another picture; creates it if it doesn't exist yet. */
 void PauseMenu::tween_set_sprite(u8 index, s32 spriteId)
 {
-    struct TweenEntry *entry = &tweens[index];
+    TweenEntry *entry = &tweens[index];
 
     if (entry->sprite == NULL)
     {

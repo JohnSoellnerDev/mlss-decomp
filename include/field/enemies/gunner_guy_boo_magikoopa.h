@@ -3,9 +3,10 @@
 
 #include "global.h"
 
+class Enemy;
 struct EnemySteps;
-struct FieldObj;
-struct Room;
+class FieldObj;
+class Room;
 
 /* The Gunner Guy, a cannon that shoots to its side or towards the viewer. Its body is the shot, which has
  * steps of its own. The second half is in gunner_guy_boo_magikoopa.cpp. */
@@ -24,11 +25,11 @@ enum GunnerGuyAnim /* GUN_SIDEWAYS and GUN_DOWN: it waits */
     GUNNER_GUY_ANIM_SHOT
 };
 
-void gunner_guy_start(struct Room *room, struct Enemy *enemy);
-bool gunner_guy_bro_ahead_unused(struct Room *room, struct FieldObj *enemy, struct FieldObj *bro);
+void gunner_guy_start(Room *room, Enemy *enemy);
+bool gunner_guy_bro_ahead_unused(Room *room, FieldObj *enemy, FieldObj *bro);
 
-void magikoopa_start(struct Room *room, struct Enemy *enemy);
+void magikoopa_start(Room *room, Enemy *enemy);
 
-void boo_start(struct Room *room, struct Enemy *enemy);
+void boo_start(Room *room, Enemy *enemy);
 
 #endif /* GUARD_FIELD_ENEMIES_GUNNER_GUY_BOO_MAGIKOOPA_H */

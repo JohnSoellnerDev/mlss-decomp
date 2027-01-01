@@ -3,6 +3,6 @@
 
 #include "global.h"
 
-struct RingWipe;
+class RingWipe;
 
 #endif /* GUARD_GFX_RING_WIPE_H */

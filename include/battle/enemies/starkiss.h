@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 starkiss_kiss(struct Actor *obj);
+u32 starkiss_kiss(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_STARKISS_H */

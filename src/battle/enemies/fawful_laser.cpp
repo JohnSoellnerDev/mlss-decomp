@@ -89,22 +89,22 @@ extern s8 gLaserBeamAngles;
 extern const s8 gLaserBeamWaits[];
 extern const s16 gLaserBeamSpeeds[];
 
-static void fawful_laser_add_clock(struct Actor *obj);
-static void fawful_laser_count_down(struct Actor *obj);
-static void fawful_laser_shoot(struct Actor *obj);
-static void laser_block_start(struct Actor *obj);
-static void laser_block_come_down(struct Actor *obj);
-static void laser_block_hover(struct Actor *obj);
-static s32 laser_block_touch(struct Actor *obj, struct Actor *hitter, s32 face);
-static void sweep_laser_grow(struct Actor *obj);
-static void sweep_laser_stretch(struct Actor *obj);
-static void fawful_laser_watch(struct Actor *obj);
-static void fawful_laser_end(struct Actor *obj);
-static void laser_block_leave(struct Actor *obj);
-static void sweep_laser_wait(struct Actor *obj);
-static void sweep_laser_fade(struct Actor *obj);
+static void fawful_laser_add_clock(Actor *obj);
+static void fawful_laser_count_down(Actor *obj);
+static void fawful_laser_shoot(Actor *obj);
+static void laser_block_start(Actor *obj);
+static void laser_block_come_down(Actor *obj);
+static void laser_block_hover(Actor *obj);
+static s32 laser_block_touch(Actor *obj, Actor *hitter, s32 face);
+static void sweep_laser_grow(Actor *obj);
+static void sweep_laser_stretch(Actor *obj);
+static void fawful_laser_watch(Actor *obj);
+static void fawful_laser_end(Actor *obj);
+static void laser_block_leave(Actor *obj);
+static void sweep_laser_wait(Actor *obj);
+static void sweep_laser_fade(Actor *obj);
 
-static void fawful_laser_add_blocks(struct Actor *obj)
+static void fawful_laser_add_blocks(Actor *obj)
 {
     s32 i;
 
@@ -112,11 +112,11 @@ static void fawful_laser_add_blocks(struct Actor *obj)
 
     for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
-        struct Actor *hero = &gWorld->slots[i]->body;
+        Actor *hero = &gWorld->slots[i]->body;
 
         if (hero->side == SIDE_HERO)
         {
-            struct Actor *child = actor_spawn_child(obj, SPRITE_LASER_BLOCK, NULL);
+            Actor *child = actor_spawn_child(obj, SPRITE_LASER_BLOCK, NULL);
 
             sprite_set_action(child, LASER_BLOCK_FLIES, SAME_SPRITE, 0);
             child->sprite->endMode = ANIM_LOOP;
@@ -139,11 +139,11 @@ static void fawful_laser_add_blocks(struct Actor *obj)
     obj->state = fawful_laser_add_clock;
 }
 
-static void fawful_laser_add_clock(struct Actor *obj)
+static void fawful_laser_add_clock(Actor *obj)
 {
     if (obj->part->body.work[LASER_SWEEP_BLOCKS] == 0)
     {
-        struct Actor *child = actor_spawn_child(obj, SPRITE_NUMBER, NULL);
+        Actor *child = actor_spawn_child(obj, SPRITE_NUMBER, NULL);
 
         child->noShadow = 1;
         child->drawDepth = obj->drawDepth - 1;
@@ -160,7 +160,7 @@ static void fawful_laser_add_clock(struct Actor *obj)
     }
 }
 
-static void fawful_laser_count_down(struct Actor *obj)
+static void fawful_laser_count_down(Actor *obj)
 {
     if (obj->work[LASER_COUNTDOWN_EFFECT_TIMER] > 0)
     {
@@ -197,10 +197,10 @@ static void fawful_laser_count_down(struct Actor *obj)
 
 /* The beam is an actor for its bright end, and that one's child is the chain of 13 points it is drawn
  * with. */
-static void fawful_laser_shoot(struct Actor *obj)
+static void fawful_laser_shoot(Actor *obj)
 {
-    struct Actor *child;
-    struct SpriteNode *prev;
+    Actor *child;
+    SpriteNode *prev;
     s32 i;
 
     if (obj->sprite->animDone)
@@ -243,7 +243,7 @@ static void fawful_laser_shoot(struct Actor *obj)
     }
 }
 
-static void laser_block_start(struct Actor *obj)
+static void laser_block_start(Actor *obj)
 {
     path_set_end(obj, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                  (obj->target->part->id == PART_ID_MARIO) ? 34 : 38, 0x100);
@@ -261,7 +261,7 @@ static void laser_block_start(struct Actor *obj)
     obj->state = laser_block_come_down;
 }
 
-static void laser_block_come_down(struct Actor *obj)
+static void laser_block_come_down(Actor *obj)
 {
     u8 moving = path_step(obj);
 
@@ -286,9 +286,9 @@ static void laser_block_come_down(struct Actor *obj)
     }
 }
 
-static void laser_block_hover(struct Actor *obj)
+static void laser_block_hover(Actor *obj)
 {
-    struct Actor *hero;
+    Actor *hero;
 
     if (obj->baseZ > (obj->targetZ >> 16) * ONE_PIXEL || obj->dh > 0)
     {
@@ -329,7 +329,7 @@ static void laser_block_hover(struct Actor *obj)
     }
 }
 
-static s32 laser_block_touch(struct Actor *obj, struct Actor *hitter, s32 face)
+static s32 laser_block_touch(Actor *obj, Actor *hitter, s32 face)
 {
     hitter->dh = 0;
     if (obj->dx > 0)
@@ -353,9 +353,9 @@ static s32 laser_block_touch(struct Actor *obj, struct Actor *hitter, s32 face)
     return 0;
 }
 
-static void sweep_laser_grow(struct Actor *obj)
+static void sweep_laser_grow(Actor *obj)
 {
-    struct Actor *child;
+    Actor *child;
 
     obj->dh = 0;
     obj->work[SWEEP_LASER_ANGLE] = gLaserBeamAngles * 0x100;
@@ -378,7 +378,7 @@ static void sweep_laser_grow(struct Actor *obj)
 
 /* Turns from one of gLaserBeamAngles to the next, five times (dh counts them). It hurts a hero less than 13
  * pixels up who is close to the line. */
-static void sweep_laser_sweep(struct Actor *obj)
+static void sweep_laser_sweep(Actor *obj)
 {
     s32 step = gLaserBeamSpeeds[obj->dh];
     s8 *angles = &gLaserBeamAngles;
@@ -386,7 +386,7 @@ static void sweep_laser_sweep(struct Actor *obj)
     s32 goal = angles[next] * 0x100;
     s32 angle = obj->work[SWEEP_LASER_ANGLE] + step;
     s32 i;
-    struct Actor *child;
+    Actor *child;
     s32 toX;
     s32 toY;
     s32 toZ;
@@ -403,7 +403,7 @@ static void sweep_laser_sweep(struct Actor *obj)
 
     for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
-        struct Actor *hero = &gWorld->slots[i]->body;
+        Actor *hero = &gWorld->slots[i]->body;
 
         if (hero->side == SIDE_HERO)
         {
@@ -454,11 +454,11 @@ static void sweep_laser_sweep(struct Actor *obj)
     }
 }
 
-static void sweep_laser_stretch(struct Actor *obj)
+static void sweep_laser_stretch(Actor *obj)
 {
     s32 angle = obj->work[SWEEP_LASER_ANGLE];
-    struct Actor *child = obj->child;
-    struct SpriteNode *node;
+    Actor *child = obj->child;
+    SpriteNode *node;
     s32 baseX;
     s32 baseY;
     s32 baseZ;
@@ -484,13 +484,13 @@ static void sweep_laser_stretch(struct Actor *obj)
 }
 
 /* The argument: how often a block has to be hit until it is gone. */
-s32 fawful_laser(struct Actor *obj)
+s32 fawful_laser(Actor *obj)
 {
     obj->state = fawful_laser_add_blocks;
     return 1;
 }
 
-static void fawful_laser_watch(struct Actor *obj)
+static void fawful_laser_watch(Actor *obj)
 {
     if (obj->part->enemyState == LASER_IS_OVER)
     {
@@ -501,7 +501,7 @@ static void fawful_laser_watch(struct Actor *obj)
     }
 }
 
-static void fawful_laser_end(struct Actor *obj)
+static void fawful_laser_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -510,13 +510,13 @@ static void fawful_laser_end(struct Actor *obj)
     }
 }
 
-static void laser_block_leave(struct Actor *obj)
+static void laser_block_leave(Actor *obj)
 {
     if (path_step(obj) == 0)
         actor_release(obj);
 }
 
-static void sweep_laser_wait(struct Actor *obj)
+static void sweep_laser_wait(Actor *obj)
 {
     if (obj->timer > 0)
         obj->timer -= 1;
@@ -524,7 +524,7 @@ static void sweep_laser_wait(struct Actor *obj)
         obj->state = sweep_laser_sweep;
 }
 
-static void sweep_laser_fade(struct Actor *obj)
+static void sweep_laser_fade(Actor *obj)
 {
     sweep_laser_stretch(obj);
     if (obj->child->sprite->animDone)

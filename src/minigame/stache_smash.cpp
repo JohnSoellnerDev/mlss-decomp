@@ -102,13 +102,13 @@ enum StacheObjKind
 class StacheClock
 {
 public:
-    struct MiniObj *digits[2]; /* tens and ones */
-    s32 shown[2];              /* the number each of them shows */
-    s32 prev[2];               /* the one it showed before */
+    MiniObj *digits[2]; /* tens and ones */
+    s32 shown[2];       /* the number each of them shows */
+    s32 prev[2];        /* the one it showed before */
     s32 value;
     s32 frames; /* of the current second */
 
-    StacheClock(struct MiniObjList *list);
+    StacheClock(MiniObjList *list);
     ~StacheClock();
     void step(u8 snap, u8 tick);
     void wind_up();
@@ -127,11 +127,11 @@ struct StacheScore
 class StacheScores
 {
 public:
-    struct MiniObj *digits[2][3];   /* hundreds, tens and ones of each */
-    struct StacheScore counters[2]; /* SCORE_* */
+    MiniObj *digits[2][3];   /* hundreds, tens and ones of each */
+    StacheScore counters[2]; /* SCORE_* */
     u32 newBest;
 
-    StacheScores(struct MiniObjList *list, u32 best);
+    StacheScores(MiniObjList *list, u32 best);
     ~StacheScores();
     void step(u8 snap);
     void add(s32 points);
@@ -171,8 +171,8 @@ public:
 class StacheBar : public MiniObj
 {
 public:
-    struct StacheBarEnd *left;  /* B */
-    struct StacheBarEnd *right; /* A */
+    StacheBarEnd *left;  /* B */
+    StacheBarEnd *right; /* A */
     s32 x1;
     s32 y1;
     s32 x2;
@@ -180,7 +180,7 @@ public:
     s32 angle;
     s32 soundOn; /* the thrust sound is playing */
 
-    StacheBar(struct MiniObjList *list);
+    StacheBar(MiniObjList *list);
     virtual ~StacheBar();
     void step();
     void place();
@@ -212,9 +212,9 @@ enum StacheMouthState
 class StacheMouth : public MiniObj
 {
 public:
-    struct MiniObj *upper;
-    struct MiniObj *lower;
-    struct MiniObj *eyes;
+    MiniObj *upper;
+    MiniObj *lower;
+    MiniObj *eyes;
 
     s32 state;    /* enum StacheMouthState */
     s32 unused;   /* only cleared */
@@ -223,7 +223,7 @@ public:
     s32 lowerGap; /* and to the lower one */
     s32 wobble;   /* phase of the eyes' wobble, 0: still */
 
-    StacheMouth(struct MiniObjList *list, s32 x, s32 y, s32 yStep);
+    StacheMouth(MiniObjList *list, s32 x, s32 y, s32 yStep);
     virtual ~StacheMouth();
     void step();
     void place();
@@ -273,8 +273,7 @@ public:
 
     StacheStar(u32 kind);
     virtual ~StacheStar();
-    s32 step(struct MiniObjList *list, struct StacheBar *bar, struct StacheMouth *left,
-             struct StacheMouth *right);
+    s32 step(MiniObjList *list, StacheBar *bar, StacheMouth *left, StacheMouth *right);
 };
 
 extern const s8 gStacheStarPoints[];
@@ -360,10 +359,10 @@ StacheDrawTask::StacheDrawTask(u8 prio, const char *tag) : Task(prio, tag)
 
 StacheDrawTask::~StacheDrawTask() {}
 
-StacheClock::StacheClock(struct MiniObjList *list)
+StacheClock::StacheClock(MiniObjList *list)
 {
     s32 i;
-    struct MiniObj *digit;
+    MiniObj *digit;
     for (i = 0; i < 2; i++)
     {
         digits[i] = new (0, "K_TI", 0) MiniObj(STACHE_OBJ_CLOCK_DIGIT);
@@ -381,7 +380,7 @@ StacheClock::StacheClock(struct MiniObjList *list)
 StacheClock::~StacheClock() {}
 
 /* Makes the score and the best score, with their digits. */
-StacheScores::StacheScores(struct MiniObjList *list, u32 best)
+StacheScores::StacheScores(MiniObjList *list, u32 best)
 {
     s32 i;
 
@@ -577,7 +576,7 @@ void StacheBarEnd::place()
 }
 
 /* Makes the bar with its two ends. */
-StacheBar::StacheBar(struct MiniObjList *list) : MiniObj(STACHE_OBJ_BAR)
+StacheBar::StacheBar(MiniObjList *list) : MiniObj(STACHE_OBJ_BAR)
 {
     left = new (0, "K_LD", 0) StacheBarEnd(STACHE_ANIM_LEFT_END, 80 * ONE_PIXEL);
     list->append(left);
@@ -601,25 +600,25 @@ void StacheBar::step()
 {
     if (gSys.keys[0].held & B_BUTTON)
     {
-        struct StacheBarEnd *end = left;
+        StacheBarEnd *end = left;
         end->rise();
     }
 
     else
     {
-        struct StacheBarEnd *end = left;
+        StacheBarEnd *end = left;
         end->fall();
     }
 
     if (gSys.keys[0].held & A_BUTTON)
     {
-        struct StacheBarEnd *end = right;
+        StacheBarEnd *end = right;
         end->rise();
     }
 
     else
     {
-        struct StacheBarEnd *end = right;
+        StacheBarEnd *end = right;
         end->fall();
     }
 
@@ -675,9 +674,9 @@ void StacheBar::stop_sound()
 
 /* Makes a mouth at (x, y); the one at the right border is mirrored. It starts closed and moves by yStep a
  * frame. */
-StacheMouth::StacheMouth(struct MiniObjList *list, s32 x, s32 y, s32 yStep) : MiniObj(STACHE_OBJ_MOUTH)
+StacheMouth::StacheMouth(MiniObjList *list, s32 x, s32 y, s32 yStep) : MiniObj(STACHE_OBJ_MOUTH)
 {
-    struct Sprite *upperSprite;
+    Sprite *upperSprite;
 
     upper = new (0, "K_T2", 0) MiniObj(STACHE_OBJ_UPPER_LIP);
     list->append(upper);
@@ -768,7 +767,7 @@ void StacheMouth::step()
  * they wobble. */
 void StacheMouth::place()
 {
-    struct MiniObj *eyes;
+    MiniObj *eyes;
     s32 offset;
     s32 x;
 
@@ -827,8 +826,7 @@ bool StacheMouth::is_closed()
 
 /* One frame of a star: it falls, bounces off the bar and the walls, and flies into an open mouth. Returns its
  * points once it is through (negative for a bomb), else 0. A star that has left the screen is deleted. */
-s32 StacheStar::step(struct MiniObjList *list, struct StacheBar *bar, struct StacheMouth *left,
-                     struct StacheMouth *right)
+s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, StacheMouth *right)
 {
     s32 nx;
     s32 ny;
@@ -1030,7 +1028,7 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
 {
     s32 best;
     u16 slots;
-    struct StacheDrawTask *drawTask;
+    StacheDrawTask *drawTask;
 
     flags = 0;
     timer.set(MINIGAME_FADE_FRAMES);
@@ -1185,8 +1183,8 @@ void StacheGame::run()
  * the open mouth, and a star that stops the clock does so for a second. */
 void StacheGame::step_objs()
 {
-    struct MiniObj *node;
-    struct MiniObj *next;
+    MiniObj *node;
+    MiniObj *next;
     s32 points;
 
     node = objs->head;
@@ -1197,15 +1195,15 @@ void StacheGame::step_objs()
         switch (node->kind)
         {
         case STACHE_OBJ_BAR:
-            ((struct StacheBar *)node)->step();
+            ((StacheBar *)node)->step();
             break;
 
         case STACHE_OBJ_MOUTH:
-            ((struct StacheMouth *)node)->step();
+            ((StacheMouth *)node)->step();
             break;
 
         case STACHE_OBJ_STAR:
-            points = ((struct StacheStar *)node)->step(objs, bar, leftMouth, rightMouth);
+            points = ((StacheStar *)node)->step(objs, bar, leftMouth, rightMouth);
             if (points == gStacheStarPoints[STAR_STOPS_CLOCK])
             {
                 clockStopTime += 60;
@@ -1280,7 +1278,7 @@ void StacheGame::intro()
 
     host->run_script();
 
-    struct StacheBarEnd *end = bar->left;
+    StacheBarEnd *end = bar->left;
     end->rise();
 
     end = bar->right;
@@ -1537,8 +1535,8 @@ void StacheGame::play()
  * asks whether to play again. */
 void StacheGame::results()
 {
-    struct MiniObj *node;
-    struct MiniObj *next;
+    MiniObj *node;
+    MiniObj *next;
     s32 starCount;
     s32 points;
 
@@ -1546,7 +1544,7 @@ void StacheGame::results()
     leftMouth->run_script();
     rightMouth->run_script();
 
-    struct StacheBarEnd *end = bar->left;
+    StacheBarEnd *end = bar->left;
     end->fall();
 
     end = bar->right;
@@ -1563,7 +1561,7 @@ void StacheGame::results()
         if (node->kind == STACHE_OBJ_STAR)
         {
             starCount++;
-            points = ((struct StacheStar *)node)->step(objs, bar, leftMouth, rightMouth);
+            points = ((StacheStar *)node)->step(objs, bar, leftMouth, rightMouth);
             points = abs(points);
 
             scores->add(points);

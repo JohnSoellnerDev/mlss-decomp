@@ -46,20 +46,20 @@ enum ClumphEffect
     EFFECT_CLUMPH_STRIKES = 0x1E47      /* the map shakes */
 };
 
-static void quake_dust_spread(struct Actor *obj);
-static void slow_quake_dust_spread(struct Actor *obj);
-static void clumph_add_club(struct Actor *obj);
-static void clumph_quake_start(struct Actor *obj);
-static void clumph_quake_raise(struct Actor *obj);
-static void clumph_quake_wait(struct Actor *obj);
-static void clumph_quake_end(struct Actor *obj);
-static void clumph_slow_quake_start(struct Actor *obj);
-static void clumph_slow_quake_raise(struct Actor *obj);
-static void clumph_slow_quake_wait(struct Actor *obj);
-static void clumph_slow_quake_end(struct Actor *obj);
+static void quake_dust_spread(Actor *obj);
+static void slow_quake_dust_spread(Actor *obj);
+static void clumph_add_club(Actor *obj);
+static void clumph_quake_start(Actor *obj);
+static void clumph_quake_raise(Actor *obj);
+static void clumph_quake_wait(Actor *obj);
+static void clumph_quake_end(Actor *obj);
+static void clumph_slow_quake_start(Actor *obj);
+static void clumph_slow_quake_raise(Actor *obj);
+static void clumph_slow_quake_wait(Actor *obj);
+static void clumph_slow_quake_end(Actor *obj);
 
 /* New spikes start as a circle of radius 0 around the place where they come up */
-static void clumph_spikes_init(struct Actor *spikes, struct Actor *obj)
+static void clumph_spikes_init(Actor *spikes, Actor *obj)
 {
     spikes->child = obj->child;
     obj->child = spikes;
@@ -77,10 +77,10 @@ static void clumph_spikes_init(struct Actor *spikes, struct Actor *obj)
     spikes->targetY = spikes->pos.y;
 }
 
-static void clumph_quake_hit(struct Actor *obj)
+static void clumph_quake_hit(Actor *obj)
 {
     s32 i;
-    struct Actor *child;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -96,8 +96,8 @@ static void clumph_quake_hit(struct Actor *obj)
 
         for (i = 0; i < 5; i++)
         {
-            struct SpriteNode *node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
-            struct SpriteNode *head = child->pos.next;
+            SpriteNode *node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
+            SpriteNode *head = child->pos.next;
             node->next = head;
             child->pos.next = node;
         }
@@ -109,14 +109,14 @@ static void clumph_quake_hit(struct Actor *obj)
 
 /* Six clouds on a half ring that grows faster and faster. It hurts a hero whose distance is within 8 pixels
  * of the radius unless they are 8 pixels up. */
-static void quake_dust_spread(struct Actor *obj)
+static void quake_dust_spread(Actor *obj)
 {
     /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on
      * the screen. */
-    struct SpriteNode *node;
-    struct SpriteNode *prev;
-    struct Actor *hero;
-    struct ActorPart *other;
+    SpriteNode *node;
+    SpriteNode *prev;
+    Actor *hero;
+    ActorPart *other;
     s32 visible;
     s32 i;
     s32 radius;
@@ -190,10 +190,10 @@ static void quake_dust_spread(struct Actor *obj)
         actor_release(obj);
 }
 
-static void clumph_slow_quake_hit(struct Actor *obj)
+static void clumph_slow_quake_hit(Actor *obj)
 {
     s32 i;
-    struct Actor *child;
+    Actor *child;
 
     if (obj->sprite->animDone)
     {
@@ -209,7 +209,7 @@ static void clumph_slow_quake_hit(struct Actor *obj)
 
         for (i = 0; i < 3; i++)
         {
-            struct SpriteNode *node;
+            SpriteNode *node;
             node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
             node->next = child->pos.next;
             child->pos.next = node;
@@ -221,14 +221,14 @@ static void clumph_slow_quake_hit(struct Actor *obj)
 }
 
 /* The same with four clouds. */
-static void slow_quake_dust_spread(struct Actor *obj)
+static void slow_quake_dust_spread(Actor *obj)
 {
     /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on
      * the screen. */
-    struct SpriteNode *node;
-    struct SpriteNode *prev;
-    struct Actor *hero;
-    struct ActorPart *other;
+    SpriteNode *node;
+    SpriteNode *prev;
+    Actor *hero;
+    ActorPart *other;
     s32 visible;
     s32 i;
     s32 radius;
@@ -302,14 +302,14 @@ static void slow_quake_dust_spread(struct Actor *obj)
         actor_release(obj);
 }
 
-void clumph_init(struct Actor *obj)
+void clumph_init(Actor *obj)
 {
     obj->onHit = clumph_add_club;
 }
 
-static void clumph_add_club(struct Actor *obj)
+static void clumph_add_club(Actor *obj)
 {
-    struct Actor *child = actor_spawn_child(obj, SPRITE_CLUMPH_CLUB, NULL);
+    Actor *child = actor_spawn_child(obj, SPRITE_CLUMPH_CLUB, NULL);
 
     child->noShadow = 1;
     child->attached = 1;
@@ -319,13 +319,13 @@ static void clumph_add_club(struct Actor *obj)
     obj->state = NULL;
 }
 
-s32 clumph_quake(struct Actor *obj)
+s32 clumph_quake(Actor *obj)
 {
     obj->state = clumph_quake_start;
     return 1;
 }
 
-static void clumph_quake_start(struct Actor *obj)
+static void clumph_quake_start(Actor *obj)
 {
     play_sound(SE_SWING, -1);
     sprite_set_action(obj, CLUMPH_RAISES_CLUB, SAME_SPRITE, 0);
@@ -334,7 +334,7 @@ static void clumph_quake_start(struct Actor *obj)
     obj->state = clumph_quake_raise;
 }
 
-static void clumph_quake_raise(struct Actor *obj)
+static void clumph_quake_raise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -348,7 +348,7 @@ static void clumph_quake_raise(struct Actor *obj)
     }
 }
 
-static void clumph_quake_wait(struct Actor *obj)
+static void clumph_quake_wait(Actor *obj)
 {
     if (obj->timer > 0)
     {
@@ -362,19 +362,19 @@ static void clumph_quake_wait(struct Actor *obj)
     }
 }
 
-static void clumph_quake_end(struct Actor *obj)
+static void clumph_quake_end(Actor *obj)
 {
     if (obj->sprite->animDone)
         actor_end_attack(obj);
 }
 
-s32 clumph_slow_quake(struct Actor *obj)
+s32 clumph_slow_quake(Actor *obj)
 {
     obj->state = clumph_slow_quake_start;
     return 1;
 }
 
-static void clumph_slow_quake_start(struct Actor *obj)
+static void clumph_slow_quake_start(Actor *obj)
 {
     play_sound(SE_SWING, -1);
     sprite_set_action(obj, CLUMPH_RAISES_CLUB, SAME_SPRITE, 0);
@@ -383,7 +383,7 @@ static void clumph_slow_quake_start(struct Actor *obj)
     obj->state = clumph_slow_quake_raise;
 }
 
-static void clumph_slow_quake_raise(struct Actor *obj)
+static void clumph_slow_quake_raise(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
@@ -397,7 +397,7 @@ static void clumph_slow_quake_raise(struct Actor *obj)
     }
 }
 
-static void clumph_slow_quake_wait(struct Actor *obj)
+static void clumph_slow_quake_wait(Actor *obj)
 {
     if (obj->timer > 0)
     {
@@ -411,7 +411,7 @@ static void clumph_slow_quake_wait(struct Actor *obj)
     }
 }
 
-static void clumph_slow_quake_end(struct Actor *obj)
+static void clumph_slow_quake_end(Actor *obj)
 {
     if (obj->sprite->animDone)
         actor_end_attack(obj);

@@ -4,8 +4,8 @@
 #include "global.h"
 
 #include "struct/task.h"
-struct SaveMenu;
-struct Task;
+class SaveMenu;
+class Task;
 
 /* Draws the sprites of the save menu */
 class SaveMenuDrawTask : public Task
