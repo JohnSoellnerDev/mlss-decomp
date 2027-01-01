@@ -64,7 +64,18 @@ Nintendo's own ones (`CpuFill16`, `DmaCopy32`, `OAM_Y`, `RGB`) are in `include/g
 The ROM works out this address at each of the 700 calls, and before the arguments. A function, copied or not, gets its arguments
 first. The first routine of a block has no such sum: `gSqrt` and `gMemFill` are pointers to functions, called as such.
 
-Everything else that once was a macro here is written out. Where many places seem to need one, look for the simpler form first:
+It must have had a few more, for lines that the ROM repeats hundreds of times although they were no function:
+
+- The steps of the bros' moves begin with `if (obj->side == SIDE_HERO || obj->side == SIDE_ENEMY)`, 870 times, and then set an
+  animation, a state or the way home. As member functions all of these places differ: the number of the sprite, a long constant,
+  is loaded before the other arguments of `sprite_set_action`, which happens only where it stands in the call itself.
+- `flee_stumble` rolls its random number twice, once for the test against 0 and once for the division: the same expression
+  was put into a macro that uses it twice.
+- The effects turn a point with the same two lines at 290 places. As a function, with pointers or references, they differ.
+
+Nobody knows the names of these macros or where they began, so the lines are written out here.
+
+Everything else that was a macro here at first is written out, too. Where many places seem to need one, look for the simpler form first:
 
 - `(-3 * from + 3 * to) * step` stays as it is, `(to * 3 - from * 3) * step` becomes `(to - from) * 3 * step`.
 - A file that starts with a table of `u32` offsets is an array of `u8`: `data + ((u32 *)data)[i]`. With a `u32` array and
@@ -123,6 +134,8 @@ Everything else that once was a macro here is written out. Where many places see
 - `x >= 0` comes out as `~x >> 31`, so `(~dy >> 31) & 4` is `dy >= 0 ? 4 : 0`.
 - `a + b * -7` differs from `a - b * 7`. Where several offsets stand together (`pressEnd + perFrame * -10`, `* -7`, `* 5`), all of them
   have their sign in the constant.
+- `x = (x & 0xFFF) | (2 << 12)` was `x &= 0xFFF; x |= 2 << 12;`: with a longer way to `x` (`mario->child->timing`) both values are
+  stored, otherwise the compiler drops the first one.
 - A value that is stored in both branches of an `if` through the same address is a conditional expression:
   `obj->work[0] = curve > 1 ? curve : curve < 0 ? -curve : 2;`. Do not add a pointer for it.
 - The other way around: a conditional expression whose result needs a cast, `(u16)((a > b ? a - b : a < b ? b - a : 0) >> 8)`, was an
