@@ -33,8 +33,8 @@ void enemy_body_load_def(u8 index, FieldObj *source, FieldObj *obj);
 bool enemy_find_body_def(u16 objList, u8 *index, FieldObj *obj);
 u32 room_objs_type(u16 objList, u8 index);
 u8 room_objs_count(u16 objList, u8 *count);
-u8 *room_objs_palettes(u16 objList, u8 *count);
-u8 *room_objs_sprites(u16 objList, u8 *count);
+void *room_objs_palettes(u16 objList, u8 *count);
+void *room_objs_sprites(u16 objList, u8 *count);
 RoomZoneTable *get_room_zones(u16 index);
 u8 *get_room_blocks(u16 index);
 

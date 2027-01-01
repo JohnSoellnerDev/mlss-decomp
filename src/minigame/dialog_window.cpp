@@ -191,8 +191,8 @@ void TileCanvas::clear()
 /* Fills a rectangle. */
 void TileCanvas::fill_rect(const s32 *rect, u16 color)
 {
-    ((void (*)(u32 *, const s32 *, u32))(code + (fill_rect_4bpp_clip - tile_canvas_routines)))(
-        tiles, rect, color);
+    ((void (*)(u32 *, const s32 *, u32))(code + (fill_rect_4bpp_clip - tile_canvas_routines)))(tiles, rect,
+                                                                                               color);
 }
 
 /* Draws a dot of 3x3 pixels. */
@@ -720,8 +720,7 @@ u32 DialogWindow::step()
 
             case DLG_PAGE:
                 sprite_turn_off(cursor);
-                ((void (*)(DialogFrame *))(this->code +
-                                           (dialog_frame_draw - dialog_frame_routine)))(&frame);
+                ((void (*)(DialogFrame *))(this->code + (dialog_frame_draw - dialog_frame_routine)))(&frame);
 
                 printer.x = 12;
                 printer.y = 20;
@@ -797,8 +796,11 @@ u32 DialogWindow::step()
                     y = ((s16)((frame.height - 1) * 8) - height + 10) >> 1;
                     break;
                 case TEXT_PLACE_BOTTOM:
-                    y = (s16)(frame.height - 1) * 8 - height - 4;
+                {
+                    s16 rows = frame.height - 1;
+                    y = rows * 8 - height - 4;
                     break;
+                }
                 }
 
                 text_set_string(&printer, 0, y, printer.text);

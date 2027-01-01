@@ -284,8 +284,7 @@ void RoomTriggerTask::run()
                                 bool given = block->roll_drop(bro->index);
 
                                 room->show_popup_above(touched, block->drop, given, 0, true);
-                                room->build_item_message(0, block->drop,
-                                                         block->dropCount,
+                                room->build_item_message(0, block->drop, block->dropCount,
                                                          touched->sprite->y < 64);
                             }
                             else
@@ -299,7 +298,6 @@ void RoomTriggerTask::run()
                             room->start_obj_script(bro, touched);
                         }
                         break;
-
                     }
 
                     case FIELD_OBJ_ENEMY:

@@ -1011,6 +1011,7 @@ u32 MenuScript::cmd_menu_own_set_position(void *unused, s32 *args)
  * args[3]: its frame, tail and side. */
 u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
 {
+    PauseMenu *menu = (PauseMenu *)parent;
     s32 x;
     s32 y;
     s32 height;
@@ -1018,9 +1019,9 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
     u8 rows;
     u16 flags;
 
-    x = ((PauseMenu *)parent)->tweens[args[1]].x / ONE_PIXEL;
-    y = ((PauseMenu *)parent)->tweens[args[1]].y / ONE_PIXEL;
-    height = ((PauseMenu *)parent)->tweens[args[1]].height;
+    x = menu->tweens[args[1]].x / ONE_PIXEL;
+    y = menu->tweens[args[1]].y / ONE_PIXEL;
+    height = menu->tweens[args[1]].height;
     tailX = x;
     rows = gTextBoxHeights[args[2] & 0xFF];
 
@@ -1182,8 +1183,10 @@ u32 MenuScript::cmd_own_show_emote(void *unused, s32 *args)
 
     if (args[2] != 0)
     {
-        x = ((PauseMenu *)parent)->tweens[index].x / ONE_PIXEL;
-        y = ((PauseMenu *)parent)->tweens[index].y / ONE_PIXEL - ((PauseMenu *)parent)->tweens[index].height;
+        PauseMenu *menu = (PauseMenu *)parent;
+
+        x = menu->tweens[index].x / ONE_PIXEL;
+        y = menu->tweens[index].y / ONE_PIXEL - menu->tweens[index].height;
     }
 
     if (args[5] == EMOTE_USUAL_TIME)

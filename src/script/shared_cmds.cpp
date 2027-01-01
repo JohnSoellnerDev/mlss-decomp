@@ -709,8 +709,7 @@ u32 ScriptCommands::cmd_wait(ScriptThread *thread, s32 *count)
  * args: slot, x, y, size (width << 8 | height, or its index in gTextBoxHeights), a6, style, sound, langTable */
 u32 ScriptCommands::cmd_text_box_raw(TextLayer *text, void *unused, s32 *args)
 {
-    text_box_open(text, args[0], args[1], args[2], args[3] >> 8, args[3], args[4], args[5], args[6],
-                  args[7]);
+    text_box_open(text, args[0], args[1], args[2], args[3] >> 8, args[3], args[4], args[5], args[6], args[7]);
     return 1;
 }
 

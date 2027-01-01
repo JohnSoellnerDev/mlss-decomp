@@ -214,8 +214,8 @@ bool Rope::touches(u32 x, u32 y, u32 z, u32 dist)
     point[0] = x;
     point[1] = y;
     point[2] = z;
-    hit = ((u32 (*)(Rope *, u32 *, u32))(code + (rope_stop_points_near - rope_routines)))(
-              this, point, dist * dist) != 0;
+    hit = ((u32 (*)(Rope *, u32 *, u32))(code + (rope_stop_points_near - rope_routines)))(this, point,
+                                                                                          dist * dist) != 0;
     return hit;
 }
 

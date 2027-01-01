@@ -178,7 +178,7 @@ RoomZoneTable *get_room_zones(u16 index)
 }
 
 /* The sprites the objects of a list need, and how many. */
-u8 *room_objs_sprites(u16 objList, u8 *count)
+void *room_objs_sprites(u16 objList, u8 *count)
 {
     u8 *header = *(gRoomObjLists + objList);
 
@@ -187,7 +187,7 @@ u8 *room_objs_sprites(u16 objList, u8 *count)
 }
 
 /* The palettes the objects of a list need, and how many. */
-u8 *room_objs_palettes(u16 objList, u8 *count)
+void *room_objs_palettes(u16 objList, u8 *count)
 {
     u8 *header = *(gRoomObjLists + objList);
 

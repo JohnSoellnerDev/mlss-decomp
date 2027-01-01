@@ -237,7 +237,7 @@ void text_run_command(TextPrinter *printer, u32 measuring)
 
                 if (printer->align != arg - 4)
                 {
-                    printer->align = (TextAlign)(arg - 4);
+                    printer->align = arg - 4;
 
                     printer_start_line(printer, measure);
                 }

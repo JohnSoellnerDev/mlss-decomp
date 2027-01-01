@@ -55,8 +55,8 @@
 /* gPauseMenuScripts: 0x10 bytes each */
 struct PauseMenuScript
 {
-    void *before;
-    void *script;
+    u32 before; /* 0: none */
+    u32 script;
     u8 filler8[0xC - 0x8];
     u8 page;
     u8 fillerD[0x10 - 0xD];
@@ -608,7 +608,7 @@ void PauseMenu::run()
 
         if (mode != PAUSE_MODE_PLAYER)
         {
-            this->script->start((u32)gPauseMenuScripts[mode].before);
+            this->script->start(gPauseMenuScripts[mode].before);
             state = PAUSE_RUN_SCRIPT;
         }
         break;
@@ -664,7 +664,7 @@ void PauseMenu::run()
         if (this->script->mode() == 1)
         {
             state = PAUSE_SHOW_TITLE;
-            this->script->start((u32)gPauseMenuScripts[mode].script);
+            this->script->start(gPauseMenuScripts[mode].script);
         }
         break;
 

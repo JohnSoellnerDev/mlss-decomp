@@ -78,8 +78,8 @@ extern u8 gTitleLogoTiles[];
 extern u8 gTitleCopyrightMap[];
 extern u8 gTitleSkyMap[];
 extern u8 gTitleLogoMap[];
-extern u8 gTitlePromptSprites[];
-extern u8 gTitleSprites[];
+extern u16 gTitlePromptSprites[];
+extern u16 gTitleSprites[];
 extern u8 gTitlePaletteGbPlayer[];
 extern u8 gTitlePalette[];
 
@@ -420,9 +420,9 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     delete block;
 
     sprites_init(0, 0, 0, 0);
-    first = (u16 *)gTitlePromptSprites;
+    first = gTitlePromptSprites;
     code = first[gSys.lang];
-    tbl = (u16 *)gTitleSprites;
+    tbl = gTitleSprites;
 
     sprites[TITLE_PROMPT] = sprite_new(0, code, tbl[1], -1, -1, -1, -1);
     sprite_set_anim(sprites[TITLE_PROMPT], 0, -1, NULL, 0);

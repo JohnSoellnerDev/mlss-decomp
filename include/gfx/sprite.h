@@ -16,8 +16,8 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn);
  * they were placed one by one (Sprite.tileMap), else it is NULL. `matrices` has the affine matrix for each
  * way of mirroring (-1: none yet), nextMatrix is the next free one. *drawn counts the parts drawn, for the
  * sort key. Returns the next free node. */
-typedef OamNode *DrawPartsFn(OamNode *node, Sprite *obj, void **cells, s32 count, u8 *tiles,
-                                    s8 *matrices, u32 nextMatrix, u8 *drawn);
+typedef OamNode *DrawPartsFn(OamNode *node, Sprite *obj, void **cells, s32 count, u8 *tiles, s8 *matrices,
+                             u32 nextMatrix, u8 *drawn);
 
 #define PART_FORMAT_COUNT 6 /* entries of gDrawPartsRoutines */
 #define THUMB_BIT         1 /* set in the address of a Thumb routine */

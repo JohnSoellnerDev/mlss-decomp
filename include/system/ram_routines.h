@@ -24,7 +24,7 @@ extern void (*gMemFill)(u32 value, void *dst, u32 size);
 /* The square root, rounded down */
 extern s32 (*gSqrt)(s32 x);
 
-#define MEM_COPY(src, dst, size)                                                                           \
+#define MEM_COPY(src, dst, size) \
     ((void (*)(const void *, void *, u32))((u32)gMemFill + (iwram_copy - mem_routines)))(src, dst, size)
 
 #define DIV(num, den) ((s32 (*)(s32, s32))((u32)gSqrt + (iwram_div - math_routines)))(num, den)

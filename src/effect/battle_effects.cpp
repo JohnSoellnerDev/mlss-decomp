@@ -159,7 +159,7 @@ static void fx_picture_load_map(TaskNode *task);
 static void fx_picture_scroll(s32 x, s32 y);
 static void fx_picture_scroll_step(TaskNode *task);
 static void fx_picture_copy_tiles(TaskNode *task);
-static void sprite_copy_tile_strip(Sprite *obj, TileStrip *strip);
+static void sprite_copy_tile_strip(Sprite *obj, void *args);
 
 /* Starts a point model: `step` draws it at (x, y, z) each frame for `frames` frames, as `count` sprites of
  * spriteId. Its data starts with the state, `stateWords` words. Behind it come the points: `count` of them on
@@ -338,7 +338,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner)
 
         case FX_KIND_TILES:
             if (owner != NULL)
-                sprite_copy_tile_strip(owner->sprite, (TileStrip *)cursor);
+                sprite_copy_tile_strip(owner->sprite, cursor);
             return NULL;
 
         default:
@@ -529,7 +529,7 @@ static void fx_script_step(EffectTask *fx)
 
         case FX_OP_OWNER_TILES:
             if (fx->owner != NULL)
-                sprite_copy_tile_strip(fx->owner->sprite, (TileStrip *)args);
+                sprite_copy_tile_strip(fx->owner->sprite, args);
             args += 3;
             break;
 
@@ -2007,8 +2007,9 @@ static void fx_picture_copy_tiles(TaskNode *task)
 }
 
 /* Copies some of a sprite's tiles within its buffer, to animate it; clears them if `from` is below 0. */
-static void sprite_copy_tile_strip(Sprite *obj, TileStrip *strip)
+static void sprite_copy_tile_strip(Sprite *obj, void *args)
 {
+    TileStrip *strip = args;
     u8 *dst;
     s32 size;
     s32 first;

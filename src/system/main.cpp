@@ -102,7 +102,7 @@ void agb_main(void)
     REG_DISPCNT = DISPCNT_FORCED_BLANK;
     REG_BUF_DISPCNT = DISPCNT_FORCED_BLANK;
 
-    CpuFill32((u32)irq_nop, gIrqHandlerTable, 14 * sizeof(gIrqHandlerTable[0]));
+    CpuFill32(irq_nop, gIrqHandlerTable, 14 * sizeof(gIrqHandlerTable[0]));
     CpuCopy16(irq_handler, gIrqHandlerCode, 0x300);
     gIrqHandlerTable[IRQ_SLOT_VBLANK] = vblank_irq_callback;
     gSys.irqCallback = irq_nop;

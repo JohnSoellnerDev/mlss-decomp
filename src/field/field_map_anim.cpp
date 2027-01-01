@@ -531,7 +531,7 @@ void FieldMap::stop_palette_anim(u8 slot, u8 restore)
 GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag)
 {
     u16 lineIndex;
-    const u8 *palettes;
+    const u32 *palettes;
     const u32 *offsets;
     const u16 *palette;
     s16 topRed;
@@ -561,12 +561,12 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
     {
         if (gSys.gbPlayer == 1)
         {
-            palettes = (const u8 *)gMapPalettesGbp;
+            palettes = gMapPalettesGbp;
             offsets = gMapPalettesGbp;
         }
         else
         {
-            palettes = (const u8 *)gMapPalettes;
+            palettes = gMapPalettes;
             offsets = gMapPalettes;
         }
 

@@ -4655,8 +4655,9 @@ s8 ScriptTask::cmd_revive_enemies(void *unused, s32 *args)
  * set the variable gets garbage. args: var, flag, from, to */
 s8 ScriptTask::cmd_set_var_direction(ScriptThread *thread, s32 *args, s32 *vars)
 {
-    FieldObj *from = ((Room *)parent)->entries[args[2]];
-    FieldObj *to = ((Room *)parent)->entries[args[3]];
+    Room *room = (Room *)parent;
+    FieldObj *from = room->entries[args[2]];
+    FieldObj *to = room->entries[args[3]];
     u32 direction;
 
     if (args[1] == 0)

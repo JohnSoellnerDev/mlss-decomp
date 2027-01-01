@@ -2218,7 +2218,7 @@ void Room::load_palettes(u16 id)
     u16 *palId;
     s32 i;
 
-    palId = paletteList = (u16 *)room_objs_palettes(id, &paletteCount);
+    palId = paletteList = room_objs_palettes(id, &paletteCount);
     for (i = 0; i < paletteCount; i++, palId++)
         obj_palettes_load(0, *palId, 0, 0, 0, &slotMask, -1);
 
@@ -2295,17 +2295,18 @@ void Room::build_entries(u32 def)
         switch (kind)
         {
         case FIELD_OBJ_BRO:
-            entry = new (1, "FPC", 1) Bro(def, index);
+        {
+            Bro *bro = new (1, "FPC", 1) Bro(def, index);
 
             if (underwater)
-                entry->set_speeds(0x100, 0x100, 210, 13);
+                bro->set_speeds(0x100, 0x100, 210, 13);
             else
-                entry->set_speeds(0x200, 0x200, 0x52C, DEFAULT_GRAVITY);
+                bro->set_speeds(0x200, 0x200, 0x52C, DEFAULT_GRAVITY);
 
-            ((Bro *)entry)->button = &buttons[index];
-            entries[index] = entry;
-
+            bro->button = &buttons[index];
+            bros[index] = bro;
             break;
+        }
 
         case FIELD_OBJ_CHAR:
         {
@@ -3135,7 +3136,7 @@ void Room::load_tiles(u16 bank)
     u16 *idPtr;
     s32 i;
 
-    spriteList = (u16 *)room_objs_sprites(bank, &spriteCount);
+    spriteList = room_objs_sprites(bank, &spriteCount);
     gUnpackTask = NULL;
 
     idPtr = spriteList;
@@ -3649,7 +3650,9 @@ void Room::start_obj_script(Bro *bro, FieldObj *other)
     }
     else
     {
-        switch ((s8)(bro->doing - DOING_HAMMER))
+        s8 tool = bro->doing - DOING_HAMMER;
+
+        switch (tool)
         {
         case DOING_HAMMER - DOING_HAMMER:
         case DOING_FIREBRAND - DOING_HAMMER:

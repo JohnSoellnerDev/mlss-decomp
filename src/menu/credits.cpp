@@ -672,8 +672,8 @@ void Credits::run()
                 {
                     u32 bank = cue[CUE_A];
 
-                    dma_copy_or_queue(banks[bank], BG_VRAM + gCreditsBankTargets[bank],
-                                      2 * BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
+                    dma_copy_or_queue(banks[bank], BG_VRAM + gCreditsBankTargets[bank], 2 * BG_MAP_SIZE, 32,
+                                      DMA_NEXT_VBLANK);
                     break;
                 }
 
