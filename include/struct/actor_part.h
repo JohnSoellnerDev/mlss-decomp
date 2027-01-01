@@ -84,7 +84,7 @@ struct ActorPart
     s32 homeY;
     s32 homeZ;
     PartSetup *setup;
-    u32 turnScript; /* enemies: PartTemplate.turnScript */
+    ScriptAddr turnScript; /* enemies: PartTemplate.turnScript */
 
     s16 id; /* PART_ID_MARIO, PART_ID_LUIGI or an index in gPartTemplates */
     u8 fillerEE[0xF0 - 0xEE];

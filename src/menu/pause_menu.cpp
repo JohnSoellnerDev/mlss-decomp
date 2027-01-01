@@ -57,8 +57,8 @@ u16 *gCircleWindowNext;
 /* gPauseMenuScripts: 0x10 bytes each */
 struct PauseMenuScript
 {
-    u32 before; /* 0: none */
-    u32 script;
+    ScriptAddr before; /* 0: none */
+    ScriptAddr script;
     u8 filler8[0xC - 0x8];
     u8 page;
     u8 fillerD[0x10 - 0xD];

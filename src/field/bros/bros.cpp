@@ -82,7 +82,7 @@
 #include "system/task.h"
 #include "text/text_system.h"
 
-extern void *gBroActionLists[];
+extern s8 **gBroActionLists[];
 
 /* ==========================================================================
  * Speed and sprites of the bros

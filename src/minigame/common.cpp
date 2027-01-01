@@ -44,7 +44,7 @@ extern const s16 gBannerLevelNumberScript[];
 extern const s16 gMiniObjEndScript[];
 extern const s16 gMissMarkTakeScript[];
 
-extern const void *gNumberLabelFlashScripts[];
+extern const s16 *gNumberLabelFlashScripts[];
 extern const s16 gBannerClearScript[];
 extern const s16 gNumberLabelHideScript[];
 extern const s16 gBannerClearRecords[];
@@ -352,20 +352,20 @@ bool MiniObj::is_done()
 }
 
 /* Lets an object play a script from its start. */
-void MiniObj::start_script(const void *script)
+void MiniObj::start_script(const s16 *script)
 {
     this->script = script;
     scriptPos = 0;
     state = MINI_OBJ_NEXT_COMMAND;
 }
 
-bool MiniObj::run_new_script(const void *script)
+bool MiniObj::run_new_script(const s16 *script)
 {
     start_script(script);
     return run_script();
 }
 
-void MiniObj::set_script(const void *script)
+void MiniObj::set_script(const s16 *script)
 {
     this->script = script;
     scriptPos = 0;

@@ -456,7 +456,7 @@ void BattleScript::run()
 
 /* Runs script pc in the thread of part `slot`. What the thread was doing is kept and goes on afterwards
  * (BattleScript::next_command). */
-void BattleScript::interrupt_part(u8 slot, u32 pc)
+void BattleScript::interrupt_part(u8 slot, ScriptAddr pc)
 {
     s32 args[2];
     BattleThread *part = &state->main + slot + BATTLE_THREAD_PARTS;
@@ -2034,13 +2034,13 @@ u32 BattleScript::cmd_slot_scale_stat(void *unused1, s32 *args)
  * ========================================================================== */
 
 /* Starts script pc in the main thread. */
-void BattleScript::start_main(u32 pc)
+void BattleScript::start_main(ScriptAddr pc)
 {
     thread_start_script(&state->main.thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
 }
 
 /* Starts script pc in a part's thread, whatever it was doing. */
-void BattleScript::start_part(u8 idx, u32 pc)
+void BattleScript::start_part(u8 idx, ScriptAddr pc)
 {
     s32 args[2];
 

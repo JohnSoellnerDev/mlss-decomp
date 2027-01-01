@@ -36,10 +36,10 @@
 
 class MiniObj;
 class Scroller;
-extern const u8 gBorderFlagPlaceScript[];
-extern const u8 gBorderPolePlaceScript[];
-extern const u8 gBorderFireworksHideScript[];
-extern const u8 gBorderScoreHideScript[];
+extern const s16 gBorderFlagPlaceScript[];
+extern const s16 gBorderPolePlaceScript[];
+extern const s16 gBorderFireworksHideScript[];
+extern const s16 gBorderScoreHideScript[];
 extern const u8 gBorderBroRecords[];
 extern const u8 gBorderDirectionAnims[]; /* the first animation of each way to face */
 extern const u8 gBorderTurnerAnims[];    /* those of the turners' states, for the first way to face */
@@ -47,66 +47,66 @@ extern const u8 gBorderTiles[];
 extern const u8 gBorderMap[];
 extern const u8 gBorderPalettesBright[];
 extern const u8 gBorderPalettes[];
-extern const u8 gBorderTurner0PlaceLeftScript[];
-extern const u8 gBorderTurner1PlaceLeftScript[];
-extern const u8 gBorderMarioPlaceRightScript[];
-extern const u8 gBorderLuigiPlaceRightScript[];
+extern const s16 gBorderTurner0PlaceLeftScript[];
+extern const s16 gBorderTurner1PlaceLeftScript[];
+extern const s16 gBorderMarioPlaceRightScript[];
+extern const s16 gBorderLuigiPlaceRightScript[];
 
-extern const u8 gBorderMarioEnterRightScript[];
-extern const u8 gBorderLuigiEnterRightScript[];
-extern const u8 gBorderTurner0PlaceRightScript[];
-extern const u8 gBorderTurner1PlaceRightScript[];
-extern const u8 gBorderMarioPlaceLeftScript[];
-extern const u8 gBorderLuigiPlaceLeftScript[];
-extern const u8 gBorderMarioEnterLeftScript[];
-extern const u8 gBorderLuigiEnterLeftScript[];
-extern const u8 gBorderJumpScript[];
+extern const s16 gBorderMarioEnterRightScript[];
+extern const s16 gBorderLuigiEnterRightScript[];
+extern const s16 gBorderTurner0PlaceRightScript[];
+extern const s16 gBorderTurner1PlaceRightScript[];
+extern const s16 gBorderMarioPlaceLeftScript[];
+extern const s16 gBorderLuigiPlaceLeftScript[];
+extern const s16 gBorderMarioEnterLeftScript[];
+extern const s16 gBorderLuigiEnterLeftScript[];
+extern const s16 gBorderJumpScript[];
 
-extern const u8 gBorderTurnerTalkScript[];
-extern const u8 gBorderMarioYesScript[];
-extern const u8 gBorderLuigiYesScript[];
-extern const u8 gBorderMarioNoScript[];
-extern const u8 gBorderLuigiNoScript[];
-extern const u8 gBorderMarioPracticeScript[];
-extern const u8 gBorderLuigiPracticeScript[];
-extern const u8 gBorderMarioToRopeFromRightScript[];
-extern const u8 gBorderLuigiToRopeFromRightScript[];
-extern const u8 gBorderMarioToRopeFromLeftScript[];
+extern const s16 gBorderTurnerTalkScript[];
+extern const s16 gBorderMarioYesScript[];
+extern const s16 gBorderLuigiYesScript[];
+extern const s16 gBorderMarioNoScript[];
+extern const s16 gBorderLuigiNoScript[];
+extern const s16 gBorderMarioPracticeScript[];
+extern const s16 gBorderLuigiPracticeScript[];
+extern const s16 gBorderMarioToRopeFromRightScript[];
+extern const s16 gBorderLuigiToRopeFromRightScript[];
+extern const s16 gBorderMarioToRopeFromLeftScript[];
 
-extern const u8 gBorderLuigiToRopeFromLeftScript[];
-extern const u8 gBorderTurner0ToRopeScript[];
-extern const u8 gBorderTurner1ToRopeScript[];
-extern const u8 gBorderMarioLeaveRightScript[];
-extern const u8 gBorderLuigiLeaveRightScript[];
-extern const u8 gBorderMarioLeaveLeftScript[];
-extern const u8 gBorderLuigiLeaveLeftScript[];
+extern const s16 gBorderLuigiToRopeFromLeftScript[];
+extern const s16 gBorderTurner0ToRopeScript[];
+extern const s16 gBorderTurner1ToRopeScript[];
+extern const s16 gBorderMarioLeaveRightScript[];
+extern const s16 gBorderLuigiLeaveRightScript[];
+extern const s16 gBorderMarioLeaveLeftScript[];
+extern const s16 gBorderLuigiLeaveLeftScript[];
 extern const s8 gBorderSectorFrames[];
 extern const u8 gBorderScoreRecords[];
-extern const u8 gBorderScoreRiseScript[];
+extern const s16 gBorderScoreRiseScript[];
 
-extern const void *const gBorderFireworksScripts[];
-extern const void *const gBorderTurner0Patterns[];
-extern const void *const gBorderTurner1Patterns[];
-extern const u8 gBorderTurner0ReadyScript[];
-extern const u8 gBorderTurner1ReadyScript[];
-extern const u8 gBorderFlagLowerScript[];
-extern const u8 gBorderTurner0Pattern1[];
-extern const u8 gBorderTurner1Pattern1[];
-extern const u8 gBorderFlagRiseSlowScript[];
-extern const u8 gBorderFlagRiseScript[];
+extern const s16 *const gBorderFireworksScripts[];
+extern const s16 *const gBorderTurner0Patterns[];
+extern const s16 *const gBorderTurner1Patterns[];
+extern const s16 gBorderTurner0ReadyScript[];
+extern const s16 gBorderTurner1ReadyScript[];
+extern const s16 gBorderFlagLowerScript[];
+extern const s16 gBorderTurner0Pattern1[];
+extern const s16 gBorderTurner1Pattern1[];
+extern const s16 gBorderFlagRiseSlowScript[];
+extern const s16 gBorderFlagRiseScript[];
 
-extern const u8 gBorderMarioBackRightScript[];
-extern const u8 gBorderLuigiBackRightScript[];
-extern const u8 gBorderTurner0BackLeftScript[];
-extern const u8 gBorderTurner1BackLeftScript[];
-extern const u8 gBorderMarioBackLeftScript[];
-extern const u8 gBorderLuigiBackLeftScript[];
-extern const u8 gBorderTurner0BackRightScript[];
-extern const u8 gBorderTurner1BackRightScript[];
-extern const u8 gBorderLookUpScript[];
-extern const u8 gBorderPracticeRightScript[];
-extern const u8 gBorderPracticeLeftScript[];
-extern const u8 gBorderPracticeBothScript[];
+extern const s16 gBorderMarioBackRightScript[];
+extern const s16 gBorderLuigiBackRightScript[];
+extern const s16 gBorderTurner0BackLeftScript[];
+extern const s16 gBorderTurner1BackLeftScript[];
+extern const s16 gBorderMarioBackLeftScript[];
+extern const s16 gBorderLuigiBackLeftScript[];
+extern const s16 gBorderTurner0BackRightScript[];
+extern const s16 gBorderTurner1BackRightScript[];
+extern const s16 gBorderLookUpScript[];
+extern const s16 gBorderPracticeRightScript[];
+extern const s16 gBorderPracticeLeftScript[];
+extern const s16 gBorderPracticeBothScript[];
 
 /* ==========================================================================
  * The brothers and the turners on the screen
@@ -301,7 +301,7 @@ void border_emote_step(MiniObj *emote, MiniObjList *list)
     }
 }
 
-BorderBro::BorderBro(u32 sprite, const void *script) : MiniObj(BORDER_OBJ_BRO)
+BorderBro::BorderBro(u32 sprite, const s16 *script) : MiniObj(BORDER_OBJ_BRO)
 {
     reset();
     create_sprite(0, sprite, 1, 0, 2);
@@ -319,7 +319,7 @@ void BorderBro::reset()
     misses = 0;
 }
 
-BorderTurner::BorderTurner(const void *script) : MiniObj(BORDER_OBJ_TURNER)
+BorderTurner::BorderTurner(const s16 *script) : MiniObj(BORDER_OBJ_TURNER)
 {
     create_sprite(4, SPRITE_BORDER_BRO, 0, 0, 3);
     create_shadow(0, SPRITE_MINI_SHADOW, 0, 0, 3);
@@ -681,13 +681,13 @@ void BorderFlagpole::show_score(u32 score)
     this->score->start_script(gBorderScoreRiseScript);
 }
 
-void BorderJump::start_bros(const void *marioScript, const void *luigiScript)
+void BorderJump::start_bros(const s16 *marioScript, const s16 *luigiScript)
 {
     bros[PARTY_MARIO]->start_script(marioScript);
     bros[PARTY_LUIGI]->start_script(luigiScript);
 }
 
-void BorderJump::start_turners(const void *script0, const void *script1)
+void BorderJump::start_turners(const s16 *script0, const s16 *script1)
 {
     turners[0]->start_script(script0);
     turners[1]->start_script(script1);
@@ -861,8 +861,8 @@ void BorderJump::menu()
         /* practice: the misses are not marked; the rules come first */
         case BORDER_ANSWER_PRACTICE:
             window->close(0);
-            const void *marioScript = gBorderMarioPracticeScript;
-            const void *luigiScript = gBorderLuigiPracticeScript;
+            const s16 *marioScript = gBorderMarioPracticeScript;
+            const s16 *luigiScript = gBorderLuigiPracticeScript;
             start_bros(marioScript, luigiScript);
 
             flags |= BORDER_JUMP_NO_MISS_MARKS;
@@ -908,16 +908,16 @@ void BorderJump::menu()
         /* the brothers walk to the rope from the side they stand on */
         if (flags & BORDER_JUMP_NOT_PASSED)
         {
-            const void *marioScript = gBorderMarioToRopeFromRightScript;
-            const void *luigiScript = gBorderLuigiToRopeFromRightScript;
+            const s16 *marioScript = gBorderMarioToRopeFromRightScript;
+            const s16 *luigiScript = gBorderLuigiToRopeFromRightScript;
 
             start_bros(marioScript, luigiScript);
             start_turners(gBorderTurner0ToRopeScript, gBorderTurner1ToRopeScript);
         }
         else
         {
-            const void *marioScript = gBorderMarioToRopeFromLeftScript;
-            const void *luigiScript = gBorderLuigiToRopeFromLeftScript;
+            const s16 *marioScript = gBorderMarioToRopeFromLeftScript;
+            const s16 *luigiScript = gBorderLuigiToRopeFromLeftScript;
 
             start_bros(marioScript, luigiScript);
             start_turners(gBorderTurner0ToRopeScript, gBorderTurner1ToRopeScript);
@@ -955,16 +955,16 @@ void BorderJump::menu()
         /* the brothers walk off on the side they came from */
         if (flags & BORDER_JUMP_NOT_PASSED)
         {
-            const void *marioScript = gBorderMarioLeaveRightScript;
-            const void *luigiScript = gBorderLuigiLeaveRightScript;
+            const s16 *marioScript = gBorderMarioLeaveRightScript;
+            const s16 *luigiScript = gBorderLuigiLeaveRightScript;
 
             start_bros(marioScript, luigiScript);
         }
 
         else
         {
-            const void *marioScript = gBorderMarioLeaveLeftScript;
-            const void *luigiScript = gBorderLuigiLeaveLeftScript;
+            const s16 *marioScript = gBorderMarioLeaveLeftScript;
+            const s16 *luigiScript = gBorderLuigiLeaveLeftScript;
 
             start_bros(marioScript, luigiScript);
         }
@@ -1001,8 +1001,8 @@ void BorderJump::menu()
         case DIALOG_CANCEL:
             level = BORDER_JUMP_LEVELS;
             window->close(0);
-            const void *marioScript = gBorderMarioNoScript;
-            const void *luigiScript = gBorderLuigiNoScript;
+            const s16 *marioScript = gBorderMarioNoScript;
+            const s16 *luigiScript = gBorderLuigiNoScript;
             start_bros(marioScript, luigiScript);
 
             step = MENU_ASK_LEVEL5;
@@ -1470,8 +1470,8 @@ void BorderJump::play()
         case DIALOG_CANCEL:
             window->close(0);
             missMarks->hide();
-            const void *marioScript = gBorderMarioNoScript;
-            const void *luigiScript = gBorderLuigiNoScript;
+            const s16 *marioScript = gBorderMarioNoScript;
+            const s16 *luigiScript = gBorderLuigiNoScript;
             start_bros(marioScript, luigiScript);
 
             step = PLAY_GIVE_UP;
@@ -1494,16 +1494,16 @@ void BorderJump::play()
         /* the brothers walk back on the side they came from */
         if (flags & BORDER_JUMP_NOT_PASSED)
         {
-            const void *marioScript = gBorderMarioBackRightScript;
-            const void *luigiScript = gBorderLuigiBackRightScript;
+            const s16 *marioScript = gBorderMarioBackRightScript;
+            const s16 *luigiScript = gBorderLuigiBackRightScript;
 
             start_bros(marioScript, luigiScript);
             start_turners(gBorderTurner0BackLeftScript, gBorderTurner1BackLeftScript);
         }
         else
         {
-            const void *marioScript = gBorderMarioBackLeftScript;
-            const void *luigiScript = gBorderLuigiBackLeftScript;
+            const s16 *marioScript = gBorderMarioBackLeftScript;
+            const s16 *luigiScript = gBorderLuigiBackLeftScript;
 
             start_bros(marioScript, luigiScript);
             start_turners(gBorderTurner0BackRightScript, gBorderTurner1BackRightScript);

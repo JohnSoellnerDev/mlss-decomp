@@ -7,10 +7,10 @@ ROM_START = 0x08000000
 
 
 class Sym:
-    __slots__ = ("addr", "name", "kind", "size", "flags")
+    __slots__ = ("addr", "name", "kind", "size", "flags", "form")
 
-    def __init__(self, addr, name, kind, size=None, flags=()):
-        self.addr, self.name, self.kind, self.size, self.flags = addr, name, kind, size, set(flags)
+    def __init__(self, addr, name, kind, size=None, flags=(), form=None):
+        self.addr, self.name, self.kind, self.size, self.flags, self.form = addr, name, kind, size, set(flags), form
 
     @property
     def is_func(self):
@@ -33,15 +33,17 @@ def load_symbols(path):
         if not line:
             continue
         addr, name, kind = int(line[0], 16), line[1], line[2]
-        size, flags = None, []
+        size, flags, form = None, [], None
         for extra in line[3:]:
             if extra.startswith("size="):
                 size = int(extra[5:], 16)
+            elif extra.startswith("as="):
+                form = extra[3:]
             else:
                 flags.append(extra)
         if addr in syms:
             sys.exit(f"{path}:{n}: address {addr:08X} defined twice")
-        syms[addr] = Sym(addr, name, kind, size, flags)
+        syms[addr] = Sym(addr, name, kind, size, flags, form)
     return syms
 
 
@@ -95,6 +97,7 @@ def write_symbols(path, syms):
                 "# The flag fixed: the source gives the address as a number\n")
         for s in sorted(syms.values(), key=lambda s: s.addr):
             extra = (f" size={s.size:X}" if s.size else "") + "".join(" " + x for x in sorted(s.flags))
+            extra += f" as={s.form}" if s.form else ""
             f.write(f"{s.addr:08X} {s.name} {s.kind}{extra}\n")
 
 

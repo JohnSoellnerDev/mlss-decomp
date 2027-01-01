@@ -80,12 +80,12 @@ static void grid_draw_cells(s32 mx, s32 my, s32 w, s32 h, s32 tile)
     }
 }
 
-extern const u8 gBarrelThreeLinesScript[];
-extern const u8 gBarrelFourLinesScript[];
-extern const u8 gBarrelMarioPushUpScript[];
-extern const u8 gBarrelMarioPushDownScript[];
-extern const u8 gBarrelLuigiPushLeftScript[];
-extern const u8 gBarrelLuigiPushRightScript[];
+extern const s16 gBarrelThreeLinesScript[];
+extern const s16 gBarrelFourLinesScript[];
+extern const s16 gBarrelMarioPushUpScript[];
+extern const s16 gBarrelMarioPushDownScript[];
+extern const s16 gBarrelLuigiPushLeftScript[];
+extern const s16 gBarrelLuigiPushRightScript[];
 
 /* These gates are closed while a brother pushes his line. */
 #define BARREL_GATE_MARIO 1
@@ -101,14 +101,14 @@ extern const u8 gBarrelPalettes[];
 extern const u8 gBarrelCellPalette[];
 extern const u8 gBarrelCellPaletteBright[];
 
-extern const u8 gBarrelLuigiTurnScript[];
-extern const u8 gBarrelMarioTurnScript[];
+extern const s16 gBarrelLuigiTurnScript[];
+extern const s16 gBarrelMarioTurnScript[];
 extern const u8 gBarrelTutorialDeal1[];
 extern const u8 gBarrelTutorialDeal2[];
-extern const u8 gBarrelMarioPracticeScript[];
-extern const u8 gBarrelLuigiPracticeScript[];
+extern const s16 gBarrelMarioPracticeScript[];
+extern const s16 gBarrelLuigiPracticeScript[];
 extern const u8 gBarrelDeal[];
-extern const u8 gBarrelBinkRestScript[];
+extern const s16 gBarrelBinkRestScript[];
 
 /* Copies a label of 4x2 tiles within the BG map; the labels in each language lie where the screen does not
  * show them. */

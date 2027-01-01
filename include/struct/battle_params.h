@@ -74,7 +74,7 @@ struct BattleEntry
     u8 layout;     /* row of gBattleLayouts */
     u8 gfxSizes;   /* entry of gBattleGfxSizes */
     s8 background; /* <= 0: the one of the room (gRoomBattleBackgrounds) */
-    u32 script;
+    ScriptAddr script;
     BattleEnemy enemies[6];
 };
 

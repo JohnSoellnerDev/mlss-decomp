@@ -890,7 +890,7 @@ void Room::run()
         if (!tornDown)
         {
             FieldScript *runner = this->script;
-            u32 script;
+            ScriptAddr script;
 
             /* the entry script is the one set for the entry, else the zone's own */
             if (runsEnterScript)

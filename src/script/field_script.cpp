@@ -120,7 +120,7 @@ struct ObjPlaySpriteCmd
 
 #define PATH_KEEP_Z 0x8000
 
-extern void *const gFieldBehaviours[];
+extern const EnemyState gFieldBehaviours[];
 
 #define FIELD_BEHAVIOUR_COUNT 0x34
 
@@ -445,7 +445,7 @@ void ScriptTask::count_anim(FieldObj *obj, ScriptThread *thread)
 }
 
 /* Starts a script on a thread that is free (mode: enum ScriptPlace). */
-void ScriptTask::start_on_free(FieldObj *obj, u8 mode, u32 pc)
+void ScriptTask::start_on_free(FieldObj *obj, u8 mode, ScriptAddr pc)
 {
     ScriptThread *thread;
 
@@ -5023,7 +5023,7 @@ void FieldScript::update_sprites()
 
 /* Starts the scripts of a new room: each object's own one, and script `pc` in the room's thread. The
  * watches are held back for 16 frames. */
-void FieldScript::start_room(u32 pc)
+void FieldScript::start_room(ScriptAddr pc)
 {
     gFieldScript->keysSet = 0;
     gFieldScript->keysThread = 0;
@@ -5048,7 +5048,7 @@ void FieldScript::start_room(u32 pc)
 
 /* Starts script `pc` for entry `index` of the room on a free event thread. The object waits meanwhile,
  * and FIELD_VAR_TOUCH tells the script from where it was touched: from `dir`, or from above or below. */
-void FieldScript::start_object_event(u8 index, u32 pc, u8 dir, u8 contact, u8 turns, u16 scriptId)
+void FieldScript::start_object_event(u8 index, ScriptAddr pc, u8 dir, u8 contact, u8 turns, u16 scriptId)
 {
     s32 startArgs[2];
     FieldObj *obj = *(ROOM->entries + index);
@@ -5405,7 +5405,7 @@ void FieldScript::clear_text_box()
 }
 
 /* Starts script `pc` on a free event thread, with `arg` in FIELD_VAR_START_ARG. */
-void FieldScript::start_event(u32 pc, u8 arg, u16 scriptId)
+void FieldScript::start_event(ScriptAddr pc, u8 arg, u16 scriptId)
 {
     s32 startArgs[2];
 
@@ -5425,7 +5425,7 @@ void FieldScript::start_event(u32 pc, u8 arg, u16 scriptId)
 }
 
 /* Ends what entry idx of the room is doing for its script and starts script `pc` in its thread. */
-void FieldScript::restart_object(u8 idx, u32 pc)
+void FieldScript::restart_object(u8 idx, ScriptAddr pc)
 {
     FieldObj *obj = *(ROOM->entries + idx);
     ScriptThread *thread = &obj->ai.thread;

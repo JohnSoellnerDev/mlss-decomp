@@ -44,7 +44,7 @@ public:
     u16 hitTime; /* frames until the rope can hit the brother again */
     u16 misses;
 
-    BorderBro(u32 sprite, const void *script);
+    BorderBro(u32 sprite, const s16 *script);
     virtual ~BorderBro();
     void draw(s32 ropeY);
     void reset();
@@ -95,8 +95,8 @@ public:
     virtual void run();
 
     /* Starting the brothers and the turners */
-    void start_bros(const void *marioScript, const void *luigiScript);
-    void start_turners(const void *script0, const void *script1);
+    void start_bros(const s16 *marioScript, const s16 *luigiScript);
+    void start_turners(const s16 *script0, const s16 *script1);
     void step_objs();
 
     /* The phases of the try */
@@ -321,7 +321,7 @@ extern u8 *const gTextBorderAskAgain[];  /* "You guys want to try again?" */
 class BorderTurner : public MiniObj
 {
 public:
-    BorderTurner(const void *script);
+    BorderTurner(const s16 *script);
     virtual ~BorderTurner();
 };
 

@@ -169,10 +169,10 @@ extern u8 *const gTextBarrelAsk[];      /* "Want to Barrel?" */
 extern u8 *const gTextBarrelAskQuit[];  /* "Want to quit practicing?" */
 
 extern const u8 gSpriteFrameBaseByMode[];
-extern const u8 gBarrelMarioToBoardScript[];
-extern const u8 gBarrelLuigiToBoardScript[];
-extern const u8 gBarrelMarioNoScript[];
-extern const u8 gBarrelLuigiNoScript[];
+extern const s16 gBarrelMarioToBoardScript[];
+extern const s16 gBarrelLuigiToBoardScript[];
+extern const s16 gBarrelMarioNoScript[];
+extern const s16 gBarrelLuigiNoScript[];
 
 /* Draws the sprites of "Barrel" each frame, whatever the game itself does; the game is its parent. */
 class BarrelDrawTask : public Task

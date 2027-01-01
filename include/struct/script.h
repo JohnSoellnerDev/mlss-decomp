@@ -45,12 +45,12 @@ enum ScriptThreadFlags
 /* One script thread. Script addresses are kept as words, as the commands hold them. */
 struct ScriptThread
 {
-    u32 pc;
-    u32 end;    /* the script is over when pc gets here */
-    u32 nextPc; /* script queued behind this one, 0: none */
+    ScriptAddr pc;
+    u32 end;           /* the script is over when pc gets here */
+    ScriptAddr nextPc; /* script queued behind this one, 0: none */
     u32 nextEnd;
-    u32 returnPc; /* set by a call command */
-    u32 cmdStart; /* the command being run: pc = cmdStart runs it again next frame */
+    ScriptAddr returnPc; /* set by a call command */
+    ScriptAddr cmdStart; /* the command being run: pc = cmdStart runs it again next frame */
 
     s32 vars[16];
     s32 loopCounters[16]; /* loopDepth of them are in use */
@@ -151,11 +151,11 @@ public:
     bool thread_wait_for_anim(ScriptThread *thread, Sprite *sprite, u8 wait, u8 flip);
 
     /* Starting and queuing threads */
-    void thread_start_script(ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller);
-    void thread_queue_script(ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller);
+    void thread_start_script(ScriptThread *thread, ScriptAddr pc, u32 end, u16 flags, u8 caller);
+    void thread_queue_script(ScriptThread *thread, ScriptAddr pc, u32 end, u16 flags, u8 caller);
     void thread_clear_queued(ScriptThread *thread, ScriptThread *caller);
-    void thread_set_script(ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller);
-    void thread_set_queued(ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller);
+    void thread_set_script(ScriptThread *thread, ScriptAddr pc, u32 end, u16 flags, u8 caller);
+    void thread_set_queued(ScriptThread *thread, ScriptAddr pc, u32 end, u16 flags, u8 caller);
 
     /* Directions */
     void direction_offset(s32 *args, s32 *outX, s32 *outY, s32 *outZ);
@@ -176,7 +176,7 @@ public:
     /* Running the scripts */
     void update_objects();
     void count_anim(FieldObj *obj, ScriptThread *thread);
-    void start_on_free(FieldObj *obj, u8 mode, u32 pc);
+    void start_on_free(FieldObj *obj, u8 mode, ScriptAddr pc);
     bool next_command(FieldObj *obj, ScriptThread *thread);
     s8 run_command(FieldObj *obj, ScriptThread *thread, s32 *args);
 
@@ -369,10 +369,10 @@ public:
     virtual void run();
 
     /* Starting the scripts */
-    void start_room(u32 pc);
-    void start_event(u32 pc, u8 arg, u16 scriptId);
-    void start_object_event(u8 index, u32 pc, u8 dir, u8 contact, u8 turns, u16 scriptId);
-    void restart_object(u8 idx, u32 pc);
+    void start_room(ScriptAddr pc);
+    void start_event(ScriptAddr pc, u8 arg, u16 scriptId);
+    void start_object_event(u8 index, ScriptAddr pc, u8 dir, u8 contact, u8 turns, u16 scriptId);
+    void restart_object(u8 idx, ScriptAddr pc);
 
     /* Each frame */
     void update_sprites();
@@ -452,7 +452,7 @@ struct WatchBox
 struct ScriptWatch
 {
     FieldObj *obj;
-    u32 script;
+    ScriptAddr script;
 
     u8 delay;
     u8 kind;
@@ -582,7 +582,7 @@ public:
     u32 cmd_own_show_emote(void *unused, s32 *args);
 
     /* Starting and stopping the script */
-    void start(u32 pc);
+    void start(ScriptAddr pc);
     void freeze();
     void stop();
     void clear();
@@ -744,9 +744,9 @@ public:
     virtual void run();
 
     /* Starting and stopping the parts */
-    void start_main(u32 pc);
-    void start_part(u8 idx, u32 pc);
-    void interrupt_part(u8 slot, u32 pc);
+    void start_main(ScriptAddr pc);
+    void start_part(u8 idx, ScriptAddr pc);
+    void interrupt_part(u8 slot, ScriptAddr pc);
     void clear_slot(u8 idx);
 
     /* Running the threads */
