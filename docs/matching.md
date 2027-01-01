@@ -250,6 +250,21 @@ Everything else that was a macro here at first is written out. Where many places
   returns the object does so after it.
 - A member that is an object is made and destroyed by the class around it; nothing of that is in the source.
 
+## Variables and tables
+
+- A C++ file has its variables without a value in `.bss`, in the order of the source. In C the linker places them
+  (`tools/commons.py`), unless they are `static`.
+- Tables that are `const` go to `.rodata`, all others to `.data`, each in the order of the source. In `.rodata` the tables of the file
+  come first and then the strings of its functions.
+- A table that is `static` inside a function lies in `.data` too, between the tables above the function and those below it.
+  That is how the start values of the 298 effects came to light: they lie in the ROM in the order of the functions, one small list
+  for each. `static s32 start[] = { 440, 18 };` in the function gives exactly that.
+- The tables of a file begin at a multiple of 4. If the next table of another file does not, the two files were one
+  (`link_draw.c` and `link_menu.c` in `src/mario_bros`), and so they were if the ROM has their tables mixed (`player_tables.c`).
+- The values show wrong types. Five functions seemed to change `onHit` of an `Actor`; their table said that they get an `ActorPart`, where
+  the same place is `body.state`. All routines of attacks stand in one table, so they all return `bool`.
+- A table can be initialised only if its structure has no base class.
+
 ## Registers
 
 - How registers are given out: first the variables that live in one block only, then all others in the order of

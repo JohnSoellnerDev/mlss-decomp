@@ -8,7 +8,7 @@ style the code follows.
 ## Ground rules
 
 1. **Nothing of the game in the repository.** Never commit the ROM, extracted graphics, music or text, binary
-   blobs, hex dumps of data or the original assembly. `asm/` is generated from your ROM by `configure.py` and
+   blobs, hex dumps of data or the original assembly. `asm/` and `data/` are generated from your ROM by `configure.py` and
    ignored by git (only `asm/macros.inc` is tracked); the server rejects pushes that contain any of it.
 2. **The ROM stays identical.** After every change `tools/bin/ninja` has to print `mlss.gba: OK (fa2314c2…)`.
    If you changed anything in `config/`, `tools/bin/ninja expected` has to be OK as well.
@@ -79,8 +79,6 @@ And:
 
 - `config/symbols.txt` gives every function, table and RAM variable its name and address.
   `python3 tools/rename.py OLD NEW` renames one everywhere (`config/`, `asm/`, `src/`, `include/`).
-- RAM variables are not defined in C: declare them `extern`; the linker puts every symbol of
-  `config/symbols.txt` that no object defines at its address. Data in ROM is still taken from the ROM as well.
 - `asm/` is written from `config/symbols.txt`, so edits in it are overwritten. When C and assembly name the same
   address differently (`gUnk_0300240C` and `gScene+0x200`), give the struct its size
   (`03002200 gScene ram size=…`) and remove the symbol in between, then run `python3 configure.py`.
@@ -94,6 +92,55 @@ And:
   independent of those of the main game, and it shares only a few headers with it (`global.h`, `gba/`, `agb/`, the link port). A
   symbol of kind `number` there is no address but a number that the linker gives (Nintendo's sound driver asks for
   the address of the symbol).
+
+## Variables and tables
+
+Every variable and every table is defined in one file, the one that owns it, and declared `extern` in the header of that file.
+The file defines them in the order of their addresses: the compiler keeps it, and the ROM check notices when it changes.
+What no other file uses is not declared anywhere else.
+
+The values of a table are the game's and not in the repository. The source includes them from `data/`, where `configure.py` writes
+them from the ROM:
+
+```cpp
+#include "data/battle/battle_data/gBattles_refs.inc"
+
+BattleEntry gBattles[] = {
+#include "data/battle/battle_data/gBattles.inc"
+};
+```
+
+- The rows look the way the type of the table says: numbers, strings, names of enum constants, of functions and of other tables. So a
+  wrong field in the structure shows at once. After you changed a structure or added a table, run `python3 configure.py`.
+- `NAME_refs.inc` is there if the table points to something: it declares that, or defines it if it lies in front of the table and
+  nothing else names it. Such a small table gets its name from the big one (`gBattles_2_script`). Leave the line out at first:
+  the tool says when it is missing.
+- A few values that say how the code works, such as the start of an effect or the order of some menu entries, stand in the source itself.
+- Where a table begins and ends, `config/symbols.txt` says (`size=`), and `config/units.txt` has the range of a file's tables and
+  strings (`.rodata`), of its tables that are not `const` (`.data`) and of its variables (`.bss`). A file without functions is fine
+  (`src/field/map_tables.cpp`).
+- C variables without a value are placed by the linker in the order of a hash of their names, which nobody knows here. So `tools/commons.py`
+  takes the order from `config/symbols.txt`.
+
+Data that is no table of a source file is in files of its own, `data/…` in `config/units.txt`. What lies in them is
+said by `as=` in `config/symbols.txt`:
+
+| `as=` | What it is |
+|---|---|
+| `tiles`, `palette`, `map`, `metatiles`, `tilemap`, `sprite`, `song`, `sample`, `packed` | A file of its own for each (`….4bpp`, `….palette`), `.packed` if it is compressed |
+| `text`, `messages` | Strings of the text printer, one per line; messages begin with the size of their box |
+| `script.field`, `script.battle`, `script.menu` | Scripts, one command per line, with names for what they jump to and use |
+| `offsets` | A table of the distances to other data |
+| `song.m4a` | A song of *Mario Bros.*: its tracks, and the header behind them |
+| `program` | A program for other consoles that *Mario Bros.* sends over the link cable |
+| `room.objs`, `room.zones`, `room.blocks` | What is in a room |
+| `u16`, `x8[7]`, `en:ptr,fr:ptr` | Rows of plain values (`x` in hexadecimal), or of a structure that no source declares |
+
+To change the data, edit the files in `data/`: `tools/bin/ninja` builds them like sources, and the ROM check then of course fails.
+`configure.py` stops instead of overwriting what you changed there.
+
+An address never stands in the code or data as a number. To see whether something still does, put a gap somewhere: all that follows
+moves, and the game has to play on as before.
 
 ## Files
 
@@ -118,11 +165,12 @@ the first line of a file (`/* agbcc: … */`) gives the options that are special
 | Tool | Purpose |
 |---|---|
 | `tools/setup.sh` | Installs agbcc, agbcp, binutils, ninja, objdiff-cli and capstone (for the disassembler) into `tools/` |
-| `configure.py` | Generates `asm/` from `baserom.gba` and writes `build.ninja`, linker scripts, `objdiff.json` (runs again by itself when `config/` changes) |
+| `configure.py` | Generates `asm/` and `data/` from `baserom.gba` and writes `build.ninja`, linker scripts, `objdiff.json` (runs again by itself when `config/` changes) |
 | `tools/asmdiff.py FUNC` | Your source against the original, instruction by instruction. Methods as `Class::method` |
-| `tools/check_unit.py UNIT` | One file: is the ROM still identical with it? |
+| `tools/check_unit.py UNIT` | One file, also one of `data/`: is the ROM still identical with it? |
 | `tools/rename.py OLD NEW` | Renames a function, table or variable everywhere (a method: by hand, in the source and in `config/symbols.txt`) |
 | `tools/check_rom.py ROM` | SHA-1 check; on a mismatch names the first misplaced function and the first differing byte |
 | `tools/lz77.py` | Packs code that the original has LZ77-compressed (`PACKED_CODE` in `configure.py`: the mixer's inner loops, `src/sound/mixer_iwram.s`) |
 | `tools/disasm.py` | The disassembler behind `asm/`; `tools/disasm.py FUNC` prints one function |
+| `tools/extract.py` | Writes `data/`, with `datatypes.py` (the types of the tables, from the compiler), `initializers.py` (their rows), `scripts.py` and `texts.py` |
 | `tools/progress.py`, `tools/progress_svg.py` | Summary of `build/report.json`, and the pictures of the README |
