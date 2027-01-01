@@ -10,12 +10,7 @@ struct SpriteNode
     struct SpriteNode *next;
     s32 x; /* 8.8 fixed point */
     s32 y;
-
-    union
-    {
-        s32 z;     /* height */
-        u8 *shown; /* of a number that flies off: 1 until it is gone (number_popup) */
-    };
+    s32 z; /* height */
 
     s16 vx;
     s16 vy;

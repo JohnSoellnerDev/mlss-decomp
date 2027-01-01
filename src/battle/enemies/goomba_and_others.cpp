@@ -100,16 +100,6 @@ static bool part_came_closer(const struct ActorPart *part, const struct ActorPar
            baseDX * baseDX + baseDY * baseDY + baseDH * baseDH;
 }
 
-/* The sprite of the thrown head; each kind of Dry Bones has one for either hero. */
-static u16 dry_bones_head_sprite(struct Actor *obj)
-{
-    return obj->part->id == FIRST_DRY_BONES
-               ? (obj->target->part->id == PART_ID_MARIO ? SPRITE_FIRST_DRY_BONES_HEAD_AT_MARIO
-                                                         : SPRITE_FIRST_DRY_BONES_HEAD_AT_LUIGI)
-               : (obj->target->part->id == PART_ID_MARIO ? SPRITE_DRY_BONES_HEAD_AT_MARIO
-                                                         : SPRITE_DRY_BONES_HEAD_AT_LUIGI);
-}
-
 static void attack_ram_return(struct Actor *obj);
 static void attack_touch_start(struct Actor *obj);
 static void attack_touch_state(struct Actor *obj);
@@ -755,11 +745,20 @@ static void dry_bones_throw_approach(struct Actor *obj)
 static void dry_bones_throw_release(struct Actor *obj)
 {
     struct Actor *child;
+    u32 spriteId;
 
     if (obj->sprite->animDone)
     {
-        child = actor_spawn(obj->part, dry_bones_head_sprite(obj), obj->baseX / ONE_PIXEL - 10,
-                            obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 13, obj->sprite->flipX, 1);
+        /* each kind of Dry Bones has a sprite of the thrown head for either hero */
+        if (obj->part->id == FIRST_DRY_BONES)
+            spriteId = obj->target->part->id == PART_ID_MARIO ? SPRITE_FIRST_DRY_BONES_HEAD_AT_MARIO
+                                                              : SPRITE_FIRST_DRY_BONES_HEAD_AT_LUIGI;
+        else
+            spriteId = obj->target->part->id == PART_ID_MARIO ? SPRITE_DRY_BONES_HEAD_AT_MARIO
+                                                              : SPRITE_DRY_BONES_HEAD_AT_LUIGI;
+
+        child = actor_spawn(obj->part, spriteId, obj->baseX / ONE_PIXEL - 10, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL + 13, obj->sprite->flipX, 1);
         obj->child = child;
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;

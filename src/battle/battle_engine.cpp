@@ -1974,7 +1974,7 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
     if (out != NULL)
         *out = 1;
-    node->shown = out;
+    node->z = (s32)out;
     node->x = (x + 8) * ONE_PIXEL;
     node->vx = 0x100;
     node->y = (y - 16) * ONE_PIXEL;
@@ -2021,7 +2021,7 @@ static void number_popup_rest_right(struct TaskNode *task)
     if (life != 0)
         return;
 
-    out = node->shown;
+    out = (u8 *)node->z;
     if (out != NULL)
         *out = 0;
 
@@ -2085,7 +2085,7 @@ static void number_popup_rest_left(struct TaskNode *task)
     if (life != 0)
         return;
 
-    out = node->shown;
+    out = (u8 *)node->z;
     if (out != NULL)
         *out = 0;
 
