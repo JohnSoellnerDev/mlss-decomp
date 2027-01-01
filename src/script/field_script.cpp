@@ -2734,7 +2734,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
 
     cols = (args[2] >> 8) & 0xFF;
     if (cols == 0)
-        cols = (gFieldText->lang_text_size((u8 **)args[5]) >> 16) & 0xFF;
+        cols = (gFieldText->lang_text_size(args[5]) >> 16) & 0xFF;
 
     if ((flags & 3) == 2)
     {
@@ -2821,7 +2821,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
     boxLeft = boxX;
     tailOfs = tailX - boxLeft;
     flags -= SPEECH_BOX_BELOW;
-    text_box_open(gFieldText, args[0], boxLeft, boxY, width, boxH, tailOfs, flags, args[4], (u8 **)args[5]);
+    text_box_open(gFieldText, args[0], boxLeft, boxY, width, boxH, tailOfs, flags, args[4], args[5]);
 
     return 1;
 }

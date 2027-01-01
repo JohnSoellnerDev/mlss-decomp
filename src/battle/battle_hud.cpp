@@ -675,7 +675,7 @@ static BlockFlight *command_block_fly(Actor *block, s32 x, s32 y, s32 height, s3
     motion = (BlockFlight *)block->state;
     if (motion == NULL)
     {
-        motion = (BlockFlight *)late_task_add(command_block_fly_step, block);
+        motion = late_task_add(command_block_fly_step, block);
         block->state = (void (*)(Actor *))motion;
     }
 
@@ -863,7 +863,7 @@ s32 command_ring_show(u32 count, u8 *kinds, u32 base)
     ring = gWorld->commandRing;
     if (ring == NULL)
     {
-        ring = (CommandRing *)late_task_add(NULL, NULL);
+        ring = late_task_add(NULL, NULL);
         gWorld->commandRing = ring;
         ring->count = count;
         ring->base = base;
@@ -1563,7 +1563,7 @@ void list_window_show(s32 kind)
     }
     else
     {
-        list = (ListWindow *)draw_task_add(list_window_fill, NULL);
+        list = draw_task_add(list_window_fill, NULL);
         list->kind = -1;
     }
 
@@ -1995,7 +1995,7 @@ void hint_window_open(void)
 
     if (gWorld->hintWindow == NULL)
     {
-        gWorld->hintWindow = (HintWindow *)late_task_add(hint_window_step, NULL);
+        gWorld->hintWindow = late_task_add(hint_window_step, NULL);
         gWorld->textChanged = 1;
         windowLine = raster_line_add(hint_window_set_registers, 134, hint_window_scroll_text);
         gWorld->hintWindow->windowLine = windowLine;

@@ -3667,7 +3667,7 @@ static ResultCount *result_count_add(TaskNode *owner, u32 gain, u32 total, u32 l
     s32 gainBcd;
     u32 totalBcd;
 
-    count = (ResultCount *)task_list_add(&gWorld->drawTasks, result_count_draw);
+    count = task_list_add(&gWorld->drawTasks, result_count_draw);
 
     info = (ResultGain *)sprite_node_alloc_empty();
     gainBcd = to_bcd(gain);

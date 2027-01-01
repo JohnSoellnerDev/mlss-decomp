@@ -8,6 +8,6 @@ struct TextCursor;
 class TextLayer;
 
 void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX, u16 flags,
-                   u8 sound, u8 **langTable);
+                   u8 sound, u32 texts);
 
 #endif /* GUARD_TEXT_TEXT_LAYER_H */

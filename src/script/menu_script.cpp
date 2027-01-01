@@ -192,7 +192,7 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
         }
     }
 
-    cols = (this->text->lang_text_size((u8 **)text) >> 16) & 0xFF;
+    cols = (this->text->lang_text_size(text) >> 16) & 0xFF;
 
     if (x < 0)
     {
@@ -244,7 +244,7 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
 
     tailOfs = tailX - x;
     flags -= SPEECH_BOX_BELOW;
-    text_box_open(this->text, 4, x, y, cols, 3, tailOfs, flags, 0, (u8 **)text);
+    text_box_open(this->text, 4, x, y, cols, 3, tailOfs, flags, 0, text);
 }
 
 /* Makes the script's task; from now on scripts are read with the menu's command table. */
@@ -1080,7 +1080,7 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
 
     cols = (args[2] >> 8) & 0xFF;
     if (cols == 0)
-        cols = (text->lang_text_size((u8 **)args[5]) >> 16) & 0xFF;
+        cols = (text->lang_text_size(args[5]) >> 16) & 0xFF;
 
     if ((flags & 3) == 2)
     {
@@ -1166,7 +1166,7 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
 
     tailOfs = tailX - x;
     flags -= SPEECH_BOX_BELOW;
-    text_box_open(text, args[0], x, y, width, rows, tailOfs, flags, args[4], (u8 **)args[5]);
+    text_box_open(text, args[0], x, y, width, rows, tailOfs, flags, args[4], args[5]);
 
     return 1;
 }

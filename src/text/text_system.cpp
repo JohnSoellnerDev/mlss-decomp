@@ -182,7 +182,7 @@ static void text_layer_send_box(TextLayerState *layer, u8 index, u8 *tiles, u8 w
  * width 0: that of the text. pointerX is where the pointer to the speaker stands. The last box closes when
  * another one opens. */
 void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX, u16 flags,
-                   u8 sound, u8 **langTable)
+                   u8 sound, u32 texts)
 {
     TextBox *box;
     TextLayerState *obj;
@@ -191,9 +191,9 @@ void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height
     u32 size;
 
     if (width == 0)
-        width = layer->lang_text_size(langTable) >> 16;
+        width = layer->lang_text_size(texts) >> 16;
 
-    text = langTable[gSys.lang];
+    text = ((u8 **)texts)[gSys.lang];
 
     /* The size of a box with its frame. A shout's frame repeats in steps of 3 x 2 tiles. */
     if ((flags & 7) == TEXT_FRAME_SHOUT)
@@ -386,9 +386,9 @@ void TextLayer::box_unpause(u16 k)
 
 /* The texts of the scripts start with their size: the width in tiles goes to the upper half of the result,
  * the height to the lower one. */
-u32 TextLayer::lang_text_size(u8 **table)
+u32 TextLayer::lang_text_size(u32 texts)
 {
-    u8 *entry = table[gSys.lang];
+    u8 *entry = ((u8 **)texts)[gSys.lang];
 
     return (entry[0] << 16) | entry[1];
 }

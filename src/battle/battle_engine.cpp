@@ -934,7 +934,7 @@ void run_task_list(TaskNode **list)
     }
 }
 
-TaskNode *task_list_add(TaskNode **list, void *fn)
+void *task_list_add(TaskNode **list, void *fn)
 {
     TaskNode *node;
 
@@ -948,17 +948,17 @@ TaskNode *task_list_add(TaskNode **list, void *fn)
     return node;
 }
 
-TaskNode *blocking_task_add(void *fn)
+void *blocking_task_add(void *fn)
 {
     return task_list_add(&gWorld->blockingTasks, fn);
 }
 
-TaskNode *model_task_add(void *fn)
+void *model_task_add(void *fn)
 {
     return task_list_add(&gWorld->modelTasks, fn);
 }
 
-TaskNode *draw_task_add(void *fn, void *obj)
+void *draw_task_add(void *fn, void *obj)
 {
     TaskNode *node = task_list_add(&gWorld->drawTasks, fn);
 
@@ -966,7 +966,7 @@ TaskNode *draw_task_add(void *fn, void *obj)
     return node;
 }
 
-TaskNode *late_task_add(void *fn, void *obj)
+void *late_task_add(void *fn, void *obj)
 {
     TaskNode *node = task_list_add(&gWorld->lateTasks, fn);
 
@@ -1148,8 +1148,11 @@ static void actor_motion_task(TaskNode *task)
 /* Lets a task move the actor until it has arrived and landed. */
 void actor_start_motion_task(Actor *obj)
 {
+    TaskNode *task;
+
     obj->taskMoves = 1;
-    task_list_add(&gWorld->lateTasks, actor_motion_task)->obj = obj;
+    task = task_list_add(&gWorld->lateTasks, actor_motion_task);
+    task->obj = obj;
 }
 
 /* Takes a part out of its ring and releases its body. Parts that showed its sprite get their own back. */

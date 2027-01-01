@@ -2705,7 +2705,7 @@ u32 BattleScript::cmd_slot_speech_box(TextLayer *unused1, void *unused2, s32 *ar
 
     cols = (args[2] >> 8) & 0xFF;
     if (cols == 0)
-        cols = (bgText->lang_text_size((u8 **)args[5]) >> 16) & 0xFF;
+        cols = (bgText->lang_text_size(args[5]) >> 16) & 0xFF;
 
     if ((flags & 3) == 2)
     {
@@ -2792,7 +2792,7 @@ u32 BattleScript::cmd_slot_speech_box(TextLayer *unused1, void *unused2, s32 *ar
     boxLeft = left;
     tailOfs = tailX - boxLeft;
     flags -= SPEECH_BOX_BELOW;
-    text_box_open(bgText, args[0], boxLeft, top, width, rows, tailOfs, flags, args[4], (u8 **)args[5]);
+    text_box_open(bgText, args[0], boxLeft, top, width, rows, tailOfs, flags, args[4], args[5]);
 
     return 1;
 }

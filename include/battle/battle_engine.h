@@ -134,11 +134,11 @@ void part_leave_ring(ActorPart *head);
 
 void actor_start_motion_task(Actor *obj);
 TaskNode *vblank_task_add(void *fn, void *obj);
-TaskNode *late_task_add(void *fn, void *obj);
-TaskNode *draw_task_add(void *fn, void *obj);
-TaskNode *model_task_add(void *fn);
-TaskNode *blocking_task_add(void *fn);
-TaskNode *task_list_add(TaskNode **list, void *fn);
+void *late_task_add(void *fn, void *obj);
+void *draw_task_add(void *fn, void *obj);
+void *model_task_add(void *fn);
+void *blocking_task_add(void *fn);
+void *task_list_add(TaskNode **list, void *fn);
 void run_task_list(TaskNode **list);
 
 void hero_dropped_fall(Actor *obj);

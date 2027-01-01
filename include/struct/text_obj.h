@@ -162,7 +162,7 @@ public:
     void box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX, u16 flags, u8 sound,
                        u8 *text);
     void box_unpause(u16 k);
-    u32 lang_text_size(u8 **table);
+    u32 lang_text_size(u32 texts);
     u32 box_text_size(void *text, u32 mode);
     u16 update();
     void close_boxes();

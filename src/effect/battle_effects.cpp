@@ -176,7 +176,7 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(PointModel 
     s32 angle;
     s32 value;
 
-    model = (PointModel *)model_task_add(step);
+    model = model_task_add(step);
     model->x = x;
     model->y = y;
     model->z = z;
@@ -361,7 +361,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner)
         routine(&local);
         if (local.fn != NULL)
         {
-            task = (EffectTask *)blocking_task_add(local.fn);
+            task = blocking_task_add(local.fn);
             next = task->next;
             *task = local;
             task->next = next;

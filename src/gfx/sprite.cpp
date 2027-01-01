@@ -467,7 +467,7 @@ void sprite_step_anim(Sprite *sprite)
 OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
 {
     GfxAffineSrc partAffine;
-    u8 *parts;
+    void *parts;
     GfxAffineSrc spriteAffine;
     u8 *cur;
     s32 count;
@@ -747,7 +747,7 @@ static void list_palettes(u16 *palettes, Sprite *obj)
 }
 
 /* Draws parts of format 0 (see PartFormat0). */
-OamNode *draw_parts_format0(OamNode *node, Sprite *obj, u8 **cells, s32 count, u8 *tiles, s8 *matrices,
+OamNode *draw_parts_format0(OamNode *node, Sprite *obj, void **cells, s32 count, u8 *tiles, s8 *matrices,
                             u32 nextMatrix, u8 *drawn)
 {
     u16 palettes[16];
@@ -779,7 +779,7 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, u8 **cells, s32 count, u
     priorities[2] = obj->prio2;
     priorities[3] = obj->prio3;
 
-    part = (PartFormat0 *)*cells;
+    part = *cells;
 
     for (i = 0; i < count; i++, part++)
     {
@@ -939,12 +939,12 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, u8 **cells, s32 count, u
             tiles++;
     }
 
-    *cells = (u8 *)part;
+    *cells = part;
     return node;
 }
 
 /* Draws parts of format 1: smaller, and the sprite decides on the OBJ mode and the mosaic. */
-OamNode *draw_parts_format1(OamNode *node, Sprite *obj, u8 **cells, s32 count, u8 *tiles, s8 *matrices,
+OamNode *draw_parts_format1(OamNode *node, Sprite *obj, void **cells, s32 count, u8 *tiles, s8 *matrices,
                             u32 nextMatrix, u8 *drawn)
 {
     u16 palettes[16];
@@ -970,7 +970,7 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, u8 **cells, s32 count, u
     else
         mode = obj->stretchX != obj->scaleX || obj->stretchY != obj->scaleY;
 
-    part = (PartFormat1 *)*cells;
+    part = *cells;
 
     for (i = 0; i < count; i++, part++)
     {
@@ -1122,12 +1122,12 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, u8 **cells, s32 count, u
             tiles++;
     }
 
-    *cells = (u8 *)part;
+    *cells = part;
     return node;
 }
 
 /* Draws parts of format 2: no matrices of their own, and only the first of the priorities. */
-OamNode *draw_parts_format2(OamNode *node, Sprite *obj, u8 **cells, s32 count, u8 *tiles, s8 *matrices,
+OamNode *draw_parts_format2(OamNode *node, Sprite *obj, void **cells, s32 count, u8 *tiles, s8 *matrices,
                             u32 nextMatrix, u8 *drawn)
 {
     u16 palettes[16];
@@ -1158,7 +1158,7 @@ OamNode *draw_parts_format2(OamNode *node, Sprite *obj, u8 **cells, s32 count, u
     }
 
     prio = obj->prio0 << 10;
-    part = (PartFormat2 *)*cells;
+    part = *cells;
 
     for (i = 0; i < count; i++, part++)
     {
@@ -1285,12 +1285,12 @@ OamNode *draw_parts_format2(OamNode *node, Sprite *obj, u8 **cells, s32 count, u
             tiles++;
     }
 
-    *cells = (u8 *)part;
+    *cells = part;
     return node;
 }
 
 /* Draws parts of format 3: format 2 with a choice of priority instead of the palette. */
-OamNode *draw_parts_format3(OamNode *node, Sprite *obj, u8 **cells, s32 count, u8 *tiles, s8 *matrices,
+OamNode *draw_parts_format3(OamNode *node, Sprite *obj, void **cells, s32 count, u8 *tiles, s8 *matrices,
                             u32 nextMatrix, u8 *drawn)
 {
     s32 palette;
@@ -1329,7 +1329,7 @@ OamNode *draw_parts_format3(OamNode *node, Sprite *obj, u8 **cells, s32 count, u
             mode = obj->stretchX != obj->scaleX || obj->stretchY != obj->scaleY;
     }
 
-    part = (PartFormat2 *)*cells;
+    part = *cells;
 
     for (i = 0; i < count; i++, part++)
     {
@@ -1459,12 +1459,12 @@ OamNode *draw_parts_format3(OamNode *node, Sprite *obj, u8 **cells, s32 count, u
             tiles++;
     }
 
-    *cells = (u8 *)part;
+    *cells = part;
     return node;
 }
 
 /* Draws parts of format 4: small offsets, one palette, only mirrored left-right. */
-OamNode *draw_parts_format4(OamNode *node, Sprite *obj, u8 **cells, s32 count, u8 *tiles, s8 *matrices,
+OamNode *draw_parts_format4(OamNode *node, Sprite *obj, void **cells, s32 count, u8 *tiles, s8 *matrices,
                             u32 nextMatrix, u8 *drawn)
 {
     s32 palette;
@@ -1506,7 +1506,7 @@ OamNode *draw_parts_format4(OamNode *node, Sprite *obj, u8 **cells, s32 count, u
 
     prio = obj->prio0 << 10;
 
-    part = (PartFormat4 *)*cells;
+    part = *cells;
     offsetSign = 0x20;
     for (i = 0; i < count; i++, part++)
     {
@@ -1628,12 +1628,12 @@ OamNode *draw_parts_format4(OamNode *node, Sprite *obj, u8 **cells, s32 count, u
             tiles++;
     }
 
-    *cells = (u8 *)part;
+    *cells = part;
     return node;
 }
 
 /* Draws parts of format 5: format 4 with 256 tiles instead of the mirroring. */
-OamNode *draw_parts_format5(OamNode *node, Sprite *obj, u8 **cells, s32 count, u8 *tiles, s8 *matrices,
+OamNode *draw_parts_format5(OamNode *node, Sprite *obj, void **cells, s32 count, u8 *tiles, s8 *matrices,
                             u32 nextMatrix, u8 *drawn)
 {
     s32 palette;
@@ -1675,7 +1675,7 @@ OamNode *draw_parts_format5(OamNode *node, Sprite *obj, u8 **cells, s32 count, u
 
     prio = obj->prio0 << 10;
 
-    part = (PartFormat4 *)*cells;
+    part = *cells;
     offsetSign = 0x20;
     for (i = 0; i < count; i++, part++)
     {
@@ -1797,7 +1797,7 @@ OamNode *draw_parts_format5(OamNode *node, Sprite *obj, u8 **cells, s32 count, u
             tiles++;
     }
 
-    *cells = (u8 *)part;
+    *cells = part;
     return node;
 }
 

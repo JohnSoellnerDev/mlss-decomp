@@ -191,7 +191,7 @@ u32 ScriptCommands::cmd_text_box(TextLayer *text, void *unused, s32 *args)
     s32 left;
 
     if (width == 0)
-        width = (text->lang_text_size((u8 **)args[5]) >> 16) & 0xFF;
+        width = (text->lang_text_size(args[5]) >> 16) & 0xFF;
     left = 112 - (width + 2) * 4;
     if (left < 0)
         left = 10;
@@ -203,7 +203,7 @@ u32 ScriptCommands::cmd_text_box(TextLayer *text, void *unused, s32 *args)
     else if (top > 148 - height * 8)
         top = 148 - height * 8;
 
-    text_box_open(text, args[0], left, top, width, height, 0, drawFlags, args[4], (u8 **)args[5]);
+    text_box_open(text, args[0], left, top, width, height, 0, drawFlags, args[4], args[5]);
     return 1;
 }
 
@@ -710,7 +710,7 @@ u32 ScriptCommands::cmd_wait(ScriptThread *thread, s32 *count)
 u32 ScriptCommands::cmd_text_box_raw(TextLayer *text, void *unused, s32 *args)
 {
     text_box_open(text, args[0], args[1], args[2], args[3] >> 8, args[3], args[4], args[5], args[6],
-                  ((u8 **)args[7]));
+                  args[7]);
     return 1;
 }
 
@@ -725,7 +725,7 @@ u32 ScriptCommands::cmd_text_box_at(TextLayer *text, void *unused, s32 *args)
     u16 flags;
 
     flags = ((style << 2) & 0x800) | (((style - 0x80) << 1) & 0x300) | ((style << 1) & 0xC0) | (style & 0x1F);
-    text_box_open(text, args[0], args[1], args[2], width, height, args[4], flags, args[6], ((u8 **)args[7]));
+    text_box_open(text, args[0], args[1], args[2], width, height, args[4], flags, args[6], args[7]);
     return 1;
 }
 
