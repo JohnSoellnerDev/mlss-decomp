@@ -89,7 +89,7 @@ static void starkiss_pose(Room *room, Enemy *enemy, EnemySteps *steps);
 static void starkiss_release_heart(Room *room, Enemy *enemy, EnemySteps *steps);
 static void starkiss_swing_heart(Room *room, Enemy *enemy, EnemySteps *steps);
 static void starkiss_star_rise(Room *room, Enemy *enemy, EnemySteps *steps);
-static void starkiss_place_heart(Enemy *heart);
+static void starkiss_place_heart(EnemyBody *heart);
 static void starkiss_reset_heart(FieldObj *body);
 static bool starkiss_sees_bro(Room *room, Enemy *enemy);
 
@@ -653,7 +653,7 @@ static void starkiss_release_heart(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     const StarkissParams *params = ai->tables[AI_PARAMS];
     FieldObjWander *wander = &ai->params.wander;
-    Enemy *body = (Enemy *)enemy->body;
+    EnemyBody *body = enemy->body;
 
     if (!enemy->sprite->animDone)
         return;
@@ -894,9 +894,9 @@ static void starkiss_star_rise(Room *room, Enemy *enemy, EnemySteps *steps)
 }
 
 /* Puts the heart next to the Starkiss, on the side it faces. */
-static void starkiss_place_heart(Enemy *heart)
+static void starkiss_place_heart(EnemyBody *heart)
 {
-    FieldObj *enemy = heart->body;
+    FieldObj *enemy = heart->enemy;
 
     switch (gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8])
     {

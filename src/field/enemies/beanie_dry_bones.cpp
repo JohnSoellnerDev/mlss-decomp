@@ -486,7 +486,7 @@ static void dry_bones_throw_skull(Room *room, Enemy *enemy, EnemySteps *steps)
 /* Flies the skull out and back. A wall turns it round. */
 static void dry_bones_fly_skull(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    Enemy *skull = (Enemy *)enemy->body;
+    FieldObj *skull = enemy->body;
     s16 speed;
 
     if ((skull->tileSides & OBJ_SIDES_X) || (skull->tileSides & OBJ_SIDES_Y))

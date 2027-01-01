@@ -45,7 +45,7 @@ void enemy_load_wander(Enemy *enemy, s16 index);
 void enemy_load_packed_wander(Enemy *enemy, s16 index);
 void sworm_load_orbit(FieldObj *enemy, s16 index);
 
-bool enemy_check_move(Room *room, Enemy *enemy);
+bool enemy_check_move(Room *room, FieldObj *enemy);
 bool enemy_on_buried_luigi(Room *room, FieldObj *enemy, u32 x, u32 y, u32 z);
 
 void enemy_load_bob(FieldObj *enemy, s16 index);

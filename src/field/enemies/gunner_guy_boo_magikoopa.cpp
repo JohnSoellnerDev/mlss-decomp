@@ -77,7 +77,7 @@ static void gunner_shot_hide(FieldObj *shot);
 static void gunner_guy_load_params(Enemy *enemy);
 static void gunner_guy_rest(FieldObj *enemy, EnemySteps *steps);
 static void gunner_shot_init(FieldObj *shot);
-static void gunner_shot_launch(Enemy *shot, u8 kind);
+static void gunner_shot_launch(EnemyBody *shot, u8 kind);
 static bool gunner_guy_bro_beside(FieldObj *enemy, FieldObj *bro);
 static bool boo_is_seen(FieldObj *boo, FieldObj *bro);
 static void boo_hide_face(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -98,7 +98,7 @@ static s16 spell_scale(s8 kind);
 
 void gunner_guy_start(Room *room, Enemy *enemy)
 {
-    Enemy *shot = (Enemy *)enemy->body;
+    FieldObj *shot = enemy->body;
     s32 flipX;
     Sprite *sprite;
     const GunnerGuySensor *sensor;
@@ -143,7 +143,7 @@ void gunner_guy_start(Room *room, Enemy *enemy)
 /* The Gunner Guy and its shot run at the same time. */
 static void gunner_guy_run(Room *room, Enemy *enemy)
 {
-    Enemy *shot = (Enemy *)enemy->body;
+    FieldObj *shot = enemy->body;
     FieldObjAi *ai = &enemy->ai;
     FieldObjAi *shotAi = &shot->ai;
 
@@ -151,7 +151,7 @@ static void gunner_guy_run(Room *room, Enemy *enemy)
     if (shotAi->steps.now == NULL)
         return;
 
-    shotAi->steps.now(room, shot, &shotAi->steps);
+    shotAi->steps.now(room, (Enemy *)shot, &shotAi->steps);
 
     if (!shot->stop_at_tiles() && !shot->disabled && shot->active &&
         enemy_body_blocked(room, shot, shot->posX, shot->posY, shot->posZ + shot->zOffset, 1, 0) == 0)
@@ -221,7 +221,7 @@ static void gunner_guy_start_shot(Room *room, Enemy *enemy, EnemySteps *steps)
 /* A quarter of the shots drop out of the barrel and roll. */
 static void gunner_guy_shoot(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    Enemy *shot = (Enemy *)enemy->body;
+    EnemyBody *shot = enemy->body;
     u32 random;
 
     if (enemy->sprite->animTime >= 224)
@@ -492,9 +492,9 @@ static void gunner_shot_init(FieldObj *shot)
 
 /* `kind`: 0 comes down after a while, 1 flies straight on. `direction` is also used where the number is just
  * 0 or 1. */
-static void gunner_shot_launch(Enemy *shot, u8 kind)
+static void gunner_shot_launch(EnemyBody *shot, u8 kind)
 {
-    FieldObjAi *gunnerAi = &shot->body->ai;
+    FieldObjAi *gunnerAi = &shot->enemy->ai;
     FieldObjShot *params = &shot->ai.params.shot;
     s32 direction;
     u32 speed;
@@ -514,18 +514,18 @@ static void gunner_shot_launch(Enemy *shot, u8 kind)
     switch (direction)
     {
     case GUN_SIDEWAYS:
-        if (shot->body->sprite->flipX)
+        if (shot->enemy->sprite->flipX)
         {
-            shot->place(shot->body->posX - 20 * ONE_PIXEL, shot->body->posY,
-                        shot->body->posZ + shot->body->zOffset + 11 * ONE_PIXEL, 1, direction);
+            shot->place(shot->enemy->posX - 20 * ONE_PIXEL, shot->enemy->posY,
+                        shot->enemy->posZ + shot->enemy->zOffset + 11 * ONE_PIXEL, 1, direction);
             shot->speedX = -speed;
             shot->speedY = direction;
         }
         else
         {
             height = 11 * ONE_PIXEL;
-            shot->place(shot->body->posX + 20 * ONE_PIXEL, shot->body->posY,
-                        shot->body->posZ + height + shot->body->zOffset, 1, direction);
+            shot->place(shot->enemy->posX + 20 * ONE_PIXEL, shot->enemy->posY,
+                        shot->enemy->posZ + height + shot->enemy->zOffset, 1, direction);
             shot->speedX = speed;
             shot->speedY = direction;
         }
@@ -533,8 +533,8 @@ static void gunner_shot_launch(Enemy *shot, u8 kind)
 
     case GUN_DOWN:
         height = 11 * ONE_PIXEL;
-        shot->place(shot->body->posX, shot->body->posY + 8 * ONE_PIXEL,
-                    shot->body->posZ + height + shot->body->zOffset, direction, 0);
+        shot->place(shot->enemy->posX, shot->enemy->posY + 8 * ONE_PIXEL,
+                    shot->enemy->posZ + height + shot->enemy->zOffset, direction, 0);
         shot->speedX = 0;
         shot->speedY = speed;
         break;
@@ -1494,12 +1494,12 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->body->boxDepth = spell_box_depth(enemy->sprite->scaleY);
 }
 
-static void magikoopa_spell_init(Enemy *spell)
+static void magikoopa_spell_init(EnemyBody *spell)
 {
     FieldObjWander *wander = &spell->ai.params.wander;
     MagikoopaParams *params;
 
-    spell->place(spell->body->posX, spell->body->posY, spell->body->posZ + spell->body->zOffset, 1, 0);
+    spell->place(spell->enemy->posX, spell->enemy->posY, spell->enemy->posZ + spell->enemy->zOffset, 1, 0);
     spell->state = OBJ_STATE_TURN_PLAY;
     sprite_set_anim(spell->sprite, SPELL_ANIM_FLIES, -1, NULL, 0);
     spell->stoppedByTiles = 1;
@@ -1724,7 +1724,7 @@ void magikoopa_start(Room *room, Enemy *enemy)
     enemy->body->allowsActions = 0;
 
     enemy_load_wander_raw(enemy);
-    magikoopa_spell_init((Enemy *)enemy->body);
+    magikoopa_spell_init(enemy->body);
     enemy->hidesBodyForBattle = 1;
 
     enemy->ai.index = 0;

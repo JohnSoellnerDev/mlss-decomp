@@ -1738,7 +1738,7 @@ void sworm_load_orbit(FieldObj *enemy, s16 index)
 }
 
 /* Whether the enemy's move still goes on (1) or has ended (0): it has arrived, or something blocked it. */
-bool enemy_check_move(Room *room, Enemy *enemy)
+bool enemy_check_move(Room *room, FieldObj *enemy)
 {
     FieldObjAi *ai = &enemy->ai;
     s32 blocked = 0;
