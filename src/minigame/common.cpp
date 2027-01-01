@@ -396,44 +396,24 @@ MiniObj::MiniObj(u32 kind) : MiniObjBase(kind)
 
 void MiniObj::place_sprites(u32 camX, u32 camY)
 {
-    struct Sprite *spriteA = sprite;
-    struct Sprite *spriteA2;
-    struct Sprite *spriteB2;
-    struct Sprite *spriteA3;
-    s32 screenX;
-    s32 screenY;
-    s32 z;
-
-    if (spriteA != NULL)
+    if (sprite != NULL)
     {
-        struct Sprite *spriteB = shadow;
-
-        if (spriteB != NULL)
+        if (shadow != NULL)
         {
-            spriteA->x = spriteB->x = (pos.x >> 8) - camX;
-
-            spriteA2 = sprite;
-            spriteB2 = shadow;
-            spriteA2->y = spriteB2->y = ((pos.y + pos.z) >> 8) - camY;
-            spriteA3 = sprite;
-            screenY = (jumpY >> 8) + (u16)spriteA3->y;
+            sprite->x = shadow->x = (pos.x >> 8) - camX;
+            sprite->y = shadow->y = ((pos.y + pos.z) >> 8) - camY;
+            sprite->y += jumpY >> 8;
         }
         else
         {
-            screenX = (pos.x >> 8) - camX;
-            spriteA->x = screenX;
-            screenY = pos.y + jumpY + pos.z;
-            spriteA3 = sprite;
-            screenY = (screenY >> 8) - camY;
+            sprite->x = (pos.x >> 8) - camX;
+            sprite->y = (get_screen_y() >> 8) - camY;
         }
 
-        spriteA3->y = screenY;
-        spriteA3 = sprite;
-        if (spriteA3->y > 208)
-            spriteA3->x = 376;
+        if (sprite->y > 208)
+            sprite->x = 376;
 
-        z = pos.z;
-        sprite->depth = depth - ((z >> 8) - 1024);
+        sprite->depth = depth - ((get_z() >> 8) - 1024);
     }
 }
 
