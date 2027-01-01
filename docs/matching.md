@@ -47,44 +47,67 @@ the ROM.
 - **Getters and setters.** When *every* place that uses a certain value needs the same locals for it, the class had a small
   member function: `target->aim_x()`, `obj->set_peak(40)`. The arguments of the call around it are then worked out first, which the
   locals imitated. Check it both ways: a getter that breaks some of the places was not there (`baseX / ONE_PIXEL` is written out).
-- The same test for a cast that is everywhere. `parent` is a `Task *`, and the scripts want the `Room` or the menu it is:
-  `((Room *)parent)->leader`. A local for it does not match in 36 of the 39 functions that use it more than once, because the ROM
-  loads it again each time. A member function that returns it (as a pointer or a reference) breaks 30 functions, and a second name
-  in a union one: a store through any pointer could change it then. A `parent` of the right type would match, but the field stands
-  in `Task`, the base of them all, and a menu script has owners of five classes.
 - The two ends of a path share one `s32`: `(s16)obj->targetX` and `obj->targetX >> 16`. A union breaks every file that has them, and
-  getters the three functions that step along the path. But the line that turns a bro's sprite to the end of his path stands
-  132 times in the ROM, and as `Actor::turn_to_path_end` all of them match.
+  getters the three functions that step along the path.
 - Even an inline function that a file never calls can move registers in it, when its body calls a routine in fast RAM. So the
   header it stands in matters: `parabola_top` belongs to the heroes' moves, not to `Actor`.
 
 ## Macros that the original had
 
-Nintendo's own ones (`CpuFill16`, `DmaCopy32`, `OAM_Y`, `RGB`) are in `include/gba/`. Of the game there are three, in
-`include/system/ram_routines.h`: `DIV`, `MOD` and `MEM_COPY`. They call a routine in the copy of its block in fast RAM:
+Nintendo's own library for the GBA consists of them (`CpuFill16`, `DmaCopy32`, `OAM_Y`, `RGB`, in `include/gba/`), and the game
+had some of its own. For the compiler a macro is the same as the line written out; what gives it away is that a line stands in
+the ROM dozens or hundreds of times, always the same, and was no function. The second half can be tested: take the macro away,
+put an inline function with the same body in its place, and count how many of the functions that use it still match. With the
+macros all of them do. Without:
 
-    ((s32 (*)(s32, s32))((u32)gSqrt + (iwram_div - math_routines)))(num, den)
+| Macro | Uses | Functions with it | No longer match as a function |
+|---|---:|---:|---:|
+| `IN_PLAY`, alone and in the `HERO_` macros | 910 | 435 | 402 |
+| `HERO_GO_TO`, `HERO_GO_HOME` | 149 | 98 | 97 |
+| `HERO_JUMP_TO` | 66 | 61 | 61 |
+| `HERO_PLAY` | 298 | 234 | 233 |
+| `HERO_ACT` | 58 | 48 | 48 |
+| `HERO_WALK` | 132 | 80 | 80 |
+| `HERO_STAND_STILL` | 29 | 28 | 27 |
+| `MODEL_BEGIN` | 308 | 308 | 195 |
+| `MODEL_SCALE` | 150 | 150 | 85 |
+| `MODEL_ROTATE` | 294 | 159 | 73 |
+| `MODEL_PLACE` | 296 | 296 | 296 |
+| `MODEL_DRAW_POINT` | 308 | 308 | 198 |
+| `MODEL_END` | 308 | 308 | 308 |
+| `DIV` | 639 | 281 | 210 |
+| `MOD` | 41 | 18 | 13 |
+| `MEM_COPY` | 77 | 41 | 39 |
+| `ARCHIVE_ENTRY` | 37 | 23 | 22 |
+| `RESULT_LABELS` | 21 | 2 | 2 |
+| `TILE_ROUTINE` | 28 | 3 | 3 |
+| `ROOM` | 182 | 82 | 24 |
+| `MENU` | 71 | 29 | 5 |
 
-The ROM works out this address at each of the 700 calls, and before the arguments. A function, copied or not, gets its arguments
-first. The first routine of a block has no such sum: `gSqrt` and `gMemFill` are pointers to functions, called as such.
+Where several forms of the function were possible (`bool` or `u32`, pointers or references), the table has the best one.
 
-It must have had a few more, for lines that the ROM repeats hundreds of times although they were no function:
+- **Why they differ.** All arguments of a function are worked out before its body starts, and a constant among them is put in at its
+  place of use. So in a copied function a long constant, such as the number of a sprite, is loaded after the other arguments of
+  the call it ends up in. In the ROM it is loaded first, which happens only where it stands in the call itself.
+- **They do not look at what they are given.** `HERO_ACT(mario, …)` asks whether Mario is Mario (`part->id == PART_ID_MARIO`) and
+  has an animation of Luigi for the other case. 14 effects turn their model by an angle of 0, with both multiplications. Nobody
+  writes this by hand.
+- **They work out an argument twice.** `flee_stumble` rolls its random number once for the test against 0 and once more for the
+  division. That is what becomes of a call in a macro that uses its argument twice. (A single place, so it is written out.)
+- `DIV`, `MOD`, `MEM_COPY` and `TILE_ROUTINE` call a routine in the copy of its block in fast RAM:
+  `((s32 (*)(s32, s32))((u32)gSqrt + (iwram_div - math_routines)))(num, den)`. The ROM works out this address at each call. The
+  first routine of a block has no such sum: `gSqrt` and `gMemFill` are pointers to functions, called as such.
+- `ROOM` and `MENU` are the least certain. `parent` is a `Task *`, and the scripts want the room or the menu that it is. A local for
+  it does not match in 36 of the 39 functions that use it more than once, because the ROM loads it again each time; a second name
+  in a union does not, either: a store through any pointer could change it then. A `parent` of the right type would match, but the
+  field stands in `Task`, the base of them all, and a menu script has owners of five classes.
 
-- The steps of the bros' moves begin with `if (obj->side == SIDE_HERO || obj->side == SIDE_ENEMY)`, 870 times, and then set an
-  animation, a state or the way home. As member functions all of these places differ: the number of the sprite, a long constant,
-  is loaded before the other arguments of `sprite_set_action`, which happens only where it stands in the call itself. They even ask
-  whether Mario is Mario: `if (mario->part->id == PART_ID_MARIO)`.
-- `flee_stumble` rolls its random number twice, once for the test against 0 and once for the division: the same expression
-  was put into a macro that uses it twice.
-- The effects turn a point with the same two lines at 290 places. As a function, with pointers or references, they differ.
-- The address of a picture in an archive, `gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[i]]`: a function matches
-  in three files, but not as an argument of `copy_rect`, where it would be worked out first.
-- The tile routines in fast RAM are called like `DIV`, through `gTileDrawRoutines`.
-- Most likely the owner of a script, `((Room *)parent)`, for the same reasons as above.
+The names are ours, nobody knows the original ones. Where one macro ends and the next begins is a guess, too: the code only shows
+that the lines belong together.
 
-Nobody knows the names of these macros or where they began, so the lines are written out here.
+Do not add a macro because it is handy. It needs about 20 uses, and the test above has to fail for the function.
 
-Everything else that was a macro here at first is written out, too. Where many places seem to need one, look for the simpler form first:
+Everything else that was a macro here at first is written out. Where many places seem to need one, look for the simpler form first:
 
 - `(-3 * from + 3 * to) * step` stays as it is, `(to * 3 - from * 3) * step` becomes `(to - from) * 3 * step`.
 - A file that starts with a table of `u32` offsets is an array of `u8`: `data + ((u32 *)data)[i]`. With a `u32` array and
