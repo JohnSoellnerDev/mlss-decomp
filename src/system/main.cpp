@@ -25,7 +25,6 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-extern u8 iwram_math_start[];
 extern u8 gIrqHandlerCode[];
 extern u8 irq_handler[];
 
@@ -132,12 +131,12 @@ void agb_main(void)
 
     if (gSys.mathRoutines == NULL)
     {
-        gSys.mathRoutines = new (0, "MATH", 0) u8[((u32)gSineTable) - ((u32)iwram_math_start)];
+        gSys.mathRoutines = new (0, "MATH", 0) u8[math_routines_end - math_routines];
     }
 
     math_routines_init(gSys.mathRoutines);
     if (gSys.memRoutines == NULL)
-        gSys.memRoutines = new (0, "CLEA", 0) u8[(u32)iwram_sqrt - (u32)iwram_fill];
+        gSys.memRoutines = new (0, "CLEA", 0) u8[mem_routines_end - mem_routines];
     mem_routines_init(gSys.memRoutines);
 
     if (gSys.mt == NULL)

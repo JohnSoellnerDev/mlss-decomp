@@ -9,6 +9,8 @@
 
 @ iwram_fill(value, dst, size): twelve words at a time. For the rest, 0 to 12 words, it jumps into a row of
 @ twelve stores. pc is two instructions ahead there, so the one behind the jump is never reached.
+	.globl mem_routines
+mem_routines:
 	arm_func_start iwram_fill
 	push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
 	.irp copy, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr
@@ -64,3 +66,5 @@
 	pop {r4, r5, r6, r7, r8, r9, r10, r11, lr}
 	bx lr
 	func_end iwram_copy
+	.globl mem_routines_end
+mem_routines_end:

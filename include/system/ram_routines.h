@@ -7,11 +7,16 @@
 /* The copies in fast RAM of system/mem_routines.s and math/math_routines.s. A block is copied in one piece
  * and has one pointer, to its first routine. The other routines are as far behind the first one as they are
  * in the ROM. */
+extern u8 mem_routines[];
+extern u8 mem_routines_end[];
 void iwram_fill(u32 value, void *dst, u32 size);
-void iwram_copy(const void *src, void *dst, u32 size);
+extern u8 iwram_copy[];
+
+extern u8 math_routines[];
+extern u8 math_routines_end[];
 s32 iwram_sqrt(s32 x);
-s32 iwram_div(s32 num, s32 den);
-s32 iwram_modulo(s32 num, s32 den);
+extern u8 iwram_div[];
+extern u8 iwram_modulo[];
 
 /* Fills size bytes at dst with a 32-bit value. */
 extern void (*gMemFill)(u32 value, void *dst, u32 size);
@@ -20,11 +25,10 @@ extern void (*gMemFill)(u32 value, void *dst, u32 size);
 extern s32 (*gSqrt)(s32 x);
 
 #define MEM_COPY(src, dst, size)                                                                           \
-    ((void (*)(const void *, void *, u32))((u32)gMemFill + ((u32)iwram_copy - (u32)iwram_fill)))(src, dst, \
-                                                                                                 size)
+    ((void (*)(const void *, void *, u32))((u32)gMemFill + (iwram_copy - mem_routines)))(src, dst, size)
 
-#define DIV(num, den) ((s32 (*)(s32, s32))((u32)gSqrt + ((u32)iwram_div - (u32)iwram_sqrt)))(num, den)
-#define MOD(num, den) ((s32 (*)(s32, s32))((u32)gSqrt + ((u32)iwram_modulo - (u32)iwram_sqrt)))(num, den)
+#define DIV(num, den) ((s32 (*)(s32, s32))((u32)gSqrt + (iwram_div - math_routines)))(num, den)
+#define MOD(num, den) ((s32 (*)(s32, s32))((u32)gSqrt + (iwram_modulo - math_routines)))(num, den)
 
 /* A full turn in the angles of arc_tan2, vector_angle and Sprite.rotation */
 #define FULL_TURN 0x10000

@@ -7,8 +7,8 @@
 	.text
 
 @ iwram_sqrt(x): the square root of the unsigned x, bit by bit from the highest.
-	.globl iwram_math_start
-iwram_math_start:
+	.globl math_routines
+math_routines:
 	arm_func_start iwram_sqrt
 	mov r1, r0
 	mov r0, #0
@@ -70,3 +70,5 @@ iwram_math_start:
 	subs r12, r1, r2
 	mov pc, r3
 	func_end iwram_modulo
+	.globl math_routines_end
+math_routines_end:

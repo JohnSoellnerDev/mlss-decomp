@@ -374,7 +374,8 @@ class Writer:
         """Text for the pool word at a. GCC keeps one entry per constant in a pool, so two words with
         the same value in one pool are different expressions for it: gSineTable[64] for a second
         gCosineTable (the sine table runs straight into the cosine table), and the `dup=` name of
-        config/symbols.txt for the first of two words of a RAM routine that starts its block. Code that
+        config/symbols.txt for the first of two words of a RAM routine that starts its block. That is also
+        the name without any other word of the block in the pool: then the routine itself is meant. Code that
         copies a block of routines has its end and its start in two words next to each other: the end
         gets the `end=` name."""
         if a in self.numeric_pool:
@@ -389,11 +390,16 @@ class Writer:
         dup = s.names("dup") if named else []
         if dup:
             # the routine and its block start: two names for one address, the routine comes first
-            p = a + 4
-            while p in f.pool:
-                if self.dis.u32(p) == self.dis.u32(a):
-                    return dup[0]
-                p += 4
+            pool = [a]
+            while pool[0] - 4 in f.pool:
+                pool.insert(0, pool[0] - 4)
+            while pool[-1] + 4 in f.pool:
+                pool.append(pool[-1] + 4)
+            words = {p: self.dis.u32(p) for p in pool if p != a}
+            if any(p > a and w == s.addr and not s.names("end") for p, w in words.items()):
+                return dup[0]
+            if not any(s.addr <= w <= s.addr + 0x1000 for w in words.values()):
+                return dup[0]
         if text == "gCosineTable":
             p = a - 4
             while p in f.pool:
