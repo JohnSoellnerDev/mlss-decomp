@@ -72,6 +72,7 @@ struct RoomZoneTable
 };
 
 struct AreaEntry;
+class Block;
 class Bro;
 class Enemy;
 class FieldMap;
@@ -261,6 +262,8 @@ public:
     {
         FieldObj *entries[32]; /* the room's field objects (bros, items, enemies, entities) */
         Bro *bros[2];          /* the first two of them */
+        Enemy *enemies[32];    /* those of each kind are at enemyStart, blockStart, ... */
+        Block *blocks[32];
     };
     WaterShot *shots[ROOM_SHOTS]; /* the water the bros spit out */
     u16 *spriteList;

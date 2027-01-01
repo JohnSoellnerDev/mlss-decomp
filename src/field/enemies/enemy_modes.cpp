@@ -736,8 +736,8 @@ static void enemy_spawner_spawn(Room *room, Enemy *enemy)
     {
         enemy->undo_override_0();
         ai->state = enemy_spawner_open;
-        if (!spawner_show_at((Enemy *)(*(room->entries + enemy->index + 1)), enemy))
-            spawner_show_at((Enemy *)(*(room->entries + enemy->index + 2)), enemy);
+        if (!spawner_show_at(*(room->enemies + enemy->index + 1), enemy))
+            spawner_show_at(*(room->enemies + enemy->index + 2), enemy);
         ai->waitTimer = 120;
     }
 }

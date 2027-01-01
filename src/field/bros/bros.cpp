@@ -1054,10 +1054,10 @@ void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
             /* an enemy or its body */
             if (bro->contactIndex == -1 && enemyStart != 0)
             {
-                slot = &entries[enemyStart];
-                for (left = enemyCount; left != 0; left--, slot++)
+                Enemy **enemy = &enemies[enemyStart];
+                for (left = enemyCount; left != 0; left--, enemy++)
                 {
-                    other = (Enemy *)*slot;
+                    other = *enemy;
                     if (bro->touches_obj(other))
                     {
                         bro->contactChild = 0;
@@ -5243,7 +5243,7 @@ void Room::bro_dig_out(Bro *bro)
     /* what stands on him is thrown up */
     if (bro->blockIndex != -1)
     {
-        Enemy *above = (Enemy *)entries[bro->blockIndex];
+        Enemy *above = enemies[bro->blockIndex];
 
         if (above->type == FIELD_OBJ_ENEMY)
         {

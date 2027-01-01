@@ -139,7 +139,7 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
         if (battleStart != BATTLE_START_TOUCH)
         {
             Bro *bro = bros[battleBro];
-            Enemy *enemy = (Enemy *)entries[battleEntry];
+            Enemy *enemy = enemies[battleEntry];
 
             if (battleBody)
                 enemy = (Enemy *)enemy->body;
@@ -227,7 +227,7 @@ void Room::step_battle_transition()
 
     if (gfxState == TRANSITION_HIT)
     {
-        Enemy *enemy = (Enemy *)entries[battleEntry];
+        Enemy *enemy = enemies[battleEntry];
 
         if (battleBody)
             enemy = (Enemy *)enemy->body;

@@ -610,7 +610,7 @@ void Room::run()
 
             if (entries[battleEntry]->type == FIELD_OBJ_ENEMY)
             {
-                enemy = (Enemy *)entries[battleEntry];
+                enemy = enemies[battleEntry];
                 if (enemy->hidesBodyForBattle)
                 {
                     enemy->body->active = 0;
@@ -618,7 +618,7 @@ void Room::run()
                 }
             }
 
-            enemy = (Enemy *)entries[battleEntry];
+            enemy = enemies[battleEntry];
 
             switch (battle.result)
             {
@@ -647,7 +647,7 @@ void Room::run()
 
         for (i = 0; i < entryCount; i++)
         {
-            Enemy *e = (Enemy *)entries[i];
+            Enemy *e = enemies[i];
 
             if (e->visible)
                 e->show_sprite();
@@ -841,7 +841,7 @@ void Room::run()
 
         for (i = 0; i < entryCount; i++)
         {
-            Enemy *e = (Enemy *)entries[i];
+            Enemy *e = enemies[i];
 
             e->map = map;
             if (e->type == FIELD_OBJ_ENEMY && e->body != NULL)
@@ -1384,13 +1384,13 @@ void Room::update()
 
         if (blockStart != 0)
         {
-            FieldObj **list = &entries[blockStart];
+            Block **list = &blocks[blockStart];
             s32 j = blockCount;
 
             for (; j != 0; j--, list++)
             {
                 if (!(*list)->disabled)
-                    ((Block *)(*list))->step_anim(runCount);
+                    (*list)->step_anim(runCount);
             }
         }
 
@@ -1424,11 +1424,11 @@ void Room::update()
         back->update_doing(pairMove);
         if (enemyCount != 0)
         {
-            FieldObj **list = &entries[enemyStart];
+            Enemy **list = &enemies[enemyStart];
             s32 j = enemyCount;
 
             for (; j != 0; j--, list++)
-                ((Enemy *)(*list))->step_toss();
+                (*list)->step_toss();
         }
 
         shot = shots;
@@ -1706,7 +1706,7 @@ void Room::step_contacts()
 
     if (enemyStart != 0)
     {
-        FieldObj **slot = &entries[enemyStart];
+        Enemy **slot = &enemies[enemyStart];
         u32 remaining = enemyCount;
 
         while (remaining != 0)
@@ -1726,7 +1726,7 @@ void Room::step_contacts()
             }
 
             (*slot)->resolve_contacts(&entries[sel], count, 0);
-            ((Enemy *)(*slot))->end_blink();
+            (*slot)->end_blink();
             remaining--;
             slot++;
         }
@@ -3160,14 +3160,14 @@ void Room::load_tile_maps()
  * in rooms where they come first. */
 void Room::revive_enemies()
 {
-    FieldObj **child;
+    Enemy **child;
     s32 i;
 
     if (enemyStart != 0)
     {
-        child = &entries[2];
+        child = &enemies[2];
         for (i = 0; i < enemyCount; i++)
-            ((Enemy *)(*child++))->revive();
+            (*child++)->revive();
     }
 }
 

@@ -1316,7 +1316,7 @@ void lakipea_start(Room *room, Enemy *enemy)
 
     for (i = 1; i < sensor->others + 1; i++)
     {
-        Enemy *sharpea = (Enemy *)(&room->entries[enemy->index])[i];
+        Enemy *sharpea = (&room->enemies[enemy->index])[i];
 
         sharpea->startsWithBody = 0;
         sharpea->set_visible(0);
@@ -1383,7 +1383,7 @@ static void lakipea_run(Room *room, Enemy *enemy)
 
     for (i = 1; i < ((const LakipeaSensor *)enemy->ai.tables[AI_SENSOR])->others + 1; i++)
     {
-        Enemy *sharpea = (Enemy *)(&room->entries[enemy->index])[i];
+        Enemy *sharpea = (&room->enemies[enemy->index])[i];
 
         if (sharpea->ai.bit5)
         {
@@ -1479,7 +1479,7 @@ static void lakipea_throw_sharpea(Room *room, Enemy *enemy, EnemySteps *steps)
     limit = ((const LakipeaSensor *)enemy->ai.tables[AI_SENSOR])->others + 1;
     for (i = 1; i < limit; i++)
     {
-        Enemy *sharpea = (Enemy *)(&room->entries[enemy->index])[i];
+        Enemy *sharpea = (&room->enemies[enemy->index])[i];
 
         if (sharpea->active || sharpea->visible)
             continue;
