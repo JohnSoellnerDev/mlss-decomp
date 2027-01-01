@@ -7,6 +7,7 @@
 #include "mario_bros/player_draw.h"
 #include "mario_bros/player_motion.h"
 #include "mario_bros/player_setup.h"
+#include "mario_bros/player_sprites.h"
 #include "mario_bros/player_states.h"
 
 /* a player before the game */
@@ -14,14 +15,10 @@ const struct MbPlayer gPlayerInit = {
 #include "data/mario_bros/player_tables/gPlayerInit.inc"
 };
 
-#include "data/mario_bros/player_tables/gPoseSprites_refs.inc"
-
 /* enum MbPlayerPose: Super Mario */
 const struct MbOam *const gPoseSprites[POSE_COUNT] = {
 #include "data/mario_bros/player_tables/gPoseSprites.inc"
 };
-
-#include "data/mario_bros/player_tables/gPoseSpritesSmall_refs.inc"
 
 const struct MbOam *const gPoseSpritesSmall[POSE_COUNT] = {
 #include "data/mario_bros/player_tables/gPoseSpritesSmall.inc"

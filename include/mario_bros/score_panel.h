@@ -15,6 +15,7 @@
 #define TILE_FRAME_BOTTOM       0x590C
 #define TILE_FRAME_BOTTOM_RIGHT 0x5D0B
 
+void mb_reset_players(void);
 void mb_number_to_tiles(u32 number, u16 *tiles);
 void mb_redraw_panel(void);
 

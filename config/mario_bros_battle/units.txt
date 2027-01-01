@@ -1,0 +1,112 @@
+# Source files of the battle of Mario Bros. that is sent to consoles without a cartridge: START END NAME
+02005800 020058F0 mario_bros_battle/crt0
+020058F0 020064F0 mario_bros_battle/main
+020064F0 020067F0 mario_bros_battle/link_start
+020067F0 02006E8C mario_bros_battle/battle_play
+02006E8C 02007194 mario_bros_battle/pause
+02007194 02007AB0 mario_bros_battle/field_setup
+02007AB0 020091A0 mario_bros_battle/result_draw
+020091A0 02009D38 mario_bros_battle/battle_result
+02009D38 0200A1C4 mario_bros_battle/battle_draw
+0200A1C4 0200A2D0 mario_bros_battle/screen_util
+0200A2D0 0200A334 mario_bros_battle/scroll
+0200A334 0200A45C mario_bros_battle/cell_grid
+0200A45C 0200AAB8 mario_bros_battle/link
+0200AAB8 0200ABF8 mario_bros_battle/actor
+0200ABF8 0200B37C mario_bros_battle/bumped_floor
+0200B37C 0200BEB0 mario_bros_battle/trash_can
+0200BEB0 0200C7A4 mario_bros_battle/coin
+0200C7A4 0200CEC4 mario_bros_battle/sprite_list
+0200CEC4 0200D6EC mario_bros_battle/actor_slots
+0200D6EC 0200DB30 mario_bros_battle/egg
+0200DB30 0200E524 mario_bros_battle/fighter_fly
+0200E524 0200F078 mario_bros_battle/sidestepper
+0200F078 0200F914 mario_bros_battle/enemy
+0200F914 0200FCFC mario_bros_battle/spawn_schedule
+0200FCFC 02010390 mario_bros_battle/koopa
+02010390 02010E5C mario_bros_battle/spiny
+02010E5C 02011854 mario_bros_battle/fireball
+02011854 02011A18 mario_bros_battle/fish_bone
+02011A18 02011BF4 mario_bros_battle/heart
+02011BF4 020129AC mario_bros_battle/freezie
+020129AC 02013004 mario_bros_battle/shell
+02013004 02013AD0 mario_bros_battle/bowser
+02013AD0 02013C64 mario_bros_battle/star_sparkle
+02013C64 0201402C mario_bros_battle/pipe
+0201402C 02014890 mario_bros_battle/player_setup
+02014890 02015CD4 mario_bros_battle/player_collision
+02015CD4 02016728 mario_bros_battle/player_motion
+02016728 02018640 mario_bros_battle/player_states
+02018640 020195C4 mario_bros_battle/player_draw
+020195C4 02019764 mario_bros_battle/points_effect
+02019764 02019FCC mario_bros_battle/pow_block
+02019FCC 0201A1EC mario_bros_battle/close_message
+0201A1EC 0201A298 mario_bros_battle/dust
+0201A298 0201A644 mario_bros_battle/burst
+0201A644 0201A7D0 mario_bros_battle/splash
+0201A7D0 0201A97C mario_bros_battle/star
+0201A97C 0201AE10 mario_bros_battle/icicle
+0201AE10 0201B04C mario_bros_battle/pow_dust
+0201B04C 0201B278 mario_bros_battle/heap
+0201B278 0201BE94 mario_bros_battle/m4a_1
+0201BE94 0201D42C mario_bros_battle/m4a
+0201D42C 0201D454 mario_bros_battle/libagbsyscall
+0201D454 0201D490 libgcc/_call_via_rX
+0201D490 0201D524 libgcc/_divsi3
+0201D524 0201D528 libgcc/_dvmd_tls
+0201D528 0201D5A0 libgcc/_udivsi3
+0201D5A0 0201D660 libgcc/_umodsi3
+0201D660 0201D6C0 libc/memcpy
+
+# The strings and tables of the source files, and the files that tools/extract.py writes to data/ from the ROM:
+# START END NAME SECTION
+0201D6C0 0201D7D4 mario_bros_battle/main .rodata
+0201D7D4 0201D7E4 mario_bros_battle/link_start .rodata
+0201D7E4 0201D83C mario_bros_battle/battle_play .rodata
+0201D83C 0201DBAA mario_bros_battle/battle_tables .rodata
+0201DBAA 0201DC64 mario_bros_battle/pause .rodata
+0201DC64 0201DC6C mario_bros_battle/field_setup .rodata
+0201DC6C 0201DD98 mario_bros_battle/result_draw .rodata
+0201DD98 0201DDB8 mario_bros_battle/battle_draw .rodata
+0201DDB8 0201DDBC mario_bros_battle/link .rodata
+0201DDBC 0201DE84 mario_bros_battle/actor .rodata
+0201DE84 0201DF14 mario_bros_battle/bumped_floor .rodata
+0201DF14 0201E098 mario_bros_battle/trash_can .rodata
+0201E098 0201E158 mario_bros_battle/coin .rodata
+0201E158 0201E1C0 mario_bros_battle/actor_slots .rodata
+0201E1C0 0201E1EC mario_bros_battle/egg .rodata
+0201E1EC 0201E2B4 mario_bros_battle/fighter_fly .rodata
+0201E2B4 0201E384 mario_bros_battle/sidestepper .rodata
+0201E384 0201E394 mario_bros_battle/enemy .rodata
+0201E394 0201E45C mario_bros_battle/spawn_schedule .rodata
+0201E45C 0201E4CC mario_bros_battle/koopa .rodata
+0201E4CC 0201E580 mario_bros_battle/spiny .rodata
+0201E580 0201E614 mario_bros_battle/fireball .rodata
+0201E614 0201E61C mario_bros_battle/fish_bone .rodata
+0201E61C 0201E758 mario_bros_battle/freezie .rodata
+0201E758 0201E78C mario_bros_battle/shell .rodata
+0201E78C 0201F1E8 mario_bros_battle/bowser .rodata
+0201F1E8 0201F204 mario_bros_battle/star_sparkle .rodata
+0201F204 0201F2F0 mario_bros_battle/pipe .rodata
+0201F2F0 0201F850 mario_bros_battle/player_tables .rodata
+0201F850 0201F878 mario_bros_battle/points_effect .rodata
+0201F878 0201F894 mario_bros_battle/pow_block .rodata
+0201F894 0201F8A4 mario_bros_battle/close_message .rodata
+0201F8A4 0201F8B0 mario_bros_battle/dust .rodata
+0201F8B0 0201F940 mario_bros_battle/burst .rodata
+0201F940 0201FA1C mario_bros_battle/splash .rodata
+0201FA1C 0201FB18 mario_bros_battle/icicle .rodata
+0201FB18 0201FBBC mario_bros_battle/pow_dust .rodata
+0201FBBC 020201BC data/mario_bros_battle/graphics .rodata
+020201BC 02020784 mario_bros_battle/player_sprites .rodata
+02020784 0202123C mario_bros_battle/scene_tables .rodata
+0202123C 02021514 mario_bros_battle/m4a_tables .rodata
+02021514 02021B98 mario_bros_battle/voices .rodata
+02021B98 02021D18 mario_bros_battle/music_players .rodata
+02021D18 02021F50 mario_bros_battle/song_table .rodata
+02021F50 02023820 data/mario_bros_battle/samples .rodata
+02023820 02025404 data/mario_bros_battle/songs .rodata
+
+# The variables of the source files in RAM: START END NAME SECTION
+03000000 03000AF0 mario_bros_battle/music_players .bss
+03000AF0 03000EF0 mario_bros_battle/m4a_1 .bss

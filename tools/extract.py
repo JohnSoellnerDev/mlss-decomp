@@ -30,11 +30,11 @@ import scripts  # noqa: E402
 import texts  # noqa: E402
 from datatypes import declared_types, flatten, included_tables, parse_type  # noqa: E402
 from initializers import WIDTH, Initializer, type_text  # noqa: E402
-from symbols import ROM_START, load_programs  # noqa: E402
+from symbols import load_programs  # noqa: E402
 
 BINARY = {"tiles": "4bpp", "tiles.packed": "4bpp.packed", "palette": "palette", "packed": "packed", "tilemap": "tilemap",
           "tilemap.packed": "tilemap.packed", "map": "map", "metatiles": "metatiles", "sprite": "sprite", "sample": "sample",
-          "song": "song", "program": "bin"}
+          "song": "song"}
 TEXTS = {"text": False, "messages": True}  # kind -> whether each begins with the size of its box
 # The lists of a room lie before their header, which says how far back each begins. kind -> table of the headers,
 # what a header consists of, and the lists
@@ -64,7 +64,7 @@ class Block:
 
 class Extractor:
     def __init__(self, program):
-        self.program = program
+        self.program, self.base = program, program.base
         included = included_tables(program)
         self.paths = {os.path.splitext(source)[0][4:]: source for source in included}  # by unit
         self.sources = {unit: included[source] for unit, source in self.paths.items()}
@@ -86,10 +86,10 @@ class Extractor:
         return file is not None and file[2] in self.sources
 
     def bytes(self, start, end):
-        return self.rom[start - ROM_START:end - ROM_START]
+        return self.rom[start - self.base:end - self.base]
 
     def word(self, address):
-        return struct.unpack_from("<I", self.rom, address - ROM_START)[0]
+        return struct.unpack_from("<I", self.rom, address - self.base)[0]
 
     # ---- what lies where
 
@@ -138,7 +138,7 @@ class Extractor:
         found, pointers, work, starts = dict(roots), [], sorted(roots), list(starts)
         for start in work:
             i = bisect.bisect_right(starts, start)
-            end = min(starts[i] if i < len(starts) else ROM_START * 2, self.file_of(start)[1])
+            end = min(starts[i] if i < len(starts) else self.program.end, self.file_of(start)[1])
             for entry, value, target in self.addresses(start, end, found[start]):
                 pointers.append((start, entry, value.name, target))
                 i = bisect.bisect_right(starts, target) - 1
@@ -202,10 +202,9 @@ class Extractor:
             span, block = self.span_of(target), block_at(target)
             if span and (target - span[0]) % span[2] == 0:
                 add(target, f"{self.names[span[0]]}_{(target - span[0]) // span[2]}")
-            elif block.kind in BINARY:
-                name = self.names[block.start]
-                add(target, f"{name}Set" if block.kind == "sprite" and f"{name}Set" not in taken else f"{name}_{target - block.start:X}")
-            return target in self.names
+            elif block.kind == "sprite" and f"{self.names[block.start]}Set" not in taken:
+                add(target, f"{self.names[block.start]}Set")
+            return target in self.names or block.kind in BINARY
 
         for block in self.blocks:
             if block.kind == "song.m4a":
@@ -294,7 +293,7 @@ class Extractor:
         language = self.languages.setdefault(name, scripts.Language(name, self.rom, self.program.syms))
         pos = block.start
         while pos < block.end:
-            command = scripts.decode(language, self.rom, pos, ROM_START)
+            command = scripts.decode(language, self.rom, pos, self.base)
             if command is None:
                 sys.exit(f"{pos:08X}: no command of the {name} scripts")
             yield command
@@ -307,7 +306,7 @@ class Extractor:
         if self.file_of(value):
             i = bisect.bisect_right(self.sorted_names, value) - 1
             base, name = self.sorted_names[i], self.names[self.sorted_names[i]]
-        elif value < ROM_START:
+        elif not self.program.start <= value < self.program.end:
             i = bisect.bisect_right(self.ram, value) - 1
             base = self.ram[i] if i >= 0 else value
             name = self.program.syms[base].name if i >= 0 else f"0x{value:X}"
@@ -399,7 +398,7 @@ class Extractor:
     problem = staticmethod(sys.exit)
 
     def type_text(self, t, inner=""):
-        return type_text(t, inner, tags=self.program.name == "mario_bros")  # its tables are in C
+        return type_text(t, inner, tags=self.program.name != "mlss")  # its tables are in C
 
     def initializer(self, block, references):
         t = block.type
@@ -418,7 +417,7 @@ class Extractor:
             return "0"
         wanted = self.type_text(t)
         if t.target.kind == "pointer" and is_text(t.target.to):
-            return '"' + self.bytes(value, self.rom.index(0, value - ROM_START) + ROM_START).decode("ascii") + '"'
+            return '"' + self.bytes(value, self.rom.index(0, value - self.base) + self.base).decode("ascii") + '"'
         if value in NO_ADDRESS or not self.is_address(value):
             return f"({wanted})0x{value:X}"
         text, _, distance = self.reference(value).partition("+")
@@ -469,11 +468,11 @@ class Extractor:
         places = [a for a in self.labels_in(block.start, block.end)] + [block.end]
         while pos < block.end:
             end = places[bisect.bisect_right(places, pos)]
-            text, stop = texts.decode(self.rom, pos - ROM_START, end - ROM_START, TEXTS[block.kind])
-            if stop > end - ROM_START:
+            text, stop = texts.decode(self.rom, pos - self.base, end - self.base, TEXTS[block.kind])
+            if stop > end - self.base:
                 sys.exit(f"{end:08X}: {self.names.get(end)} is in the middle of a text")
             yield pos, text
-            pos = ROM_START + stop + (-stop & 3)
+            pos = self.base + stop + (-stop & 3)
 
     def text_lines(self, blocks):
         for block in blocks:

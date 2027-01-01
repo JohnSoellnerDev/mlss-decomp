@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compile a C or C++ file with agbcc the way the original was built (cpp -> agbcc or agbcp -> as).
 
-    tools/agbcc.py -o OUT.o IN.cpp
+    tools/agbcc.py [-DNAME] -o OUT.o IN.cpp
 
 Writes OUT.o.d (the headers) for ninja.
 """
@@ -29,7 +29,11 @@ def run(cmd, **kw):
 
 # Folders under src/ whose units were not built with the game's -funroll-loops: the sound driver
 # and the libraries (Nintendo's AGB libraries, libgcc, newlib's libc).
-LIBRARY_DIRS = ("sound", "agb", "libgcc", "libc", "mario_bros")
+LIBRARY_DIRS = ("sound", "agb", "libgcc", "libc", "mario_bros", "mario_bros_battle")
+
+
+# The program that receives the battle of Mario Bros. was built without optimization.
+UNOPTIMIZED_DIRS = ("mario_bros_boot",)
 
 
 def game_flags(src):
@@ -37,6 +41,8 @@ def game_flags(src):
     libraries (units in LIBRARY_DIRS) were not."""
     parts = os.path.normpath(src).split(os.sep)
     top = parts[parts.index("src") + 1] if "src" in parts[:-1] else ""
+    if top in UNOPTIMIZED_DIRS:
+        return ["-O0"]
     return [] if top in LIBRARY_DIRS else ["-funroll-loops"]
 
 
@@ -118,10 +124,11 @@ def assembly(src, base, *options, overlay=None, flags_of=None):
 def main():
     args = sys.argv[1:]
     out = args[args.index("-o") + 1]
-    src = [a for i, a in enumerate(args) if a != "-o" and (i == 0 or args[i - 1] != "-o")][0]
+    defines = [a for a in args if a.startswith("-D")]
+    src = [a for i, a in enumerate(args) if a != "-o" and a not in defines and (i == 0 or args[i - 1] != "-o")][0]
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     base = out[:-2]
-    messages = assembly(src, base, "-MMD", "-MF", base + ".cpp.d", "-MT", out)
+    messages = assembly(src, base, *defines, "-MMD", "-MF", base + ".cpp.d", "-MT", out)
     if messages:
         sys.exit(messages)
     with open(os.path.join(ROOT, base + ".agb.s"), "r+") as f:  # the gaps between the pieces are zeros

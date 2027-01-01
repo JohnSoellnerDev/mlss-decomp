@@ -7,8 +7,9 @@
 08F51834 08F51EA0 mario_bros/multiboot
 08F51EA0 08F51EB8 mario_bros/multiboot_wait_cycles
 08F51EB8 08F51EF4 mario_bros/multiboot_wait_send_done
-08F51EF4 08F520E0 mario_bros/cell_grid
-08F520E0 08F52468 mario_bros/score_panel
+08F51EF4 08F5201C mario_bros/cell_grid
+08F5201C 08F52080 mario_bros/scroll
+08F52080 08F52468 mario_bros/score_panel
 08F52468 08F5351C mario_bros/title
 08F5351C 08F54680 mario_bros/classic_play
 08F54680 08F5506C mario_bros/bonus_result
@@ -71,7 +72,8 @@
 # The strings and tables of the source files, and the files that tools/extract.py writes to data/ from the ROM:
 # START END NAME SECTION
 08F50000 08F500C0 data/mario_bros/rom_header .rodata
-08F6F5C8 08F9EB6C data/mario_bros/link_programs .rodata
+08F74768 08F7E268 data/mario_bros/battle_tiles_1 .rodata
+08F9DE6C 08F9EB6C data/mario_bros/battle_tiles_2 .rodata
 08F9EB6C 08F9EBD8 mario_bros/main .rodata
 08F9EBD8 08F9EBDC mario_bros/link .rodata
 08F9EBDC 08F9EBF8 mario_bros/score_panel .rodata
@@ -118,7 +120,9 @@
 08FA16D4 08FA17D0 mario_bros/icicle .rodata
 08FA17D0 08FA1874 mario_bros/pow_dust .rodata
 08FA1874 08FA2DB4 mario_bros/scene_tables .rodata
-08FA2DB4 08FB4A14 data/mario_bros/graphics .rodata
+08FA2DB4 08FA68C0 data/mario_bros/graphics_1 .rodata
+08FA68C0 08FA6E88 mario_bros/player_sprites .rodata
+08FA6E88 08FB4A14 data/mario_bros/graphics_2 .rodata
 08FB4A14 08FB4A28 mario_bros/build_date .rodata
 08FB4A28 08FB4D00 mario_bros/m4a_tables .rodata
 08FB4D00 08FB5C24 mario_bros/voices .rodata

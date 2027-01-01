@@ -16,6 +16,7 @@
 #include "mario_bros/field_setup.h"
 #include "mario_bros/score_panel.h"
 #include "mario_bros/screen_util.h"
+#include "mario_bros/scroll.h"
 #include "mario_bros/song.h"
 #include "mario_bros/spawn_schedule.h"
 #include "struct/sio_multi_cnt.h"

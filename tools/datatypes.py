@@ -23,9 +23,10 @@ INCLUDE = re.compile(r'#include "data/(.+)/(\w+)\.inc"')  # of a table, or of wh
 
 
 def sources_of(program):
-    """The C and C++ sources of a program. The library files that both use have no tables."""
+    """The C and C++ sources of a program. The library files that several use have no tables."""
     found = (os.path.relpath(os.path.join(folder, f), ROOT) for folder, _, files in os.walk(os.path.join(ROOT, "src")) for f in files)
-    return sorted(f for f in found if f.endswith((".c", ".cpp")) and f.startswith("src/mario_bros/") == (program.name == "mario_bros"))
+    folder = lambda f: f.split("/")[1] if f.startswith("src/mario_bros") else "mlss"
+    return sorted(f for f in found if f.endswith((".c", ".cpp")) and folder(f) == program.name)
 
 
 def included_tables(program):
@@ -50,7 +51,7 @@ def declared_types(program, names):
     The compiler only writes the types of what a file defines, so each file gets one pointer more per declaration. Only
     the C++ compiler can write them; it takes the files in C, too."""
     included, words = included_tables(program), {}
-    sources = [s for s in sources_of(program) if s.endswith(".cpp") or program.name == "mario_bros" or s in included]
+    sources = [s for s in sources_of(program) if s.endswith(".cpp") or program.name != "mlss" or s in included]
     with tempfile.TemporaryDirectory() as tmp:
         paths = {s: os.path.join(tmp, s.replace("/", "_") + ".ii") for s in sources}
         for source, files in included.items():  # data/ is not there yet

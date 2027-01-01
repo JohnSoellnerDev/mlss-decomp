@@ -767,10 +767,10 @@
 08F6F430 __udivsi3 thumb
 08F6F4A8 __umodsi3 thumb
 08F6F568 memcpy thumb
-08F6F5C8 gBootProgram data size=51A0 as=program
+08F6F5C8 gBootProgram data size=51A0
 08F74768 gBattleBgTiles data size=2800 as=tiles
 08F76F68 gBattleObjTiles2 data size=7300 as=tiles
-08F7E268 gBattleProgram data size=1FC04 as=program
+08F7E268 gBattleProgram data size=1FC04
 08F9DE6C gBattleObjTiles1 data size=D00 as=tiles
 08F9EB6C gIrqHandlers data size=38
 08F9EBA4 gStageHandlerTable data size=10
@@ -1060,7 +1060,61 @@
 08FA45F4 gFieldSnowMap data size=4CC as=tilemap.packed
 08FA4AC0 gFieldAnimTiles data size=1C00 as=tiles
 08FA66C0 gBattleObjPalette data size=200 as=palette
-08FA68C0 gMbUnk_08FA68C0 data size=5C8
+08FA68C0 gPoseWalk1 data size=18
+08FA68D8 gPoseWalk2 data size=18
+08FA68F0 gPoseStand data size=18
+08FA6908 gPoseCarry1 data size=18
+08FA6920 gPoseCarry2 data size=18
+08FA6938 gPoseCarryStand data size=18
+08FA6950 gPoseLift data size=18
+08FA6968 gPoseCarryCrouch data size=10
+08FA6978 gPoseThrow data size=18
+08FA6990 gPoseCrouch data size=10
+08FA69A0 gPoseDrop data size=18
+08FA69B8 gPoseSkid data size=18
+08FA69D0 gPoseJump data size=18
+08FA69E8 gPoseUnused15 data size=18
+08FA6A00 gPoseHit data size=18
+08FA6A18 gPoseGrowSmall data size=18
+08FA6A30 gPoseGrowBig data size=18
+08FA6A48 gPoseSquashed data size=18
+08FA6A60 gPoseSpin1 data size=28
+08FA6A88 gPoseSpin2 data size=30
+08FA6AB8 gPoseSpin3 data size=20
+08FA6AD8 gPoseSpin4 data size=28
+08FA6B00 gPoseWin data size=28
+08FA6B28 gPoseCarried1 data size=18
+08FA6B40 gPoseCarried2 data size=18
+08FA6B58 gPoseCarried3 data size=30
+08FA6B88 gPoseFront data size=28
+08FA6BB0 gSmallPoseWalk1 data size=18
+08FA6BC8 gSmallPoseWalk2 data size=18
+08FA6BE0 gSmallPoseStand data size=18
+08FA6BF8 gSmallPoseCarry1 data size=18
+08FA6C10 gSmallPoseCarry2 data size=18
+08FA6C28 gSmallPoseCarryStand data size=18
+08FA6C40 gSmallPoseAngel data size=18
+08FA6C58 gSmallPoseLift data size=18
+08FA6C70 gSmallPoseCarryCrouch data size=10
+08FA6C80 gSmallPoseThrow data size=18
+08FA6C98 gSmallPoseCrouch data size=10
+08FA6CA8 gSmallPoseDrop data size=18
+08FA6CC0 gSmallPoseSkid data size=18
+08FA6CD8 gSmallPoseJump data size=18
+08FA6CF0 gSmallPoseUnused15 data size=18
+08FA6D08 gSmallPoseHit data size=18
+08FA6D20 gSmallPoseGrowSmall data size=18
+08FA6D38 gSmallPoseSquashed data size=18
+08FA6D50 gSmallPoseSpin1 data size=28
+08FA6D78 gSmallPoseSpin2 data size=30
+08FA6DA8 gSmallPoseSpin3 data size=18
+08FA6DC0 gSmallPoseSpin4 data size=28
+08FA6DE8 gSmallPoseWin data size=18
+08FA6E00 gSmallPoseCarried1 data size=18
+08FA6E18 gSmallPoseCarried2 data size=18
+08FA6E30 gSmallPoseCarried3 data size=18
+08FA6E48 gSmallPoseUnused28 data size=28
+08FA6E70 gSmallPoseFront data size=18
 08FA6E88 gTitleBgPalette data size=200 as=palette
 08FA7088 gTitleWallMap data size=310 as=tilemap.packed
 08FA7398 gTitleFrameMap data size=138 as=tilemap.packed

@@ -7,6 +7,13 @@
 #include "mario_bros/m4a.h"
 #include "agb/libagbsyscall.h"
 
+/* how many samples can play at the same time */
+#ifdef BATTLE_PROGRAM
+#define SOUND_CHANNELS 1
+#else
+#define SOUND_CHANNELS 6
+#endif
+
 struct SoundInfo gSoundInfo;
 void *gMPlayJumpTable[MPLAY_FUNCTIONS];
 struct CgbChannel gCgbChannels[4];
@@ -89,7 +96,7 @@ void m4a_sound_init(void)
     sound_init(&gSoundInfo);
     mplay_extender(gCgbChannels);
     m4a_sound_mode(SOUND_MODE_BIAS_9_BITS | SOUND_MODE_FREQ_10512 | (15 << SOUND_MODE_VOLUME_SHIFT) |
-                   (6 << SOUND_MODE_CHANNELS_SHIFT));
+                   (SOUND_CHANNELS << SOUND_MODE_CHANNELS_SHIFT));
 
     for (i = 0; i < NUM_MUSIC_PLAYERS; i++)
     {

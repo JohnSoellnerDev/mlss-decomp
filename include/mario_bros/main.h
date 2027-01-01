@@ -191,6 +191,7 @@ extern MbFn *const gIrqHandlers[14];
 extern MbFn *gIrqHandlerTable[14];
 
 /* The main loop and the interrupts */
+void mb_crt0_start(void);
 void mb_irq_handler(void);
 void mb_irq_handler_no_timers(void);
 void mb_soft_reset(void);

@@ -1,0 +1,151 @@
+# Symbols of the program that receives the battle of Mario Bros. over the link cable: ADDR NAME KIND [size=N] [as=FORM]
+# KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable,
+# label = a place inside a function that other code refers to,
+# number = not an address: a number the linker gives (the C takes the address of the symbol)
+# The flag fixed: the source gives the address as a number
+# as=: what the data is that no source declares (tools/extract.py)
+02000000 gRomHeader data size=C0 as=start:x32,logo:x8[156],title:a12,code:a4,maker:a2,fixed:x8,console:x8,device:x8,pad:x8[7],version:x8,checksum:x8,pad2:x8[2]
+020000C0 boot_start arm
+020000E0 boot_hand_shake_recv arm
+0200010C boot_hand_shake arm
+020002A0 boot_crt0_start arm
+020002DC boot_irq_handler arm
+020003DC boot_init thumb
+02000560 boot_main thumb
+020006B8 boot_vblank_intr thumb
+020006E4 boot_update_keys thumb
+02000740 boot_irq_nop thumb
+0200074C boot_fill_oam_shadow thumb
+020007D8 boot_screen_off thumb
+02000838 boot_brighter thumb
+02000868 boot_darker thumb
+02000898 boot_blend_step thumb
+020008E4 boot_fade_palette thumb
+02000AE0 boot_serial_start thumb
+02000B8C boot_serial_begin_block thumb
+02000D1C boot_serial_intr thumb
+0200119C boot_screen_init thumb
+020019C8 boot_fade_in thumb
+02001A4C boot_receive thumb
+02001E38 boot_wait thumb
+02001ED8 boot_start_battle thumb
+02001F90 boot_failed thumb
+02001FA4 boot_phase_step thumb
+02001FD4 boot_mario_walk thumb
+02002074 boot_mario_walk_anim thumb
+0200211C boot_draw_pipe thumb
+0200229C boot_mario_drop_in thumb
+02002318 boot_mario_walk_state thumb
+02002374 boot_mario_enter_pipe thumb
+02002408 boot_mario_in_pipe thumb
+020024DC boot_mario_fall thumb
+02002590 boot_mario_burst thumb
+02002640 boot_draw_mario thumb
+0200280C boot_draw_player_number thumb
+020029B8 boot_draw_loading thumb
+02002BAC boot_draw_error thumb
+02002D58 boot_mario_init thumb
+02002DF4 boot_mario_step thumb
+02002E38 boot_sky_draw_object thumb
+0200310C boot_sky_init_clouds thumb
+02003330 boot_sky_add_star thumb
+02003464 boot_sky_move_cloud thumb
+020034B8 boot_sky_twinkle thumb
+02003548 boot_sky_init thumb
+020035F0 boot_sky_step thumb
+02003A64 cpu_fast_set thumb
+02003A68 cpu_set thumb
+02003A6C huff_uncomp thumb
+02003A70 register_ram_reset thumb
+02003A74 _call_via_r0 thumb
+02003A78 _call_via_r1 thumb
+02003A7C _call_via_r2 thumb
+02003A80 _call_via_r3 thumb
+02003A84 _call_via_r4 thumb
+02003A88 _call_via_r5 thumb
+02003A8C _call_via_r6 thumb
+02003A90 _call_via_r7 thumb
+02003A94 _call_via_r8 thumb
+02003A98 _call_via_r9 thumb
+02003A9C _call_via_sl thumb
+02003AA0 _call_via_fp thumb
+02003AA4 _call_via_ip thumb
+02003AA8 _call_via_sp thumb
+02003AAC _call_via_lr thumb
+02003AB0 __udivsi3 thumb
+02003B28 __div0 thumb
+02003B2C gBootIrqHandlers data size=34
+02003BA0 gBootEmptyOam data size=8
+02003D10 gBootPhaseTable data size=18
+02003D30 gBootMarioStart data size=18
+02003D48 gBootMarioWalk1 data size=24
+02003D6C gBootMarioWalk2 data size=24
+02003D90 gBootMarioWalk3 data size=24
+02003DB4 gBootMarioJump data size=24
+02003DD8 gBootMarioHurt data size=24
+02003DFC gBootBurst1 data size=18
+02003E14 gBootBurst2 data size=18
+02003E2C gBootBurst3 data size=18
+02003E44 gBootBurst4 data size=18
+02003E5C gBootMarioSprites data size=24
+02003E90 gBootWalkPoses data size=3
+02003ED0 gBootBurstPoses data size=4
+02003EE0 gBootMarioStateTable data size=18
+02003F24 gBootErrorCoins data size=150
+020040A4 gBootCloudsSmall data size=84
+02004128 gBootCloudsMedium data size=A8
+020041D0 gBootCloudsLarge data size=204
+020043D4 gBootCloudSprites data size=C
+020043E0 gBootStarSmall data size=18
+020043F8 gBootStarLarge data size=18
+02004410 gBootStarSprites data size=8
+02004418 gSkyObjectSprites data size=8
+02004420 gEmptySkyObject data size=14
+02004444 gBootCloudSpeeds data size=C
+02004458 gBootStarPositions data size=C0
+02004530 gSkyObjectSteps data size=8
+02004584 gBootBgTiles data size=1A0
+02004724 gBootBgPalette data size=A0
+020047C4 gBootObjPalette data size=C0
+02004884 gBootObjTiles data size=91C
+03000000 sStarCount ram
+03000004 sUnused3000004 ram
+03000008 sSkyPhase ram
+03000009 sFadingClouds ram
+0300000A sSkyTimer ram
+03000010 gBootBytesDone ram
+03000020 gBootBlockEnd ram
+03000030 gBoot ram size=C58
+03000C90 gBootIrqHandlerTable ram
+03000CC4 gBootBlock ram
+03000CC8 gBootUnused3000CC8 ram
+03000CCC gBootBldcnt ram
+03000CD0 gBootBlockBuffer ram
+03000CE0 gBootRecvSum ram
+03000CE4 gBootBldalpha ram
+03000CE8 gBootRecvPos ram
+03000CEC gBootPlayer ram
+03000CF0 gBootLinkState ram
+03000CF4 gBootSendPos ram
+03000CF8 gBootReceiving ram
+03000CFC gBootBg0Hofs ram
+03000D00 gBootBytesTotal ram
+03000D04 gBootPartnerCount ram
+03000D08 gBootBldy ram
+03000D0C gBootSendSum ram
+03000D10 gBootOam ram size=400
+03001110 gBootComplete ram
+03001120 gBootBlockSource ram
+03001130 gBootBlendChanged ram
+03001134 gBootRecvEnd ram
+03001140 gBootUnused3001140 ram
+03001200 gBootSerialIntrCode ram size=1000
+03002200 gBootLastRecvPos ram
+03002204 gBootCheckTimer ram
+03002208 gBootUnused3002208 ram
+03002210 gBootErrorY ram
+03002214 gBootMarioGone ram
+03002218 gBootPipeScroll ram
+03002220 gBootMario ram size=18
+03002240 gSkyObjectTimers ram
+03002270 gSkyObjects ram size=1E0

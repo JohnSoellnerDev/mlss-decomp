@@ -21,6 +21,7 @@ const struct MbSceneRecord *const gBattleSceneRecords[12] = {
 #include "data/mario_bros/scene_tables/gBattleSceneRecords.inc"
 };
 
+#ifndef BATTLE_PROGRAM
 #include "data/mario_bros/scene_tables/gSceneLayouts_refs.inc"
 
 /* pairs of a cell and its count, LAYOUT_* */
@@ -34,3 +35,4 @@ const u8 *const gSceneLayouts[] = {
 const struct MbSceneRecord *const gSceneRecords[] = {
 #include "data/mario_bros/scene_tables/gSceneRecords.inc"
 };
+#endif

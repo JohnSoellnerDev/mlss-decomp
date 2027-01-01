@@ -6,7 +6,8 @@ assembly, line by line.
     tools/asmdiff.py CLASS::METHOD     # CLASS::CLASS and CLASS::~CLASS as well
 
 Prints MATCH when code and relocations are identical, otherwise a unified diff (- original,
-+ yours). Offsets are relative to the function start. Builds in a private temporary
++ yours), for every program the function is built into (Mario Bros. and its battle share
+sources). Offsets are relative to the function start. Builds in a private temporary
 directory, so it can run while others build.
 """
 import difflib
@@ -93,8 +94,12 @@ def main(func):
     p = Project()
     if "::" in func:
         func = method_symbol(p, func)
-    sym = p.func(func)
-    unit = p.unit_of(sym.addr)
+    units = p.units_of_func(func)
+    return max([compare(p, unit, func, f" in {unit[2]}" if len(units) > 1 else "") for unit in units])
+
+
+def compare(p, unit, func, where):
+    """Prints how the function of one unit compares; 0 when it is identical."""
     with tempfile.TemporaryDirectory(prefix="asmdiff-") as tmp:
         exp = p.build_expected(unit, tmp)
         mine = p.build_src(unit, tmp)
@@ -105,9 +110,9 @@ def main(func):
     if not b:
         sys.exit(f"{func} is not in src/{unit[2]}")
     if a == b:
-        print(f"MATCH {func} ({len(a)} lines)")
+        print(f"MATCH {func}{where} ({len(a)} lines)")
         return 0
-    sys.stdout.writelines(l + "\n" for l in difflib.unified_diff(a, b, "original", "yours", lineterm="", n=3))
+    sys.stdout.writelines(l + "\n" for l in difflib.unified_diff(a, b, "original", "yours" + where, lineterm="", n=3))
     return 1
 
 

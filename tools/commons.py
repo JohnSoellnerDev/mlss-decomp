@@ -31,6 +31,7 @@ def main():
         commons[name] = max(old[0], int(size, 16)), max(old[1], int(align, 16))
 
     with open(args.o, "w") as f:
+        f.write(f". = ALIGN({max(align for _, align in commons.values())});\n")  # of the section they are in together
         for name in sorted(commons, key=lambda name: (address.get(name, 1 << 32), name)):
             size, align = commons[name]
             f.write(f". = ALIGN({align});\n{name} = .;\n. += 0x{size:X};\n")

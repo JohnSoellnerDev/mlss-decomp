@@ -6,6 +6,7 @@
 #include "mario_bros/battle_play.h"
 #include "mario_bros/battle_result.h"
 #include "mario_bros/bowser.h"
+#include "mario_bros/scroll.h"
 #include "mario_bros/trash_can.h"
 #include "mario_bros/cell_grid.h"
 #include "mario_bros/classic.h"
@@ -22,6 +23,13 @@
 #include "struct/sio_multi_cnt.h"
 
 #define FIELD_MAP ((u16 *)(VRAM + FIELD_MAP_OFFSET))
+
+/* The interrupt of a cartridge that is pulled out */
+#ifdef BATTLE_PROGRAM
+#define IRQ_CARTRIDGE 0
+#else
+#define IRQ_CARTRIDGE IRQ_GAMEPAK
+#endif
 
 /* The courses with Bowser: the last one of every group */
 #define SCENE_BOWSER_1 3
@@ -51,7 +59,11 @@ void mb_battle_load(void)
     u16 i;
 
     /* the interrupts stop while the field is written */
+#ifdef BATTLE_PROGRAM
+    mb_screen_off();
+#else
     mb_stop_irqs();
+#endif
     gMb.dispcnt = DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
     scene = gBattleSceneRecords[sceneNumber];
     REG_DISPCNT = gMb.dispcnt | DISPCNT_FORCED_BLANK;
@@ -239,9 +251,9 @@ void mb_battle_load(void)
 
     /* which link kind is used decides the serial or the timer interrupt */
     if (gMbLink.type == SIO_MULTI_SD)
-        REG_IE = IRQ_VBLANK | IRQ_TIMER3 | IRQ_GAMEPAK;
+        REG_IE = IRQ_VBLANK | IRQ_TIMER3 | IRQ_CARTRIDGE;
     else
-        REG_IE = IRQ_VBLANK | IRQ_SERIAL | IRQ_GAMEPAK;
+        REG_IE = IRQ_VBLANK | IRQ_SERIAL | IRQ_CARTRIDGE;
 
     REG_DISPSTAT = DISPSTAT_VBLANK_IRQ;
     REG_IME = 1;

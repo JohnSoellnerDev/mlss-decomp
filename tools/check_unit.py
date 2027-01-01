@@ -18,8 +18,6 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from symbols import binutil  # noqa: E402
 from unitbuild import Project, run  # noqa: E402
 
-ROM_START = 0x08000000
-
 
 def main(name):
     p = Project()
@@ -41,7 +39,7 @@ def main(name):
         run([binutil("objcopy"), "-O", "binary", elf, rom])
         data = open(rom, "rb").read()
         nm = subprocess.run([binutil("nm"), obj], capture_output=True, text=True).stdout
-    orig = open(os.path.join(ROOT, "baserom.gba"), "rb").read()[program.start - ROM_START:program.end - ROM_START]
+    orig = open(os.path.join(ROOT, "baserom.gba"), "rb").read()[slice(*program.rom_range())]
     if data == orig:
         print(f"OK {name}: the ROM is identical")
         return 0

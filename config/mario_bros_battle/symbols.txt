@@ -1,0 +1,1002 @@
+# Symbols of the battle of Mario Bros. for consoles without a cartridge: ADDR NAME KIND [size=N] [as=FORM]
+# KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable,
+# label = a place inside a function that other code refers to,
+# number = not an address: a number the linker gives (the C takes the address of the symbol)
+# The flag fixed: the source gives the address as a number
+# as=: what the data is that no source declares (tools/extract.py)
+00000000 gMaxLines number
+00000020 gNumMusicPlayers number
+02005800 mb_crt0_start arm
+0200583C mb_irq_handler arm
+020058F0 mb_link_game_main thumb
+02005920 mb_link_vblank_handler thumb
+020059A4 mb_update_keys thumb
+020059DC mb_link_irq_nop thumb
+020059E0 mb_link_game_init thumb
+02005C60 mb_fill_oam_shadow thumb
+02005C90 mb_link_restart thumb
+02005CBC mb_link_lost_step thumb
+02005D94 mb_link_battle_can_pause thumb
+02005E20 mb_link_lost thumb
+02005F00 mb_link_battle_loop thumb
+020064F0 mb_link_start_sound thumb
+0200652C mb_link_start_init thumb
+020066B0 mb_link_start_wait thumb
+0200675C mb_link_start_game thumb
+020067C8 mb_link_start_step thumb
+020067F0 mb_battle_load thumb
+02006D38 mb_battle_nop thumb
+02006D3C mb_battle_next_round thumb
+02006E64 mb_battle_step thumb
+02006E8C mb_byte_to_bcd thumb
+02006ED4 mb_pause_menu thumb
+02007194 mb_draw_coin_meters thumb
+02007358 mb_draw_back_picture thumb
+020075C4 mb_place_coins thumb
+020076FC mb_field_setup thumb
+02007AB0 mb_draw_stage_title thumb
+02007C10 mb_draw_total_title thumb
+02007C7C mb_result_init thumb
+02007D04 mb_result_draw_coins thumb
+02007D7C mb_result_flash_coins thumb
+02007E2C mb_result_draw_winner thumb
+02007F48 mb_draw_face thumb
+02008058 mb_result_scroll_home thumb
+020080D4 mb_draw_framed_number thumb
+020081C4 mb_draw_box thumb
+020082AC mb_result_draw_boxes thumb
+0200837C mb_result_draw_press_start thumb
+02008420 mb_draw_unused_label thumb
+020084A8 mb_result_draw_try_again thumb
+02008518 mb_result_count_win thumb
+02008548 mb_draw_burst thumb
+02008710 mb_draw_face_number thumb
+02008780 mb_draw_wins thumb
+020088AC mb_result_draw_table thumb
+020090FC mb_result_nop thumb
+02009100 mb_draw_field thumb
+020091A0 mb_battle_title thumb
+0200920C mb_battle_play thumb
+02009244 mb_battle_end thumb
+020092B4 mb_battle_winner_name thumb
+02009354 mb_battle_result_slide_in thumb
+02009418 mb_battle_result_hold thumb
+02009474 mb_battle_draw_icon_step thumb
+02009534 mb_battle_result_wait_1 thumb
+0200956C mb_battle_result_wait_2 thumb
+020095A4 mb_battle_frames_draw thumb
+020095EC mb_battle_frames_ready thumb
+02009634 mb_battle_players_slide_in thumb
+020096C4 mb_battle_players_react thumb
+02009784 mb_fill_map thumb
+020097A4 mb_battle_players_slide_out thumb
+02009948 mb_battle_total_slide_in thumb
+020099F4 mb_battle_total_count thumb
+02009AA8 mb_battle_champion_check thumb
+02009B38 mb_battle_press_start thumb
+02009BF8 mb_battle_champion thumb
+02009C68 mb_battle_try_again thumb
+02009D38 mb_anim_coins thumb
+02009DBC mb_anim_water thumb
+02009E18 mb_draw_player_sign thumb
+02009ED4 mb_draw_local_player_sign thumb
+02009F38 mb_battle_reset thumb
+02009FD8 mb_battle_anim_wall thumb
+0200A13C mb_battle_draw_players thumb
+0200A1C4 mb_stop_irqs thumb
+0200A1DC mb_screen_off thumb
+0200A1F8 mb_rand_step thumb
+0200A244 mb_reset_scroll thumb
+0200A28C mb_fade_to_stage thumb
+0200A2D0 mb_bg_scroll_to_regs thumb
+0200A334 mb_free_cell_grid thumb
+0200A360 mb_cell_get thumb
+0200A3C8 mb_cell32_put thumb
+0200A3F0 mb_cell_set thumb
+0200A45C mb_link_init thumb
+0200A524 mb_link_main thumb
+0200A5C8 mb_link_send_data_set thumb
+0200A600 mb_link_recv_data_check thumb
+0200A694 mb_link_intr thumb
+0200A810 mb_link_handshake_init thumb
+0200A878 mb_link_words_valid thumb
+0200A8DC mb_link_handshake_intr thumb
+0200AAB8 mb_init_actors thumb
+0200AB0C mb_reset_actor thumb
+0200AB78 mb_update_actors thumb
+0200ABF8 mb_floor_bump thumb
+0200ADCC mb_bumped_floor_draw_column thumb
+0200AE78 mb_actor_misses_box thumb
+0200AED0 mb_bumped_floor_find_coin thumb
+0200AFAC mb_next_map_column thumb
+0200AFDC mb_bumped_floor_update thumb
+0200B37C mb_trash_can_bounce thumb
+0200B3A4 mb_trash_can_init thumb
+0200B424 mb_trash_can_fall thumb
+0200B4F8 mb_trash_can_wait thumb
+0200B67C mb_trash_can_catch thumb
+0200B6E4 mb_can_give_fish_bone thumb
+0200B72C mb_can_give_nothing thumb
+0200B730 mb_can_give_coin_egg thumb
+0200B778 mb_can_give_star_egg thumb
+0200B82C mb_can_give_heart_egg thumb
+0200B874 mb_can_give_pow thumb
+0200B8C8 mb_can_give_shell thumb
+0200B92C mb_can_give_item thumb
+0200B9DC mb_trash_can_occupied thumb
+0200BC3C mb_trash_can_let_out thumb
+0200BC98 mb_trash_can_animate thumb
+0200BD14 mb_trash_can_update thumb
+0200BEB0 mb_coin_set_speed thumb
+0200BED0 mb_coin_call_freezie thumb
+0200BEF0 mb_coin_on_bump thumb
+0200BFBC mb_coin_take thumb
+0200C02C mb_coin_land thumb
+0200C0BC mb_coin_setup thumb
+0200C174 mb_coin_leave_pipe thumb
+0200C1EC mb_coin_roll thumb
+0200C334 mb_coin_enter_pipe thumb
+0200C374 mb_coin_fall thumb
+0200C3E0 mb_coin_taken thumb
+0200C4F0 mb_coin_animate thumb
+0200C51C mb_coin_draw thumb
+0200C600 mb_coin_update thumb
+0200C660 mb_coin_spawn thumb
+0200C6FC mb_coin_spawn_taken thumb
+0200C7A4 mb_screen_x thumb
+0200C7D8 mb_sprite_add thumb
+0200C8FC mb_actor_draw thumb
+0200C980 mb_actor_draw_wide thumb
+0200C9F8 mb_sprite_add_tall thumb
+0200CBE0 mb_actor_draw_tall thumb
+0200CC2C mb_sprite_add_list thumb
+0200CDAC mb_sprite_add_affine thumb
+0200CEC4 mb_actor_spawn thumb
+0200CF4C mb_actor_remove thumb
+0200CF9C mb_actors_remove_all thumb
+0200CFDC mb_actors_free thumb
+0200D034 mb_effect_spawn thumb
+0200D0B4 mb_effect_remove thumb
+0200D0E8 mb_effects_free thumb
+0200D128 mb_actor_find_kind thumb
+0200D160 mb_actor_lift_out thumb
+0200D200 mb_cell_set_block thumb
+0200D2B4 mb_actor_move thumb
+0200D2D0 mb_actor_find_player thumb
+0200D3A8 mb_add_score thumb
+0200D4AC mb_bumped_floor_find thumb
+0200D628 mb_bumped_floor_player thumb
+0200D664 mb_effects_init thumb
+0200D6B0 mb_effects_update thumb
+0200D6EC mb_egg_spawn thumb
+0200D790 mb_egg_carried thumb
+0200D7FC mb_egg_find_player thumb
+0200D8E4 mb_egg_thrown thumb
+0200DA9C mb_egg_broken thumb
+0200DB18 mb_egg_update thumb
+0200DB30 mb_fly_set_speed thumb
+0200DB5C mb_fly_set_jump_speed thumb
+0200DB98 mb_fly_set_palette thumb
+0200DBC8 mb_fly_bump thumb
+0200DD24 mb_fly_on_bump thumb
+0200DD68 mb_fly_on_pow thumb
+0200DE24 mb_fly_land thumb
+0200DEE4 mb_fly_on_last_one thumb
+0200DEE8 mb_fly_setup thumb
+0200DF88 mb_fly_leave_pipe thumb
+0200DFC0 mb_fly_jump thumb
+0200E0C0 mb_fly_rest thumb
+0200E1C0 mb_fly_enter_pipe thumb
+0200E23C mb_fly_knocked_over thumb
+0200E280 mb_fly_on_back thumb
+0200E318 mb_fly_turned_up thumb
+0200E344 mb_fly_kicked thumb
+0200E358 mb_fly_fall_out thumb
+0200E364 mb_fly_taunt thumb
+0200E3BC mb_fly_animate_jump thumb
+0200E404 mb_fly_animate_pipe thumb
+0200E43C mb_fly_animate_on_back thumb
+0200E4BC mb_fly_update thumb
+0200E524 mb_sidestepper_set_speed thumb
+0200E55C mb_sidestepper_set_palette thumb
+0200E58C mb_sidestepper_bump thumb
+0200E76C mb_sidestepper_on_bump thumb
+0200E7B0 mb_sidestepper_on_pow thumb
+0200E8A8 mb_sidestepper_land thumb
+0200E980 mb_sidestepper_on_last_one thumb
+0200E9B8 mb_sidestepper_setup thumb
+0200EA8C mb_sidestepper_leave_pipe thumb
+0200EAC4 mb_sidestepper_walk thumb
+0200EBDC mb_sidestepper_enter_pipe thumb
+0200EC30 mb_sidestepper_knocked_over thumb
+0200EC70 mb_sidestepper_on_back thumb
+0200ED28 mb_sidestepper_hop thumb
+0200ED68 mb_sidestepper_turn thumb
+0200EE38 mb_sidestepper_kicked thumb
+0200EE4C mb_sidestepper_fall_out thumb
+0200EE58 mb_sidestepper_taunt thumb
+0200EEDC mb_sidestepper_animate_walk thumb
+0200EF38 mb_sidestepper_animate_on_back thumb
+0200EFB8 mb_sidestepper_animate_turn thumb
+0200F010 mb_sidestepper_update thumb
+0200F078 mb_enemy_gone thumb
+0200F094 mb_enemy_set_spawn_pos thumb
+0200F0C8 mb_enemy_wait_pipe thumb
+0200F0E4 mb_enemy_leave_pipe thumb
+0200F138 mb_wrap_x thumb
+0200F168 mb_enemy_give_points thumb
+0200F1B0 mb_show_points thumb
+0200F260 mb_enemy_splash thumb
+0200F2A8 mb_enemy_find_overlap thumb
+0200F3F8 mb_actor_pow thumb
+0200F4D0 mb_enemy_catch_player thumb
+0200F548 mb_enemy_kick thumb
+0200F6D0 mb_actor_fall_out thumb
+0200F74C mb_actor_spin thumb
+0200F77C mb_actor_draw_spinning thumb
+0200F7F4 mb_actor_no_step thumb
+0200F7F8 mb_enemy_at_lower_pipe thumb
+0200F8D8 mb_enemy_enter_pipe thumb
+0200F914 mb_spawn_init thumb
+0200F988 mb_spawn_enemies thumb
+0200FA64 mb_spawn_set_fireball_timers thumb
+0200FAEC mb_spawn_fireballs thumb
+0200FBF0 mb_spawn_icicles thumb
+0200FC60 mb_spawn_freezie thumb
+0200FCFC mb_koopa_stop thumb
+0200FD1C mb_koopa_set_speed thumb
+0200FD44 mb_koopa_set_palette thumb
+0200FD6C mb_koopa_to_shell thumb
+0200FDD4 mb_koopa_bump thumb
+0200FE58 mb_koopa_on_bump thumb
+0200FEB0 mb_koopa_on_pow thumb
+0200FEE0 mb_koopa_on_last_one thumb
+0200FF18 mb_koopa_land thumb
+0200FFFC mb_koopa_setup thumb
+02010094 mb_koopa_leave_pipe thumb
+020100C8 mb_koopa_walk thumb
+020101C8 mb_koopa_enter_pipe thumb
+02010230 mb_koopa_turn thumb
+02010264 mb_koopa_taunt thumb
+020102BC mb_koopa_animate_walk thumb
+02010310 mb_koopa_update thumb
+02010390 mb_spiny_set_speed thumb
+020103B8 mb_spiny_set_palette thumb
+020103E0 mb_spiny_bump thumb
+0201058C mb_spiny_on_bump thumb
+020105D8 mb_spiny_on_pow thumb
+020106C8 mb_spiny_land thumb
+020107A4 mb_spiny_on_last_one thumb
+020107DC mb_spiny_setup thumb
+02010898 mb_spiny_leave_pipe thumb
+020108D0 mb_spiny_walk thumb
+020109E8 mb_spiny_enter_pipe thumb
+02010A3C mb_spiny_knocked_over thumb
+02010A7C mb_spiny_on_back thumb
+02010B40 mb_spiny_hop thumb
+02010B88 mb_spiny_turn thumb
+02010BFC mb_spiny_kicked thumb
+02010C14 mb_spiny_fall_out thumb
+02010C20 mb_spiny_taunt thumb
+02010C70 mb_spiny_animate_walk thumb
+02010CCC mb_spiny_animate_on_back thumb
+02010D8C mb_spiny_animate_turn thumb
+02010DDC mb_spiny_update thumb
+02010E5C mb_fireball_set_speed thumb
+02010EB8 mb_fireball_on_pow thumb
+02010ED0 mb_fireball_on_bump thumb
+02010F14 mb_fireball_bounce thumb
+02011140 mb_fireball_check_bump thumb
+020111A4 mb_fireball_schedule_next thumb
+020111CC mb_fireball_setup thumb
+020112EC mb_fireball_appear thumb
+02011398 mb_fireball_fly thumb
+02011470 mb_fireball_vanish thumb
+020114C8 mb_fireball_die thumb
+02011520 mb_fireball_animate_fly thumb
+02011548 mb_fireball_draw thumb
+02011700 mb_fireball_update thumb
+0201175C mb_fireball_spawn_at thumb
+02011854 mb_fish_bone_spawn thumb
+02011940 mb_fish_bone_follow thumb
+020119A8 mb_fish_bone_fall thumb
+02011A00 mb_fish_bone_update thumb
+02011A18 mb_heart_spawn thumb
+02011AB4 mb_heart_update thumb
+02011BF4 mb_freezie_set_speed thumb
+02011C14 mb_freezie_shatter thumb
+02011C6C mb_freezie_on_bump thumb
+02011CA4 mb_freezie_on_pow thumb
+02011CC4 mb_freezie_land thumb
+02011D54 mb_freezie_find_floor thumb
+02011DC8 mb_freezie_setup thumb
+02011EC4 mb_freezie_leave_pipe thumb
+02011F44 mb_freezie_walk thumb
+02012154 mb_freezie_enter_pipe thumb
+020121F8 mb_freezie_burst thumb
+0201227C mb_freezie_stop thumb
+020122E4 mb_freezie_freeze_floor thumb
+02012728 mb_freezie_taunt thumb
+0201276C mb_freezie_animate_walk thumb
+02012794 mb_freezie_animate_burst thumb
+02012798 mb_freezie_animate_melt thumb
+020127C0 mb_freezie_draw thumb
+0201294C mb_freezie_update thumb
+020129AC mb_shell_init thumb
+02012A28 mb_shell_spawn_carried thumb
+02012A70 mb_shell_on_bump thumb
+02012A98 mb_shell_setup thumb
+02012AD4 mb_shell_leave_pipe thumb
+02012B04 mb_shell_carried thumb
+02012B98 mb_shell_slide thumb
+02012EE0 mb_shell_enter_pipe thumb
+02012F40 mb_shell_animate thumb
+02012FA4 mb_shell_update thumb
+02013004 mb_bowser_set_speed thumb
+02013018 mb_bowser_hop thumb
+02013080 mb_bowser_on_bump thumb
+020130D0 mb_bowser_on_pow thumb
+02013140 mb_bowser_land thumb
+02013244 mb_bowser_setup thumb
+0201333C mb_bowser_walk thumb
+020133BC mb_bowser_thrown thumb
+020133FC mb_bowser_rest thumb
+02013430 mb_bowser_breathe_fire thumb
+020134D8 mb_bowser_kicked thumb
+02013510 mb_bowser_animate_walk thumb
+0201357C mb_bowser_animate_kicked thumb
+020135A4 mb_bowser_draw thumb
+02013724 mb_bowser_update thumb
+020137E0 mb_flame_setup thumb
+02013878 mb_flame_burn thumb
+020138B8 mb_flame_draw thumb
+02013A88 mb_flame_update thumb
+02013AD0 mb_star_sparkle_spawn thumb
+02013B48 mb_star_sparkle_update thumb
+02013C64 mb_pipe_draw_upper thumb
+02013CF8 mb_pipe_draw_lower thumb
+02013D8C mb_pipe_open_upper thumb
+02013E80 mb_pipe_open_lower thumb
+02013F48 mb_pipe_wait thumb
+02013F88 mb_pipe_bulge thumb
+02013FD0 mb_pipe_rest thumb
+02013FF4 mb_pipe_update thumb
+0201402C mb_player_load_palette thumb
+02014084 mb_players_init thumb
+02014210 mb_players_free thumb
+0201424C mb_player_set_posture thumb
+020142A0 mb_player_squash thumb
+020142CC mb_player_flash_step thumb
+0201437C mb_player_star_step thumb
+02014448 mb_player_find_actor thumb
+020146D8 mb_player_hit thumb
+02014848 mb_player_start thumb
+02014890 mb_player_let_go thumb
+0201492C mb_air_mode_without_floor thumb
+02014940 mb_player_take_coin thumb
+02014A2C mb_player_lift_pow thumb
+02014B3C mb_player_check_floor thumb
+02014E18 mb_player_check_ceiling thumb
+02014F64 mb_player_leave_ceiling thumb
+02015050 mb_player_check_wall_at thumb
+02015114 mb_player_check_walls thumb
+020151BC mb_player_check_field thumb
+02015200 mb_player_skid_step thumb
+02015278 mb_overlap_from_above thumb
+020152A4 mb_overlap_from_side thumb
+020152C8 mb_push_speed thumb
+02015304 mb_player_push thumb
+020153B8 mb_player_lift_player thumb
+02015518 mb_players_squash_by_throw thumb
+020155D4 mb_players_touch thumb
+02015AFC mb_player_check_players thumb
+02015B68 mb_battle_end_round thumb
+02015C3C mb_player_show_coins thumb
+02015CD4 mb_player_turn_coins thumb
+02015DE0 mb_player_kick thumb
+02016018 mb_player_move_x thumb
+0201613C mb_player_move_y thumb
+020162F0 mb_player_run thumb
+020163F0 mb_player_gravity thumb
+02016420 mb_player_friction thumb
+02016460 mb_player_throw thumb
+020164A4 mb_player_touch_thing thumb
+02016728 mb_player_hurt thumb
+02016818 mb_player_state_walk thumb
+02016B8C mb_player_state_crouch thumb
+02016E28 mb_player_find_rider thumb
+02016EE8 mb_player_state_squashed thumb
+0201715C mb_player_state_lift_player thumb
+020171E4 mb_player_state_carried thumb
+0201752C mb_player_state_lift_thing thumb
+0201759C mb_player_state_hit thumb
+0201762C mb_player_state_drop thumb
+020176CC mb_player_come_back thumb
+02017738 mb_player_state_lost thumb
+020179AC mb_draw_platform thumb
+020179F0 mb_player_state_come_back thumb
+02017A94 mb_player_state_on_platform thumb
+02017BD0 mb_player_state_grow thumb
+02017C1C mb_player_state_shrink thumb
+02017C90 mb_player_state_bubble thumb
+02017D18 mb_player_state_idle thumb
+02017D40 mb_player_move_camera thumb
+02017DF8 mb_player_state_winner thumb
+02017EF0 mb_classic_leave thumb
+02017F44 mb_player_state_continue thumb
+0201825C mb_player_state_over thumb
+0201840C mb_count_players_left thumb
+02018478 mb_player_state_sign_fall thumb
+020184D8 mb_player_state_watch thumb
+02018630 mb_player_state_22 thumb
+02018634 mb_player_state_23 thumb
+02018638 mb_player_state_24 thumb
+0201863C mb_player_state_25 thumb
+02018640 mb_player_choose_pose thumb
+02018964 mb_player_look thumb
+02018A8C mb_draw_sign_player thumb
+02018B0C mb_draw_sign_out thumb
+02018B84 mb_player_draw_falling_sign thumb
+02018BA8 mb_player_draw_own_sign thumb
+02018BFC mb_draw_clear thumb
+02018C68 mb_player_draw_messages thumb
+02018D0C mb_player_draw_lives thumb
+02018E40 mb_players_draw_caps thumb
+02018F40 mb_player_draw thumb
+02019324 mb_players_step thumb
+020195C4 mb_points_start thumb
+02019628 mb_points_rise thumb
+0201974C mb_points_update thumb
+02019764 mb_players_pow thumb
+020197E4 mb_pow_hit thumb
+02019A98 mb_pow_lift thumb
+02019BE0 mb_pow_shake thumb
+02019C40 mb_pow_draw thumb
+02019CC8 mb_pow_state_hit thumb
+02019D68 mb_pow_state_settle thumb
+02019DEC mb_pow_state_carried thumb
+02019EBC mb_pow_state_thrown thumb
+02019FB4 mb_pow_update thumb
+02019FCC mb_close_message_spawn thumb
+0201A038 mb_close_message_update thumb
+0201A1EC mb_dust_update thumb
+0201A298 mb_burst_spawn thumb
+0201A3DC mb_burst_flash thumb
+0201A470 mb_burst_draw_star thumb
+0201A4BC mb_burst_fly thumb
+0201A62C mb_burst_update thumb
+0201A644 mb_splash_start thumb
+0201A668 mb_splash_spray thumb
+0201A7B8 mb_splash_update thumb
+0201A7D0 mb_star_spawn thumb
+0201A86C mb_star_update thumb
+0201A97C mb_icicle_rest thumb
+0201A9A8 mb_icicle_start thumb
+0201AA8C mb_icicle_grow thumb
+0201AB10 mb_icicle_fall thumb
+0201ABBC mb_icicle_break thumb
+0201AC0C mb_icicle_crumble thumb
+0201AC3C mb_icicle_draw thumb
+0201ADC8 mb_icicle_update thumb
+0201AE10 mb_pow_dust_start thumb
+0201AE1C mb_pow_dust_draw thumb
+0201AFD4 mb_pow_dust_fade thumb
+0201B034 mb_pow_dust_update thumb
+0201B04C mb_heap_init thumb
+0201B084 mb_heap_alloc thumb
+0201B1BC mb_heap_free thumb
+0201B1F0 mb_heap_coalesce thumb
+0201B278 umul_high thumb
+0201B288 sound_main thumb
+0201B30C sound_main_ram thumb
+0201B6AA call_r3 thumb
+0201B6B0 clear_64_bytes thumb
+0201B6C8 unlink_channel thumb
+0201B6E8 ply_fine thumb
+0201B718 copy_jump_table thumb
+0201B730 load_byte thumb
+0201B74C next_command_byte thumb
+0201B758 ply_goto thumb
+0201B778 ply_patt thumb
+0201B794 ply_pend thumb
+0201B7A8 ply_rept thumb
+0201B7D8 ply_prio thumb
+0201B7E4 ply_tempo thumb
+0201B7F8 ply_keysh thumb
+0201B80C ply_voice thumb
+0201B83C ply_vol thumb
+0201B850 ply_pan thumb
+0201B864 ply_bend thumb
+0201B878 ply_bendr thumb
+0201B88C ply_lfodl thumb
+0201B898 ply_modt thumb
+0201B8B0 ply_tune thumb
+0201B8C4 ply_port thumb
+0201B8DC m4a_sound_vsync thumb
+0201B928 mplay_main thumb
+0201BB80 call_r3_2 thumb
+0201BB90 track_stop thumb
+0201BBD4 set_channel_volume thumb
+0201BC04 ply_note thumb
+0201BE04 ply_endtie thumb
+0201BE44 clear_modulation thumb
+0201BE60 next_argument_byte thumb
+0201BE6C ply_lfos thumb
+0201BE80 ply_mod thumb
+0201BE94 midi_key_to_freq thumb
+0201BEF8 m4a_unused thumb
+0201BEFC mplay_continue thumb
+0201BF18 mplay_fade_out thumb
+0201BF38 m4a_sound_init thumb
+0201BFB0 m4a_sound_main thumb
+0201BFBC m4a_song_start thumb
+0201BFE8 m4a_song_start_or_change thumb
+0201C034 m4a_song_start_or_continue thumb
+0201C088 m4a_song_stop thumb
+0201C0BC m4a_song_continue thumb
+0201C0F0 m4a_mplay_all_stop thumb
+0201C11C m4a_mplay_continue thumb
+0201C128 m4a_mplay_all_continue thumb
+0201C154 m4a_mplay_fade_out thumb
+0201C164 m4a_mplay_fade_out_temporarily thumb
+0201C184 m4a_mplay_fade_in thumb
+0201C1AC m4a_mplay_immediate_init thumb
+0201C1F4 mplay_extender thumb
+0201C30C call_copy_jump_table thumb
+0201C310 call_unlink_channel thumb
+0201C324 call_clear_64_bytes thumb
+0201C338 sound_init thumb
+0201C430 sample_freq_set thumb
+0201C4D4 m4a_sound_mode thumb
+0201C56C sound_clear thumb
+0201C5C0 m4a_sound_vsync_off thumb
+0201C63C m4a_sound_vsync_on thumb
+0201C678 mplay_open thumb
+0201C6F0 mplay_start thumb
+0201C7D4 m4a_mplay_stop thumb
+0201C814 fade_out_body thumb
+0201C8DC track_volume_pitch_set thumb
+0201C990 midi_key_to_cgb_freq thumb
+0201CA38 cgb_osc_off thumb
+0201CA88 cgb_mod_volume thumb
+0201CAF0 cgb_sound thumb
+0201CF3C m4a_mplay_tempo_control thumb
+0201CF64 m4a_mplay_volume_control thumb
+0201CFCC m4a_mplay_pitch_control thumb
+0201D040 m4a_mplay_panpot_control thumb
+0201D0A8 clear_mod_m thumb
+0201D0C8 m4a_mplay_mod_depth_set thumb
+0201D13C m4a_mplay_lfo_speed_set thumb
+0201D1B0 ply_memacc thumb
+0201D308 ply_xcmd thumb
+0201D328 ply_xxx thumb
+0201D33C ply_xwave thumb
+0201D384 ply_xtype thumb
+0201D398 ply_xatta thumb
+0201D3AC ply_xdeca thumb
+0201D3C0 ply_xsust thumb
+0201D3D4 ply_xrele thumb
+0201D3E8 ply_xiecv thumb
+0201D3F4 ply_xiecl thumb
+0201D400 ply_xleng thumb
+0201D414 ply_xswee thumb
+0201D428 m4a_dummy thumb
+0201D42C cpu_fast_set thumb
+0201D430 cpu_set thumb
+0201D434 register_ram_reset thumb
+0201D438 soft_reset thumb
+0201D454 _call_via_r0 thumb
+0201D458 _call_via_r1 thumb
+0201D45C _call_via_r2 thumb
+0201D460 _call_via_r3 thumb
+0201D464 _call_via_r4 thumb
+0201D468 _call_via_r5 thumb
+0201D46C _call_via_r6 thumb
+0201D470 _call_via_r7 thumb
+0201D474 _call_via_r8 thumb
+0201D478 _call_via_r9 thumb
+0201D47C _call_via_sl thumb
+0201D480 _call_via_fp thumb
+0201D484 _call_via_ip thumb
+0201D488 _call_via_sp thumb
+0201D48C _call_via_lr thumb
+0201D490 __divsi3 thumb
+0201D524 __div0 thumb
+0201D528 __udivsi3 thumb
+0201D5A0 __umodsi3 thumb
+0201D660 memcpy thumb
+0201D6C0 gIrqHandlers data size=38
+0201D6F8 gOamEmptyEntry data size=8
+0201D700 gLinkErrorTilesUpper data size=60
+0201D760 gLinkErrorTilesLower data size=60
+0201D7C0 gLinkErrorLetters data size=5
+0201D7C8 gLinkBattleStageTable data size=C
+0201D7D4 gLinkStartPhaseTable data size=10
+0201D7E4 gBattlePhaseTable data size=58
+0201D83C gFieldFirstTiles data size=8
+0201D844 gFieldSecondTiles data size=8
+0201D84C gBackPipesBlocks data size=80
+0201D8CC gBackLavaBlocks data size=80
+0201D94C gBackCastleBlocks data size=80
+0201D9CC gBackSnowBlocks data size=80
+0201DA4C gBackPipesLayout data size=40
+0201DA8C gBackLavaLayout data size=40
+0201DACC gBackCastleLayout data size=40
+0201DB0C gBackSnowLayout data size=40
+0201DB4C gLavaColors data size=8
+0201DB54 gUnusedResultTiles1 data size=1C
+0201DB70 gYouWinTiles data size=8
+0201DB78 gYouLoseTiles data size=A
+0201DB82 gDrawTiles data size=6
+0201DB88 gFaceNumberTiles data size=8
+0201DB90 gWinnerNumberTiles data size=8
+0201DB98 gWinnerFaceDurations data size=4
+0201DB9C gLoserFaceDurations data size=4
+0201DBA0 gUnusedResultTiles2 data size=A
+0201DBAA gPauseContinueTiles data size=10
+0201DBBA gPauseContinueX data size=10
+0201DBCA gPauseQuitTiles data size=A
+0201DBD4 gPauseQuitX data size=A
+0201DBDE gPauseStartOverTiles data size=12
+0201DBF0 gPauseStartOverX data size=12
+0201DC02 gPauseBoxTiles data size=2A
+0201DC2C gPauseWinsPlaces data size=10
+0201DC3C gUnusedBoxEdgeTiles data size=28
+0201DC64 gMeterPlaces data size=8
+0201DC6C gStageTitleTiles data size=14
+0201DC80 gTotalTitleTiles data size=A
+0201DC8A gCoinFlashTiles data size=64
+0201DCEE gFaceTiles data size=8
+0201DCF6 gResultPressStartTiles data size=14
+0201DD0A gUnusedLabelTiles data size=A
+0201DD14 gTryAgainTiles data size=10
+0201DD24 gTryAgainX data size=10
+0201DD34 gResultPlayerX data size=40
+0201DD74 gIWonPalettes data size=A
+0201DD7E gIWonTiles data size=C
+0201DD8A gILostTiles data size=E
+0201DD98 gCoinAnimTiles data size=E
+0201DDA6 gPlayerNumberTiles data size=8
+0201DDAE gPlayerSignLift data size=8
+0201DDB8 gLinkGameCode data size=4
+0201DDBC gActorTemplate data size=3C
+0201DDF8 gActorUpdateTable data size=4C
+0201DE44 gSpriteRotations data size=40
+0201DE84 gBumpedFloorTiles data size=90
+0201DFFC gTrashCanPictures data size=18
+0201E014 gTrashCanWobbles data size=18
+0201E02C gTrashCanItems data size=3C
+0201E068 gTrashCanGiveTable data size=1C
+0201E084 gTrashCanStateTable data size=14
+0201E098 gCoinSpeed data size=8
+0201E0A0 gCoinTakenFrames data size=6
+0201E0A8 gCoinPictures data size=78
+0201E120 gCoinStateTable data size=1C
+0201E13C gCoinAnimationTable data size=1C
+0201E158 gScorePointsTable data size=28
+0201E180 gEffectTemplate data size=24
+0201E1A4 gEffectHandlerTable data size=1C
+0201E1C0 gUnusedEggTiles data size=20
+0201E1E0 gEggStateTable data size=C
+0201E1EC gFlyGravity data size=C
+0201E1F8 gFlySpeed data size=18
+0201E210 gFlyJumpSpeed data size=18
+0201E228 gFlyPalettes data size=3
+0201E22C gFlyRestFrames data size=6
+0201E232 gFlyWingTiles data size=8
+0201E23A gFlyWingFrames data size=3
+0201E23D gFlyKickFrames data size=F
+0201E24C gFlyStateTable data size=34
+0201E280 gFlyAnimateTable data size=34
+0201E2B4 gSidestepperSpeed data size=20
+0201E2D4 gSidestepperPalettes data size=3
+0201E2D8 gSidestepperTurnTiles data size=8
+0201E2E0 gSidestepperTurnFlip data size=4
+0201E2E4 gSidestepperStandTiles data size=4
+0201E2E8 gSidestepperLaughTiles data size=4
+0201E2EC gSidestepperStandTiles2 data size=4
+0201E2F0 gSidestepperWalkTiles data size=C
+0201E2FC gSidestepperWalkFrames data size=3
+0201E2FF gSidestepperKickFrames data size=F
+0201E30E gSidestepperTurnTiles2 data size=8
+0201E316 gSidestepperTurnFlip2 data size=4
+0201E31C gSidestepperStateTable data size=34
+0201E350 gSidestepperAnimateTable data size=34
+0201E384 gPipeStartX data size=8
+0201E38C gPipeStartXWide data size=8
+0201E394 gSceneNoFreezie data size=18
+0201E3AC gSceneFrozenFloors data size=18
+0201E3C4 gUnusedEnemyKinds data size=10
+0201E3D4 gRedFireballTimes data size=A
+0201E3DE gGreenFireballTimes data size=A
+0201E3E8 gSceneRedFireballs data size=18
+0201E400 gSceneGreenFireballs data size=18
+0201E418 gBattleSceneFireballs data size=C
+0201E424 gIcicleX data size=8
+0201E42C gIcicleY data size=10
+0201E43C gIciclePlaces data size=20
+0201E45C gKoopaSpeed data size=20
+0201E47C gKoopaPalettes data size=4
+0201E480 gKoopaWalkTiles data size=6
+0201E486 gKoopaWalkFrames data size=6
+0201E48C gKoopaStateTable data size=20
+0201E4AC gKoopaAnimateTable data size=20
+0201E4CC gSpinySpeed data size=20
+0201E4EC gSpinyPalettes data size=4
+0201E4F0 gSpinyWalkTiles data size=6
+0201E4F6 gSpinyWalkFrames data size=4
+0201E4FA gSpinyKickFrames data size=16
+0201E510 gSpinyTurnTiles data size=8
+0201E518 gSpinyStateTable data size=34
+0201E54C gSpinyAnimateTable data size=34
+0201E580 gFireballVanishFrames data size=C
+0201E58C gFireballStartX data size=10
+0201E59C gGreenFireballVx data size=8
+0201E5A4 gRedFireballVx data size=10
+0201E5B4 gRedFireballVy data size=8
+0201E5BC gFireballTiles data size=18
+0201E5D4 gFireballFlips data size=10
+0201E5E4 gFireballStateTable data size=18
+0201E5FC gFireballAnimateTable data size=18
+0201E614 gFishBoneStateTable data size=8
+0201E61C gFreezieSpeed data size=8
+0201E624 gFreezieBurstFrames data size=6
+0201E6E4 gFreeziePartLists data size=24
+0201E708 gFreezieStateTable data size=28
+0201E730 gFreezieAnimateTable data size=28
+0201E758 gShellTiles data size=8
+0201E760 gShellFlips data size=4
+0201E764 gShellBumpSpeed data size=8
+0201E76C gShellFrameTimes data size=6
+0201E774 gShellStateTable data size=18
+0201E78C gBowserVx data size=8
+0201E794 gBowserStepTimes data size=8
+0201EA34 gBowserFrames data size=2C
+0201EA60 gBowserStateTable data size=18
+0201EA78 gBowserAnimTable data size=18
+0201F0F8 gFlameFrames data size=74
+0201F16C gFlameBoxes data size=74
+0201F1E0 gFlameStateTable data size=8
+0201F1E8 gStarSparkleTimes data size=5
+0201F1EE gStarSparkleTiles data size=A
+0201F1F8 gStarSparkleRates data size=C
+0201F264 gUpperPipeImages data size=10
+0201F2D4 gLowerPipeImages data size=10
+0201F2E4 gPipeStateTable data size=C
+0201F2F0 gPlayerInit data size=64
+0201F354 gPoseSprites data size=78
+0201F3CC gPoseSpritesSmall data size=78
+0201F444 gCapX data size=10
+0201F454 gBattleCapX data size=10
+0201F464 gLiftPoses data size=6
+0201F46A gSpinPoses data size=6
+0201F470 gLostPoses data size=6
+0201F476 gWalkPoses data size=3
+0201F479 gCarriedPoses data size=3
+0201F47C gCarryPoses data size=3
+0201F480 gStepSongs data size=10
+0201F590 gPlayerFlashPalettes data size=40
+0201F630 gPlayerPalettes data size=40
+0201F684 gStarSparkleColors data size=10
+0201F694 gBurntPalette data size=20
+0201F6B4 gFrozenPalette data size=20
+0201F6D4 gMeterTilemaps data size=10
+0201F6E4 gFigureMaskTable data size=4
+0201F6E8 gPlayerStartX data size=10
+0201F6F8 gPlayerStartCameraX data size=8
+0201F700 gCoinTurnTiles data size=50
+0201F750 gPlatformTiles data size=6
+0201F756 gSafeBlinkMasks data size=10
+0201F766 gKickPoints data size=A
+0201F770 gKickSongs data size=A
+0201F77A gSignNumberX data size=8
+0201F784 gCloseSprites data size=3C
+0201F7C0 gPlayerStartFacesRight data size=4
+0201F7C4 gGrowPoses data size=6
+0201F7CC gPlayerStateHandlers data size=68
+0201F834 gClearTiles data size=E
+0201F842 gClearX data size=E
+0201F850 gPointsTiles data size=14
+0201F864 gPointsFrames data size=A
+0201F870 gPointsHandlers data size=8
+0201F878 gPowCells data size=C
+0201F884 gPowHandlers data size=10
+0201F894 gCloseMessageNumbers data size=8
+0201F89C gCloseMessageY data size=8
+0201F8A4 gDustTiles data size=A
+0201F8B0 gBurstVelocity data size=80
+0201F930 gBurstFlashTiles data size=6
+0201F938 gBurstHandlers data size=8
+0201F9E0 gSplashSprites data size=28
+0201FA08 gSplashFrames data size=A
+0201FA14 gSplashHandlers data size=8
+0201FA1C gIcicleGrowFrames data size=6
+0201FADC gIcicleSprites data size=24
+0201FB00 gIcicleHandlers data size=18
+0201FBA8 gPowDustSprites data size=C
+0201FBB4 gPowDustHandlers data size=8
+0201FBBC gBattleBgPalette data size=200 as=palette
+0201FDBC gBattleObjPalette data size=200 as=palette
+0201FFBC gResultObjPalettes data size=200 as=palette
+020201BC gPoseWalk1 data size=18
+020201D4 gPoseWalk2 data size=18
+020201EC gPoseStand data size=18
+02020204 gPoseCarry1 data size=18
+0202021C gPoseCarry2 data size=18
+02020234 gPoseCarryStand data size=18
+0202024C gPoseLift data size=18
+02020264 gPoseCarryCrouch data size=10
+02020274 gPoseThrow data size=18
+0202028C gPoseCrouch data size=10
+0202029C gPoseDrop data size=18
+020202B4 gPoseSkid data size=18
+020202CC gPoseJump data size=18
+020202E4 gPoseUnused15 data size=18
+020202FC gPoseHit data size=18
+02020314 gPoseGrowSmall data size=18
+0202032C gPoseGrowBig data size=18
+02020344 gPoseSquashed data size=18
+0202035C gPoseSpin1 data size=28
+02020384 gPoseSpin2 data size=30
+020203B4 gPoseSpin3 data size=20
+020203D4 gPoseSpin4 data size=28
+020203FC gPoseWin data size=28
+02020424 gPoseCarried1 data size=18
+0202043C gPoseCarried2 data size=18
+02020454 gPoseCarried3 data size=30
+02020484 gPoseFront data size=28
+020204AC gSmallPoseWalk1 data size=18
+020204C4 gSmallPoseWalk2 data size=18
+020204DC gSmallPoseStand data size=18
+020204F4 gSmallPoseCarry1 data size=18
+0202050C gSmallPoseCarry2 data size=18
+02020524 gSmallPoseCarryStand data size=18
+0202053C gSmallPoseAngel data size=18
+02020554 gSmallPoseLift data size=18
+0202056C gSmallPoseCarryCrouch data size=10
+0202057C gSmallPoseThrow data size=18
+02020594 gSmallPoseCrouch data size=10
+020205A4 gSmallPoseDrop data size=18
+020205BC gSmallPoseSkid data size=18
+020205D4 gSmallPoseJump data size=18
+020205EC gSmallPoseUnused15 data size=18
+02020604 gSmallPoseHit data size=18
+0202061C gSmallPoseGrowSmall data size=18
+02020634 gSmallPoseSquashed data size=18
+0202064C gSmallPoseSpin1 data size=28
+02020674 gSmallPoseSpin2 data size=30
+020206A4 gSmallPoseSpin3 data size=18
+020206BC gSmallPoseSpin4 data size=28
+020206E4 gSmallPoseWin data size=18
+020206FC gSmallPoseCarried1 data size=18
+02020714 gSmallPoseCarried2 data size=18
+0202072C gSmallPoseCarried3 data size=18
+02020744 gSmallPoseUnused28 data size=28
+0202076C gSmallPoseFront data size=18
+02020784 gCellTiles data size=18E
+02020F5C gBattleLayouts data size=30
+0202120C gBattleSceneRecords data size=30
+0202123C gMPlayJumpTableTemplate data size=90
+020212CC gScaleTable data size=B4
+02021380 gFreqTable data size=30
+020213B0 gPcmSamplesPerVBlankTable data size=18
+020213C8 gCgbScaleTable data size=84
+0202144C gCgbFreqTable data size=18
+02021464 gNoiseTable data size=3C
+020214A0 gCgb3Vol data size=10
+020214B0 gClockTable data size=34
+020214E4 gXcmdTable data size=30
+02021514 gToneList data size=624
+02021B38 gWaveRamPatterns data size=60
+02021B98 gMPlayTable data size=180
+02021D18 gSongTable data size=238
+02021F50 gMbcSongNone data size=4 as=x8[4]
+02021F54 gMbcSample00Voice92 data size=708 as=sample
+02022660 gMbcSample06Voice113 data size=7C4 as=sample
+02022E28 gMbcSample08Voice124 data size=6FC as=sample
+02023528 gMbcSample09Voice128 data size=2F8 as=sample
+02023820 gMbcSong000 data size=1C as=song.m4a
+0202383C gMbcSong001 data size=74 as=song.m4a
+020238B0 gMbcSong002 data size=4C as=song.m4a
+020238FC gMbcSong003 data size=F0 as=song.m4a
+020239EC gMbcSong004 data size=1C as=song.m4a
+02023A08 gMbcSong005 data size=1C as=song.m4a
+02023A24 gMbcSong006 data size=1C as=song.m4a
+02023A40 gMbcSong007 data size=1C as=song.m4a
+02023A5C gMbcSong008 data size=EC as=song.m4a
+02023B48 gMbcSong009 data size=2C as=song.m4a
+02023B74 gMbcSong010 data size=B0 as=song.m4a
+02023C24 gMbcSong011 data size=40 as=song.m4a
+02023C64 gMbcSong012 data size=20 as=song.m4a
+02023C84 gMbcSong013 data size=1C as=song.m4a
+02023CA0 gMbcSong014 data size=1C as=song.m4a
+02023CBC gMbcSong015 data size=1C as=song.m4a
+02023CD8 gMbcSong016 data size=34 as=song.m4a
+02023D0C gMbcSong017 data size=3C as=song.m4a
+02023D48 gMbcSong018 data size=64 as=song.m4a
+02023DAC gMbcSong019 data size=40 as=song.m4a
+02023DEC gMbcSong020 data size=2C as=song.m4a
+02023E18 gMbcSong021 data size=1C as=song.m4a
+02023E34 gMbcSong022 data size=3C as=song.m4a
+02023E70 gMbcSong023 data size=6C as=song.m4a
+02023EDC gMbcSong024 data size=50 as=song.m4a
+02023F2C gMbcSong025 data size=40 as=song.m4a
+02023F6C gMbcSong026 data size=5C as=song.m4a
+02023FC8 gMbcSong027 data size=20 as=song.m4a
+02023FE8 gMbcSong028 data size=48 as=song.m4a
+02024030 gMbcSong029 data size=54 as=song.m4a
+02024084 gMbcSong030 data size=70 as=song.m4a
+020240F4 gMbcSong031 data size=38 as=song.m4a
+0202412C gMbcSong032 data size=114 as=song.m4a
+02024240 gMbcSong033 data size=EC as=song.m4a
+0202432C gMbcSong034 data size=13C as=song.m4a
+02024468 gMbcSong035 data size=68 as=song.m4a
+020244D0 gMbcSong036 data size=A4 as=song.m4a
+02024574 gMbcSong037 data size=DC as=song.m4a
+02024650 gMbcSong038 data size=D4 as=song.m4a
+02024724 gMbcSong039 data size=A8 as=song.m4a
+020247CC gMbcSong040 data size=1C as=song.m4a
+020247E8 gMbcSong041 data size=290 as=song.m4a
+02024A78 gMbcSong042 data size=15C as=song.m4a
+02024BD4 gMbcSong043 data size=80 as=song.m4a
+02024C54 gMbcSong044 data size=28 as=song.m4a
+02024C7C gMbcSong045 data size=1C as=song.m4a
+02024C98 gMbcSong046 data size=3C as=song.m4a
+02024CD4 gMbcSong047 data size=24 as=song.m4a
+02024CF8 gMbcSong048 data size=28 as=song.m4a
+02024D20 gMbcSong049 data size=60 as=song.m4a
+02024D80 gMbcSong050 data size=78 as=song.m4a
+02024DF8 gMbcSong051 data size=38 as=song.m4a
+02024E30 gMbcSong052 data size=30 as=song.m4a
+02024E60 gMbcSong053 data size=20 as=song.m4a
+02024E80 gMbcSong054 data size=50 as=song.m4a
+02024ED0 gMbcSong055 data size=B8 as=song.m4a
+02024F88 gMbcSong056 data size=2C as=song.m4a
+02024FB4 gMbcSong057 data size=80 as=song.m4a
+02025034 gMbcSong058 data size=F4 as=song.m4a
+02025128 gMbcSong059 data size=2C as=song.m4a
+02025154 gMbcSong060 data size=5C as=song.m4a
+020251B0 gMbcSong061 data size=D0 as=song.m4a
+02025280 gMbcSong062 data size=1C as=song.m4a
+0202529C gMbcSong063 data size=1C as=song.m4a
+020252B8 gMbcSong064 data size=1C as=song.m4a
+020252D4 gMbcSong065 data size=1C as=song.m4a
+020252F0 gMbcSong066 data size=2C as=song.m4a
+0202531C gMbcSong067 data size=24 as=song.m4a
+02025340 gMbcSong068 data size=84 as=song.m4a
+020253C4 gMbcSong069 data size=1C as=song.m4a
+020253E0 gMbcSong070 data size=24 as=song.m4a
+03000AF0 gSoundMainRam ram
+03000EF0 gMbLinkWordOut ram
+03000F00 gIrqHandlerTable ram
+03000F40 gMb ram size=49A4
+030058E8 gMbLinkState ram
+030058EC gMbLinkResult ram
+030058F0 gMbFigureMask ram
+030058F4 gMbGameKind ram
+030058F8 gMbPartnerWords ram size=8
+03005900 gMbNoCartridge ram
+03005904 gMbPlayerCount ram
+03005910 gMbLink ram size=D8
+030059F0 gSoundInfo ram
+030069A0 gMPlayJumpTable ram size=90
+03006A30 gCgbChannels ram size=100
+03006B30 gMPlayEffect13 ram size=40
+03006B70 gMPlayEffect5 ram size=40
+03006BB0 gMPlayMusic ram size=40
+03006BF0 gMPlayEffect9 ram size=40
+03006C30 gMPlayEffect6 ram size=40
+03006C70 gMPlayEffect0 ram size=40
+03006CB0 gMPlayEffect14 ram size=40
+03006CF0 gMPlayJingle ram size=40
+03006D30 gMPlayEffect7 ram size=40
+03006D70 gMPlayEffect1 ram size=40
+03006DB0 gMPlayEffect2 ram size=40
+03006DF0 gMPlayEffect10 ram size=40
+03006E30 gMPlayEffect15 ram size=40
+03006E70 gMPlayEffect12 ram size=40
+03006EB0 gMPlayEffect4 ram size=40
+03006EF0 gMPlayMemAccArea ram
+03006F00 gMPlayEffect8 ram size=40
+03006F40 gMPlayEffect3 ram size=40
+03006F80 gMPlayEffect11 ram size=40

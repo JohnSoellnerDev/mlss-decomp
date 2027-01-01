@@ -8,6 +8,7 @@
 #include "mario_bros/main.h"
 #include "mario_bros/score_panel.h"
 #include "mario_bros/screen_util.h"
+#include "mario_bros/scroll.h"
 #include "mario_bros/song.h"
 #include "mario_bros/title.h"
 

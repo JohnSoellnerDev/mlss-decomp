@@ -14,10 +14,10 @@ from scripts import LANGUAGES  # noqa: E402
 from symbols import binutil, data_label, load_programs  # noqa: E402
 
 # asm/ and data/ are written from these and baserom.gba; asm/.stamp and data/.stamp hold their hash
-ASM_INPUTS = ["config/symbols.txt", "config/units.txt", "config/mario_bros/symbols.txt",
-              "config/mario_bros/units.txt", "config/pool_numbers.txt", "config/rom.sha1", "tools/disasm.py", "tools/symbols.py"]
-DATA_INPUTS = ["config/symbols.txt", "config/units.txt", "config/mario_bros/symbols.txt",
-               "config/mario_bros/units.txt", "config/rom.sha1", "tools/datatypes.py", "tools/extract.py",
+CONFIG = [f"config/{folder}{name}.txt" for folder in ("", "mario_bros/", "mario_bros_boot/", "mario_bros_battle/")
+          for name in ("symbols", "units")] + ["config/rom.sha1"]
+ASM_INPUTS = [*CONFIG, "config/pool_numbers.txt", "tools/disasm.py", "tools/symbols.py"]
+DATA_INPUTS = [*CONFIG, "tools/datatypes.py", "tools/extract.py",
                "tools/initializers.py", "tools/scripts.py", "tools/stabs.py", "tools/symbols.py", "tools/texts.py"]
 
 
@@ -102,12 +102,15 @@ def generate_data():
     generate("data", "the game's data", DATA_INPUTS, ["tools/extract.py"])
 
 
-def unit_source(name):
+def unit_source(name, program=None):
     """Source of a unit relative to the root: src/UNIT.cpp, src/UNIT.c or src/UNIT.s (code that was
-    hand-written assembly in the original, assembled like the expected objects), or what tools/extract.py wrote to data/."""
+    hand-written assembly in the original, assembled like the expected objects), or what tools/extract.py wrote to data/.
+    A program that shares sources with another one has the file in that one's folder, if not in its own."""
     path = name if name.startswith("data/") else f"src/{name}"
     kinds = DATA_KINDS if name.startswith("data/") else (".cpp", ".c", ".s")
     found = [path + k for k in kinds if os.path.exists(os.path.join(ROOT, path + k))]
+    if not found and program and program.shared and name.startswith(program.name + "/"):
+        return unit_source(program.shared + name[len(program.name):])
     if len(found) != 1:
         sys.exit(f"{name}: {' and '.join(found)}: a unit has one source file" if found else
                  f"config/units.txt: {path}{kinds[0]} does not exist")
@@ -119,8 +122,9 @@ def data_tool(source):
     return {".txt": "texts", ".script": "scripts"}.get(os.path.splitext(source)[1])
 
 
-def expected_source(name, funcs, data=()):
+def expected_source(program, name):
     """Assembly source of a unit's original code: every function from asm/UNIT/FUNC.s, and its data (Program.data_of)."""
+    funcs, data = [s for unit in program.units if unit[2] == name for s in program.funcs(unit)], program.data_of(name)
     lines = ['\t.include "asm/macros.inc"', "\t.syntax unified", "\t.text"]
     for s in funcs:
         if s.kind == "arm":
@@ -131,7 +135,7 @@ def expected_source(name, funcs, data=()):
     lines.append("\t.align 2, 0")
     for start, end, _, section in data:
         lines += [f"\t.section {section}", f"\t.balign {min(start & -start, 4)}", f"{data_label((start, end, name, section))}:",
-                  f'\t.incbin "baserom.gba", 0x{start - 0x08000000:X}, 0x{end - start:X}']
+                  f'\t.incbin "baserom.gba", 0x{start - program.base:X}, 0x{end - start:X}']
     return "\n".join(lines) + "\n"
 
 
@@ -150,14 +154,13 @@ class Project:
                 return u
         sys.exit(f"unknown unit {name} (see config/units.txt)")
 
-    def unit_of(self, addr):
-        return next((u for u in self.units if u[0] <= addr < u[1]), None)
-
-    def func(self, name):
-        s = next((s for p in self.programs for s in p.syms.values() if s.name == name and s.is_func), None)
-        if s is None:
+    def units_of_func(self, name):
+        """The units with a function of this name: one in every program it is built into."""
+        found = [next(u for u in p.units if u[0] <= s.addr < u[1])
+                 for p in self.programs for s in p.syms.values() if s.name == name and s.is_func]
+        if not found:
             sys.exit(f"{name} is not a function in config/")
-        return s
+        return found
 
     def funcs(self, unit):
         return self.program_of(unit).funcs(unit)
@@ -167,23 +170,24 @@ class Project:
         src = os.path.join(tmp, unit[2].replace("/", "_") + ".expected.s")
         obj = src[:-2] + ".o"
         with open(src, "w") as f:
-            f.write(expected_source(unit[2], self.funcs(unit), self.program_of(unit).data_of(unit[2])))
+            f.write(expected_source(self.program_of(unit), unit[2]))
         run([binutil("as"), "-mcpu=arm7tdmi", "-I", ".", "-o", obj, src])
         return obj
 
     def build_src(self, unit, tmp):
         """The unit's source compiled or assembled into tmp."""
-        src = unit_source(unit[2])
+        program = self.program_of(unit)
+        src = unit_source(unit[2], program)
         obj = os.path.join(tmp, unit[2].replace("/", "_") + ".o")
         tool = data_tool(src)
         if tool:
-            section = self.program_of(unit).data_of(unit[2])[0][3]
+            section = program.data_of(unit[2])[0][3]
             run([sys.executable, f"tools/{tool}.py", *src.split(".")[1:-1], section, src, obj[:-2] + ".s"])
             src = obj[:-2] + ".s"
         if src.endswith(".s"):
-            run([binutil("as"), "-mcpu=arm7tdmi", "-I", ".", "-o", obj, src])
+            run([binutil("as"), "-mcpu=arm7tdmi", "-I", ".", *(["--defsym", program.define + "=1"] if program.define else []), "-o", obj, src])
         else:
-            run([sys.executable, os.path.join(ROOT, "tools/agbcc.py"), "-o", obj, src])
+            run([sys.executable, os.path.join(ROOT, "tools/agbcc.py"), *(["-D" + program.define] if program.define else []), "-o", obj, src])
         return obj
 
 

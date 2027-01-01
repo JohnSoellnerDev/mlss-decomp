@@ -15,6 +15,7 @@
 #include "mario_bros/pause.h"
 #include "mario_bros/scene.h"
 #include "mario_bros/score_panel.h"
+#include "mario_bros/scroll.h"
 #include "mario_bros/song.h"
 #include "struct/reset_info.h"
 #include "struct/sio_multi_cnt.h"
