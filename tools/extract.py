@@ -779,7 +779,7 @@ class Extractor:
         if name not in self.macros:
             self.macros.add(name)
             used = constants.names(filter(None, meanings))
-            yield "".join(f"\t.set {constant}, {number}\n" for constant, number in sorted(used.items(), key=lambda c: c[1]))
+            yield "".join(f"\t.set {constant}, {number}\n" for constant, number in sorted(used.items(), key=lambda c: (c[1], c[0])))
             yield f"\n\t.macro {name} {', '.join(f'{field}=0' for field, _, _, _ in fields)}\n"
             yield f"\t.4byte {' | '.join(f'({chr(92)}{field})' + f' << {at}' * bool(at) for field, _, at, _ in fields)}\n\t.endm\n\n"
         yield self.label(block.start)

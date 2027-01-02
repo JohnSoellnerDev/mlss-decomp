@@ -309,8 +309,6 @@ What came to light when the formats were taken apart:
   what lies behind them: the version of the EEPROM library, `EEPROM_V124`. 16 sound effects do that, `gSfx135ThunderSpark` and
   `gSfx214HammerFlattens` among them. `to-wav` does it as well.
 - **Nobody uses the LFOs.** The driver can let pitch and volume swing, with six commands for it. None of the 406 songs has one.
-- **Left is right.** What `Voice.volLeft` in `src/sound/sound_driver.c` holds comes out of the right speaker, and `volRight` out of the
-  left one. The game is right, only these two names of ours are the wrong way around. `tools/songs.py` goes by what one hears.
 - **The packer is known to the byte.** All 1,353 compressed files (1,297 with tiles, 55 screens and a palette) come out of
   `tools/pack.py` as they are in the ROM. 1,338 have the game's own format, the others those of the BIOS.
 - **No animation is a mirrored one.** The format of the animation sets can say "like number 3, but turned around". None of the 1,386
