@@ -106,6 +106,11 @@ sample plays only once. An own chunk, `mlss`, keeps the exact pitch and the byte
 without it that one could hear. The samples of *Mario Bros.* have signed numbers in the ROM and unsigned ones in the file like the
 others: the build turns them around.
 
+A name says which program (`Prog003`) or which key of a drum kit (`DrumKey36`) plays the sample, and then what it is, if its sound
+and its use prove that (`Bass`, `Kick`), or else the song or the sound effect it is heard in. `gToneBank` is the game's own bank and
+does not follow General MIDI: programs 0 and 7 are drum kits, the bass is in 3, 26 and 39, and the voices fill most programs from
+106 on. In *Mario Bros.*, `Voice` and a number stand for the row of `gToneList`. `Unused` samples are played by nothing.
+
 ### Songs
 
 ```sh
