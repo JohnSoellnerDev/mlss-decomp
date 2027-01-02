@@ -5,8 +5,6 @@
 
 struct Actor;
 
-#define SE_THUNDER_HOLE 0x15D
-
 /* From the front: thunder and bats */
 enum CacklettaAction
 {
@@ -38,7 +36,7 @@ enum CacklettaSprite
 
 enum CacklettaEffect
 {
-    EFFECT_HOLES_THROWN = 0x11B8,  /* the screen changes its colour, the map shakes */
+    EFFECT_HOLES_THROWN = 0x11B8,  /* the screen changes its color, the map shakes */
     EFFECT_THUNDER_POINT = 0x11E6, /* it gets dark */
     EFFECT_THUNDER_FLASH = 0x11F0,
     EFFECT_THUNDER_STRIKES = 0x1202, /* sparks on the ground */

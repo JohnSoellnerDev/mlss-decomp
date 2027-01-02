@@ -7,9 +7,6 @@ class CartObj;
 class TileRing;
 struct Vec2;
 
-#define SOUND_CART_LANDING 0x38
-#define SOUND_CART_JUMP    0x69
-
 /* CartObj.state of a dropper */
 enum DropperState
 {

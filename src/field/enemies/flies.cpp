@@ -120,7 +120,7 @@ static void super_fly_chase(Room *room, Enemy *enemy)
     }
 }
 
-/* Behaviour 10: a Fighter Fly. It hops around and never looks for a bro. */
+/* Behavior 10: a Fighter Fly. It hops around and never looks for a bro. */
 void fighter_fly_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
@@ -139,7 +139,7 @@ static void fighter_fly_enter_wander(Room *room, Enemy *enemy)
     enemy->ai.state(room, enemy);
 }
 
-/* Starts a hop, more often towards the bro (enemy_pick_dir_to_bro). */
+/* Starts a hop, more often toward the bro (enemy_pick_dir_to_bro). */
 static void fly_start_hop(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy->state = OBJ_STATE_TURN_PLAY;
@@ -154,7 +154,7 @@ static void fly_start_hop(Room *room, Enemy *enemy, EnemySteps *steps)
     steps->now = fly_hop;
 }
 
-/* Behaviour 11: a Super Fly. */
+/* Behavior 11: a Super Fly. */
 void super_fly_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;

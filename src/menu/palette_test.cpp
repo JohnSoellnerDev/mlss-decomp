@@ -38,10 +38,10 @@ PaletteTest::PaletteTest(u8 prio, const char *tag) : Task(prio, tag)
     unused24 = 0;
     unused22 = 0;
 
-    PaletteTestView *child = new (0, "TPAD", 0) PaletteTestView(8, "TPATD");
+    PaletteTestView *child = new (HEAP_IWRAM, "TPAD", false) PaletteTestView(8, "TPATD");
     child->drawn = 0;
     toggle = child;
-    fader = new (0, "FADE", 0) PaletteFader(8, "FADE", 16);
+    fader = new (HEAP_IWRAM, "FADE", false) PaletteFader(8, "FADE", 16);
     toggle->parent = this;
 
     sprites_init(0, 0, 0, 0);
@@ -72,19 +72,19 @@ PaletteTest::~PaletteTest()
 void PaletteTest::run()
 {
     /* up and down move the cursor; it stops at both ends */
-    if (gSys.keys[0].pressed & DPAD_UP)
+    if (gSys.keys[KEY_SLOT_PAD].pressed & DPAD_UP)
     {
         if (cursor != 7)
             cursor++;
     }
-    else if (gSys.keys[0].pressed & DPAD_DOWN)
+    else if (gSys.keys[KEY_SLOT_PAD].pressed & DPAD_DOWN)
     {
         if (cursor != 0)
             cursor--;
     }
 
     /* the A button starts the animation of the palette under the cursor, or stops it */
-    if (gSys.keys[0].pressed & A_BUTTON)
+    if (gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON)
     {
         if (loaded == 0)
         {
@@ -100,14 +100,14 @@ void PaletteTest::run()
         loaded ^= 1;
     }
 
-    if (gSys.keys[0].pressed & R_BUTTON)
+    if (gSys.keys[KEY_SLOT_PAD].pressed & R_BUTTON)
     {
         fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, BG_PALETTES_BUT_TEXT, ALL_PALETTES, NULL, NULL);
     }
 
-    if (gSys.keys[0].pressed & B_BUTTON)
+    if (gSys.keys[KEY_SLOT_PAD].pressed & B_BUTTON)
         toggle->toggle();
-    if (gSys.keys[0].pressed & START_BUTTON)
+    if (gSys.keys[KEY_SLOT_PAD].pressed & START_BUTTON)
         delete this;
 }
 

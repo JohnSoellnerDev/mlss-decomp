@@ -62,10 +62,6 @@ enum BarrelStep
     BARREL_THROWN_IN  /* to the first cell of its line, from where it rolls on */
 };
 
-#define SE_BARREL_ROW_CLEARED    0x7A
-#define SE_BARREL_COLUMN_CLEARED 0x7B
-#define SE_BARREL_THROW          0xA7
-
 #define BARREL_BRO_NO_SLIDE 1 /* may not slide its line */
 #define BARREL_BRO_NO_MOVE  2 /* may not go to another line */
 
@@ -85,7 +81,7 @@ public:
     void wind_up();
 };
 
-/* BarrelMarks.base.anim: whether A is held */
+/* BarrelMarks.anim: whether A is held */
 #define MARKS_IDLE    0
 #define MARKS_PRESSED 5
 
@@ -114,7 +110,7 @@ public:
     MiniObj *bink;         /* throws in the barrels; the texts show above him */
     MiniObj *cheeringBink; /* comes in after three or four lines at once */
     MiniObj *pieces[BARREL_BOARD_SIZE][BARREL_BOARD_SIZE];
-    u8 filler98[0x10];
+    u8 filler98[0x10]; /* unknown */
 
     /* Frames until the next step of each moving row and column. While the board is dealt the first three
        of the columns are the time, the row and the column of the next piece. */

@@ -19,12 +19,11 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/items.h"
 #include "struct/map_units.h"
-#include "struct/menu_sound.h"
 #include "struct/part_template.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/world.h"
@@ -37,6 +36,12 @@ enum MashWork
     MASH_PRESSES,
     MASH_BUTTON, /* the next one to press, A and B in turn */
     MASH_LANDED = 3
+};
+
+/* Luigi, after a bad throw */
+enum MissWork
+{
+    MISS_HOPS_ON /* another hop follows this one */
 };
 
 /* the enemies a bros attack hits one after the other */
@@ -108,7 +113,7 @@ static void swing_item_end(Actor *self);
 
 bool swing_bros_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -142,7 +147,7 @@ static void swing_bros_line_up(Actor *self)
 {
     gWorld->brosMove = BROS_SWING;
 
-    /* the advanced form: hinted or known, from what the bros have learnt */
+    /* the advanced form: hinted or known, from what the bros have learned */
     gWorld->advance = ((gParty->bros[PARTY_MARIO].hintJump >> 1) & 1) +
                       ((gParty->bros[PARTY_MARIO].advancedJump >> 1) & 1) * 2;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -258,7 +263,7 @@ static void swing_bros_grab(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 0, -40, BUTTON_HOLD);
 
-            if ((gSys.keys[1].pressed & A_BUTTON) != 0)
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) != 0)
             {
                 battle_word_show(WORD_OK, mario, 24, -24);
                 luigi->timing &= 0xFFF;
@@ -280,7 +285,8 @@ static void swing_bros_grab(Actor *self)
             }
             else if (luigi->progress <= pressEnd)
             {
-                if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+                if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                    (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
                 {
                     gWorld->pressDone |= A_BUTTON;
 
@@ -370,12 +376,12 @@ static void swing_bros_missed_aim(Actor *self)
     if ((target->pos.x - luigi->pos.x) / 16 < -720)
     {
         HERO_JUMP_TO(luigi, luigi->aim_x() - 30, luigi->aim_y(), 0, 40, 0x600);
-        luigi->work[0] = 1;
+        luigi->work[MISS_HOPS_ON] = 1;
     }
     else
     {
         HERO_JUMP_TO(luigi, target->aim_x(), target->aim_y(), target->aim_z(), 40, 0x600);
-        luigi->work[0] = 0;
+        luigi->work[MISS_HOPS_ON] = 0;
     }
 
     self->state = swing_bros_missed_hop;
@@ -392,7 +398,7 @@ static void swing_bros_missed_hop(Actor *self)
     if (luigi->arrived)
     {
         /* more hops to come: a bounce, then another aim */
-        if (luigi->work[0] != 0)
+        if (luigi->work[MISS_HOPS_ON] != 0)
         {
             effect_spawn_at(EFFECT_BOUNCE, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
                             luigi->pos.z / ONE_PIXEL, luigi);
@@ -404,11 +410,12 @@ static void swing_bros_missed_hop(Actor *self)
         {
             play_sound(SE_HIT, -1);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
 
             u32 result = bro_attack_hit(luigi, target, 0, 0,
-                                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (0 << 8) |
-                                            HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
+                                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND |
+                                            HIT_GRADE(SWING_HIT_MISSED) | HIT_AS_JUMP | HIT_REACHES |
+                                            HIT_POPUP_ON_BODY);
             luigi->pos.count++;
 
             /* on spikes Luigi goes back home */
@@ -568,7 +575,7 @@ static void swing_bros_spin_slow(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     /* A let go: the throw or the slip */
-    if (!(gSys.keys[1].held & A_BUTTON))
+    if (!(gSys.keys[KEY_SLOT_GAME].held & A_BUTTON))
     {
         bros_undim_background();
         hero_hide_button(mario);
@@ -643,7 +650,7 @@ static void swing_bros_spin_medium(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     /* A let go: the throw or the slip */
-    if (!(gSys.keys[1].held & A_BUTTON))
+    if (!(gSys.keys[KEY_SLOT_GAME].held & A_BUTTON))
     {
         bros_undim_background();
         hero_hide_button(mario);
@@ -722,7 +729,7 @@ static void swing_bros_spin_fast(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     /* A let go: the throw or the slip */
-    if (!(gSys.keys[1].held & A_BUTTON))
+    if (!(gSys.keys[KEY_SLOT_GAME].held & A_BUTTON))
     {
         bros_undim_background();
         hero_hide_button(mario);
@@ -843,7 +850,7 @@ static void swing_bros_slip_aim(Actor *self)
     s32 dy = (target->pos.y - luigi->pos.y) / 16;
     s32 dist = gSqrt(dx * dx + dy * dy);
 
-    /* far away: a jump 30 pixels towards the target */
+    /* far away: a jump 30 pixels toward the target */
     if (dist > 720)
     {
         if (IN_PLAY(luigi))
@@ -869,7 +876,7 @@ static void swing_bros_slip_aim(Actor *self)
     self->state = swing_bros_slip_hop;
 }
 
-/* Luigi hops through the air towards the target, and when he lands he aims again. */
+/* Luigi hops through the air toward the target, and when he lands he aims again. */
 static void swing_bros_slip_hop(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -930,11 +937,12 @@ static void swing_bros_slip_hit(Actor *self)
     play_sound(SE_BUMP, -1);
     actor_release(mario->child);
     luigi->statusArg = 0;
-    luigi->statusExtra = 0x100;
+    luigi->statusExtra = Q8(1.0);
 
-    s32 result = bro_attack_hit(luigi, target, 0, 0,
-                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (1 << 8) | HIT_AS_JUMP |
-                                    HIT_REACHES | HIT_POPUP_ON_BODY);
+    s32 result =
+        bro_attack_hit(luigi, target, 0, 0,
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_SLIP) |
+                           HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
     /* spikes send Luigi back home */
@@ -1022,7 +1030,7 @@ static void swing_bros_fly_slow(Actor *self)
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GREAT, luigi, 46, 0);
                 hero_hide_button(luigi);
@@ -1054,7 +1062,8 @@ static void swing_bros_fly_slow(Actor *self)
         }
         else if (luigi->progress <= end)
         {
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -1082,10 +1091,10 @@ static void swing_bros_fly_slow(Actor *self)
         target->part->staysUp = 1;
 
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (3 << 8) | HIT_AS_JUMP |
-                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_SLOW_GREAT) |
+                           HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1107,11 +1116,12 @@ static void swing_bros_fly_slow(Actor *self)
     actor_release(mario->child);
     HERO_PLAY(luigi, LUIGI_SWING_KICK_OFF, SPRITE_LUIGI_SWING, ANIM_HOLD_LAST);
     luigi->statusArg = 0;
-    luigi->statusExtra = 0x100;
+    luigi->statusExtra = Q8(1.0);
 
-    s32 result = bro_attack_hit(luigi, target, 0, 0,
-                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (2 << 8) | HIT_AS_JUMP |
-                                    HIT_REACHES | HIT_POPUP_ON_BODY);
+    s32 result =
+        bro_attack_hit(luigi, target, 0, 0,
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_SLOW_WEAK) |
+                           HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
@@ -1196,7 +1206,7 @@ static void swing_bros_fly_medium(Actor *self)
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GREAT, luigi, 46, 0);
                 hero_hide_button(luigi);
@@ -1228,7 +1238,8 @@ static void swing_bros_fly_medium(Actor *self)
         }
         else if (luigi->progress <= end)
         {
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -1256,10 +1267,11 @@ static void swing_bros_fly_medium(Actor *self)
         target->part->staysUp = 1;
 
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (5 << 8) | HIT_AS_JUMP |
-                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND |
+                           HIT_GRADE(SWING_HIT_MEDIUM_GREAT) | HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES |
+                           HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1281,11 +1293,12 @@ static void swing_bros_fly_medium(Actor *self)
     actor_release(mario->child);
     HERO_PLAY(luigi, LUIGI_SWING_KICK_OFF, SPRITE_LUIGI_SWING, ANIM_HOLD_LAST);
     luigi->statusArg = 0;
-    luigi->statusExtra = 0x100;
+    luigi->statusExtra = Q8(1.0);
 
-    s32 result = bro_attack_hit(luigi, target, 0, 0,
-                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (4 << 8) | HIT_AS_JUMP |
-                                    HIT_REACHES | HIT_POPUP_ON_BODY);
+    s32 result =
+        bro_attack_hit(luigi, target, 0, 0,
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND |
+                           HIT_GRADE(SWING_HIT_MEDIUM_WEAK) | HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
@@ -1360,7 +1373,7 @@ static void swing_bros_fly_fast(Actor *self)
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GREAT, luigi, 46, 0);
                 hero_hide_button(luigi);
@@ -1392,7 +1405,8 @@ static void swing_bros_fly_fast(Actor *self)
         }
         else if (luigi->progress <= end)
         {
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -1420,10 +1434,10 @@ static void swing_bros_fly_fast(Actor *self)
         target->part->staysUp = 1;
 
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (7 << 8) | HIT_AS_JUMP |
-                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_FAST_GREAT) |
+                           HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1445,11 +1459,12 @@ static void swing_bros_fly_fast(Actor *self)
     actor_release(mario->child);
     HERO_PLAY(luigi, LUIGI_SWING_KICK_OFF, SPRITE_LUIGI_SWING, ANIM_HOLD_LAST);
     luigi->statusArg = 0;
-    luigi->statusExtra = 0x100;
+    luigi->statusExtra = Q8(1.0);
 
-    s32 result = bro_attack_hit(luigi, target, 0, 0,
-                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (6 << 8) | HIT_AS_JUMP |
-                                    HIT_REACHES | HIT_POPUP_ON_BODY);
+    s32 result =
+        bro_attack_hit(luigi, target, 0, 0,
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_FAST_WEAK) |
+                           HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
@@ -1581,7 +1596,7 @@ static void swing_adv_grab(Actor *self)
             {
                 hero_show_button(mario, PRESS_KEY_A_OR_BOTH, 8, -40, BUTTON_TAP);
 
-                if (gSys.keys[1].pressed & A_BUTTON)
+                if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
                 {
                     battle_word_show(WORD_ADVANCE, mario, 8, -40);
                     hero_hide_button(mario);
@@ -1612,8 +1627,8 @@ static void swing_adv_grab(Actor *self)
                 }
                 else if (luigi->progress <= pressEnd)
                 {
-                    if ((gSys.keys[1].pressed & PRESS_KEY_A_OR_BOTH) ||
-                        (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+                    if ((gSys.keys[KEY_SLOT_GAME].pressed & PRESS_KEY_A_OR_BOTH) ||
+                        (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
                     {
                         gWorld->pressDone |= PRESS_KEY_A_OR_BOTH;
 
@@ -1772,7 +1787,7 @@ static void swing_adv_drop(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (mario->work[MASH_LANDED] != 0 && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
+    if (mario->work[MASH_LANDED] != 0 && (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)) != 0)
     {
         battle_word_show(WORD_MISS, luigi, 22, 0);
         mario->work[MASH_LANDED] = 0;
@@ -1841,7 +1856,7 @@ static void swing_adv_squash(Actor *self)
             {
                 hero_show_button(luigi, A_BUTTON | B_BUTTON, 0, -16, BUTTON_MASH);
 
-                if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
+                if ((gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)) != 0)
                 {
                     luigi->timing &= 0xFFF;
                     luigi->timing |= TIMING_HIT << 12;
@@ -1859,7 +1874,8 @@ static void swing_adv_squash(Actor *self)
                     bros_undim_background();
                     hero_hide_button(luigi);
                 }
-                else if (luigi->progress <= pressEnd && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
+                else if (luigi->progress <= pressEnd &&
+                         (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)) != 0)
                 {
                     gWorld->pressDone |= A_BUTTON | B_BUTTON;
 
@@ -1886,7 +1902,8 @@ static void swing_adv_squash(Actor *self)
     }
 
     /* the mash alternates: the next press has to be the other button */
-    if (luigi->timing >> 12 == TIMING_HIT && (gSys.keys[1].pressed & mario->work[MASH_BUTTON]) != 0)
+    if (luigi->timing >> 12 == TIMING_HIT &&
+        (gSys.keys[KEY_SLOT_GAME].pressed & mario->work[MASH_BUTTON]) != 0)
     {
         mario->work[MASH_PRESSES]++;
         mario->work[MASH_BUTTON] ^= A_BUTTON | B_BUTTON;
@@ -1910,10 +1927,10 @@ static void swing_adv_weak_hit(Actor *self)
         /* The enemy is hit; both heroes jump off it, Luigi to the right and Mario mirroring him to the left */
         target->part->staysUp = 0;
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (8 << 8) | HIT_PIERCES |
-                           HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_ADV) |
+                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         /* the weak-hit effect while the target is still up */
@@ -2000,7 +2017,7 @@ static void swing_adv_shake_start(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    if ((gSys.keys[1].pressed & mario->work[MASH_BUTTON]) != 0)
+    if ((gSys.keys[KEY_SLOT_GAME].pressed & mario->work[MASH_BUTTON]) != 0)
     {
         mario->work[MASH_PRESSES]++;
         mario->work[MASH_BUTTON] ^= A_BUTTON | B_BUTTON;
@@ -2031,7 +2048,7 @@ static void swing_adv_shake(Actor *self)
 
     /* the two items of the target, with their weights */
     s32 weightTotal = drops->dropWeight1 + drops->dropWeight0;
-    if (weightTotal != 0 && (gSys.keys[1].pressed & mario->work[MASH_BUTTON]) != 0)
+    if (weightTotal != 0 && (gSys.keys[KEY_SLOT_GAME].pressed & mario->work[MASH_BUTTON]) != 0)
     {
         mario->work[MASH_PRESSES]++;
         mario->work[MASH_BUTTON] ^= A_BUTTON | B_BUTTON;
@@ -2106,10 +2123,10 @@ static void swing_adv_shake(Actor *self)
         /* The enemy is hit; both heroes jump off it, Luigi to the right and Mario mirroring him to the left */
         target->part->staysUp = 0;
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (8 << 8) | HIT_PIERCES |
-                           HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_ADV) |
+                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)

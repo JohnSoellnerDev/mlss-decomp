@@ -15,7 +15,7 @@ void text_run_command(TextPrinter *printer, u32 measuring);
 u32 text_measure_block(TextPrinter printer);
 void *text_set_string(TextPrinter *printer, u8 x, u8 y, void *text);
 s32 text_printer_setup(TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin, u8 charGap,
-                       s8 lineGap, u8 spaceWidth, u8 colour, u8 font);
+                       s8 lineGap, u8 spaceWidth, u8 color, u8 font);
 void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags);
 void text_set_control_handler(void (*fn)(TextPrinter *printer, u32 measuring));
 

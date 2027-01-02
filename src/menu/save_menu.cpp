@@ -7,21 +7,19 @@
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
-#include "gfx/tile_heap.h"
 #include "menu/file_select.h"
 #include "menu/menu_draw.h"
 #include "menu/menu_sprites.h"
 #include "menu/save_menu.h"
 #include "minigame/tile_ring.h"
-#include "script/menu_script.h"
 #include "sound/mixer.h"
-#include "struct/menu_sound.h"
 #include "struct/palette_fader.h"
 #include "struct/party.h"
 #include "struct/room.h"
 #include "struct/save_file.h"
 #include "struct/save_menu.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -39,7 +37,7 @@
 #include "text/get_font.h"
 #include "text/text_printer.h"
 
-/* SaveMenu.task.state */
+/* SaveMenu.state */
 enum SaveMenuState
 {
     SAVE_MENU_INIT,
@@ -85,8 +83,7 @@ enum SaveMenuRow
 /* SaveMenu.marioAlone: saves in area 0x113 are shown on a tilemap of their own */
 #define OLD_SAVE_IN_113 1
 
-#define NEW_SAVE_IN_113   2
-#define SE_NEW_SAVE_SHOWN 0xA2 /* the picture of the old one is covered, then the new one is there */
+#define NEW_SAVE_IN_113 2
 
 /* SaveMenu.redraw */
 #define SAVE_MENU_REDRAW_TEXT 1
@@ -113,7 +110,7 @@ SaveMenuDrawTask::SaveMenuDrawTask(u8 prio, const char *tag) : Task(prio, tag) {
 /* Opens the save menu. All keys work while it is open and repeat faster. */
 SaveMenu::SaveMenu(u32 prio, const char *tag, s32 b) : Task(prio, tag)
 {
-    keys = &gSys.keys[1];
+    keys = &gSys.keys[KEY_SLOT_GAME];
     savedKeyMask = gSys.keyMask;
     gSys.keyMask = KEYS_ALL;
 
@@ -128,9 +125,9 @@ SaveMenu::SaveMenu(u32 prio, const char *tag, s32 b) : Task(prio, tag)
     gSys.oamSwap = 1;
     gSys.cpuCopy = 1;
 
-    SaveMenuDrawTask *child = new (0, "TSDR", 1) SaveMenuDrawTask(8, "TSDR");
+    SaveMenuDrawTask *child = new (HEAP_IWRAM, "TSDR", true) SaveMenuDrawTask(8, "TSDR");
     drawTask = child;
-    void *menu = new (0, "FADE", 1) PaletteFader(8, "FADE", 8);
+    void *menu = new (HEAP_IWRAM, "FADE", true) PaletteFader(8, "FADE", 8);
     fader = menu;
     drawTask->parent = this;
 }
@@ -162,7 +159,7 @@ static void show_bros(SaveMenu *menu)
 {
     if (menu->marioAlone & NEW_SAVE_IN_113)
     {
-        REG_BUF_BG2CNT = (menu->maps[2] >> 11) << 8 | BGCNT_PRIORITY(2);
+        REG_BUF_BG2CNT = BGCNT_SCREENBASE(menu->maps[2] >> 11) | BGCNT_PRIORITY(2);
         menu->dispcnt = DISPLAY_SLOT_MAP;
         REG_BUF_DISPCNT = DISPLAY_SLOT_MAP;
     }
@@ -296,7 +293,7 @@ void SaveMenu::run()
         timer = 0;
 
         /* a map for the texts of the menu */
-        map = new (1, "MMSB", 1) u16[BG_MAP_SIZE / sizeof(u16)];
+        map = new (HEAP_EWRAM, "MMSB", true) u16[BG_MAP_SIZE / sizeof(u16)];
         rowY[0] = 46;
         rowY[1] = 59;
 
@@ -333,7 +330,7 @@ void SaveMenu::run()
         gSys.palMask = 0;
         packed = menu_gfx_get(MENU_GFX_SAVE_SPRITES, NULL);
         objTilesSize = read_packed_length(packed);
-        unpacked = heap_alloc_block(1, objTilesSize, "WORK");
+        unpacked = heap_alloc_block(HEAP_EWRAM, objTilesSize, "WORK");
         gRamDecompressRoutine(packed, unpacked);
 
         label_tiles_unpack(unpacked);
@@ -358,7 +355,7 @@ void SaveMenu::run()
 
     case SAVE_MENU_MAKE_TEXT:
         /* the text engine of the menu, and its tiles in VRAM */
-        script = new (0, "TSEV", 0) MenuScript(7, "TSEV");
+        script = new (HEAP_IWRAM, "TSEV", false) MenuScript(7, "TSEV");
         script->parent = this;
         gMemFill(0, BG_TILES(2, 0), BG_CHAR_SIZE);
         tileHeap = script->init_text(0, 15, VRAM + 2 * BG_CHAR_SIZE, 600 * TILE_SIZE_4BPP, map, 0,
@@ -373,7 +370,7 @@ void SaveMenu::run()
         vramEnd = 0;
         packed = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
         bgSize = read_packed_length(packed);
-        unpacked = heap_alloc_block(1, bgSize, "WORK");
+        unpacked = heap_alloc_block(HEAP_EWRAM, bgSize, "WORK");
         gRamDecompressRoutine(packed, unpacked);
         packed = menu_gfx_get(MENU_GFX_SAVE_BG_LANG + gSys.lang, NULL);
         unpack_to(packed, unpacked + MENU_LANG_TILES, 0);
@@ -445,7 +442,7 @@ void SaveMenu::run()
 
         /* text on BG0, the picture on BG3 */
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
-        REG_BUF_BG3CNT = ((maps[0] >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
+        REG_BUF_BG3CNT = BGCNT_SCREENBASE((maps[0] >> 11) & 0x1F) | BGCNT_PRIORITY(2);
         REG_BUF_WIN0H = WIN_RANGE(NAME_X, NAME_X);
         REG_BUF_WIN0V = WIN_RANGE(128, 144);
         REG_BUF_WININ = (WIN_BG_ALL & ~WIN_BG0) | WIN_OBJ;
@@ -454,12 +451,12 @@ void SaveMenu::run()
         /* an old save: its slot map is shown on BG2 */
         if (slotFlags != 0)
         {
-            REG_BUF_BG2CNT = ((maps[1] >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE((maps[1] >> 11) & 0x1F) | BGCNT_PRIORITY(2);
             dispcnt = DISPLAY_SLOT_MAP | DISPCNT_WIN0_ON;
         }
         else if (marioAlone != 0)
         {
-            REG_BUF_BG2CNT = ((maps[2] >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE((maps[2] >> 11) & 0x1F) | BGCNT_PRIORITY(2);
             dispcnt = DISPLAY_SLOT_MAP | DISPCNT_WIN0_ON;
         }
         else
@@ -653,7 +650,7 @@ void SaveMenu::run()
         break;
 
     case SAVE_MENU_FADE_OUT:
-        /* leaving to the title fades to white, other rows to the default colour */
+        /* leaving to the title fades to white, other rows to the default color */
         if ((this->row & SAVE_MENU_ROW) == SAVE_MENU_ROW_TITLE)
             fade_out(FADE_WHITE);
         else
@@ -1085,7 +1082,7 @@ void SaveMenu::make_sprites()
     eraser->unpackNow = 0;
     eraser->hold = 1;
 
-    /* the pen that writes the last letter; it leaves afterwards */
+    /* the pen that writes the last letter; it leaves afterward */
     writerDone = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(writerDone, SAVE_ANIM_WRITER_DONE, -1, NULL, 0);
     sprite_turn_on(writerDone);
@@ -1807,10 +1804,10 @@ void SaveMenu::fade_in()
     fading = 1;
 }
 
-/* Fades the menu to a colour. */
-void SaveMenu::fade_out(u16 colour)
+/* Fades the menu to a color. */
+void SaveMenu::fade_out(u16 color)
 {
-    fader->fade_start(PALETTE_FADE_OUT, colour, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
+    fader->fade_start(PALETTE_FADE_OUT, color, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
     fading = 1;
 }
 

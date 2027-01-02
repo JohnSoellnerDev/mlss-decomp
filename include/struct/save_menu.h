@@ -44,10 +44,9 @@ public:
     u8 songs[2];
     u8 unused65; /* these two are only set: 0 and 4 */
     u8 unused66;
-    u8 redraw;     /* SAVE_MENU_REDRAW_TEXT, ...: what SaveMenu::draw_text has to do */
+    u8 redraw;     /* SAVE_MENU_REDRAW_TEXT, ...: what SaveMenu::draw_texts has to do */
     u8 redrawPart; /* REDRAW_* */
     u8 fading;     /* set by SaveMenu::fade_in/out, cleared once the fade is done */
-    u8 filler6A[0x6C - 0x6A];
 
     TileHeap *tileHeap;
     SaveSlotInfo slot; /* the save in the slot */
@@ -78,7 +77,6 @@ public:
     u8 newNameStart; /* width of the new name's first part */
     u8 nameWritten;  /* the writer is at the end of the name */
     u8 nameStep;     /* enum SaveNameStep, 0: nothing to do */
-    u8 fillerB9;
 
     u16 nextBlock; /* EEPROM block to write next, or SAVE_BLOCK_FAILED */
     u16 textPos;   /* characters of the text while saving printed so far, 0: a new text */
@@ -86,11 +84,10 @@ public:
 
     /* VRAM offsets of the tilemaps: the frame, the empty slot, a slot with a save in area 0x113 */
     u16 maps[3];
-    u8 fillerC6[0xC8 - 0xC6];
-    u16 *map;                /* of the text, copied to VRAM */
-    TextPrinter printers[3]; /* the lines of the box with the question */
-    TextPrinter areaPrinter; /* the name of the slot's area */
-    u8 filler11C[0x120 - 0x11C];
+    u16 *map;                    /* of the text, copied to VRAM */
+    TextPrinter printers[3];     /* the lines of the box with the question */
+    TextPrinter areaPrinter;     /* the name of the slot's area */
+    u8 filler11C[0x120 - 0x11C]; /* unknown */
     u8 *boxTiles;
     u8 *areaTiles;
 
@@ -104,7 +101,7 @@ public:
     void step_name();
     u16 *draw_levels(u16 *oam);
     void fade_in();
-    void fade_out(u16 colour);
+    void fade_out(u16 color);
     bool is_fading();
 };
 

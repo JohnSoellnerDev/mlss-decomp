@@ -16,7 +16,9 @@ void sound_set_volume(u8 level, u8 period);
 u8 sound_is_playing(u32 song);
 void sound_stop_all(void);
 void sound_stop_song(u32 song);
-void play_sound(u32 id, s32 volume); /* volume -1: as set before */
+/* Plays a sound effect (enum SoundEffect). volume -1: the sound effects keep their volume (the full one, if
+ * it was 0). */
+void play_sound(u32 id, s32 volume);
 
 bool music_is_playing(u32 slot);
 u32 music_current_song(u32 slot);

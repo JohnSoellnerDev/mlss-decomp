@@ -101,7 +101,7 @@ void line_scroll_start(s32 first, s32 last)
 
     gLineScrollFirstBg = first;
     gLineScrollBgCount = last - first + 1;
-    gLineScrollBuf = heap_alloc_block(1, (gLineScrollBgCount * SCREEN_HEIGHT) * 4 * 2, "YWAV");
+    gLineScrollBuf = heap_alloc_block(HEAP_EWRAM, (gLineScrollBgCount * SCREEN_HEIGHT) * 4 * 2, "YWAV");
     gMemFill(0, gLineScrollBuf, (gLineScrollBgCount * SCREEN_HEIGHT) * 4 * 2);
     gLineScrollBank = 0;
     set_irq_callback(IRQ_SLOT_VBLANK, line_scroll_vblank);

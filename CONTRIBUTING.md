@@ -14,7 +14,8 @@ style the code follows.
    If you changed anything in `config/`, `tools/bin/ninja expected` has to be OK as well.
 3. **No tricks to force a match.** No inline assembly, no `register` variables, no `asm("")`, no macro or helper
    function that is only there for the compiler. `volatile` is for registers, DMA sources and what an interrupt
-   changes. If something matches only in an odd form, a type or a call nearby is wrong:
+   changes (the four locals in two functions of `src/field/enemies/blooper_sand_cheep.cpp` are the one exception that was in
+   the original). If something matches only in an odd form, a type or a call nearby is wrong:
    [docs/matching.md](docs/matching.md) says what to look for.
 
 ## Changing a function
@@ -62,23 +63,38 @@ And:
   (`splash_bros_low_drop`), types `CamelCase` (in the C++ files without `struct` or `enum` in front: `Actor *obj`),
   fields `camelCase`, globals `gCamelCase`, macros and enum constants `UPPER_CASE`. A field whose meaning nobody knows
   is `unkXX` with its offset; that is better than a wrong name.
+- **Language**: American English in names, comments and documents (`color`, `behavior`, `center`, `gray`, `canceled`).
 - **Constants** for ids, states, flags and sizes: an enum or `#define` in the header of the thing they belong
-  to, once.
+  to, once. Some that are needed everywhere:
+  - `HEAP_IWRAM` and `HEAP_EWRAM` say which heap `new` takes, `KEY_SLOT_PAD` and `KEY_SLOT_GAME` which keys are read
+    (the buttons as they are, or what the game makes of them).
+  - Sound effects are `SE_*` and stand only in `include/struct/sound_ids.h`, songs are `SONG_*` in `include/struct/songs.h`.
+    Their numbers overlap: `play_sound` takes the first, `music_play` the second.
+  - Saved flags and variables are `FLAG_*` and `VAR_*` in `include/struct/game_vars.h`. The first of a row that a number is
+    added to ends in `_BASE` (`FLAG_BLOCK_HIT_BASE + blockId`).
 - **Truth values** are `bool` with `true` and `false`.
 - **Fixed-point numbers**: positions and speeds are 24.8 (0x100 is one pixel). `pos / ONE_PIXEL` are the whole pixels, `16 * ONE_PIXEL` is a distance on the map; speeds and scales are plain numbers.
-- **Control flow** with `if`, `switch`, loops and early `return`. No `goto`.
+- **Control flow** with `if`, `switch`, loops and early `return`. No `goto`, apart from the handful that are
+  left: [docs/matching.md](docs/matching.md) says why for each of them, except for those in `src/sound/sound_driver.c`.
 - **Repetition**: steps with a body of their own that stand several times in a file go into a plain `static` function, if
   every place still matches with it. The compiler copies small functions into their callers by itself, so `inline` is not
   needed. If they do not match, the original had them written out or in a macro. We have a macro only for what
   the ROM repeats dozens of times: [docs/matching.md](docs/matching.md) lists them with the proof for each.
 - **Comments** say what one cannot see in the code: units, the reason for an order, what a value means. Above
   a function one or two sentences are enough; the file starts with what it is about.
-- **Bugs of the original** stay, with a comment that says so.
+- **Access**: fields are read and written directly, without getters. `private:` stands only where a class has methods that
+  nobody else calls and needs no `friend` for it (`TileRing`, `ShopMenu`, `PauseMenu`).
+- **Bugs of the original** stay, with a comment that says so and a line in [docs/curiosities.md](docs/curiosities.md).
 
 ## Names and symbols
 
 - `config/symbols.txt` gives every function, table and RAM variable its name and address.
   `python3 tools/rename.py OLD NEW` renames one everywhere (`config/`, `asm/`, `src/`, `include/`).
+- The files in `data/` use the names of enums and `#define`s too. `tools/constants.py` reads them from the headers, and
+  `MEANINGS` in `tools/scripts.py` (arguments of script commands) and in `tools/initializers.py` (fields of structures)
+  says which belong where. `rename.py` does not touch these lists. If you rename an enum or a constant that stands in
+  them, or move it to another header, change `MEANINGS`, or `SOURCES` and `DEFINES` in `tools/constants.py`, by hand and
+  run `python3 configure.py`.
 - `asm/` is written from `config/symbols.txt`, so edits in it are overwritten. When C and assembly name the same
   address differently (`gSceneFlags` and `gScene+0x200`), give the struct its size
   (`03002200 gScene ram size=…`) and remove the symbol in between, then run `python3 configure.py`.
@@ -96,7 +112,7 @@ And:
   So a change in `src/mario_bros` has to match in both programs. What is different stands behind `#ifdef BATTLE_PROGRAM`, or
   in a file of the same name in `src/mario_bros_battle`. The program that receives it (`src/mario_bros_boot`) has code of its own.
 - **Pictures** have the name of what they show, as the source calls it. The tiles of the sprite `FX_SPRITE_…` or `SPRITE_…` are
-  `g…Tiles`, its animations `g…Anims`, its colours `g…Palette`. If a place has several, the number of the map, song or enemy follows.
+  `g…Tiles`, its animations `g…Anims`, its colors `g…Palette`. If a place has several, the number of the map, song or enemy follows.
   What nothing uses begins with `gUnused`.
 
 ## Variables and tables
@@ -116,7 +132,7 @@ BattleEntry gBattles[] = {
 };
 ```
 
-- The rows look the way the type of the table says: numbers, strings, names of enum constants, of functions and of other tables. So a
+- The rows look the way the type of the table says: numbers, strings, names of enum constants and flags, of functions and of other tables. So a
   wrong field in the structure shows at once. After you changed a structure or added a table, run `python3 configure.py`.
 - `NAME_refs.inc` is there if the table points to something: it declares that, or defines it if it lies in front of the table and
   nothing else names it. Such a small table gets its name from the big one (`gMapTileAnims_8_2_frames`). Leave the line out at first:
@@ -178,4 +194,5 @@ the first line of a file (`/* agbcc: … */`) gives the options that are special
 | `tools/lz77.py` | Packs code that the original has LZ77-compressed (`PACKED_CODE` in `configure.py`: the mixer's inner loops, `src/sound/mixer_iwram.s`) |
 | `tools/disasm.py` | The disassembler behind `asm/`; `tools/disasm.py FUNC` prints one function |
 | `tools/extract.py` | Writes `data/`, with `datatypes.py` (the types of the tables, from the compiler), `initializers.py` (their rows), `scripts.py` and `texts.py` |
+| `tools/constants.py` | Knows the enums and `#define`s of the headers, so that the files in `data/` have names instead of numbers |
 | `tools/progress.py`, `tools/progress_svg.py` | Summary of `build/report.json`, and the pictures of the README |

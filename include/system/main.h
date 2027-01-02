@@ -9,6 +9,7 @@ struct LinkState;
 #define IRQ_HANDLER_SIZE 0x300
 
 extern void (*gIrqHandlerTable[])(void); /* enum IrqSlot */
+extern u8 irq_handler[];                 /* the interrupt handler (system/crt0.s) */
 extern u8 gIrqHandlerCode[];             /* the RAM copy of irq_handler */
 
 /* The stacks at the end of IWRAM, from below: that of the unpack task (system/unpack_task.s), the main one
@@ -22,10 +23,8 @@ class GbPlayerLogoTask : public Task
 {
 public:
     s8 timer; /* frames left in the current state */
-    u8 filler1D;
     u16 keys; /* d-pad keys held this frame */
     u16 prevKeys;
-    u8 filler22[2];
     u32 dpadPressTime; /* counter when all four directions were last pressed together */
     u32 prevDpadPressTime;
     void (*onDone)(void); /* runs once the picture has faded out */
@@ -44,7 +43,7 @@ struct LinkPacket
     u8 missing;   /* the GBAs that are connected, but sent nothing (bit per ID) */
     u16 checksum; /* makes the ten halfwords sum to 0xFFF3 */
     u8 data[0x10];
-    u8 filler14[4];
+    u8 filler14[4]; /* unknown */
 };
 
 void agb_main(void);

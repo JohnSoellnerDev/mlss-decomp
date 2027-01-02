@@ -20,8 +20,6 @@
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "math/mt19937.h"
-#include "script/battle_script.h"
-#include "script/battle_threads.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
@@ -50,8 +48,6 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-struct SpriteNode;
-
 /* Ends the single ids of a preload list. */
 #define PRELOAD_LIST_END 0
 
@@ -68,6 +64,13 @@ static void battle_setup_start_script(TaskNode *task);
 static void battle_setup_wait_script(TaskNode *task);
 static void battle_opening_start(TaskNode *task);
 static void battle_opening_end(TaskNode *task);
+
+/* The bro who opens the battle */
+enum OpeningWork
+{
+    OPENING_DOUBLE_STRIKE /* 1: he jumps on spikes with the gear for it, the first strike is doubled */
+};
+
 static void opening_stun_start(TaskNode *task);
 static void opening_hurt_start(TaskNode *task);
 static void opening_hurt_arrive(TaskNode *task);
@@ -100,7 +103,7 @@ void battle_setup_start(TaskNode *task)
     s32 i;
 
     gSys.palMask = 0;
-    gWorld->fader = new (0, "yBPA", 0) PaletteFader(8, "yBPA", 8);
+    gWorld->fader = new (HEAP_IWRAM, "yBPA", false) PaletteFader(8, "yBPA", 8);
     gWorld->tally = 0;
     gWorld->uploadState = 16;
     gWorld->taskFree = gWorkBuf->tasks;
@@ -137,7 +140,7 @@ void battle_setup_start(TaskNode *task)
 
     /* the battle takes over VBlank; the old callback runs as the frame hook */
     set_irq_callback(IRQ_SLOT_VBLANK, battle_vblank);
-    gWorld->tileWindow = new (0, "yBBG", 0) TileWindow();
+    gWorld->tileWindow = new (HEAP_IWRAM, "yBBG", false) TileWindow();
     battle_create_sprites();
     battle_fill_palettes();
     task->fn = battle_setup_load_map;
@@ -153,7 +156,7 @@ static void battle_setup_load_map(TaskNode *task)
         delete gWorld->battleMap;
 
         gWorld->battleMap =
-            new (0, "yMap", 0) BattleMap(9, "yMap", gWorld->background, 16, 80, gWorld->fader);
+            new (HEAP_IWRAM, "yMap", false) BattleMap(9, "yMap", gWorld->background, 16, 80, gWorld->fader);
         task->fn = battle_setup_pick_battle;
     }
 }
@@ -173,7 +176,7 @@ static void battle_setup_pick_battle(TaskNode *task)
 
     /* the battle's script is made now, paused */
     delete gWorld->cur;
-    gWorld->cur = new (0, "yBAI", 0) BattleScript(7, "yBAI");
+    gWorld->cur = new (HEAP_IWRAM, "yBAI", false) BattleScript(7, "yBAI");
     gWorld->cur->pause();
     gWorld->pickedBattle = &gBattles[gWorld->battle];
 
@@ -611,7 +614,7 @@ static void battle_opening_start(TaskNode *task)
                 break;
 
             case BATTLE_START_STOMP:
-                obj->work[0] = 0;
+                obj->work[OPENING_DOUBLE_STRIKE] = 0;
                 task->fn = opening_jump_start;
                 break;
 
@@ -621,13 +624,13 @@ static void battle_opening_start(TaskNode *task)
 
             /* the enemies hurt the bro first */
             case BATTLE_START_SPIKED:
-                obj->work[0] = 0;
+                obj->work[OPENING_DOUBLE_STRIKE] = 0;
                 task->fn = opening_hurt_start;
                 break;
 
             /* the bro jumps on spikes: with the gear the first strike is doubled */
             case BATTLE_START_SPIKE_GEAR:
-                obj->work[0] = 1;
+                obj->work[OPENING_DOUBLE_STRIKE] = 1;
                 task->fn = opening_jump_start;
                 break;
 
@@ -810,7 +813,7 @@ static void battle_setup_make_sprites(TaskNode *task)
     }
 }
 
-/* Puts SPRITE_WEIGHT_MARKS in the place of the one that held World.screen. */
+/* Puts a sprite of SPRITE_WEIGHT_MARKS in the place of World.screenSprite. */
 void battle_setup_swap_sprite(TaskNode *task)
 {
     if (!is_unpacking())
@@ -1089,7 +1092,7 @@ static s32 hit_damage(s32 attack, s32 defense)
  * ========================================================================== */
 
 /* The first strike hits all enemies, twice as hard after a jump on spikes with the gear for it
- * (obj->work[0]). */
+ * (obj->work[OPENING_DOUBLE_STRIKE]). */
 static void opening_hit_enemies(Actor *obj)
 {
     /* each enemy takes the hit */
@@ -1102,7 +1105,7 @@ static void opening_hit_enemies(Actor *obj)
             /* the damage from the bro's power and the enemy's defense */
             s32 damage = hit_damage(obj->part->pow, target->part->def);
 
-            if (obj->work[0] != 0)
+            if (obj->work[OPENING_DOUBLE_STRIKE] != 0)
                 damage *= 2;
 
             /* the gear that makes a hit stronger for every Mushroom carried */

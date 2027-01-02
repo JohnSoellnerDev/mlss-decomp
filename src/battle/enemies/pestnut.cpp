@@ -11,8 +11,8 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 

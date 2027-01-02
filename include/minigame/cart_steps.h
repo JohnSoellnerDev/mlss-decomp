@@ -6,7 +6,6 @@
 #include "minigame/cart_banners.h"
 #include "minigame/cart_classes.h"
 #include "minigame/cart_heroes.h"
-#include "minigame/cart_light.h"
 #include "minigame/cart_objects.h"
 #include "struct/cart_game.h"
 #include "struct/cart_obj.h"
@@ -100,7 +99,7 @@ public:
     Vec2 savedLuigiDropper;
 
     DialogWindow *window;
-    u8 filler34[4];
+    u8 filler34[4]; /* unknown */
     CartObj *mark;  /* what to take; the exercise fails 48 pixels behind it */
     s32 savedScale; /* the light's */
     s32 bars;
@@ -200,6 +199,5 @@ extern u8 *const gTextCartFailed[];
 extern u8 *const gTextCartDiamondsDone[];
 extern u8 *const gTextCartLightDone[];
 extern u8 *const gTextCartLightFirst[];
-#define SOUND_CART_LIGHT_ON 0x54
 
 #endif /* GUARD_MINIGAME_CART_STEPS_H */

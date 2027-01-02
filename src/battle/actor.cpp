@@ -18,11 +18,11 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/bros_attack.h"
 #include "struct/map_units.h"
 #include "struct/part_template.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/task.h"
 #include "struct/world.h"
@@ -675,7 +675,7 @@ void enemy_start_attack_alone(Actor *obj, Actor *target, s32 index)
     obj->state = enemy_wait_attack;
 }
 
-/* Turns towards its home position and walks there; when it is there already, goes back to the state it had
+/* Turns toward its home position and walks there; when it is there already, goes back to the state it had
  * before. */
 void actor_walk_home(Actor *obj)
 {

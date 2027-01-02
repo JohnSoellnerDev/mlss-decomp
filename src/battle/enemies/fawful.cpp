@@ -15,8 +15,8 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
@@ -104,17 +104,11 @@ enum FawfulEffect
     EFFECT_RING_ORB_BREAKS = 0x22F0
 };
 
-enum FawfulSound
-{
-    SE_FAWFUL_SWOOSH = 0xD3, /* leaves the ground or his circle */
-    SE_FAWFUL_LOOP = 0x10E
-};
-
 /* How the two beams sweep over the ground (work[BEAMS_WAY]) */
 enum BeamSweep
 {
     BEAMS_FROM_RIGHT = 0, /* from two corners across the heroes; their ways cross */
-    BEAMS_CROSS = 1,      /* along one arc, towards and past each other; faster than the rest */
+    BEAMS_CROSS = 1,      /* along one arc, toward and past each other; faster than the rest */
     BEAMS_PART = 2,       /* from the middle of that arc to its ends */
     BEAMS_PART_AND_CROSS = 3,
     BEAMS_WAIT = 4 /* between the two halves of 3 */
@@ -331,7 +325,7 @@ static void fawful_dive_take_off(Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
 
-        play_sound(SE_FAWFUL_SWOOSH, -1);
+        play_sound(SE_SWOOSH, -1);
         obj->state = fawful_dive_in_air;
     }
 }
@@ -420,7 +414,7 @@ static void fawful_dive_circle(Actor *obj)
     obj->timer = *phase;
     obj->sprite->rotation = *phase;
 
-    /* the round is centred on the hero's home spot */
+    /* the round is centered on the hero's home spot */
     ActorPart *part = obj->target->part;
     s32 tgtX = part->homeX;
     s32 tgtY = part->homeY;
@@ -441,7 +435,7 @@ static void fawful_dive_circle(Actor *obj)
         /* the hero is no longer in the battle: Fawful flies off */
         if (obj->target->side != SIDE_HERO)
         {
-            play_sound(SE_FAWFUL_SWOOSH, none);
+            play_sound(SE_SWOOSH, none);
             sprite_set_action(obj, FAWFUL_FLIES, SAME_SPRITE, 0);
             obj->sprite->rotation = reset;
         }
@@ -452,12 +446,12 @@ static void fawful_dive_circle(Actor *obj)
             /* more rounds to go: the dive goes on */
             if (--obj->work[ROUNDS_LEFT] > 0)
             {
-                play_sound(SE_FAWFUL_LOOP, none);
+                play_sound(SE_SHIMMER, none);
                 return;
             }
 
             /* the last round is done: Fawful flies off */
-            play_sound(SE_FAWFUL_SWOOSH, none);
+            play_sound(SE_SWOOSH, none);
             sprite_set_action(obj, FAWFUL_FLIES, SAME_SPRITE, 0);
             obj->sprite->rotation = reset;
         }
@@ -1183,7 +1177,7 @@ static void fawful_dive_in_air(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        play_sound(SE_FAWFUL_LOOP, -1);
+        play_sound(SE_SHIMMER, -1);
         obj->state = fawful_dive_start;
     }
 }

@@ -7,9 +7,16 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/map_units.h"
+#include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
+
+/* The hero's entry in the party: PART_ID_MARIO is -1 and PART_ID_LUIGI -2. */
+static inline BroStats *hero_stats(const Actor *hero)
+{
+    return gParty->bros - (hero->part->id + 1);
+}
 
 /* The steps of the bros' moves. The ROM has them at more than 700 places, and always as if they were written
  * there: it loads the long number of a sprite or a speed before the other arguments of a call, which a function

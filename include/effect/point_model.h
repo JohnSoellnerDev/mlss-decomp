@@ -13,7 +13,17 @@
 /* The steps that all point models share. A model is a list of points (x, y and z, 8.8 fixed point) in
  * the object's data, behind the words of its state. Each point is read, scaled, turned and moved to
  * the object's position, and the sprite of the object's part is drawn there.
- * Angles: 0x100 to a full turn.
+ *
+ * Coordinates: x goes to the right, y down and z away from the viewer. There is no perspective: z moves
+ * nothing on the screen, it only decides what is drawn in front. point_model_spawn puts the points on a
+ * circle of radius 1 on the ground (y = 0), so a zoom is the radius of the model in 8.8 pixels.
+ * Angles: 0x100 to a full turn. MODEL_ROTATE turns the model around the axis that is not named:
+ *   z, x    around the upright axis: a ring on the ground spins
+ *   y, z    tips it: at 0 a ring is seen from the edge, at 64 (90 degrees) it faces the viewer
+ *   x, y    turns it on the screen like a wheel
+ * Words of obj->data: the state first, in the order in which the step reads it, then x, y and z of each
+ * point. The step writes only the state back. An effect runs for as many frames as its start function says,
+ * or with 0 until the animation of its sprite is over.
  *
  * There are 308 of these effects. Each has a step (fx_white_disc_grow), which draws the model where its
  * state says and moves the state on by a frame, a function in gEffectRoutineTable that starts it

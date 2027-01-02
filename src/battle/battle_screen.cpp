@@ -21,7 +21,10 @@ void *gTileRectFill;      /* tile_rect_fill in it */
 
 #define RLE_ROW_END 0xFF
 
-/* Copies a palette of 16 colours, two at a time, and adds a bit to each; no channel goes over its maximum. */
+/* Draws `count` pixels of a row, from number `first` of them on. It runs from the copy in gTileShapeRoutines. */
+typedef void (*TileRunRoutine)(u32 *line, u8 pitch, s32 x, s32 count, const u32 *pixels, s32 first);
+
+/* Copies a palette of 16 colors, two at a time, and adds a bit to each; no channel goes over its maximum. */
 static void palette_brighten(u16 *to, const u16 *from)
 {
     u32 add = TWICE(RGB(3, 2, 1));
@@ -209,8 +212,8 @@ draw_run:
             return;
 
         /* the run's pixels are drawn by its routine; drawn counts the pixels already used */
-        ((void (*)(u32 *, u8, s32, s32, const u32 *, s32))(
-            gTileShapeRoutines + (tile_run_copy - tile_shape_routines)))(line, pitch, x, len, pixels, drawn);
+        ((TileRunRoutine)(gTileShapeRoutines + (tile_run_copy - tile_shape_routines)))(line, pitch, x, len,
+                                                                                       pixels, drawn);
         drawn += len;
         goto draw_run;
     }
@@ -248,14 +251,14 @@ s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s
     return 1;
 }
 
-/* Sets every colour to the one the battle fades in from. */
+/* Sets every color to the one the battle fades in from. */
 void battle_fill_palettes(void)
 {
     BattleParams *obj = gWorld->params;
     u32 fillValue = 0;
 
     if (obj != NULL)
-        fillValue = obj->fadeColour;
+        fillValue = obj->fadeColor;
 
     gMemFill(fillValue, BG_PALETTE(0), BG_PLTT_SIZE);
     fillValue |= fillValue << 16;
@@ -284,14 +287,14 @@ void battle_clear_bg_vram(void)
     gMemFill(0, BG_MAP(30), 2 * BG_MAP_SIZE);
 }
 
-/* Fades in from the colour of the battle's parameters. */
+/* Fades in from the color of the battle's parameters. */
 void battle_fade_in(void)
 {
     BattleParams *obj = gWorld->params;
     u32 n = 0;
 
     if (obj != NULL)
-        n = obj->fadeColour;
+        n = obj->fadeColor;
     gWorld->fader->fade_start(PALETTE_FADE_IN, n, 16, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
     gSys.palMask = -1;
 }

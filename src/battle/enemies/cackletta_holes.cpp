@@ -7,6 +7,7 @@
 #include "battle/battle_map.h"
 #include "battle/battle_setup.h"
 #include "battle/battle_sprites.h"
+#include "struct/sound_ids.h"
 #include "system/interwork_glue.h"
 #include "battle/damage.h"
 #include "battle/enemies/cackletta.h"
@@ -16,7 +17,6 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/bros_attack.h"
 #include "struct/map_units.h"
 #include "struct/sprite.h"
@@ -430,6 +430,7 @@ static void hole_ready(Actor *obj)
         sprite_set_action(obj, HOLE_IS_OPEN, SPRITE_HOLE, 0);
         obj->sprite->endMode = ANIM_LOOP;
         play_sound(SE_QUAKE, -1);
+        /* outside the windows everything shows, in the sprite window nothing (bits 6 and 7 do nothing) */
         REG_BUF_WINOUT = 0xC0FF;
         obj->state = hole_next_spot;
     }

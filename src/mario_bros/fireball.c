@@ -546,7 +546,7 @@ void mb_fireball_draw(struct MbActor *actor)
     }
     else if (frame <= FIREBALL_FRAMES)
     {
-        /* the small sprite is centred on the fireball */
+        /* the small sprite is centered on the fireball */
         sprite.x = (actor->x >> 8) - gMb.scroll[1].x + 4;
         sprite.y = (actor->y >> 8) - gMb.scroll[1].y + 4;
         sprite.hFlip = false;

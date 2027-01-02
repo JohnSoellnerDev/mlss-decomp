@@ -1,5 +1,40 @@
 /* How the bros get out of the way of the enemies' attacks (World.dodge): by a jump or with the hammer, which
- * strikes back at what it hits. */
+ * strikes back at what it hits.
+ *
+ * Each state that a bro can be in has its own copy of these moves. The steps are the same, the numbers are
+ * not. hero_dodge_by_jump and hero_dodge_by_hammer choose the copy:
+ *   dodge, dodge_heavy, dodge_light     the plain moves, and those with STATUS_HEAVY and STATUS_LIGHT
+ *   dodge_carrying, _heavy, _light      he carries the other one, who has no HP left (World.carrying)
+ *   dodge_shell, _heavy, _light         on the shell of a Troopea (World.showButtons): jumps only
+ *   dodge_shell_carrying, _heavy, _light   both at once: jumps only
+ *
+ * The jumps, each as Mario / Luigi. The height is in pixels, the gravity in 256ths of a pixel per frame for
+ * each frame (Actor.start_jump), the rest in frames. A range is a random wait.
+ *                           height    gravity     in the air   wait before it
+ *   dodge                   40 / 40    88 /  72   29 / 32      none
+ *   dodge_heavy             40 / 40   176 / 144   20 / 22      2 / 2
+ *   dodge_light             36 / 40    44 /  37   39 / 46      2 / 6
+ *   dodge_carrying          38 / 38    88 /  72   28 / 31      4-9 / 10-31
+ *   dodge_carrying_heavy    40 / 40    88 /  72   29 / 32      8-15 / 10-31
+ *   dodge_carrying_light    40 / 40    88 /  72   29 / 32      2-7 / 10-14
+ *   dodge_shell             28 / 28    88 /  72   24 / 27      none
+ *   dodge_shell_heavy       28 / 28   188 / 172   16 / 17      none
+ *   dodge_shell_light       28 / 28    47 /  43   33 / 35      1 / 1
+ *   dodge_shell_carrying    40 / 40    88 /  72   29 / 32      4-9 / 5-15
+ *     with _heavy           40 / 40    88 /  72   29 / 32      7-11 / 5-15
+ *     with _light           40 / 40    88 /  72   29 / 32      2-5 / 5-15
+ * So with a brother on his back the weight of a bro only changes how long he waits, not how he falls.
+ *
+ * The hammer, in frames: how long it takes to go up, how long it can be held there before it gets too heavy
+ * (GEAR_EFFECT_HAMMER_GRIP helps against that), and the wait between letting go and the swing. The swing is
+ * the same everywhere: 7 frames for Mario, 9 for Luigi.
+ *                           up         held        wait before the swing
+ *   dodge                    8 / 12     50 / 45    1 / 1
+ *   dodge_heavy             20 / 32     24 / 22    1 / 1
+ *   dodge_light              4 /  8    100 / 90    1 / 1
+ *   dodge_carrying          12 /  8     50 / 39    10-31 / 8-13
+ *   dodge_carrying_heavy     8 / 12     50 / 45    10-14 / 10-14
+ *   dodge_carrying_light     8 / 12     50 / 45    10-14 / 10-14 */
 
 #include "global.h"
 #include "battle/battle_draw.h"
@@ -17,6 +52,7 @@
 #include "struct/items.h"
 #include "struct/party.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/world.h"
@@ -182,14 +218,14 @@ bool dodge_jump_try_float(Actor *self)
 
     if (self->part->id == PART_ID_MARIO)
     {
-        if (!(gSys.keys[1].held & A_BUTTON))
+        if (!(gSys.keys[KEY_SLOT_GAME].held & A_BUTTON))
             return false;
 
         sprite_set_action(self, HERO_FLUTTER, OWN_SPRITE, 0);
     }
     else
     {
-        if ((gSys.keys[1].held & B_BUTTON) == 0)
+        if ((gSys.keys[KEY_SLOT_GAME].held & B_BUTTON) == 0)
             return false;
 
         sprite_set_action(self, HERO_FLUTTER, OWN_SPRITE, 0);
@@ -206,7 +242,8 @@ static void dodge_jump_float(Actor *self)
     if (self->timer > 0)
     {
         self->timer--;
-        if (self->part->id == PART_ID_MARIO ? gSys.keys[1].held & A_BUTTON : gSys.keys[1].held & B_BUTTON)
+        if (self->part->id == PART_ID_MARIO ? gSys.keys[KEY_SLOT_GAME].held & A_BUTTON
+                                            : gSys.keys[KEY_SLOT_GAME].held & B_BUTTON)
             return;
     }
 
@@ -281,6 +318,7 @@ static void dodge_jump_luigi_land(Actor *self)
     }
 }
 
+/* The hammer is gone and the hero can act again. */
 void dodge_hammer_end(Actor *self)
 {
     if (self->side == SIDE_HERO)
@@ -340,7 +378,6 @@ s32 hero_dodge_by_hammer(Actor *self)
     return 1;
 }
 
-/* The hammer is gone and the hero can act again. */
 /* Ends the action when the bro was hit meanwhile. */
 static u32 dodge_hammer_interrupted(Actor *self)
 {
@@ -408,8 +445,8 @@ static void dodge_hammer_mario_raise(Actor *self)
 
     if (self->timer != 8)
     {
-        /* button let go before the top: the hammer comes down, twice as fast */
-        if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+        /* button let go before the top: the hammer comes down, as fast as it went up */
+        if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 2;
             self->state = dodge_hammer_mario_lower;
@@ -480,7 +517,7 @@ static void dodge_hammer_mario_hold(Actor *self)
         return;
 
     /* the swing button is let go: the swing starts */
-    if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+    if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = 1;
         Actor *hammer;
@@ -648,8 +685,8 @@ static void dodge_hammer_luigi_raise(Actor *self)
 
     if (self->timer != 12)
     {
-        /* button let go before the top: the hammer comes down, three times as fast */
-        if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+        /* button let go before the top: the hammer comes down, as fast as it went up */
+        if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 3;
             self->state = dodge_hammer_luigi_lower;
@@ -710,7 +747,7 @@ static void dodge_hammer_luigi_hold(Actor *self)
         return;
 
     /* the swing button is let go: the swing starts */
-    if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+    if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = 1;
         Actor *hammer;
@@ -838,7 +875,7 @@ void float_jump_mario_rise(Actor *self)
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
 
-    if (gSys.keys[1].held & A_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].held & A_BUTTON)
         self->dhStep += ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
@@ -857,7 +894,7 @@ static void float_jump_mario_fall(Actor *self)
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
 
-    if (gSys.keys[1].held & A_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].held & A_BUTTON)
         self->dhStep += ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
@@ -886,7 +923,7 @@ void float_jump_luigi_rise(Actor *self)
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
 
-    if (gSys.keys[1].held & B_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].held & B_BUTTON)
         self->dhStep += ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
@@ -905,7 +942,7 @@ static void float_jump_luigi_fall(Actor *self)
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
 
-    if (gSys.keys[1].held & B_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].held & B_BUTTON)
         self->dhStep += ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;

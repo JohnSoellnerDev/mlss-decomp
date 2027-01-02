@@ -21,7 +21,7 @@ enum CartGameFlags
 {
     CART_FLAG_JUMP_KEYS = 1,  /* A and B make the heroes jump */
     CART_FLAG_BLEND = 2,      /* BG2, the darkness, is blended over the picture */
-    CART_FLAG_BG0 = 4,        /* BG0 is a third layer; without it the backdrop has a colour per line */
+    CART_FLAG_BG0 = 4,        /* BG0 is a third layer; without it the backdrop has a color per line */
     CART_FLAG_LIGHT_KEYS = 8, /* the D-pad moves the light */
     CART_FLAG_STOPPED = 0x10, /* the heroes stand still and nothing hurts them */
     CART_FLAG_ENDLESS = 0x20, /* game modes above 5: all levels in a row */
@@ -64,12 +64,12 @@ public:
     ScrollPos scroll;
 
     /* The flags and the water */
-    u8 filler1CC0[4];
-    u16 flags; /* enum CartGameFlags */
+    u8 filler1CC0[4]; /* unknown */
+    u16 flags;        /* enum CartGameFlags */
     u16 unused;
-    s16 waterLine;        /* scanline; 0: no water */
-    u16 dimPalette[0x40]; /* the first 4 palette rows, recoloured */
-    u8 filler1D4A[0x1F12 - 0x1D4A];
+    s16 waterLine;                  /* scanline; 0: no water */
+    u16 dimPalette[0x40];           /* the first 4 palette rows, recolored */
+    u8 filler1D4A[0x1F12 - 0x1D4A]; /* unknown */
 
     /* How the heroes move and the level */
     s16 gravity; /* passed to every object's update */
@@ -77,12 +77,11 @@ public:
     u16 heroSpeed;     /* the level's walkSpeed */
     u16 heroSlowSpeed; /* the same less 100 */
     u16 startGravity;
-    u16 jumpSpeed; /* upward speed a jump starts with */
-    u8 filler1F1E[2];
-    u8 level; /* index into gCartLevels */
+    u16 jumpSpeed;    /* upward speed a jump starts with */
+    u8 filler1F1E[2]; /* unknown */
+    u8 level;         /* index into gCartLevels */
     u8 unused3;
     u8 unused4;
-    u8 filler1F23;
 
     /* The records and the sound */
     s16 levelRecord; /* the records read at setup (script vars 0x1CDF / 0x1CE0) */
@@ -90,7 +89,6 @@ public:
     s16 cooldownSound;  /* sound id last started by CartGame::play_sound_once; 0 once its cooldown ends */
     s16 cooldownFrames; /* frames left on that sound's cooldown (CartGame::play_sound_once sets 0x5A) */
     s16 diamonds;       /* the counter's value at the end of the last level */
-    u8 filler1F2E[2];
     CartDrawTask *drawTask;
 
     CartGame(u8 prio, const char *tag);

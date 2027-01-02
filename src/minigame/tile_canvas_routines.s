@@ -1,10 +1,11 @@
 @ Draws on a canvas of 16x16 tiles (128x128 pixels, 4 bits each), one tile row after the other: rectangles,
-@ dots, lines and filled polygons. tile_canvas_init copies the block to RAM (tile_canvas_routines up to
-@ tile_canvas_routines_end), and minigame/tile_canvas.c calls it there. It has to run in RAM: the
-@ polygon routines keep two variables between their code (first_row, last_row).
+@ dots, lines and filled polygons. The constructor of TileCanvas copies the block to RAM
+@ (tile_canvas_routines up to tile_canvas_routines_end), and its methods call it there
+@ (minigame/dialog_window.cpp). It has to run in RAM: the polygon routines keep two
+@ variables between their code (first_row, last_row).
 @
-@ The routines that C calls take (tiles, ..., colour). Those that only the others call have the tiles
-@ in r0, the colour in r2, the point in r4 and r5 and the mask of the colour in r12.
+@ The routines that C calls take (tiles, ..., color). Those that only the others call have the tiles
+@ in r0, the color in r2, the point in r4 and r5 and the mask of the color in r12.
 
 	.include "asm/macros.inc"
 	.syntax unified
@@ -16,12 +17,12 @@
 	.equ TILE_ROW_SHIFT, 9           @ 16 tiles
 	.equ NEXT_TILE_ROW, (1 << TILE_ROW_SHIFT) - TILE_SIZE  @ from behind a tile to the one below it
 
-@ colour = the colour in all eight pixels of a word
-	.macro spread_colour colour, source
-	and \colour, \source, #15
-	add \colour, \colour, \colour, lsl #4
-	add \colour, \colour, \colour, lsl #8
-	add \colour, \colour, \colour, lsl #16
+@ color = the color in all eight pixels of a word
+	.macro spread_color color, source
+	and \color, \source, #15
+	add \color, \color, \color, lsl #4
+	add \color, \color, \color, lsl #8
+	add \color, \color, \color, lsl #16
 	.endm
 
 @ address += the line of the tile the row `y` is in
@@ -44,15 +45,15 @@
 	.endif
 	.endm
 
-@ fill_rect_4bpp_clip(tiles, rect, colour): fills the rectangle between two corners (x, y, x, y in any order),
+@ fill_rect_4bpp_clip(tiles, rect, color): fills the rectangle between two corners (x, y, x, y in any order),
 @ both included, as far as it is on the canvas. First the tiles on the left that it covers in part, then the
 @ whole ones, then those on the right.
-@   r0 = word, r2 = colour, r3 = mask, r4 = left, r5 = top, r6 = right, r7 = rows - 1, r11 = whole tiles, r12 = all ones
+@   r0 = word, r2 = color, r3 = mask, r4 = left, r5 = top, r6 = right, r7 = rows - 1, r11 = whole tiles, r12 = all ones
 	.globl tile_canvas_routines
 tile_canvas_routines:
 	arm_func_start fill_rect_4bpp_clip
 	push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-	spread_colour r2, r2
+	spread_color r2, r2
 	mvn r12, #0
 	ldm r1, {r4, r5, r6, r7}
 	cmp r6, r4
@@ -244,12 +245,12 @@ tile_canvas_routines:
 .Loutside\@:
 	.endm
 
-@ dot3x3_4bpp_clip(tiles, x, y, colour)
+@ dot3x3_4bpp_clip(tiles, x, y, color)
 	arm_func_start dot3x3_4bpp_clip
 	push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
 	mov r4, r1
 	mov r5, r2
-	spread_colour r2, r3
+	spread_color r2, r3
 	mvn r12, #0
 	call_inside dot3x3_4bpp
 	pop {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -297,16 +298,16 @@ tile_canvas_routines:
 	bx lr
 	.endm
 
-@ line_3px_4bpp(tiles, line, colour): a line three pixels wide from the first to the second point of `line`.
+@ line_3px_4bpp(tiles, line, color): a line three pixels wide from the first to the second point of `line`.
 	arm_func_start line_3px_4bpp
 	push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-	spread_colour r2, r2
+	spread_color r2, r2
 	mvn r12, #0
 	ldm r1, {r4, r5, r6, r7}
 	walk_line "call_inside dot3x3_4bpp", r4, r5, r6, r7, r8, r9, r10, r11, lr
 	func_end line_3px_4bpp
 
-@ pixel_4bpp_clip(tiles, x, y, colour): one pixel, not at the edge of the canvas.
+@ pixel_4bpp_clip(tiles, x, y, color): one pixel, not at the edge of the canvas.
 	arm_func_start pixel_4bpp_clip
 	cmp r1, #1
 	bxmi lr
@@ -328,7 +329,7 @@ tile_canvas_routines:
 	bx lr
 	func_end pixel_4bpp_clip
 
-@ The pixel (r4, r5). Here r2 = colour 0-15 and r12 = 15. Keeps all registers but r11.
+@ The pixel (r4, r5). Here r2 = color 0-15 and r12 = 15. Keeps all registers but r11.
 	arm_func_start pixel_4bpp
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10}
 	find_pixel
@@ -339,7 +340,7 @@ tile_canvas_routines:
 	bx lr
 	func_end pixel_4bpp
 
-@ line_1px_4bpp(tiles, line, colour): a line one pixel wide.
+@ line_1px_4bpp(tiles, line, color): a line one pixel wide.
 	arm_func_start line_1px_4bpp
 	push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
 	and r2, r2, #15
@@ -372,12 +373,12 @@ tile_canvas_routines:
 	bx lr
 	func_end dot2x2_4bpp
 
-@ dot2x2_4bpp_clip(tiles, x, y, colour)
+@ dot2x2_4bpp_clip(tiles, x, y, color)
 	arm_func_start dot2x2_4bpp_clip
 	push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
 	mov r4, r1
 	mov r5, r2
-	spread_colour r2, r3
+	spread_color r2, r3
 	mvn r12, #0
 	call_inside dot2x2_4bpp
 	pop {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -427,8 +428,8 @@ last_row:
 	walk_line widen_span, r4, r5, r6, r7, r8, r9, r10, r11
 	func_end span_extents_line
 
-@ span_fill_rows(tiles, spans, colour): fills the spans of all rows of the polygon that are on the canvas.
-@   r0 = line of the leftmost tile, r1 = span, r2 = colour, r3 = rows left, r4 = left, r5 = right, r6 = row,
+@ span_fill_rows(tiles, spans, color): fills the spans of all rows of the polygon that are on the canvas.
+@   r0 = line of the leftmost tile, r1 = span, r2 = color, r3 = rows left, r4 = left, r5 = right, r6 = row,
 @   r9 = from the last line of a tile to the one below it, r10 = all ones, r12 = word
 	arm_func_start span_fill_rows
 	push {r4, r5, r6, r7, r8, r9, r10, r11}
@@ -446,7 +447,7 @@ last_row:
 	add r1, r1, r6, lsl #3
 	mov r9, #NEXT_TILE_ROW + TILE_LINE
 	mvn r10, #0
-	spread_colour r2, r2
+	spread_color r2, r2
 .Lspan:
 	ldm r1, {r4, r5}
 	cmp r4, #0

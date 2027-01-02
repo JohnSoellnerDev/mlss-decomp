@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-/* The game's flags and variables (gGameVars), as the scripts number them. All but the first words, the
- * room flags and the command tables is saved. */
+/* The game's flags and variables (gGameVars), as the scripts number them. All of it is saved except for
+ * words, roomFlags, roomVars8 and the command tables. */
 struct GameVars
 {
     s32 words[8];           /* script variables 53-60 */
@@ -44,6 +44,13 @@ struct GameVars
 #define FLAG_HAMMERS       0x203 /* the bros have their hammers */
 #define FLAG_SUPER_HAMMERS 0x204
 #define FLAG_ULTRA_HAMMERS 0x205
+
+/* Flags that come in rows: base + number */
+#define FLAG_SHOP_TIER_BASE      0x227  /* + 1 to 5: the shops sell more, the highest one set counts */
+#define FLAG_SHOP_NEW_GOODS_BASE 0x237  /* + ShopMenu.shop: it has goods the bros have not seen */
+#define FLAG_ENEMY_DEFEATED_BASE 0x960  /* + the flagId of the enemy's object definition */
+#define FLAG_OBJ_BROKEN_BASE     0x1160 /* + the flagId of a rock's object definition: it is broken */
+#define FLAG_BLOCK_HIT_BASE      0x1360 /* + the id of a block or bean spot: it is used up */
 
 /* techniques with the hammer and the hand of the bro behind */
 #define FLAG_BURY        0x206

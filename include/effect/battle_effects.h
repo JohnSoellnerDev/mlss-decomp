@@ -105,4 +105,7 @@ void particle_starfield_step(SpriteNode *node, s16 *params, EffectTask *task);
 
 const u16 *fx_script_sprites(s32 *count, u32 index);
 
+extern u8 gObjWidths[];
+extern u8 gObjHeights[];
+
 #endif /* GUARD_EFFECT_BATTLE_EFFECTS_H */

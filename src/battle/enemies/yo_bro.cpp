@@ -9,8 +9,8 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "system/sound.h"
@@ -50,11 +50,6 @@ enum YoBroEffect
 {
     EFFECT_YOYO_GRINDS_AT_MARIO = 0x20CD, /* four white sparks */
     EFFECT_YOYO_GRINDS_AT_LUIGI = 0x20D5
-};
-
-enum YoBroSound
-{
-    SE_YOYO_GRINDS = 0x41 /* until it is stopped */
 };
 
 #define YOYO_STRING_NODES 5
@@ -212,7 +207,7 @@ static void yoyo_fly(Actor *obj)
 
         obj->state = yoyo_turn;
         sound_stop_song(SE_THROW_RELEASE);
-        play_sound(SE_YOYO_GRINDS, -1);
+        play_sound(SE_GRIND, -1);
     }
 }
 
@@ -228,7 +223,7 @@ static void yoyo_turn(Actor *obj)
         path_set_speed(obj, 0x600);
         sprite_set_action(obj, YOYO_FLIES, SAME_SPRITE, 0);
         obj->state = yoyo_return;
-        sound_stop_song(SE_YOYO_GRINDS);
+        sound_stop_song(SE_GRIND);
     }
 }
 

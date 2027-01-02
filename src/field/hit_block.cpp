@@ -94,14 +94,14 @@ Block::Block(BlockDef *def, u16 blockId, u32 unused, u32 index) : FieldObj(unuse
     spriteExtraIndex = 0;
     hasTileMap = 0;
     defaultRecord = 0;
-    defWord0 = 0;
+    startScript = 0;
 
-    defWord1.word = 0;
+    onMeet.script = 0;
     active = 1;
     interacts = 0;
     state = OBJ_STATE_PLAY;
 
-    if (!test_flag(gGameVars->roomFlags, NULL, blockId + 0x1360))
+    if (!test_flag(gGameVars->roomFlags, NULL, blockId + FLAG_BLOCK_HIT_BASE))
     {
         /* not hit yet */
         u32 look = def->kind == BLOCK_PER_BRO ? 2 : def->kind == BLOCK_SECOND_LOOK;
@@ -283,7 +283,7 @@ bool Block::roll_drop(u32 broIndex)
         }
 
         /* the block is marked in the room's flags */
-        set_flag(gGameVars->roomFlags, NULL, blockId + 0x1360, true);
+        set_flag(gGameVars->roomFlags, NULL, blockId + FLAG_BLOCK_HIT_BASE, true);
         return true;
     }
 
@@ -322,7 +322,7 @@ void Block::refill()
     else
     {
         sprite_set_anim(sprite, gSpriteSelectAnimTable[look * 2 + 1], 1, NULL, 0);
-        set_flag(gGameVars->roomFlags, NULL, blockId + 0x1360, false);
+        set_flag(gGameVars->roomFlags, NULL, blockId + FLAG_BLOCK_HIT_BASE, false);
         drop = DROP_NOTHING;
 
         /* As the block was before the first hit */
@@ -391,7 +391,7 @@ void Block::step_anim(u32 frame)
     }
     else if (fromMap)
     {
-        if (!test_flag(gGameVars->roomFlags, NULL, blockId + 0x1360))
+        if (!test_flag(gGameVars->roomFlags, NULL, blockId + FLAG_BLOCK_HIT_BASE))
             sprite_set_anim(sprite, gSpriteSelectAnimTable[look * 2 + 1], 0, NULL, 0);
     }
 }

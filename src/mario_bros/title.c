@@ -124,7 +124,7 @@ void mb_title_draw_letters(void)
     }
 }
 
-/* The colours of the logo run through it. */
+/* The colors of the logo run through it. */
 void mb_title_cycle_palette(void)
 {
     struct MbTitle *title = &gMb.scene->title;
@@ -346,7 +346,7 @@ void mb_title_draw_bro(u8 bro)
  * The intro
  * ========================================================================== */
 
-/* Sets up the title screen: the layers, the pictures, the colours and the sound. Then the scene is ready. */
+/* Sets up the title screen: the layers, the pictures, the colors and the sound. Then the scene is ready. */
 void mb_title_init(void)
 {
     struct MbTitle *title;
@@ -375,7 +375,7 @@ void mb_title_init(void)
     lz77_uncomp_vram(gTitleWallMap, BG_MAP(10));
     lz77_uncomp_vram(gTitleCopyrightMap, BG_MAP(12));
 
-    /* the colours of the background and of the objects */
+    /* the colors of the background and of the objects */
     CpuCopy16(gTitleBgPalette, gMb.bgPalette, sizeof(gMb.bgPalette));
     CpuCopy16(gTitleObjPalette, gMb.objPalette, sizeof(gMb.objPalette));
     CpuFill16(0, &gMb.bgPalette[0x20], sizeof(gMb.bgPalette) - 0x40);
@@ -564,7 +564,7 @@ void mb_title_bros(void)
 
     mb_title_draw_letters();
 
-    /* from frame 252 the colours of the title cycle */
+    /* from frame 252 the colors of the title cycle */
     if (timer > 252)
         mb_title_cycle_palette();
 
@@ -593,13 +593,13 @@ void mb_title_bros(void)
     }
 }
 
-/* The picture behind the logo gets brighter until it has its colours. */
+/* The picture behind the logo gets brighter until it has its colors. */
 void mb_title_fade_in(void)
 {
     struct MbTitle *title = &gMb.scene->title;
     u16 i;
 
-    /* the letters are drawn and the colours cycle while the picture fades in */
+    /* the letters are drawn and the colors cycle while the picture fades in */
     mb_title_draw_letters();
     mb_title_cycle_palette();
 
@@ -609,7 +609,7 @@ void mb_title_fade_in(void)
         u16 g = gMb.bgPalette[i] & 0x3E0;
         u16 b = gMb.bgPalette[i] & 0x7C00;
 
-        /* each colour part goes up by one step a frame, up to the title's value */
+        /* each color part goes up by one step a frame, up to the title's value */
         r += 1;
         if (r >= (gTitleBgPalette[i] & 0x1F))
             r = gTitleBgPalette[i] & 0x1F;
@@ -644,7 +644,7 @@ void mb_title_menu(void)
     u16 keys = gMb.pressedKeys;
     u16 frame;
 
-    /* the letters stay on the screen and their colours cycle */
+    /* the letters stay on the screen and their colors cycle */
     mb_title_draw_letters();
     mb_title_cycle_palette();
 

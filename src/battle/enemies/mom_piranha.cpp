@@ -12,8 +12,8 @@
 #include "effect/point_model.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"
@@ -105,7 +105,7 @@ static void mom_piranha_fireball_spit(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, MOM_PIRANHA_SPITS, SAME_SPRITE, 0);
-        play_sound(SE_ENEMY_FIRE, -1);
+        play_sound(SE_CANNON_SHOT, -1);
         effect_spawn_at(EFFECT_MOM_PIRANHA_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 

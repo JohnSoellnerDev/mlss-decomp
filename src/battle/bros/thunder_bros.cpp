@@ -11,6 +11,7 @@
 #include "battle/battle_engine.h"
 #include "battle/battle_map.h"
 #include "battle/battle_sprites.h"
+#include "struct/sound_ids.h"
 #include "system/interwork_glue.h"
 #include "math/mt19937.h"
 #include "battle/bros/hero_moves.h"
@@ -20,7 +21,6 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/part_template.h"
 #include "struct/party.h"
@@ -89,7 +89,7 @@ static void thunder_adv_blasted_land(Actor *self);
 /* Starts a bros move with thunder_bros_line_up. */
 bool thunder_bros_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -248,7 +248,7 @@ static void thunder_bros_charge(Actor *self)
             hero_show_button(luigi, B_BUTTON, 0, -40, BUTTON_TAP);
 
             /* B in time */
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_OK, luigi, 0, -60);
                 hero_hide_button(luigi);
@@ -281,7 +281,8 @@ static void thunder_bros_charge(Actor *self)
         else if (luigi->progress <= pressEnd)
         {
             /* B too early, or the wrong button */
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -365,12 +366,12 @@ static void thunder_bros_missed_hit(Actor *self)
     {
         play_sound(SE_HIT, -1);
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
 
         /* the thunder hit goes into the target */
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (0 << 8) | HIT_THUNDER | HIT_PIERCES |
-                           HIT_POPUP_ON_GROUND);
+                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_MISSED) | HIT_THUNDER |
+                           HIT_PIERCES | HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
 
         /* the flash shows only while the target is still there */
@@ -505,10 +506,10 @@ static void thunder_bros_mario_fall(Actor *self)
                 if (gWorld->advance == ADVANCE_KNOWN)
                     hero_show_button(mario, A_BUTTON, -22, 0, BUTTON_TAP);
                 else if (gWorld->advance == ADVANCE_HINT)
-                    hero_show_button(mario, BUTTON_IF_LEARNT, -22, 0, BUTTON_TAP);
+                    hero_show_button(mario, BUTTON_IF_LEARNED, -22, 0, BUTTON_TAP);
 
                 /* A in time: the word ADVANCE appears and Luigi is charged */
-                if (gSys.keys[1].pressed & A_BUTTON)
+                if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
                 {
                     battle_word_show(WORD_ADVANCE, mario, 8, -40);
                     hero_hide_button(mario);
@@ -539,7 +540,8 @@ static void thunder_bros_mario_fall(Actor *self)
                 }
                 else if (luigi->progress <= pressEnd)
                 {
-                    if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+                    if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                        (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
                     {
                         gWorld->pressDone |= A_BUTTON;
 
@@ -616,7 +618,7 @@ static void thunder_bros_mario_bounce(Actor *self)
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
             /* B in time: the word GOOD appears and Luigi is charged */
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GOOD, luigi, 46, 0);
                 hero_hide_button(luigi);
@@ -649,7 +651,8 @@ static void thunder_bros_mario_bounce(Actor *self)
         else if (luigi->progress <= pressEnd)
         {
             /* B too early, or the wrong button */
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -726,7 +729,7 @@ static void thunder_bros_mario_bounce(Actor *self)
  * The weak hit and the high jump
  * ========================================================================== */
 
-/* Mario stands up again while Luigi hits the target with thunder, which lowers its defence. */
+/* Mario stands up again while Luigi hits the target with thunder, which lowers its defense. */
 static void thunder_bros_weak_hit(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -756,10 +759,10 @@ static void thunder_bros_weak_hit(Actor *self)
         actor_release(luigi->child);
         play_sound(SE_BUMP, -1);
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (1 << 8) | HIT_THUNDER | HIT_PIERCES |
-                           HIT_REACHES | HIT_LOWERS_DEF | HIT_POPUP_ON_BODY);
+                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_WEAK) | HIT_THUNDER |
+                           HIT_PIERCES | HIT_REACHES | HIT_LOWERS_DEF | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -896,7 +899,7 @@ static void thunder_bros_high_rise(Actor *self)
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
             /* B in time: the word GREAT appears and Luigi is charged */
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GREAT, luigi, 46, 0);
                 hero_hide_button(luigi);
@@ -928,7 +931,8 @@ static void thunder_bros_high_rise(Actor *self)
         else if (luigi->progress <= pressEnd)
         {
             /* B too early, or the wrong button */
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -1022,10 +1026,10 @@ static void thunder_bros_fizzled_hit(Actor *self)
             if (targetBody->side == SIDE_ENEMY && !targetBody->part->untargetable)
             {
                 luigi->statusArg = 30;
-                luigi->statusExtra = 0xCC;
+                luigi->statusExtra = Q8(0.8);
                 bro_attack_hit(luigi, targetBody, 0, 0,
-                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (2 << 8) | HIT_THUNDER | HIT_PIERCES |
-                                   HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
+                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_FIZZLED) |
+                                   HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
                 luigi->pos.count++;
 
                 if (targetBody->part->hp > 0 || targetBody->part->staysUp)
@@ -1113,10 +1117,10 @@ static void thunder_bros_strike_all(Actor *self)
             if (target->side == SIDE_ENEMY && !target->part->untargetable)
             {
                 luigi->statusArg = 85;
-                luigi->statusExtra = 0xC0;
+                luigi->statusExtra = Q8(0.75);
                 bro_attack_hit(luigi, target, 0, 0,
-                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (3 << 8) | HIT_THUNDER | HIT_PIERCES |
-                                   HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
+                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_STRIKE_ALL) |
+                                   HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
                 luigi->pos.count++;
 
                 if (target->part->hp > 0 || target->part->staysUp)
@@ -1250,7 +1254,7 @@ static void thunder_adv_swing(Actor *self)
             hero_show_button(mario, A_BUTTON, -8, -36, BUTTON_TAP);
 
             /* A in time: the word GOOD appears, and the swing is good */
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_GOOD, mario, 46, -8);
                 hero_hide_button(mario);
@@ -1282,7 +1286,8 @@ static void thunder_adv_swing(Actor *self)
         }
         else if (luigi->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -1367,10 +1372,10 @@ static void thunder_adv_weak_hit(Actor *self)
         play_sound(SE_BUMP, -1);
         actor_release(luigi->child);
         luigi->statusArg = 0;
-        luigi->statusExtra = 0xE6;
+        luigi->statusExtra = Q8(0.9);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (4 << 8) | HIT_THUNDER | HIT_PIERCES |
-                           HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
+                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_ADV_WEAK) |
+                           HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1468,7 +1473,7 @@ static void thunder_adv_launch(Actor *self)
 
     if (luigi->arrived)
     {
-        play_sound(SE_BURROW, -1);
+        play_sound(SE_GRIND, -1);
         HERO_PLAY(luigi, LUIGI_THUNDER_IN_GROUND, SPRITE_LUIGI_THUNDER, ANIM_LOOP);
 
         if (luigi->child != NULL)
@@ -1529,7 +1534,7 @@ static void thunder_adv_fly(Actor *self)
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
             /* B in time: the word GREAT appears and Luigi is charged */
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GREAT, luigi, 46, 0);
                 hero_hide_button(luigi);
@@ -1560,7 +1565,8 @@ static void thunder_adv_fly(Actor *self)
         }
         else if (luigi->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -1705,10 +1711,10 @@ static void thunder_adv_enemy_tossed(Actor *self)
 
     /* the hit that tosses the enemy */
     luigi->statusArg = 70;
-    luigi->statusExtra = 0xCC;
+    luigi->statusExtra = Q8(0.8);
     bro_attack_hit(luigi, self, 0, 0,
-                   HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (5 << 8) | HIT_THUNDER | HIT_PIERCES |
-                       HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
+                   HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_ADV_TOSS) | HIT_THUNDER |
+                       HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
     luigi->pos.count++;
 
     if (self->part->hp > 0 || self->part->staysUp)
@@ -1854,10 +1860,10 @@ static void thunder_adv_enemy_blasted(Actor *self)
     if (self->part->tmpl->reaction & AVOIDS_HAMMER)
     {
         luigi->statusArg = 72;
-        luigi->statusExtra = 0xF3;
+        luigi->statusExtra = Q8(0.95);
         bro_attack_hit(luigi, self, 0, 0,
-                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (6 << 8) | HIT_THUNDER | HIT_PIERCES |
-                           HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
+                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_ADV_BLAST) |
+                           HIT_THUNDER | HIT_PIERCES | HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
 
         if (self->part->hp > 0 || self->part->staysUp)
@@ -1872,10 +1878,10 @@ static void thunder_adv_enemy_blasted(Actor *self)
     /* the enemy stays up while it is hit */
     self->part->staysUp = 1;
     luigi->statusArg = 72;
-    luigi->statusExtra = 0xF3;
+    luigi->statusExtra = Q8(0.95);
     bro_attack_hit(luigi, self, 0, 0,
-                   HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (6 << 8) | HIT_THUNDER | HIT_PIERCES |
-                       HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
+                   HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_ADV_BLAST) | HIT_THUNDER |
+                       HIT_PIERCES | HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
     luigi->pos.count++;
 
     if (self->part->hp > 0 || self->part->staysUp)

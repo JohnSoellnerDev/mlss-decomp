@@ -18,8 +18,8 @@
 /* The window lines: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
 static u32 (*gWindowLineTable)[SCREEN_HEIGHT];
 static u32 gWindowLineBank; /* the bank that is drawn into (0 or 1); the other one is shown */
-static void (*gWindowLinePrevVBlank)(
-    void);                        /* the VBlank callback that line_window_vblank replaced (and calls first) */
+/* the VBlank callback that line_window_vblank replaced (and calls first) */
+static void (*gWindowLinePrevVBlank)(void);
 static s32 gWindowLineDmaChannel; /* the DMA channel (0-3) that streams them to the window registers */
 
 void line_window_stop(void)
@@ -222,13 +222,13 @@ bool line_window_start(s32 dmaChannel, u32 layers)
     {
         /* both windows are switched on; inside them the chosen layers show, outside the rest */
         REG_BUF_DISPCNT |= DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
-        REG_BUF_WININ = (layers << 8) | layers;
-        REG_BUF_WINOUT = layers ^ 0x3F;
+        REG_BUF_WININ = WIN_OTHER(layers) | layers;
+        REG_BUF_WINOUT = layers ^ WIN_ALL_LAYERS;
         REG_BUF_WIN0V = WIN_RANGE(0, SCREEN_HEIGHT);
         REG_BUF_WIN1V = WIN_RANGE(0, SCREEN_HEIGHT);
 
         /* a table with one shape for each line of the screen */
-        gWindowLineTable = heap_alloc_block(1, SCREEN_HEIGHT * 8, "YWIN");
+        gWindowLineTable = heap_alloc_block(HEAP_EWRAM, SCREEN_HEIGHT * 8, "YWIN");
         gWindowLineBank = 0;
         gWindowLinePrevVBlank = gSys.irqCallback;
         set_irq_callback(IRQ_SLOT_VBLANK, line_window_vblank);

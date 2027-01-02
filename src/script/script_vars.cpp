@@ -14,8 +14,6 @@
 GameVars *gGameVars;
 
 static u32 (*gScriptReadBits)(u32 *pc, s16 *bits, u32 count);
-extern u8 script_read_bits[];
-extern u8 script_read_bits_end[];
 
 enum
 {
@@ -269,7 +267,7 @@ void write_var(u16 id, u16 value)
 /* Allocates the flags and variables of the game, all 0. */
 void game_vars_alloc(void)
 {
-    gGameVars = heap_alloc_block(1, sizeof(GameVars), "ACEV");
+    gGameVars = heap_alloc_block(HEAP_EWRAM, sizeof(GameVars), "ACEV");
     gMemFill(0, gGameVars, sizeof(GameVars));
 }
 
@@ -386,7 +384,7 @@ void script_reader_alloc(void)
 {
     u32 size;
 
-    gScriptReadBits = heap_alloc_block(0, size = script_read_bits_end - script_read_bits, "MADO");
+    gScriptReadBits = heap_alloc_block(HEAP_IWRAM, size = script_read_bits_end - script_read_bits, "MADO");
     CpuCopy16(script_read_bits, gScriptReadBits, size);
 }
 

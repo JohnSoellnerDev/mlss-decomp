@@ -11,9 +11,9 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/hero_sprite.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
@@ -22,8 +22,6 @@
 
 /* World.slots */
 #define SLOT_HEART 0
-
-extern const u32 gSoulBallSpeeds[];
 
 static void soul_hand_bro_lands(Actor *obj);
 static void soul_hand_bro_recovers(Actor *obj);

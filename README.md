@@ -51,7 +51,7 @@ tools/bin/ninja                # builds mlss.gba and checks it: "mlss.gba: OK (f
 
 Other targets: `tools/bin/ninja expected` links the original assembly alone (also has to be
 OK), `tools/bin/ninja report` writes the progress report `build/report.json`,
-`tools/progress.py` summarises it.
+`tools/progress.py` summarizes it.
 
 ## How it is put together
 
@@ -89,6 +89,17 @@ The original names of files, functions and variables are not known. The borders 
 puts the small functions of a file at its end, in the reverse order of the source, and so every such run in the
 ROM closes one original file.
 
+## Documentation
+
+| Document | What it explains |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | How the game starts, its memory, its tasks, and what happens in one frame. Start here. |
+| [docs/field.md](docs/field.md) | Rooms, objects, the ground they stand on, and the enemies on the map |
+| [docs/battle.md](docs/battle.md) | The objects of a battle, motion, attacks, damage and statuses |
+| [docs/scripts_and_engine.md](docs/scripts_and_engine.md) | Scripts and flags, texts, sprites, effects, sound, and the programs of *Mario Bros.* |
+| [docs/curiosities.md](docs/curiosities.md) | The bugs of the original, and what its developers left unused |
+| [docs/matching.md](docs/matching.md) | The habits of the compiler, for writing code that matches |
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and the style, and [docs/matching.md](docs/matching.md)
@@ -96,7 +107,7 @@ for the habits of the compiler: change something in `src/`, check it with `tools
 check that the ROM is still identical.
 
 The numbers and pictures come from [objdiff](https://github.com/encounter/objdiff): `tools/bin/ninja report`
-writes `build/report.json`, `tools/progress.py` summarises it and `tools/progress_svg.py` draws the pictures (the
+writes `build/report.json`, `tools/progress.py` summarizes it and `tools/progress_svg.py` draws the pictures (the
 Gitea workflow `.gitea/workflows/progress.yml` publishes them on the `progress` branch, together with
 `history.json`, the numbers of every run).
 

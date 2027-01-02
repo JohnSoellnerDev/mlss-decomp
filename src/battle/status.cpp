@@ -12,11 +12,11 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/items.h"
 #include "struct/map_units.h"
 #include "struct/obj_list_head.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/task.h"
 #include "struct/world.h"
@@ -516,7 +516,11 @@ static void status_mark_light(ActorPart *obj)
  * ========================================================================== */
 
 /* Tries to inflict the first status that `mask` (enum BattleStatus) names; returns 1 when it takes hold.
- * `value` is the chance in percent, or for the stats the factor, with the chance in `extra`. */
+ * `value` is the chance in percent. For the stats it is used as the factor (8.8), and `extra` as the chance.
+ *
+ * BUG: the attacks give the two the other way round, the chance in Actor.statusArg and the factor in
+ * Actor.statusExtra. So a hit of the Thunder Bros. that was meant to lower Def to 0.8 times with a chance of
+ * 30 percent lowers it to 30 / 256 times, with a chance of 204 percent. */
 bool status_inflict(ActorPart *battler, u32 mask, s32 value, u32 extra)
 {
     /* poison is tried first */
@@ -1295,7 +1299,7 @@ void bro_cured_start(TaskNode *task)
 
         sprite_set_action(&bro->body, ONLY_ACTION,
                           bro->id == PART_ID_MARIO ? SPRITE_MARIO_CURED : SPRITE_LUIGI_CURED, 0);
-        play_sound(bro->id == PART_ID_MARIO ? SE_MARIO_CURED : SE_LUIGI_CURED, -1);
+        play_sound(bro->id == PART_ID_MARIO ? SE_MARIO_SHAKES_OFF : SE_LUIGI_SHAKES_OFF, -1);
         task->timer = 16;
         task->fn = bro_cured_wait;
     }

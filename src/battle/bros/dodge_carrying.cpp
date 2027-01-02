@@ -1,5 +1,7 @@
-/* The dodges for a bro that carries the other one, who has no HP left: everything is slower and starts with a
- * random pause. */
+/* The dodges for a bro that carries the other one, who has no HP left. He staggers for a random time before
+ * each jump and each swing, and jumps 2 pixels less high; the gravity is the normal one. Mario's hammer takes
+ * 12 frames to go up and Luigi's 8, the other way round from the other copies. The numbers of all of them are
+ * in dodge.cpp. */
 
 #include "global.h"
 #include "battle/bros/dodge.h"
@@ -11,6 +13,7 @@
 #include "struct/actor_part.h"
 #include "struct/bros_attack.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "system/interwork_glue.h"
@@ -142,8 +145,6 @@ static void carry_jump_mario_rise(Actor *self)
     }
 }
 
-/* obj->mode bits that interrupt a move in progress (it then calls dodge_hammer_end) */
-/* sprite_set_action animation of the charge wind-up (frames 0-3) */
 static void carry_jump_mario_fall(Actor *self)
 {
     self->dh += self->dhStep;
@@ -282,8 +283,8 @@ static void carry_hammer_mario_raise(Actor *self)
 
     if (self->timer != 12)
     {
-        /* button let go before the top: the hammer comes down, twice as fast */
-        if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+        /* button let go before the top: the hammer comes down, half as fast again as it went up */
+        if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 2;
             self->state = carry_hammer_mario_lower;
@@ -356,7 +357,7 @@ static void carry_hammer_mario_hold(Actor *self)
     }
 
     /* button let go: after a short random wait the hammer swings */
-    if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+    if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = rand_below(22, mt19937_next()) + 10;
         sprite_set_action(self, HAMMER_POSE_WAIT, SAME_SPRITE, 0);
@@ -516,8 +517,8 @@ static void carry_hammer_luigi_raise(Actor *self)
 
     if (self->timer != 8)
     {
-        /* button let go before the top: the hammer comes down, three times as fast */
-        if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+        /* button let go before the top: the hammer comes down, slower than it went up */
+        if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 3;
             self->state = carry_hammer_luigi_lower;
@@ -590,7 +591,7 @@ static void carry_hammer_luigi_hold(Actor *self)
     }
 
     /* button let go: after a short random wait the hammer swings */
-    if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+    if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = rand_below(6, mt19937_next()) + 8;
         sprite_set_action(self, HAMMER_POSE_WAIT, SAME_SPRITE, 0);

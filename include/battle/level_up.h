@@ -23,16 +23,4 @@ enum LevelUpAction
     LEVEL_UP_BURST = 8
 };
 
-/* The sounds of the result screen */
-enum ResultSound
-{
-    SE_LEVEL_UP_STARS = 0x3E,
-    SE_STATS_COUNT = 0x36,
-    SE_COUNT = 0x79,
-    SE_MARIO_LEVEL_UP = 0x7A,
-    SE_LUIGI_LEVEL_UP = 0x7B,
-    SE_BONUS_ROULETTE = 0x123,
-    SE_BONUS_CURSOR = 0x162
-};
-
 #endif /* GUARD_BATTLE_LEVEL_UP_H */

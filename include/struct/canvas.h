@@ -12,7 +12,7 @@ enum
     OUT_BOTTOM = 8,
 };
 
-/* Bytes of the canvas's tiles: 32 x 20 tiles with 16 colours */
+/* Bytes of the canvas's tiles: 32 x 20 tiles with 16 colors */
 #define CANVAS_TILES_SIZE 0x5000
 
 /* A picture as large as the screen to draw lines and polygons on (Canvas()), shown on a background */

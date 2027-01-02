@@ -20,18 +20,18 @@ void ChoiceScreen::run()
     }
 
     /* the choice wraps around at both ends */
-    if (gSys.keys[0].pressed & DPAD_UP)
+    if (gSys.keys[KEY_SLOT_PAD].pressed & DPAD_UP)
     {
         if (--choice < 0)
             choice = 1;
     }
-    else if (gSys.keys[0].pressed & DPAD_DOWN)
+    else if (gSys.keys[KEY_SLOT_PAD].pressed & DPAD_DOWN)
     {
         if (++choice > 1)
             choice = 0;
     }
 
-    if ((gSys.keys[0].pressed & A_BUTTON) != 0)
+    if ((gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON) != 0)
     {
         /* the second answer closes the question with A, the first does nothing */
         switch (choice)
@@ -44,7 +44,7 @@ void ChoiceScreen::run()
         }
     }
 
-    if ((gSys.keys[0].pressed & SELECT_BUTTON) != 0)
+    if ((gSys.keys[KEY_SLOT_PAD].pressed & SELECT_BUTTON) != 0)
         close();
 }
 
@@ -57,7 +57,7 @@ s8 ChoiceScreen::get_choice()
 ChoiceScreen::ChoiceScreen(u8 prio, const char *tag) : Task(prio, tag)
 {
     unused1C = 0;
-    drawTask = new (0, "HDRW", 0) ChoiceScreenView(8, "HASD");
+    drawTask = new (HEAP_IWRAM, "HDRW", false) ChoiceScreenView(8, "HASD");
     drawTask->parent = this;
     choice = 0;
     darkness = 0x1000;

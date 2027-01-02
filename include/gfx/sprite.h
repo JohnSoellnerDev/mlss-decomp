@@ -36,8 +36,4 @@ extern void (*gSortOamNodes)(OamNode *first, OamNode *last);
 extern u16 *(*gWriteOamNodes)(OamNode *list, u16 *oam);
 extern void (*gClearOamNodes)(OamNode *nodes, u32 count);
 
-/* The routines that draw the parts of a cell (DrawPartsFn), by the format of the parts */
-
-/* Bit i set: sprite-command handler i (gDrawPartsRoutines[i]) has been loaded into its own heap block. */
-
 #endif /* GUARD_GFX_SPRITE_H */

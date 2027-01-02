@@ -702,7 +702,7 @@ void mb_sidestepper_animate_walk(struct MbActor *actor)
     actor->frameTimer = frameTimer;
 }
 
-/* SIDESTEPPER_ON_BACK: moves its legs; it changes its colour two seconds before it gets up. */
+/* SIDESTEPPER_ON_BACK: moves its legs; it changes its color two seconds before it gets up. */
 void mb_sidestepper_animate_on_back(struct MbActor *actor)
 {
     u8 anger = actor->anger;

@@ -9,8 +9,6 @@
 #include "struct/vec.h"
 #include "system/heap.h"
 
-struct Sprite;
-
 /* Makes an object from its entry in the level. It gets its sprite later. */
 CartObj::CartObj(const CartSpawn *spawn)
 {

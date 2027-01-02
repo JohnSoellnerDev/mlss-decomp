@@ -8,9 +8,9 @@
 class MapPicture : public Task
 {
 public:
-    s16 phase;    /* enum MapPhase (MapPicture::run) */
-    u16 selector; /* the map's row in gMapLayoutSets */
-    u8 filler20[0x22 - 0x20];
+    s16 phase;                /* enum MapPhase (MapPicture::run) */
+    u16 selector;             /* the map's row in gMapLayoutSets */
+    u8 filler20[0x22 - 0x20]; /* unknown */
 
     u16 startX;
     u16 startY;
@@ -28,7 +28,6 @@ public:
     s16 scrollY[3];
     s16 screenX[3];
     s16 screenY[3];
-    u8 filler66[0x68 - 0x66];
 
     u16 *bgBuf;   /* tilemap of the picture, 0x400 entries a layer */
     u16 *tilemap; /* 0x800 metatile numbers a layer (MapPicture::draw) */
@@ -36,7 +35,6 @@ public:
     u16 (*metatiles)[4];
     void *paletteBuf;
     u16 palette; /* palette number of the first of the map's palettes */
-    u8 filler7E[0x80 - 0x7E];
 
     MapPicture(u8 prio, const char *tag, u16 areaIndex, u16 palette);
     ~MapPicture();

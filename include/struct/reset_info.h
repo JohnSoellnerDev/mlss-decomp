@@ -16,7 +16,7 @@ struct ResetInfo
 {
     u32 score; /* struct ScoreRecord */
     u8 phase;
-    u8 filler5;
+    u8 filler5; /* unknown */
 
     u8             : 7;
     u8 recordSaved : 1; /* save_mario_bros_record could save the record */

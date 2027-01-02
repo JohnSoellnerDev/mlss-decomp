@@ -1,4 +1,4 @@
-@ Draws the frame of a dialog window. minigame/dialog_window.c copies it to RAM (dialog_frame_routine up to
+@ Draws the frame of a dialog window. minigame/dialog_window.cpp copies it to RAM (dialog_frame_routine up to
 @ dialog_frame_routine_end).
 
 	.include "asm/macros.inc"

@@ -1,4 +1,5 @@
-/* The solo jump of Luigi (gLuigiSoloAttacks[0]). A press just before the landing makes the hit a good one. */
+/* The solo jump of Luigi (gLuigiSoloAttacks[0]). A press just before the landing makes the hit a good one. He
+ * takes a longer and slower run-up than Mario and jumps higher; mario_jump.cpp has the list. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -11,9 +12,9 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -41,7 +42,7 @@ static void luigi_jump_target_return(Actor *self);
 
 bool luigi_jump_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -155,7 +156,7 @@ static void luigi_jump_fly(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
-        if (luigi->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & B_BUTTON))
+        if (luigi->step_in_window(pressStart, pressEnd) && (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON))
         {
             luigi->timing &= 0xFFF;
             luigi->timing |= TIMING_HIT << 12;
@@ -170,7 +171,8 @@ static void luigi_jump_fly(Actor *self)
                 luigi->timing |= TIMING_MISSED << 12;
             }
             else if (luigi->progress <= pressEnd &&
-                     ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
+                     ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                      (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON))))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -227,11 +229,11 @@ static void luigi_jump_fly(Actor *self)
     /* the stomp lands: the sound, and the hit on the target */
     play_sound(SE_STOMP, -1);
     luigi->statusArg = 0;
-    luigi->statusExtra = 0x100;
+    luigi->statusExtra = Q8(1.0);
 
     s32 result = bro_attack_hit(luigi, target, 0, 0,
-                                HIT_LUIGI | HIT_JUMP | HIT_SOLO | (0 << 8) | HIT_AS_JUMP | HIT_REACHES |
-                                    HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+                                HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_AS_JUMP |
+                                    HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
     /* Luigi lands on spikes: he goes back home */
@@ -323,11 +325,11 @@ static void luigi_jump_good_hit(Actor *self)
 
     play_sound(SE_HIT, -1);
     luigi->statusArg = 0;
-    luigi->statusExtra = 0x100;
+    luigi->statusExtra = Q8(1.0);
 
     s32 result = bro_attack_hit(luigi, target, 0, 0,
-                                HIT_LUIGI | HIT_JUMP | HIT_SOLO | (1 << 8) | HIT_AS_JUMP | HIT_REACHES |
-                                    HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+                                HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_AS_JUMP |
+                                    HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)

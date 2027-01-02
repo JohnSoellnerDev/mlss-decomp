@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
-#include "gfx/ring_wipe.h"
 #include "struct/ring_wipe.h"
 #include "system/dma_queue.h"
 #include "system/heap.h"
@@ -13,8 +12,7 @@ struct RingWipeEntry
     u32 fill;         /* what the tiles start with */
     const u8 *rings;  /* the ring of each tile in the upper left quarter of the screen, 15x10 */
     const u8 *shapes; /* for each of a tile's 8 lines the pixels that are filled at each of the 16 steps */
-    u8 uncovers;      /* BG0 shows the text again afterwards */
-    u8 filler1[3];
+    u8 uncovers;      /* BG0 shows the text again afterward */
 };
 
 #include "data/gfx/ring_wipe/gRingWipes_refs.inc"
@@ -35,10 +33,10 @@ bool RingWipe::start(u8 mode)
     if (active)
         return false;
 
-    tiles = new (1, "MAPC", 0) u8[RING_WIPE_TILES_SIZE];
+    tiles = new (HEAP_EWRAM, "MAPC", false) u8[RING_WIPE_TILES_SIZE];
     CpuFastFill(gRingWipes[mode].fill, tiles, RING_WIPE_TILES_SIZE);
     dma_copy_or_queue(tiles, RING_WIPE_TILES_VRAM, RING_WIPE_TILES_SIZE, 32, DMA_AT_ONCE);
-    map = new (1, "MAPE", 0) u16[RING_WIPE_MAP_SIZE / sizeof(u16)];
+    map = new (HEAP_EWRAM, "MAPE", false) u16[RING_WIPE_MAP_SIZE / sizeof(u16)];
     CpuFastFill(0, map, RING_WIPE_MAP_SIZE);
     const u8 *rings = gRingWipes[mode].rings;
 

@@ -12,8 +12,8 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -347,6 +347,7 @@ static void bill_blaster_fire_shoot(Actor *obj)
     child->dx = -ONE_PIXEL;
     child->timer = 0;
 
+    /* the attack's own values go on with it (Actor.work) */
     child->work[0] = obj->work[0];
     child->work[1] = obj->work[1];
     child->work[2] = obj->work[2];
@@ -1159,7 +1160,7 @@ static void fighter_fly_hop_at_hero_fly(Actor *obj)
     }
 }
 
-/* The Fighter Fly's attack: hops towards the hero and at last onto it. */
+/* The Fighter Fly's attack: hops toward the hero and at last onto it. */
 bool fighter_fly_hop(Actor *obj)
 {
     obj->state = fighter_fly_hop_approach;

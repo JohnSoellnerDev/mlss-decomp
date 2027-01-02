@@ -9,7 +9,7 @@ struct Sprite;
 #define OAM_NODE_COUNT  130 /* a head, the 128 entries of the OAM and an end */
 
 /* One entry of the OAM list built each frame (the nodes of the object list's buffer, next free
- * one at gActiveObjList->oamCur): the OBJ attributes, a sort key, and the neighbours in its ring. */
+ * one at gActiveObjList->oamCur): the OBJ attributes, a sort key, and the neighbors in its ring. */
 struct OamNode
 {
     u16 attr0; /* OBJ attribute 0: screen y (low 8 bits), shape and modes */
@@ -72,7 +72,6 @@ struct ObjListHead
     u8 firstPalette; /* the ones below are not for sprites */
     u8 initialAffine;
     u8 firstAffine; /* the same for affine matrices */
-    u8 filler7;
 
     u16 vramEnd; /* OBJ VRAM from here on is filled anew each frame */
     u16 initialVramEnd;

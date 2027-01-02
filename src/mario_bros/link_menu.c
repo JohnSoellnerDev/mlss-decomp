@@ -28,8 +28,6 @@ u32 gMbBootProgramSize;
 #define BOOT_PROGRAM_MAIN ((MbFn *)0x020002A0) /* gBootProgram in EWRAM, ARM code */
 #define BOOT_CHILDREN     0xE                  /* MultiBootParam.clientBit */
 
-/* The tilemap of BG0, wherever it is, from a byte offset on; the offset of a tile */
-
 /* ==========================================================================
  * Set-up and battle options
  * ========================================================================== */
@@ -749,7 +747,7 @@ void mb_link_boot_wait(void)
     else if (multi_boot_check_complete(&gMbMultiBoot))
     {
         REG_IME = 0;
-        REG_IF = 0xFFFF;
+        REG_IF = IRQ_ALL;
         register_ram_reset(RESET_SIO_REGS);
 
         if (gMb.scene != NULL)
@@ -1175,7 +1173,7 @@ void mb_link_parent_leave_menu(void)
         m4a_sound_vsync_off();
         gMb.soundStopped = true;
         REG_IME = 0;
-        REG_IF = 0xFFFF;
+        REG_IF = IRQ_ALL;
 
         /* the menu's scene is freed before the game */
         if (gMb.scene != NULL)
@@ -1289,7 +1287,7 @@ void mb_link_child_leave_menu(void)
         m4a_sound_vsync_off();
         gMb.soundStopped = true;
         REG_IME = 0;
-        REG_IF = 0xFFFF;
+        REG_IF = IRQ_ALL;
 
         /* the menu's scene is freed before the game */
         if (gMb.scene != NULL)

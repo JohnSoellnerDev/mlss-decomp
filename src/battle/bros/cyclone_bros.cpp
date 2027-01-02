@@ -14,15 +14,22 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "system/interwork_glue.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
+
+/* Mario, while the spinning bros drift back from a hit (after the presses of PressWork) */
+enum CycloneDriftWork
+{
+    CYCLONE_DRIFT_FRAMES, /* frames left */
+    CYCLONE_DRIFT_KEYS    /* D-pad keys that lead to another enemy, 0: none or picked */
+};
 
 static void cyclone_bros_line_up(Actor *self);
 static void cyclone_bros_luigi_arrive(Actor *self);
@@ -74,7 +81,7 @@ static void cyclone_adv_good_return(Actor *self);
 /* The first state of Cyclone Bros. */
 bool cyclone_bros_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -209,7 +216,7 @@ static void cyclone_bros_hammer_mario(Actor *self)
             hero_show_button(luigi, B_BUTTON, 0, 20, BUTTON_TAP);
 
             /* B in time: the word OK shows over Luigi */
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_OK, luigi, 0, -40);
                 hero_hide_button(luigi);
@@ -241,7 +248,8 @@ static void cyclone_bros_hammer_mario(Actor *self)
         }
         else if (luigi->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -341,10 +349,10 @@ static void cyclone_bros_missed_hit(Actor *self)
     {
         play_sound(SE_HIT, -1);
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | (0 << 8) | HIT_PIERCES |
-                           HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(CYCLONE_HIT_MISSED) |
+                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -521,7 +529,7 @@ static void cyclone_bros_wind_up(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 22, 0, BUTTON_MASH);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 luigi->timing &= 0xFFF;
                 luigi->timing |= TIMING_HIT << 12;
@@ -542,7 +550,8 @@ static void cyclone_bros_wind_up(Actor *self)
             }
             else if (luigi->progress <= pressEnd)
             {
-                if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+                if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                    (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
                 {
                     gWorld->pressDone |= A_BUTTON;
 
@@ -757,10 +766,10 @@ static void cyclone_bros_spin(Actor *self)
     /* GREAT shows over Luigi for the hit */
     battle_word_show(WORD_GREAT, luigi, 0, -48);
     mario->statusArg = 0;
-    mario->statusExtra = 0x100;
+    mario->statusExtra = Q8(1.0);
     bro_attack_hit(mario, target, 0, 0,
-                   HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | (1 << 8) | HIT_PIERCES |
-                       HIT_REACHES | HIT_POPUP_ON_BODY);
+                   HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(CYCLONE_HIT_SPIN) |
+                       HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
     mario->pos.count++;
 
     if (target->part->hp > 0 || target->part->staysUp)
@@ -801,11 +810,11 @@ static void cyclone_bros_spin(Actor *self)
     }
     else
     {
-        mario->work[PRESS_HITS] = 40;
+        mario->work[CYCLONE_DRIFT_FRAMES] = 40;
 
         /* the D-pad directions that lead to another enemy are kept */
-        mario->work[1] = cyclone_bros_target_keys(luigi);
-        if (mario->work[1] != 0)
+        mario->work[CYCLONE_DRIFT_KEYS] = cyclone_bros_target_keys(luigi);
+        if (mario->work[CYCLONE_DRIFT_KEYS] != 0)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
 
         self->state = cyclone_bros_pick_next;
@@ -819,8 +828,8 @@ static void cyclone_bros_pick_next(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     /* while a pick is open, Luigi shows the button that picks */
-    if (mario->work[1] != 0)
-        hero_show_button(luigi, mario->work[1], 0, -48, BUTTON_TAP);
+    if (mario->work[CYCLONE_DRIFT_KEYS] != 0)
+        hero_show_button(luigi, mario->work[CYCLONE_DRIFT_KEYS], 0, -48, BUTTON_TAP);
 
     /* the drift slows down: each frame keeps 230/256 of its speed */
     mario->dx = mario->dx * 230 / 256;
@@ -832,13 +841,13 @@ static void cyclone_bros_pick_next(Actor *self)
     luigi->pos.y = mario->pos.y;
 
     /* the target is picked; A, B or the D-pad ends the pick */
-    if (mario->work[1] != 0)
+    if (mario->work[CYCLONE_DRIFT_KEYS] != 0)
     {
         cyclone_bros_pick_target(luigi);
 
-        if ((gSys.keys[1].held & (A_BUTTON | B_BUTTON | DPAD_ANY)) != 0)
+        if ((gSys.keys[KEY_SLOT_GAME].held & (A_BUTTON | B_BUTTON | DPAD_ANY)) != 0)
         {
-            mario->work[1] = 0;
+            mario->work[CYCLONE_DRIFT_KEYS] = 0;
             if (mario->target != luigi->target)
                 mario->target = luigi->target;
 
@@ -848,9 +857,9 @@ static void cyclone_bros_pick_next(Actor *self)
     }
 
     /* the drift lasts while the count runs down; then the bros unroll */
-    if (mario->work[0] > 0)
+    if (mario->work[CYCLONE_DRIFT_FRAMES] > 0)
     {
-        mario->work[0]--;
+        mario->work[CYCLONE_DRIFT_FRAMES]--;
     }
     else
     {
@@ -921,7 +930,7 @@ static void cyclone_bros_dizzy(Actor *self)
                 hero_show_button(luigi, PRESS_KEY_B_OR_BOTH, -24, -48, BUTTON_TAP);
 
                 /* B in time: ADVANCE shows over Luigi */
-                if (gSys.keys[1].pressed & B_BUTTON)
+                if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
                 {
                     battle_word_show(WORD_ADVANCE, luigi, -43, -40);
                     hero_hide_button(luigi);
@@ -952,8 +961,8 @@ static void cyclone_bros_dizzy(Actor *self)
                 }
                 else if (luigi->progress <= pressEnd)
                 {
-                    if ((gSys.keys[1].pressed & PRESS_KEY_B_OR_BOTH) ||
-                        (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+                    if ((gSys.keys[KEY_SLOT_GAME].pressed & PRESS_KEY_B_OR_BOTH) ||
+                        (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
                     {
                         gWorld->pressDone |= PRESS_KEY_B_OR_BOTH;
 
@@ -1113,7 +1122,7 @@ static void cyclone_bros_pick_target(Actor *self)
     else
     {
         /* without a D-pad direction the target stays */
-        if ((gSys.keys[1].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) == 0)
+        if ((gSys.keys[KEY_SLOT_GAME].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) == 0)
             return;
 
         s32 fromX = target->baseX / ONE_PIXEL + target->part->setup->ofsX;
@@ -1126,7 +1135,7 @@ static void cyclone_bros_pick_target(Actor *self)
             s32 across;
             s32 along;
             ActorPart *obj = gWorld->slots[slot];
-            s32 dpad = gSys.keys[1].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN);
+            s32 dpad = gSys.keys[KEY_SLOT_GAME].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN);
 
             switch (dpad)
             {
@@ -1363,7 +1372,7 @@ static void cyclone_adv_swing(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, -28, -12, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 /* A in time: GREAT shows over Mario */
                 battle_word_show(WORD_GREAT, mario, -40, -24);
@@ -1396,7 +1405,8 @@ static void cyclone_adv_swing(Actor *self)
         }
         else if (luigi->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -1451,10 +1461,11 @@ static void cyclone_adv_weak_hit(Actor *self)
 
         /* the hit counts as a weak hammer blow */
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | (2 << 8) | HIT_AS_HAMMER |
-                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND |
+                           HIT_GRADE(CYCLONE_HIT_ADV_WEAK) | HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES |
+                           HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         /* the puff shows if the target is still there */
@@ -1513,10 +1524,11 @@ static void cyclone_adv_good_hit(Actor *self)
         target->part->staysUp = 0;
 
         luigi->statusArg = 80;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | (3 << 8) | HIT_AS_HAMMER |
-                           HIT_PIERCES | HIT_REACHES | HIT_DOWNS | HIT_POPUP_ON_BODY);
+                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND |
+                           HIT_GRADE(CYCLONE_HIT_ADV_GOOD) | HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES |
+                           HIT_DOWNS | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         /* the great-hit effect shows if the target is still there; its kind depends on the enemy */

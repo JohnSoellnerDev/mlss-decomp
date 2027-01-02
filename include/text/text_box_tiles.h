@@ -7,7 +7,7 @@ struct TextBox;
 class TextLayer;
 class TileHeap;
 
-/* Four pixels of each of the box colours, twice */
+/* Four pixels of each of the box colors, twice */
 #define TEXT_FILL_WHITE 0x55555555
 #define TEXT_FILL_BLUE  0x88888888
 

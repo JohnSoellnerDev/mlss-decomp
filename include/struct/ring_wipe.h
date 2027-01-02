@@ -26,7 +26,7 @@ public:
 class RingWipeTask : public Task
 {
 public:
-    u8 filler1C[4];
+    u8 filler1C[4]; /* unknown */
     RingWipe wipe;
 
     RingWipeTask(u8 prio, const char *tag);
@@ -34,12 +34,11 @@ public:
     virtual void run();
 };
 
-/* The gradient behind some maps: BG palette colour 0 changes on every line (GradientTask()). */
+/* The gradient behind some maps: BG palette color 0 changes on every line (GradientTask()). */
 class GradientTask : public Task
 {
 public:
     u8 active; /* the map has one */
-    u8 filler1D[3];
 
     GradientTask(u8 prio, const char *tag, u16 mapId);
     ~GradientTask();

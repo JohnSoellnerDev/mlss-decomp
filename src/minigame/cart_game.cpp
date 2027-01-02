@@ -2,7 +2,7 @@
  * Mario and Luigi in their carts, the bats, the diamonds and the other objects. */
 
 #include "global.h"
-#include "actor/pickup_steps.h"
+#include "minigame/pickup_steps.h"
 #include "agb/libagbsyscall.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
@@ -13,10 +13,8 @@
 #include "minigame/cart_bats.h"
 #include "minigame/cart_classes.h"
 #include "minigame/cart_common.h"
-#include "minigame/cart_diamonds.h"
 #include "minigame/cart_game.h"
 #include "minigame/cart_heroes.h"
-#include "minigame/cart_light.h"
 #include "minigame/cart_obj.h"
 #include "minigame/cart_objects.h"
 #include "minigame/cart_steps.h"
@@ -30,6 +28,7 @@
 #include "struct/cart_obj.h"
 #include "struct/dialog_window.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -50,12 +49,6 @@ CartGame *gCartGame;
 CartLevel gCartLevels[] = {
 #include "data/minigame/cart_game/gCartLevels.inc"
 };
-
-extern const u8 gCartPaletteBright[];
-
-class TileRing;
-
-#define SOUND_DIAMOND 0x3B
 
 /* Sprite animations used by the walker. */
 enum GuideAnim
@@ -80,7 +73,6 @@ enum GuideFollow
 /* Animations of the sign; the ones of CART_LEVEL_ENDLESS say nothing about the next level */
 #define SIGN_ANIM_CAPTION_5 0xA
 
-#define SOUND_LEVEL_END    0xAC
 #define CHEEP_JUMP_SPEED   -800
 #define CHEEP_TRIGGER_DIST (40 * ONE_PIXEL)
 
@@ -170,8 +162,6 @@ enum CartReadyState
 };
 
 #define LIGHT_FRAMES 50
-
-class CartGame;
 
 /* CartStep.state while a level is played. The window takes the place of BG0. */
 enum CartPlayState
@@ -299,7 +289,7 @@ static void cart_irq_hblank_bars(void)
         BACKDROP_COLOR = gCartLines->color[line];
 }
 
-/* 1 when the boxes of two objects touch. Each box is centred on its object. */
+/* 1 when the boxes of two objects touch. Each box is centered on its object. */
 static u32 cart_obj_overlap(CartObj *a, CartObj *b)
 {
     s32 aHalfW = a->width >> 1;
@@ -309,7 +299,7 @@ static u32 cart_obj_overlap(CartObj *a, CartObj *b)
     s16 dx, dy;
     s16 aTop;
 
-    /* the horizontal distance between the two centres, in pixels */
+    /* the horizontal distance between the two centers, in pixels */
     if (a->pos.x > b->pos.x)
         dx = (a->pos.x - b->pos.x) >> 8;
     else if (a->pos.x < b->pos.x)
@@ -386,7 +376,7 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
     cooldownFrames = 0;
     diamonds = 0;
 
-    drawTask = new (1, "OTKD", 0) CartDrawTask(8, "OTKD");
+    drawTask = new (HEAP_EWRAM, "OTKD", false) CartDrawTask(8, "OTKD");
     drawTask->parent = this;
     gCartGame = this;
 
@@ -403,7 +393,7 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
 
     /* the graphics of the game are unpacked into the first tiles */
     const u8 *packedGfx = gCartTiles;
-    u8 *unpacked = new (1, "WORK", 0) u8[read_packed_length(packedGfx)];
+    u8 *unpacked = new (HEAP_EWRAM, "WORK", false) u8[read_packed_length(packedGfx)];
     gRamDecompressRoutine(packedGfx, unpacked);
     CpuFastCopy(unpacked, BG_TILES(0, 0), 2 * BG_CHAR_SIZE);
     delete[] unpacked;
@@ -493,11 +483,11 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
     }
 
     /* the line tables for the light, and the light itself */
-    gCartLines = heap_alloc_block(0, sizeof(CartLines), "HBWK");
-    light = new (0, "LIGH", 0) CartLight();
+    gCartLines = heap_alloc_block(HEAP_IWRAM, sizeof(CartLines), "HBWK");
+    light = new (HEAP_IWRAM, "LIGH", false) CartLight();
     gSys.oamSwap = 1;
     counter = NULL;
-    step = new (1, "phaz", 0) CartSetupStep;
+    step = new (HEAP_EWRAM, "phaz", false) CartSetupStep;
 }
 
 /* Destructor of the game: turns its interrupts off, frees everything and lets the room go on. */
@@ -525,7 +515,7 @@ CartGame::~CartGame()
  * Loading a level: sky, tracks, title and objects
  * ========================================================================== */
 
-/* Loads the level: the colours of the sky, the maps, the title, banner and counter, and all its objects. */
+/* Loads the level: the colors of the sky, the maps, the title, banner and counter, and all its objects. */
 void CartGame::load_level()
 {
     s32 objIndex;
@@ -535,7 +525,7 @@ void CartGame::load_level()
     else
         flags |= CART_FLAG_BG0;
 
-    /* the sky fades line by line from one colour to another */
+    /* the sky fades line by line from one color to another */
     s32 red = 0x1F00;
     s32 green = 0x1800;
     s32 redStep = 34;
@@ -570,9 +560,9 @@ void CartGame::load_level()
                             VRAM + 29 * BG_MAP_SIZE, gCartLevels[level].luigiSurfaces);
 
     /* the title, the clear banner and the counter are made */
-    title = new (1, "STOB", 0) CartTitle();
-    clearBanner = new (1, "GOAL", 0) SlideBanner();
-    counter = new (1, "SCOR", 0) CartCounter();
+    title = new (HEAP_EWRAM, "STOB", false) CartTitle();
+    clearBanner = new (HEAP_EWRAM, "GOAL", false) SlideBanner();
+    counter = new (HEAP_EWRAM, "SCOR", false) CartCounter();
     if (gCartMode.level >= CART_LEVEL_ENDLESS)
         counter->set(diamonds);
 
@@ -581,8 +571,8 @@ void CartGame::load_level()
 
     if ((flags & CART_FLAG_BG0) == 0)
     {
-        window = new (0, "K_MS", 0) DialogWindow(0, 2, 28, 13);
-        window->set_sound(SOUND_CART_WINDOW);
+        window = new (HEAP_IWRAM, "K_MS", false) DialogWindow(0, 2, 28, 13);
+        window->set_sound(SE_WINDOW_TALK);
     }
     else
     {
@@ -660,7 +650,7 @@ void CartGame::free_level()
  * One frame of the level: the brothers and the objects
  * ========================================================================== */
 
-/* One frame of the level: Luigi drifts towards Mario, both brothers and all objects near the screen move,
+/* One frame of the level: Luigi drifts toward Mario, both brothers and all objects near the screen move,
  * and what touches a brother hurts him or is collected. Returns an enum CartResult. */
 s32 CartGame::update_objects()
 {
@@ -670,7 +660,7 @@ s32 CartGame::update_objects()
     update_sound();
     Vec2 cam = scroll.pos;
 
-    /* while the brothers are apart, Luigi gets a random push towards Mario */
+    /* while the brothers are apart, Luigi gets a random push toward Mario */
     if (!(flags & CART_FLAG_STOPPED))
     {
         s32 dx = mario->pos.x - luigi->pos.x;
@@ -692,7 +682,7 @@ s32 CartGame::update_objects()
     if (mario->update(&marioGround, gravity, &scroll.pos, CART_MSG_FRAME))
         result = CART_LOST;
 
-    /* the light moves with the keys; Mario turns towards it */
+    /* the light moves with the keys; Mario turns toward it */
     move_light();
     mario->keep_above_ground(&marioGround);
     if (luigi->update(&luigiGround, gravity, &scroll.pos, CART_MSG_FRAME))
@@ -758,7 +748,7 @@ s32 CartGame::update_objects()
                 /* the dropper hurts Mario when they touch, unless the brothers are stopped */
                 if (cart_obj_overlap(obj, *hero) && !(flags & CART_FLAG_STOPPED))
                 {
-                    play_sound_once(SOUND_CART_HIT);
+                    play_sound_once(SE_CRUNCH);
                     (*hero)->update(&marioGround, gravity, &scroll.pos, CART_MSG_HURT);
                 }
 
@@ -774,7 +764,7 @@ s32 CartGame::update_objects()
 
                 if (cart_obj_overlap(obj, *hero) && !(flags & CART_FLAG_STOPPED))
                 {
-                    play_sound_once(SOUND_CART_HIT);
+                    play_sound_once(SE_CRUNCH);
                     (*hero)->update(&luigiGround, gravity, &scroll.pos, CART_MSG_HURT);
                 }
 
@@ -916,7 +906,7 @@ s32 CartGame::update_objects()
 
             if (hit)
             {
-                play_sound(SOUND_CART_BATTERY, -1);
+                play_sound(SE_RISING_SCALE, -1);
                 light->grow_to(CART_LIGHT_FULL_SCALE);
                 CartObj *obj = objects[i];
                 delete obj;
@@ -977,7 +967,7 @@ static void cart_irq_vblank(void)
     gSys.bgPalDirty |= BG_PALETTES_BUT_TEXT;
 }
 
-/* HBlank interrupt: the edges of the light, and the backdrop's colour unless BG0 covers it. */
+/* HBlank interrupt: the edges of the light, and the backdrop's color unless BG0 covers it. */
 static void cart_irq_hblank(void)
 {
     u16 scanline = REG_VCOUNT;
@@ -1011,7 +1001,7 @@ void CartGame::light_mario()
     light->follow_mario(&pos);
 }
 
-/* Lets the player move the light, turns Mario towards it and puts it around him. */
+/* Lets the player move the light, turns Mario toward it and puts it around him. */
 void CartGame::move_light()
 {
     if (flags & CART_FLAG_LIGHT_KEYS)
@@ -1036,7 +1026,7 @@ void CartGame::move_light()
     light_mario();
 }
 
-/* Centres the camera between the brothers, within the level. */
+/* Centers the camera between the brothers, within the level. */
 void CartGame::center_camera()
 {
     s32 dx = mario->pos.x - luigi->pos.x;
@@ -1164,80 +1154,80 @@ CartObj *CartGame::create_obj(const CartSpawn *spawn)
     {
     /* the brothers are made in their carts */
     case CART_OBJ_MARIO:
-        obj = new (1, "MARI", 0) CartHero(spawn, 0);
+        obj = new (HEAP_EWRAM, "MARI", false) CartHero(spawn, 0);
         obj->update(NULL, 0, NULL, CART_MSG_CREATED);
         return obj;
 
     case CART_OBJ_LUIGI:
-        obj = new (1, "LUIG", 0) CartHero(spawn, 0);
+        obj = new (HEAP_EWRAM, "LUIG", false) CartHero(spawn, 0);
         obj->update(NULL, 0, NULL, CART_MSG_CREATED);
         return obj;
 
     case CART_OBJ_BOO:
-        obj = new (1, "TELE", 0) CartBoo(spawn, 0);
+        obj = new (HEAP_EWRAM, "TELE", false) CartBoo(spawn, 0);
         return obj;
 
     /* a pole gets its sprite at once */
     case CART_OBJ_POLE:
-        obj = new (1, "POLE", 0) CartPole(spawn, 0);
+        obj = new (HEAP_EWRAM, "POLE", false) CartPole(spawn, 0);
         ((CartPole *)obj)->create_sprite();
         return obj;
 
     case CART_OBJ_MARIO_DROPPER:
-        obj = new (1, "DSNA", 0) CartMarioDropper(spawn, 0);
+        obj = new (HEAP_EWRAM, "DSNA", false) CartMarioDropper(spawn, 0);
         return obj;
 
     case CART_OBJ_LUIGI_DROPPER:
-        obj = new (1, "DSNB", 0) CartLuigiDropper(spawn, 0);
+        obj = new (HEAP_EWRAM, "DSNB", false) CartLuigiDropper(spawn, 0);
         return obj;
 
     case CART_OBJ_GROUND_BAT:
-        obj = new (1, "KOUM", 0) CartGroundBat(spawn, 0);
+        obj = new (HEAP_EWRAM, "KOUM", false) CartGroundBat(spawn, 0);
         return obj;
 
     case CART_OBJ_HOMING_BAT:
-        obj = new (1, "KOUB", 0) CartHomingBat(spawn, 0);
+        obj = new (HEAP_EWRAM, "KOUB", false) CartHomingBat(spawn, 0);
         return obj;
 
     /* diamonds: one kind is there at once, the late one gets its sprite near the screen */
     case CART_OBJ_DIAMOND:
-        obj = new (1, "COIN", 0) CartDiamond(spawn, 0);
+        obj = new (HEAP_EWRAM, "COIN", false) CartDiamond(spawn, 0);
         return obj;
 
     case CART_OBJ_LATE_DIAMOND:
-        obj = new (1, "COIN", 0) CartLateDiamond(spawn, 0);
+        obj = new (HEAP_EWRAM, "COIN", false) CartLateDiamond(spawn, 0);
         return obj;
 
     case CART_OBJ_DIAMOND_GOAL:
-        obj = new (1, "CGOA", 0) CartDiamondGoal(spawn, 0);
+        obj = new (HEAP_EWRAM, "CGOA", false) CartDiamondGoal(spawn, 0);
         return obj;
 
     case CART_OBJ_MARIO_SIGN:
-        obj = new (1, "JUMP", 0) CartMarioSign(spawn, 0);
+        obj = new (HEAP_EWRAM, "JUMP", false) CartMarioSign(spawn, 0);
         return obj;
 
     case CART_OBJ_LUIGI_SIGN:
-        obj = new (1, "JUMB", 0) CartLuigiSign(spawn, 0);
+        obj = new (HEAP_EWRAM, "JUMB", false) CartLuigiSign(spawn, 0);
         return obj;
 
     case CART_OBJ_CHEEP:
-        obj = new (1, "PUKU", 0) CartCheep(spawn, 0);
+        obj = new (HEAP_EWRAM, "PUKU", false) CartCheep(spawn, 0);
         return obj;
 
     case CART_OBJ_BATTERY:
-        obj = new (1, "DENC", 0) CartBattery(spawn, 0);
+        obj = new (HEAP_EWRAM, "DENC", false) CartBattery(spawn, 0);
         return obj;
 
     case CART_OBJ_LAMP:
-        obj = new (1, "LAMP", 0) CartLamp(spawn, 0);
+        obj = new (HEAP_EWRAM, "LAMP", false) CartLamp(spawn, 0);
         return obj;
 
     case CART_OBJ_FLAME:
-        obj = new (1, "FLAM", 0) CartFlame(spawn, 0);
+        obj = new (HEAP_EWRAM, "FLAM", false) CartFlame(spawn, 0);
         return obj;
 
     case CART_OBJ_GUIDE:
-        obj = new (1, "HANI", 0) CartGuide(spawn, 0);
+        obj = new (HEAP_EWRAM, "HANI", false) CartGuide(spawn, 0);
         return obj;
 
     /* a kind that does not exist makes no object */
@@ -1429,7 +1419,7 @@ u32 CartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
             {
                 if (!(heroFlags & HERO_FLAG_NO_JUMP))
                 {
-                    if (gSys.keys[0].pressed & A_BUTTON)
+                    if (gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON)
                         heroFlags |= HERO_FLAG_JUMP_HELD;
                     else
                         heroFlags &= ~HERO_FLAG_JUMP_HELD;
@@ -1439,7 +1429,7 @@ u32 CartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
             {
                 if (!(heroFlags & HERO_FLAG_NO_JUMP))
                 {
-                    if (gSys.keys[0].pressed & B_BUTTON)
+                    if (gSys.keys[KEY_SLOT_PAD].pressed & B_BUTTON)
                         heroFlags |= HERO_FLAG_JUMP_HELD;
                     else
                         heroFlags &= ~HERO_FLAG_JUMP_HELD;
@@ -1450,7 +1440,7 @@ u32 CartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
         /* a jump starts; else he stands on the floor and his cart tilts to the slope */
         if (heroFlags & HERO_FLAG_JUMP_HELD)
         {
-            play_sound(SOUND_CART_JUMP, -1);
+            play_sound(SE_JUMP, -1);
             speedY = -gCartGame->jumpSpeed;
             state = HERO_STATE_AIR;
         }
@@ -1728,7 +1718,7 @@ u32 CartMarioDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
             if (pos.y > groundY)
             {
                 /* landing: the dust shows for 20 frames and the light wobbles */
-                play_sound(SOUND_CART_LANDING, -1);
+                play_sound(SE_DIG, -1);
                 get_sprite()->prio0 = priority;
                 get_sprite()->prio1 = priority;
                 get_sprite()->prio2 = priority;
@@ -1854,7 +1844,7 @@ u32 CartLuigiDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
             if (pos.y > groundY)
             {
                 /* landing: a sound, and the dust shows */
-                play_sound(SOUND_CART_LANDING, -1);
+                play_sound(SE_DIG, -1);
                 dust->hidden = 0;
                 timer = 20;
                 state = DROP_STATE_LANDED;
@@ -2058,7 +2048,7 @@ u32 CartGroundBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
  * The homing bat
  * ========================================================================== */
 
-/* It hangs and swings until Mario is near, then keeps turning towards him as it flies. The light stuns it,
+/* It hangs and swings until Mario is near, then keeps turning toward him as it flies. The light stuns it,
  * then it flies away. Returns 1 when it is gone. */
 u32 CartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
@@ -2123,7 +2113,7 @@ u32 CartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             s32 bobY = pos.y + ((gCosineTable[phase & 0xFF] / 64) >> 1);
             pos.y = bobY;
 
-            /* turn towards a point 32 px below Mario, both angles wrapped to -127..127 */
+            /* turn toward a point 32 px below Mario, both angles wrapped to -127..127 */
             s32 dx = gCartGame->mario->pos.x - pos.x;
 
             bobY += 32 * ONE_PIXEL;
@@ -2277,7 +2267,7 @@ u32 CartDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             /* Mario touches a diamond: it pops up from him and the counter goes up by one */
             if (cart_obj_overlap(this, gCartGame->mario))
             {
-                play_sound(SOUND_DIAMOND, -1);
+                play_sound(SE_GLASS_CHIME, -1);
                 gCartGame->counter->add(1);
                 speedY = PICKUP_JUMP_SPEED;
                 speedX = gCartGame->mario->speedX;
@@ -2296,7 +2286,7 @@ u32 CartDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
         {
             if (cart_obj_overlap(this, gCartGame->luigi))
             {
-                play_sound(SOUND_DIAMOND, -1);
+                play_sound(SE_GLASS_CHIME, -1);
                 gCartGame->counter->add(1);
                 speedY = PICKUP_JUMP_SPEED;
                 speedX = gCartGame->luigi->speedX;
@@ -2400,7 +2390,7 @@ u32 CartLateDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             if (!cart_obj_overlap(this, gCartGame->mario))
                 return CART_OBJ_KEEP;
 
-            play_sound(SOUND_DIAMOND, -1);
+            play_sound(SE_GLASS_CHIME, -1);
             gCartGame->counter->add(1);
             speedY = PICKUP_JUMP_SPEED;
             speedX = gCartGame->mario->speedX;
@@ -2415,7 +2405,7 @@ u32 CartLateDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             if (!cart_obj_overlap(this, gCartGame->luigi))
                 return CART_OBJ_KEEP;
 
-            play_sound(SOUND_DIAMOND, -1);
+            play_sound(SE_GLASS_CHIME, -1);
             gCartGame->counter->add(1);
             speedY = PICKUP_JUMP_SPEED;
             speedX = gCartGame->luigi->speedX;
@@ -2475,7 +2465,7 @@ CartBoo::CartBoo(const CartSpawn *spawn, u16 kind) : CartObj(spawn)
     puff->prio3 = priority;
 }
 
-/* It bobs towards Mario and hurts him. In the light it shakes, and after 30 frames it shrinks to a puff;
+/* It bobs toward Mario and hurts him. In the light it shakes, and after 30 frames it shrinks to a puff;
  * returns 1 when that is over. */
 u32 CartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
@@ -2570,7 +2560,7 @@ u32 CartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 
         if (sprite->scaleX >= 0x100)
         {
-            /* full size: move half a pixel a frame towards Mario */
+            /* full size: move half a pixel a frame toward Mario */
             sprite->scaleX = 0x100;
             sprite->scaleY = 0x100;
 
@@ -2676,7 +2666,7 @@ u32 CartMarioSign::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 
     case CART_MSG_LEVEL_END:
         /* the level is over: the sound plays, then the sign shows its end picture */
-        play_sound(SOUND_LEVEL_END, -1);
+        play_sound(SE_SOAR, -1);
         state = SIGN_LEVEL_END;
         return CART_OBJ_KEEP;
     }
@@ -3053,7 +3043,7 @@ CartCounter::CartCounter()
     show();
 }
 
-/* One frame of the counter: shakes it, or switches its colour every six frames. */
+/* One frame of the counter: shakes it, or switches its color every six frames. */
 void CartCounter::update()
 {
     switch (effect)
@@ -3133,7 +3123,7 @@ u32 CartTitle::update()
         timer++;
         if (timer >= 60)
         {
-            play_sound(SOUND_CART_START, -1);
+            play_sound(SE_RISING_SWEEP, -1);
             timer = 0;
             state++;
             return TITLE_LEAVES;
@@ -3694,20 +3684,20 @@ void CartCounter::stop_effect()
  * level. */
 s32 CartSetupStep::run(CartGame *game)
 {
-    Vec2 centre;
+    Vec2 center;
     Vec2 pos;
 
     game->load_level();
     gSys.palMask = -1;
     game->mario->put_on_ground(&game->marioGround);
     game->luigi->put_on_ground(&game->luigiGround);
-    centre.x = SCREEN_WIDTH / 2 * ONE_PIXEL;
-    centre.y = game->luigi->pos.y;
+    center.x = SCREEN_WIDTH / 2 * ONE_PIXEL;
+    center.y = game->luigi->pos.y;
 
     pos = game->mario->pos;
     pos.x -= game->scroll.pos.x;
     pos.y -= game->scroll.pos.y;
-    game->light->set(&centre, &pos, 50);
+    game->light->set(&center, &pos, 50);
     game->light->grow_to(255 * 255);
     game->light->turn_on();
     music_play(0, SONG_CART, -1);
@@ -3723,11 +3713,11 @@ s32 CartSetupStep::run(CartGame *game)
         /* Blends BG2, the darkness, over the picture, or switches it off. */
         cart_game_set_blend(0, game->flags & CART_FLAG_BLEND);
         game->light->turn_off();
-        game->set_step(new (1, "PTUT", 0) CartTutorialStep);
+        game->set_step(new (HEAP_EWRAM, "PTUT", false) CartTutorialStep);
     }
     else
     {
-        game->set_step(new (1, "PGET", 0) CartReadyStep);
+        game->set_step(new (HEAP_EWRAM, "PGET", false) CartReadyStep);
     }
 
     return 1;
@@ -3804,11 +3794,11 @@ s32 CartReadyStep::run(CartGame *game)
         if (game->level == 0)
         {
             game->light->turn_off();
-            game->set_step(new (1, "PTUT", 0) CartTutorialStep);
+            game->set_step(new (HEAP_EWRAM, "PTUT", false) CartTutorialStep);
         }
         else
         {
-            game->set_step(new (1, "PGAM", 0) CartPlayStep);
+            game->set_step(new (HEAP_EWRAM, "PGAM", false) CartPlayStep);
         }
 
         break;
@@ -3858,12 +3848,12 @@ s32 CartPlayStep::run(CartGame *game)
             {
                 game_var_write(CART_VAR_WON, 1);
                 delete this;
-                game->set_step(new (1, "PCLE", 0) CartClearStep);
+                game->set_step(new (HEAP_EWRAM, "PCLE", false) CartClearStep);
             }
             else
             {
                 delete this;
-                game->set_step(new (1, "PNEX", 0) CartNextStep(game));
+                game->set_step(new (HEAP_EWRAM, "PNEX", false) CartNextStep(game));
             }
         }
         else if (result == CART_CLEARED)
@@ -3871,7 +3861,7 @@ s32 CartPlayStep::run(CartGame *game)
             /* the whole game is won: the clear step shows it */
             game_var_write(CART_VAR_WON, 1);
             delete this;
-            game->set_step(new (1, "PCLE", 0) CartClearStep);
+            game->set_step(new (HEAP_EWRAM, "PCLE", false) CartClearStep);
             return 1;
         }
         else if (result == CART_LOST)
@@ -3890,7 +3880,7 @@ s32 CartPlayStep::run(CartGame *game)
             }
 
             delete this;
-            game->set_step(new (1, "PGOVE", 0) CartGameOverStep);
+            game->set_step(new (HEAP_EWRAM, "PGOVE", false) CartGameOverStep);
             return 1;
         }
 
@@ -3906,8 +3896,8 @@ s32 CartPlayStep::run(CartGame *game)
 
     case PLAY_QUIT_OPEN:
         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
-        game->window = new (0, "K_MS", 0) DialogWindow(0, 2, 28, 13);
-        game->window->set_sound(SOUND_CART_WINDOW);
+        game->window = new (HEAP_IWRAM, "K_MS", false) DialogWindow(0, 2, 28, 13);
+        game->window->set_sound(SE_WINDOW_TALK);
         game->window->open(gTextCartQuit[gSys.lang], 53, 61);
         state++;
         break;
@@ -4056,10 +4046,10 @@ s32 CartTutorialStep::run(CartGame *game)
         Vec2 pos;
 
         /* A switches the light on */
-        if ((gSys.keys[0].pressed & A_BUTTON) == 0)
+        if ((gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON) == 0)
             break;
 
-        play_sound(SOUND_CART_LIGHT_ON, -1);
+        play_sound(SE_POP_UP, -1);
         game->light->offset.x += 60 * ONE_PIXEL;
 
         /* the light is set on Mario, and follows him */
@@ -4773,7 +4763,7 @@ s32 CartTutorialStep::run(CartGame *game)
         delete game->counter;
         game->counter = NULL;
         delete this;
-        game->set_step(new (1, "PCLE", 0) CartClearStep);
+        game->set_step(new (HEAP_EWRAM, "PCLE", false) CartClearStep);
         return 1;
     }
 
@@ -4922,7 +4912,7 @@ s32 CartNextStep::run(CartGame *game)
         }
 
         delete this;
-        game->set_step(new (1, "PINI", 0) CartSetupStep);
+        game->set_step(new (HEAP_EWRAM, "PINI", false) CartSetupStep);
         return 1;
     }
 
@@ -5018,7 +5008,7 @@ s32 CartClearStep::run(CartGame *game)
         game->luigi->show_won();
         if (gCartMode.level == 1 || gCartMode.level == CART_LEVEL_ENDLESS)
         {
-            banner = new (1, "CLEA", 0) ZoomBanner();
+            banner = new (HEAP_EWRAM, "CLEA", false) ZoomBanner();
         }
         else
         {
@@ -5094,11 +5084,11 @@ CartGameOverStep::CartGameOverStep()
 
     if (gCartMode.level <= 5)
     {
-        banner = new (1, "GOVR", 0) GameOverBanner;
+        banner = new (HEAP_EWRAM, "GOVR", false) GameOverBanner;
     }
     else
     {
-        endlessBanner = new (1, "GOVR", 0) EndlessOverBanner;
+        endlessBanner = new (HEAP_EWRAM, "GOVR", false) EndlessOverBanner;
     }
 }
 

@@ -297,6 +297,7 @@
 
 // REG_BGxCNT bits
 #define BGCNT_PRIORITY_MASK 0x0003
+#define BGCNT_CHARBASE_MASK 0x000C
 #define BGCNT_PRIORITY(n)   (n)        // 0-3, 0 drawn on top
 #define BGCNT_CHARBASE(n)   ((n) << 2) // tiles at VRAM + n * 0x4000
 #define BGCNT_SCREENBASE(n) ((n) << 8) // tilemap at VRAM + n * 0x800
@@ -309,7 +310,7 @@
 #define BGCNT_TXT256x512 0x8000
 #define BGCNT_TXT512x512 0xC000
 
-// A text tilemap entry: tile number, flips and the 16-colour palette bank.
+// A text tilemap entry: tile number, flips and the 16-color palette bank.
 #define TILEMAP_TILE(entry) ((entry) & 0x3FF)
 #define TILEMAP_HFLIP       0x0400
 #define TILEMAP_VFLIP       0x0800
@@ -326,8 +327,8 @@
 #define BLDCNT_TGT1_ALL    0x003F // BG0-3, sprites and the backdrop
 
 #define BLDCNT_EFFECT_BLEND   0x0040 // alpha blend with the second targets (REG_BLDALPHA)
-#define BLDCNT_EFFECT_LIGHTEN 0x0080 // towards white by REG_BLDY
-#define BLDCNT_EFFECT_DARKEN  0x00C0 // towards black by REG_BLDY
+#define BLDCNT_EFFECT_LIGHTEN 0x0080 // toward white by REG_BLDY
+#define BLDCNT_EFFECT_DARKEN  0x00C0 // toward black by REG_BLDY
 
 #define BLDCNT_TGT2_BG0 0x0100
 #define BLDCNT_TGT2_BG1 0x0200
@@ -352,7 +353,7 @@
 #define WIN_BG_ALL        0x000F
 #define WIN_OBJ           0x0010
 #define WIN_EFFECTS       0x0020
-#define WIN_ALL_LAYERS    0x003F          // BG0-3, sprites and colour effects
+#define WIN_ALL_LAYERS    0x003F          // BG0-3, sprites and color effects
 #define WIN_OTHER(layers) ((layers) << 8) // window 1 in REG_WININ, the sprite window in REG_WINOUT
 
 // REG_DISPSTAT bits
@@ -362,8 +363,10 @@
 #define DISPSTAT_HBLANK_IRQ   0x10
 #define DISPSTAT_VCOUNT_IRQ   0x20 // interrupt when VCOUNT reaches the line in bits 8-15
 #define DISPSTAT_VCOUNT_SHIFT 8
+#define DISPSTAT_CONTROL_MASK 0x00FF // everything below the VCOUNT line
 
 // REG_IE / REG_IF bits
+#define IRQ_ALL     0xFFFF // written to REG_IF: acknowledges every interrupt
 #define IRQ_VBLANK  0x01
 #define IRQ_HBLANK  0x02
 #define IRQ_VCOUNT  0x04
@@ -394,12 +397,17 @@
 #define JOY_IRQ_ENABLE 0x0040
 
 // REG_SOUNDCNT_H bits
-#define SOUND_CGB_FULL_VOLUME  0x0002
-#define SOUND_FIFO_FULL_VOLUME 0x000C // both FIFOs
-#define SOUND_FIFO_A_RIGHT     0x0100
-#define SOUND_FIFO_A_RESET     0x0800
-#define SOUND_FIFO_B_LEFT      0x2000
-#define SOUND_FIFO_B_RESET     0x8000
+#define SOUND_CGB_VOLUME_MASK    0x0003
+#define SOUND_CGB_FULL_VOLUME    0x0002
+#define SOUND_FIFO_A_FULL_VOLUME 0x0004
+#define SOUND_FIFO_B_FULL_VOLUME 0x0008
+#define SOUND_FIFO_FULL_VOLUME   0x000C // both FIFOs
+#define SOUND_FIFO_A_RIGHT       0x0100
+#define SOUND_FIFO_A_LEFT        0x0200
+#define SOUND_FIFO_A_RESET       0x0800
+#define SOUND_FIFO_B_RIGHT       0x1000
+#define SOUND_FIFO_B_LEFT        0x2000
+#define SOUND_FIFO_B_RESET       0x8000
 
 // REG_SOUNDCNT_X bits
 #define SOUND_CGB_ALL       0x000F // channel 1 to 4 plays (read only)
@@ -409,6 +417,16 @@
 #define CGB_ENVELOPE_UP 0x08
 #define CGB_START       0x80
 
+// REG_NR30 bits
+#define CGB_WAVE_BANK_1 0x40 // the bank of the wave RAM that plays
+#define CGB_WAVE_ON     0x80
+
+// REG_NR50: volume of the Game Boy channels on each side, 0-7
+#define CGB_MASTER_VOLUME(right, left) ((right) | ((left) << 4))
+
+// REG_SOUNDxCNT_X bits
+#define CGB_FREQ_START 0x8000 // starts the channel anew
+
 // REG_TMxCNT_H bits
 #define TIMER_64CLK      0x0001 // prescaler: count every 64 cycles
 #define TIMER_IRQ_ENABLE 0x0040
@@ -416,6 +434,7 @@
 
 // REG_DMAxCNT_H bits
 #define DMA_DEST_FIXED    0x0040
+#define DMA_SRC_MASK      0x0180 // the bits that say how the source address moves
 #define DMA_DEST_RELOAD   0x0060 // destination: increment, back to the start on each repeat
 #define DMA_SRC_FIXED     0x0100
 #define DMA_REPEAT        0x0200

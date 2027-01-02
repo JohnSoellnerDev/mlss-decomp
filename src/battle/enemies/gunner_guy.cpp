@@ -14,8 +14,8 @@
 #include "effect/battle_effects.h"
 #include "math/mt19937.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -237,7 +237,7 @@ static void gunner_guy_fire(Actor *obj)
             shot->drawGroup = obj->drawGroup;
             contact_list_add_enemy(shot);
             shot->state = cannon_ball_fly;
-            play_sound(SE_ENEMY_FIRE, -1);
+            play_sound(SE_CANNON_SHOT, -1);
         }
 
         /* the gunner goes back home */

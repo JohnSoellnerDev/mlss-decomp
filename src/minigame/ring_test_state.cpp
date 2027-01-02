@@ -31,19 +31,19 @@ s32 RingTestMainState::step(RingTest *scene)
     {
     case 0:
         gRingTest = scene;
-        scene->tilesA = new (1, "BG01", 0) TileRing();
+        scene->tilesA = new (HEAP_EWRAM, "BG01", false) TileRing();
         scene->tilesA->init_packed(gCartLevel0MapA, 224, 32, 0, 0, VRAM + 23 * BG_MAP_SIZE, 0);
-        scene->tilesB = new (1, "BG03", 0) TileRing();
+        scene->tilesB = new (HEAP_EWRAM, "BG03", false) TileRing();
         scene->tilesB->init_packed(gCartLevel0MapB, 224, 32, 0, 0, VRAM + 29 * BG_MAP_SIZE, 0);
         scene->load_bg();
 
         /* the falling object uses the ground of background A */
-        scene->child = new (1, "7CHR", 0)
+        scene->child = new (HEAP_EWRAM, "7CHR", false)
             RingTestGroundObj(&(RingTestObjInit){ 120, 80, 0, 0x5004, 0 }, scene->tilesA, 20);
         scene->child->createSprite(1);
         scene->child->refreshSprite(1);
 
-        /* no colour blending in this frame */
+        /* no color blending in this frame */
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
         set_irq_callback(IRQ_SLOT_VBLANK, ring_test_copy_tilemaps);
@@ -81,7 +81,7 @@ void BaseObj::nop() {}
 
 ObjListOwner::ObjListOwner()
 {
-    list = new (1, "LIST", 0) List<BaseObj>;
+    list = new (HEAP_EWRAM, "LIST", false) List<BaseObj>;
 }
 
 ObjListOwner::~ObjListOwner()

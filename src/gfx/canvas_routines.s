@@ -1,5 +1,5 @@
-@ The two routines of the canvas (gfx/canvas.c) that go through all of it each frame. canvas_init
-@ copies each into a heap block of its own.
+@ The two routines of the canvas (gfx/canvas.cpp) that go through all of it each frame. The
+@ constructor of Canvas copies each into a heap block of its own.
 
 	.include "asm/macros.inc"
 	.syntax unified

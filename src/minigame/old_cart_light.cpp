@@ -12,9 +12,7 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 
-struct Sprite;
-
-#define OLD_CART_LIGHT_GROWING 4 /* scale grows towards targetScale, else it shrinks */
+#define OLD_CART_LIGHT_GROWING 4 /* scale grows toward targetScale, else it shrinks */
 
 /* The light is on and full size; the picture is blended by the shade of the game mode. */
 OldCartLight::OldCartLight()
@@ -67,13 +65,13 @@ OldCartLight::OldCartLight()
 /* The light moves 4 pixels a frame with the D-pad. */
 void OldCartLight::move_by_keys()
 {
-    if (gSys.keys[0].held & DPAD_RIGHT)
+    if (gSys.keys[KEY_SLOT_PAD].held & DPAD_RIGHT)
         offset.x += 4 * ONE_PIXEL;
-    if (gSys.keys[0].held & DPAD_LEFT)
+    if (gSys.keys[KEY_SLOT_PAD].held & DPAD_LEFT)
         offset.x -= 4 * ONE_PIXEL;
-    if (gSys.keys[0].held & DPAD_DOWN)
+    if (gSys.keys[KEY_SLOT_PAD].held & DPAD_DOWN)
         offset.y += 4 * ONE_PIXEL;
-    if (gSys.keys[0].held & DPAD_UP)
+    if (gSys.keys[KEY_SLOT_PAD].held & DPAD_UP)
         offset.y -= 4 * ONE_PIXEL;
 }
 
@@ -136,7 +134,7 @@ void OldCartLight::follow_mario(Vec2 *target)
         build_rows(target);
 }
 
-/* Scrolls every line of BG2 so that the round picture gets the radius of the light and lies at its centre. */
+/* Scrolls every line of BG2 so that the round picture gets the radius of the light and lies at its center. */
 void OldCartLight::build_rows(Vec2 *pos)
 {
     s32 cx = (pos->x + offset.x) >> 8;
@@ -181,7 +179,7 @@ void OldCartLight::set(Vec2 *target, Vec2 *anchor, s32 zoom)
     turn_on();
 }
 
-/* Whether something is in the light: at most three quarters of its radius from its centre. */
+/* Whether something is in the light: at most three quarters of its radius from its center. */
 s32 OldCartLight::hits(Vec2 *target, Vec2 *origin)
 {
     s32 x = origin->x + offset.x;

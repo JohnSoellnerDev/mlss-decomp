@@ -651,7 +651,7 @@ u8 cond_bro_in_view_z(Room *room, ScriptWatch *watch)
 /* A dash has not run into something. */
 u8 cond_obj_not_stuck(Room *room, ScriptWatch *watch)
 {
-    if (watch->obj->ai.bit2 & watch->obj->ai.bit3)
+    if (DASH_BLOCKED_X(&watch->obj->ai) & DASH_BLOCKED_Y(&watch->obj->ai))
         return 0;
 
     return 1;

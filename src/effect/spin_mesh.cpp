@@ -32,7 +32,7 @@ struct MeshFaceDef
 {
     u32 tile;
     const u16 *palette;
-    u8 filler8;
+    u8 filler8; /* unknown */
     u8 size : 2;
     u8      : 6;
 };
@@ -133,7 +133,7 @@ static void chain_pull(ChainLink *prev, ChainLink *cur)
     }
 }
 
-/* Moves the links by their speed, then pulls neighbours that are too far apart together. */
+/* Moves the links by their speed, then pulls neighbors that are too far apart together. */
 void chain_links_step(ChainLink *links, s32 count)
 {
     s32 i;
@@ -207,7 +207,8 @@ SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 c
 
     /* room for the corners, the faces and the mesh itself */
     mesh = heap_alloc_block(
-        1, vertCount * sizeof(MeshVertex) + (size = count * sizeof(MeshFace) + sizeof(SpinMesh)), "OBJ3");
+        HEAP_EWRAM, vertCount * sizeof(MeshVertex) + (size = count * sizeof(MeshFace) + sizeof(SpinMesh)),
+        "OBJ3");
     mesh->faceCount = count;
     mesh->vertexCount = vertCount;
     mesh->parent = parent;
@@ -479,7 +480,7 @@ LightCtx *light_ctx_get_or_alloc(void)
 {
     if (gLightShadeCtx == NULL)
     {
-        gLightShadeCtx = heap_alloc_block(1, sizeof(LightCtx), "Ob3L");
+        gLightShadeCtx = heap_alloc_block(HEAP_EWRAM, sizeof(LightCtx), "Ob3L");
         gMemFill(0, gLightShadeCtx, sizeof(LightCtx));
         gLightShadeCtx->min = -16;
         gLightShadeCtx->max = 16;
@@ -524,7 +525,7 @@ static s32 mesh_face_shade(MeshFace *face)
     return (cosine + 256) * (lit - dark) / 512 + dark;
 }
 
-/* An OBJ palette with the colours of pal at a shade below 0 (darker) or above (lighter): one that has
+/* An OBJ palette with the colors of pal at a shade below 0 (darker) or above (lighter): one that has
  * them already, or a free one. Returns -1 when all are taken. */
 static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
 {
@@ -552,7 +553,7 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     gLightShadeCtx->shade[slot] = shade;
     gSys.objPalDirty |= 1 << slot;
 
-    /* no shade: the colours are copied */
+    /* no shade: the colors are copied */
     if (shade == 0)
     {
         MEM_COPY(pal, dst, PALETTE_SIZE);
@@ -563,7 +564,7 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
         u32 addRB;
         u32 factor;
 
-        /* Mixes the colour with black or white: the shade goes from -32 (black) to 32 (white). */
+        /* Mixes the color with black or white: the shade goes from -32 (black) to 32 (white). */
         if (shade < 0)
         {
             factor = shade + 32;
@@ -577,7 +578,7 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
             addG = shade << 10;
         }
 
-        /* each of the 16 colours is mixed */
+        /* each of the 16 colors is mixed */
         for (s32 n = 0; n < 16; n++)
         {
             u32 color = pal[n];

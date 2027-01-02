@@ -7,20 +7,18 @@
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
-#include "gfx/tile_heap.h"
 #include "menu/file_select.h"
 #include "menu/menu_draw.h"
 #include "menu/menu_sprites.h"
 #include "menu/title_screen.h"
 #include "minigame/tile_ring.h"
-#include "script/menu_script.h"
 #include "sound/mixer.h"
 #include "struct/file_select.h"
-#include "struct/menu_sound.h"
 #include "struct/palette_fader.h"
 #include "struct/save_file.h"
 #include "struct/script.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -51,7 +49,7 @@ public:
     virtual void run();
 };
 
-/* FileSelect.task.state */
+/* FileSelect.state */
 enum FileSelectState
 {
     FILE_SELECT_INIT,
@@ -82,14 +80,14 @@ FileSelect::FileSelect(u8 prio, const char *tag, u16 flags) : Task(prio, tag)
     PaletteFader *fader;
 
     fadeColor = flags;
-    keys = &gSys.keys[1];
-    savedKeyDelay = gSys.keys[1].delay;
+    keys = &gSys.keys[KEY_SLOT_GAME];
+    savedKeyDelay = gSys.keys[KEY_SLOT_GAME].delay;
     savedKeyInterval = keys->interval;
     keys->delay = 10;
     keys->interval = 8;
 
-    drawTask = new (0, "TLD", 0) FileSelectDrawTask(8, "TLD");
-    fader = this->fader = new (0, "FADE", 1) PaletteFader(8, "FADE", 8);
+    drawTask = new (HEAP_IWRAM, "TLD", false) FileSelectDrawTask(8, "TLD");
+    fader = this->fader = new (HEAP_IWRAM, "FADE", true) PaletteFader(8, "FADE", 8);
     drawTask->parent = this;
     fader->parent = this;
 
@@ -121,6 +119,29 @@ FileSelect::~FileSelect()
     delete drawTask;
 }
 
+/* Changes between the two answers, yes and no */
+static void other_answer(FileSelect *menu)
+{
+    if ((menu->choice & SAVE_ANSWER) != 0)
+        menu->choice &= ~SAVE_ANSWER;
+    else
+        menu->choice = (menu->choice & ~SAVE_ANSWER) + 1;
+}
+
+/* Puts the cursor on the slot */
+static void cursor_to_slot(FileSelect *menu)
+{
+    menu->cursor->x = menu->slot * 32 + 32;
+    menu->cursor->y = 22;
+}
+
+/* The bros of the slot leave the screen */
+static void hide_heroes(FileSelect *menu)
+{
+    menu->heroSprites[menu->slot * 2]->y = HERO_SPRITE_Y_HIDDEN;
+    menu->heroSprites[menu->slot * 2 + 1]->y = HERO_SPRITE_Y_HIDDEN;
+}
+
 /* The screen, one frame: loads its graphics step by step, takes the input, erases or copies a slot (one block
  * of the EEPROM per frame) and leaves to the title screen, to the saved game or to a new one. */
 void FileSelect::run()
@@ -145,7 +166,7 @@ void FileSelect::run()
         load_infos();
 
         /* a block of memory for the text map */
-        textMap = new (1, "MMSB", 1) u16[BG_MAP_SIZE / 2];
+        textMap = new (HEAP_EWRAM, "MMSB", true) u16[BG_MAP_SIZE / 2];
         state = FILE_SELECT_UNPACK_TILES;
         break;
 
@@ -155,7 +176,7 @@ void FileSelect::run()
         gSys.palMask = 0;
         packed = menu_gfx_get(MENU_GFX_SAVE_SPRITES, NULL);
         objTilesSize = read_packed_length(packed);
-        unpacked = heap_alloc_block(1, objTilesSize, "WORK");
+        unpacked = heap_alloc_block(HEAP_EWRAM, objTilesSize, "WORK");
         gRamDecompressRoutine(packed, unpacked);
 
         state = FILE_SELECT_LOAD_TILES;
@@ -251,8 +272,8 @@ void FileSelect::run()
         CpuCopy32(packed, BG_PALETTE(0), bgSize);
         gSys.bgPalDirty = ALL_PALETTES;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
-        REG_BUF_BG3CNT = ((frameMap >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
-        REG_BUF_BG2CNT = ((slotMap >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
+        REG_BUF_BG3CNT = BGCNT_SCREENBASE((frameMap >> 11) & 0x1F) | BGCNT_PRIORITY(2);
+        REG_BUF_BG2CNT = BGCNT_SCREENBASE((slotMap >> 11) & 0x1F) | BGCNT_PRIORITY(2);
 
         /* the first slot is free: the slot map shows, otherwise the bros do */
         if ((slotsUsed & 1) == 0)
@@ -261,7 +282,7 @@ void FileSelect::run()
         }
         else if (area113Slots & 1)
         {
-            REG_BUF_BG2CNT = ((slotMapArea113 >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE((slotMapArea113 >> 11) & 0x1F) | BGCNT_PRIORITY(2);
             dispcnt = DISPLAY_SLOT_MAP;
         }
         else
@@ -282,7 +303,7 @@ void FileSelect::run()
         }
 
         /* the menu script makes its text box; its tiles go to the background */
-        script = new (0, "TMEV", 0) MenuScript(7, "TMEV");
+        script = new (HEAP_IWRAM, "TMEV", false) MenuScript(7, "TMEV");
         script->parent = this;
         gMemFill(0, BG_TILES(2, 0), TILE_SIZE_4BPP);
         tileHeap = script->init_text(0, 15, VRAM + 2 * BG_CHAR_SIZE, 600 * TILE_SIZE_4BPP, textMap, 0,
@@ -407,12 +428,11 @@ void FileSelect::run()
                 row = SAVE_ROW_SLOTS;
                 choice = 0;
                 sprite_turn_on(cursor);
-                cursor->x = slot * 32 + 32;
-                cursor->y = 22;
+                cursor_to_slot(this);
 
                 redraw = SAVE_REDRAW_TEXT;
                 load_infos();
-                REG_BUF_BG2CNT = ((slotMap >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
+                REG_BUF_BG2CNT = BGCNT_SCREENBASE((slotMap >> 11) & 0x1F) | BGCNT_PRIORITY(2);
                 dispcnt = DISPLAY_SLOT_MAP;
                 REG_BUF_DISPCNT = DISPLAY_SLOT_MAP;
 
@@ -477,8 +497,7 @@ void FileSelect::run()
                 choice = 0;
 
                 sprite_turn_on(cursor);
-                cursor->x = slot * 32 + 32;
-                cursor->y = 22;
+                cursor_to_slot(this);
                 redraw = SAVE_REDRAW_TEXT;
                 load_infos();
 
@@ -549,8 +568,7 @@ void FileSelect::run()
         action = SAVE_ACTION_NONE;
         redraw = SAVE_REDRAW_TEXT;
         sprite_turn_on(cursor);
-        cursor->x = slot * 32 + 32;
-        cursor->y = 22;
+        cursor_to_slot(this);
 
         state = FILE_SELECT_CHOOSE;
         break;
@@ -586,7 +604,7 @@ void FileSelect::run()
         {
             delete this;
             session_free();
-            new (0, "OPEN", 0) TitleScreen(8, "OPEN", TITLE_MENU_PLAY + 1);
+            new (HEAP_IWRAM, "OPEN", false) TitleScreen(8, "OPEN", TITLE_MENU_PLAY + 1);
             break;
         }
 
@@ -652,12 +670,12 @@ u8 FileSelect::input()
     {
         if (((slotsUsed >> slot) & 1) == 0)
         {
-            REG_BUF_BG2CNT = (slotMap >> 11) << 8 | BGCNT_PRIORITY(2);
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE(slotMap >> 11) | BGCNT_PRIORITY(2);
             dispcnt = DISPLAY_SLOT_MAP;
         }
         else if (((area113Slots >> slot) & 1) != 0)
         {
-            REG_BUF_BG2CNT = (slotMapArea113 >> 11) << 8 | BGCNT_PRIORITY(2);
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE(slotMapArea113 >> 11) | BGCNT_PRIORITY(2);
             dispcnt = DISPLAY_SLOT_MAP;
         }
         else
@@ -785,8 +803,7 @@ u8 FileSelect::input()
                 /* BACK: the cursor returns to the slot */
                 case SAVE_ROW_BACK - 1:
                     play_sound(SE_MENU_BACK, -1);
-                    cursor->x = slot * 32 + 32;
-                    cursor->y = 22;
+                    cursor_to_slot(this);
 
                     row = SAVE_ROW_SLOTS;
                     redraw = SAVE_REDRAW_TEXT;
@@ -821,8 +838,7 @@ u8 FileSelect::input()
             else
             {
                 row = SAVE_ROW_SLOTS;
-                cursor->x = slot * 32 + 32;
-                cursor->y = 22;
+                cursor_to_slot(this);
             }
 
             redraw = SAVE_REDRAW_TEXT;
@@ -845,10 +861,7 @@ u8 FileSelect::input()
         {
             if ((keys->pressed & DPAD_DOWN) != 0)
             {
-                if ((choice & SAVE_ANSWER) != 0)
-                    choice &= ~SAVE_ANSWER;
-                else
-                    choice = (choice & ~SAVE_ANSWER) + 1;
+                other_answer(this);
 
                 play_sound(SE_MENU_MOVE, -1);
                 cursor->x = 46;
@@ -856,10 +869,7 @@ u8 FileSelect::input()
             }
             else if ((keys->pressed & DPAD_UP) != 0)
             {
-                if ((choice & SAVE_ANSWER) != 0)
-                    choice &= ~SAVE_ANSWER;
-                else
-                    choice = (choice & ~SAVE_ANSWER) + 1;
+                other_answer(this);
 
                 play_sound(SE_MENU_MOVE, -1);
                 cursor->x = 46;
@@ -875,8 +885,7 @@ u8 FileSelect::input()
 
                 if (((slotsUsed >> slot) & 1) != 0)
                 {
-                    heroSprites[slot * 2]->y = HERO_SPRITE_Y_HIDDEN;
-                    heroSprites[slot * 2 + 1]->y = HERO_SPRITE_Y_HIDDEN;
+                    hide_heroes(this);
                 }
 
                 if (--slot < 0)
@@ -888,8 +897,7 @@ u8 FileSelect::input()
                     heroSprites[slot * 2 + 1]->y = HERO_SPRITE_Y;
                 }
 
-                cursor->x = slot * 32 + 32;
-                cursor->y = 22;
+                cursor_to_slot(this);
                 step = 1;
             }
             else if (choice != 0)
@@ -913,8 +921,7 @@ u8 FileSelect::input()
 
                 if (((slotsUsed >> slot) & 1) != 0)
                 {
-                    heroSprites[slot * 2]->y = HERO_SPRITE_Y_HIDDEN;
-                    heroSprites[slot * 2 + 1]->y = HERO_SPRITE_Y_HIDDEN;
+                    hide_heroes(this);
                 }
 
                 if (++slot > 2)
@@ -929,8 +936,7 @@ u8 FileSelect::input()
                     }
                 }
 
-                cursor->x = slot * 32 + 32;
-                cursor->y = 22;
+                cursor_to_slot(this);
                 step = 1;
             }
             else if (choice != 0)
@@ -1017,8 +1023,7 @@ void FileSelect::make_sprites()
         cursor = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
         sprite_set_anim(cursor, SAVE_ANIM_CURSOR, -1, NULL, 0);
         sprite_turn_on(cursor);
-        cursor->x = slot * 32 + 32;
-        cursor->y = 22;
+        cursor_to_slot(this);
         cursor->depth = MENU_SPRITE_DEPTH;
 
         cursor->prio0 = 0;
@@ -1416,10 +1421,10 @@ void FileSelect::fade_in()
     fading = 1;
 }
 
-/* Fades the screen to a colour and the music to silence. */
-void FileSelect::fade_out(u16 colour)
+/* Fades the screen to a color and the music to silence. */
+void FileSelect::fade_out(u16 color)
 {
-    fader->fade_start(PALETTE_FADE_OUT, colour, 16, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
+    fader->fade_start(PALETTE_FADE_OUT, color, 16, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
     music_set_volume(0, 0, 16);
     fading = 1;
 }

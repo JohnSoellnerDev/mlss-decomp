@@ -1,5 +1,6 @@
 /* The solo hand attack of Luigi, his Thunderhand (gLuigiSoloAttacks[2]). The spark charges over his hand
- * (Actor.handLight); a press once it is full makes a strong hit. */
+ * (Actor.handLight); a press once it is full makes a strong hit. It takes 12 frames longer to charge than
+ * Mario's flame; mario_hand.cpp has the list. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -15,8 +16,8 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/interwork_glue.h"
@@ -40,7 +41,7 @@ static void luigi_hand_good_return(Actor *self);
 
 bool luigi_hand_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -126,7 +127,7 @@ static void luigi_hand_charge(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
-        if (luigi->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & B_BUTTON))
+        if (luigi->step_in_window(pressStart, pressEnd) && (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON))
         {
             luigi->timing &= 0xFFF;
             luigi->timing |= TIMING_HIT << 12;
@@ -141,7 +142,8 @@ static void luigi_hand_charge(Actor *self)
                 luigi->timing |= TIMING_MISSED << 12;
             }
             else if (luigi->progress <= pressEnd &&
-                     ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
+                     ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                      (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON))))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -198,7 +200,7 @@ static void luigi_hand_charged(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
-        if (luigi->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & B_BUTTON))
+        if (luigi->step_in_window(pressStart, pressEnd) && (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON))
         {
             luigi->timing &= 0xFFF;
             luigi->timing |= TIMING_HIT << 12;
@@ -213,7 +215,8 @@ static void luigi_hand_charged(Actor *self)
                 luigi->timing |= TIMING_MISSED << 12;
             }
             else if (luigi->progress <= pressEnd &&
-                     ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
+                     ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                      (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON))))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -266,9 +269,9 @@ static void luigi_hand_weak_hit(Actor *self)
     if (luigi->arrived)
     {
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAND | HIT_SOLO | (0 << 8) | HIT_THUNDER | HIT_PIERCES |
+                       HIT_LUIGI | HIT_HAND | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_THUNDER | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
         self->state = luigi_hand_weak_rest;
@@ -342,9 +345,9 @@ static void luigi_hand_good_hit(Actor *self)
     if (luigi->arrived)
     {
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAND | HIT_SOLO | (1 << 8) | HIT_THUNDER | HIT_PIERCES |
+                       HIT_LUIGI | HIT_HAND | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_THUNDER | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
         self->state = luigi_hand_good_rest;

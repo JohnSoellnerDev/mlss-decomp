@@ -11,9 +11,6 @@
 /* Size of the decompression queue gUnpackQueue (a ring) */
 #define UNPACK_QUEUE_SIZE 32
 
-extern const u8 decompress[];
-extern const u8 decompress_end[];
-
 u8 gUnpackQueueCount;
 void (*gRamDecompressRoutine)(const void *src, void *dst);
 UnpackJob *gUnpackQueue[UNPACK_QUEUE_SIZE];
@@ -60,7 +57,7 @@ bool submit_unpack_job(UnpackJob *job)
 void unpack_init(void)
 {
     s32 len = decompress_end - decompress;
-    u8 *buf = new (0, "DECD", 0) u8[len];
+    u8 *buf = new (HEAP_IWRAM, "DECD", false) u8[len];
 
     gRamDecompressRoutine = (void (*)(const void *, void *))buf;
     CpuCopy32(decompress, buf, len);

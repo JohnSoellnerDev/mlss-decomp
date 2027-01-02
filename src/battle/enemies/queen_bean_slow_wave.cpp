@@ -1,4 +1,6 @@
-/* Attack of Queen Bean: a slow shock wave of 5 pictures; she strikes with both arms. */
+/* Attack of Queen Bean: a slow shock wave of 5 pictures; she strikes with both arms. It grows at half the
+ * speed of the quick ones, and the check of the second hero is right here. queen_bean_wave_a.cpp compares the
+ * three. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -11,7 +13,7 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "system/sound.h"

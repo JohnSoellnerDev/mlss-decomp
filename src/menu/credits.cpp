@@ -7,7 +7,6 @@
 #include "math/mt19937.h"
 #include "math/spline_path.h"
 #include "menu/credits.h"
-#include "menu/menu_map.h"
 #include "script/script_vars.h"
 #include "struct/anim_set.h"
 #include "struct/area_entry.h"
@@ -18,6 +17,7 @@
 #include "struct/obj_list_head.h"
 #include "struct/palette_fader.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
@@ -226,9 +226,6 @@ u8 gCreditsCueSizes[] = {
 #include "data/menu/credits/gCreditsCueSizes.inc"
 };
 
-#define SE_FIREWORK_RISE  0xC6
-#define SE_FIREWORK_BURST 0xC7
-
 u8 gCreditsBandEnds[] = {
 #include "data/menu/credits/gCreditsBandEnds.inc"
 };
@@ -252,15 +249,15 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     frame_update();
     gMemFill(0, sparks, sizeof(sparks));
 
-    gCreditsBands = new (0, "ERST", 1) CreditsBands;
+    gCreditsBands = new (HEAP_IWRAM, "ERST", true) CreditsBands;
     gCreditsBands->on = 1;
-    textDriver = new (0, "BBWF", 1) u8[glyph_routines_end - glyph_routines];
+    textDriver = new (HEAP_IWRAM, "BBWF", true) u8[glyph_routines_end - glyph_routines];
     text_printer_init(textDriver, gFonts);
 
-    printer = new (0, "BBWI", 1) TextPrinter;
-    textBuf = new (0, "BWCW", 1) u8[4 * CREDITS_TEXT_ROW + 31];
+    printer = new (HEAP_IWRAM, "BBWI", true) TextPrinter;
+    textBuf = new (HEAP_IWRAM, "BWCW", true) u8[4 * CREDITS_TEXT_ROW + 31];
     textTiles = (u8 *)(((u32)textBuf + 31) & ~31);
-    u16 *tilemap = new (1, "BWSW", 1) u16[BG_MAP_SIZE / sizeof(u16)];
+    u16 *tilemap = new (HEAP_EWRAM, "BWSW", true) u16[BG_MAP_SIZE / sizeof(u16)];
     u16 *p = tilemap;
     u16 tile = TILEMAP_PALETTE(15);
 
@@ -281,10 +278,10 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     gUnpackTask = NULL;
 
     tilesSize = read_packed_length(gCreditsEndTiles[gSys.lang]);
-    tiles = new (1, "CGDW", 1) u8[tilesSize];
+    tiles = new (HEAP_EWRAM, "CGDW", true) u8[tilesSize];
     gRamDecompressRoutine(gCreditsEndTiles[gSys.lang], tiles);
 
-    banks[0] = new (1, "SCDW", 1) u8[5 * CREDITS_BANK_SIZE];
+    banks[0] = new (HEAP_EWRAM, "SCDW", true) u8[5 * CREDITS_BANK_SIZE];
     banks[1] = banks[0] + CREDITS_BANK_SIZE;
     banks[2] = banks[1] + CREDITS_BANK_SIZE;
     banks[3] = banks[2] + CREDITS_BANK_SIZE;
@@ -336,14 +333,14 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     }
 
     gUnpackTask = unpack_queue_run;
-    drawTask = new (0, "EDDR", 0) CreditsDrawTask(8, "EDDR");
+    drawTask = new (HEAP_IWRAM, "EDDR", false) CreditsDrawTask(8, "EDDR");
     drawTask->parent = this;
 
-    fader = new (0, "PANM", 0) PaletteFader(8, "PANM", 8);
+    fader = new (HEAP_IWRAM, "PANM", false) PaletteFader(8, "PANM", 8);
     fader->parent = this;
     fader->pause();
 
-    map = new (0, "EDMP", 0) MenuMap(8, "EDMP", MAP_OF_THE_CREDITS, 0, 0, fader);
+    map = new (HEAP_IWRAM, "EDMP", false) MenuMap(8, "EDMP", MAP_OF_THE_CREDITS, 0, 0, fader);
     MEM_COPY(gSys.gbPlayer ? gTextPalettes + 32 : gTextPalettes, BG_PALETTE(15), PALETTE_SIZE);
     gSys.bgPalDirty |= 1 << 15;
 
@@ -376,6 +373,39 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
 /* ==========================================================================
  * The credits: one frame of the script
  * ========================================================================== */
+
+/* The blend works on all layers and sprites at once: a fade to black or white */
+static void blend_everything()
+{
+    gBgRequestPtr->aBg0 = 1;
+    gBgRequestPtr->aBg1 = 1;
+    gBgRequestPtr->aBg2 = 1;
+    gBgRequestPtr->aBg3 = 1;
+    gBgRequestPtr->aObj = 1;
+    gBgRequestPtr->aBd = 1;
+}
+
+/* No layer is the upper one of the blend: only sprites with OBJ_MODE_BLEND are */
+static void blend_sprites_only()
+{
+    gBgRequestPtr->aBg0 = 0;
+    gBgRequestPtr->aBg1 = 0;
+    gBgRequestPtr->aBg2 = 0;
+    gBgRequestPtr->aBg3 = 0;
+    gBgRequestPtr->aObj = 0;
+    gBgRequestPtr->aBd = 0;
+}
+
+/* Window 0 shows nothing but the sprites (1: what can be seen in it) */
+static void window0_shows_sprites()
+{
+    gBgRequestPtr->in0Bg0 = 0;
+    gBgRequestPtr->in0Bg1 = 0;
+    gBgRequestPtr->in0Bg2 = 0;
+    gBgRequestPtr->in0Bg3 = 0;
+    gBgRequestPtr->in0Obj = 1;
+    gBgRequestPtr->in0Eff = 0;
+}
 
 /* Frame step of the credits: the blend, the two palette fades, the script, the names, the scrolling and
  * the movement of every sprite. */
@@ -459,7 +489,7 @@ void Credits::run()
         }
     }
 
-    /* the two palette fades: each step mixes the start colours towards the target colours */
+    /* the two palette fades: each step mixes the start colors toward the target colors */
     for (s32 j = 0; j < 2; j++)
     {
         /* a palette fade is running: one step of it */
@@ -478,7 +508,7 @@ void Credits::run()
             steps = fadeLeft[j];
             u32 len = fadeFrames[j];
 
-            /* each colour moves toward its target by one step */
+            /* each color moves toward its target by one step */
             for (k = 0; k < 16; k++, src++, cur++)
             {
                 u32 fromR = RED(*cur);
@@ -494,7 +524,7 @@ void Credits::run()
                 BG_PALETTE(slot)[k] = RGB(r, g, b);
             }
 
-            /* the faded colours go to the screen: background or sprite palette */
+            /* the faded colors go to the screen: background or sprite palette */
             if (slot < 16)
             {
                 gSys.bgPalDirty |= 1 << slot;
@@ -525,13 +555,7 @@ void Credits::run()
             gBgRequestPtr->win0Bottom = 80;
             gBgRequestPtr->win0Top = 0;
 
-            /* What can be seen in the windows and outside of them, 1 or 0 each */
-            gBgRequestPtr->in0Bg0 = 0;
-            gBgRequestPtr->in0Bg1 = 0;
-            gBgRequestPtr->in0Bg2 = 0;
-            gBgRequestPtr->in0Bg3 = 0;
-            gBgRequestPtr->in0Obj = 1;
-            gBgRequestPtr->in0Eff = 0;
+            window0_shows_sprites();
 
             gBgRequestPtr->win1On = 1;
             gBgRequestPtr->win1Right = SCREEN_WIDTH;
@@ -625,12 +649,7 @@ void Credits::run()
 
                     /* The End: the layers change, and the text fades in */
                     case CREDITS_THE_END:
-                        gBgRequestPtr->aBg0 = 0;
-                        gBgRequestPtr->aBg1 = 0;
-                        gBgRequestPtr->aBg2 = 0;
-                        gBgRequestPtr->aBg3 = 0;
-                        gBgRequestPtr->aObj = 0;
-                        gBgRequestPtr->aBd = 0;
+                        blend_sprites_only();
                         gBgRequestPtr->effect = BLEND_ALPHA;
 
                         gBgRequestPtr->bBg0 = 1;
@@ -692,12 +711,7 @@ void Credits::run()
                     blend = CREDITS_BLEND_FADE_OUT;
                     blendLeft = blendFrames = cue[CUE_A];
 
-                    gBgRequestPtr->aBg0 = 1;
-                    gBgRequestPtr->aBg1 = 1;
-                    gBgRequestPtr->aBg2 = 1;
-                    gBgRequestPtr->aBg3 = 1;
-                    gBgRequestPtr->aObj = 1;
-                    gBgRequestPtr->aBd = 1;
+                    blend_everything();
                     gBgRequestPtr->effect = BLEND_DARKEN;
                     gBgRequestPtr->evy = 0;
                     break;
@@ -738,7 +752,7 @@ void Credits::run()
                     pictureCount++;
                     break;
 
-                /* a palette fade: the colours go to black over the frames of the cue */
+                /* a palette fade: the colors go to black over the frames of the cue */
                 case CREDITS_FADE_PALETTES:
                     fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, cue[CUE_A], cue[CUE_C], cue[CUE_B], NULL,
                                       NULL);
@@ -834,13 +848,7 @@ void Credits::run()
                         gBgRequestPtr->win0Bottom = SCREEN_HEIGHT;
                         gBgRequestPtr->win0Top = 104;
 
-                        /* What can be seen in the windows and outside of them, 1 or 0 each */
-                        gBgRequestPtr->in0Bg0 = 0;
-                        gBgRequestPtr->in0Bg1 = 0;
-                        gBgRequestPtr->in0Bg2 = 0;
-                        gBgRequestPtr->in0Bg3 = 0;
-                        gBgRequestPtr->in0Obj = 1;
-                        gBgRequestPtr->in0Eff = 0;
+                        window0_shows_sprites();
 
                         gBgRequestPtr->outBg0 = 1;
                         gBgRequestPtr->outBg1 = 1;
@@ -915,7 +923,7 @@ void Credits::run()
 
                     break;
 
-                /* a row of the background palette fades to a new colour set, in a free fade slot */
+                /* a row of the background palette fades to a new color set, in a free fade slot */
                 case CREDITS_FADE_ROW:
                     for (s32 j = 0; j < 2; j++)
                     {
@@ -1001,17 +1009,12 @@ void Credits::run()
 
     case CREDITS_WAITING:
         /* A, B or Start: the credits fade out and end */
-        if (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
+        if (gSys.keys[KEY_SLOT_PAD].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
         {
             blend = CREDITS_BLEND_END;
             blendLeft = blendFrames = 120;
 
-            gBgRequestPtr->aBg0 = 1;
-            gBgRequestPtr->aBg1 = 1;
-            gBgRequestPtr->aBg2 = 1;
-            gBgRequestPtr->aBg3 = 1;
-            gBgRequestPtr->aObj = 1;
-            gBgRequestPtr->aBd = 1;
+            blend_everything();
             gBgRequestPtr->effect = BLEND_LIGHTEN;
             gBgRequestPtr->evy = 0;
 
@@ -1483,12 +1486,7 @@ void Credits::run()
                     sprite_set_anim(sprites[i], 4, 0, NULL, 0);
                     sprites[i]->objMode = OBJ_MODE_BLEND;
 
-                    gBgRequestPtr->aBg0 = 0;
-                    gBgRequestPtr->aBg1 = 0;
-                    gBgRequestPtr->aBg2 = 0;
-                    gBgRequestPtr->aBg3 = 0;
-                    gBgRequestPtr->aObj = 0;
-                    gBgRequestPtr->aBd = 0;
+                    blend_sprites_only();
                     gBgRequestPtr->effect = BLEND_ALPHA;
 
                     gBgRequestPtr->bBg0 = 1;

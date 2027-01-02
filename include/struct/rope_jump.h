@@ -24,7 +24,7 @@ public:
     u32 gravity; /* added to y each frame */
     u32 damping; /* the part of the speed that stays, 1/256 */
     u32 segmentLength;
-    u8 filler228[0x230 - 0x228];
+    u8 filler228[0x230 - 0x228]; /* unknown */
 
     void *codeBlock;
     u8 *code; /* codeBlock aligned to 4 bytes: the RAM copy of rope_routines */
@@ -204,7 +204,7 @@ enum BorderPlayStep
 #define BORDER_JUMP_ROPE_FOLLOWS  0x01 /* the ends of the rope follow the turners' hands */
 #define BORDER_JUMP_NO_MISS_MARKS 0x02 /* a miss takes none of the marks */
 #define BORDER_JUMP_JUMP_INPUT    0x04 /* A and B make the brothers jump */
-#define BORDER_JUMP_FACE_ROPE     0x08 /* everyone turns towards the rope */
+#define BORDER_JUMP_FACE_ROPE     0x08 /* everyone turns toward the rope */
 #define BORDER_JUMP_NO_HITS       0x10
 
 /* the brothers have never passed: they stand at the right, later at the left */
@@ -266,10 +266,6 @@ enum BorderAnim
     BORDER_ANIM_SCORE_5000,
     BORDER_ANIM_FIREWORKS
 };
-
-#define SE_BORDER_HIT       0x50
-#define SE_BORDER_TALK      0x6E
-#define SE_BORDER_GAME_OVER 0x76
 
 /* The variables of the save file the game writes */
 #define VAR_BORDER_JUMP_LEVEL       0x1CD8 /* the level cleared in this visit */

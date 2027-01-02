@@ -416,7 +416,7 @@ void T3dNode::load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u1
     s32 count;
 
     this->vertexCount = vertexCount;
-    this->vertices = heap_alloc_block(1, vertexCount * sizeof(T3dVertex), "T3DV");
+    this->vertices = heap_alloc_block(HEAP_EWRAM, vertexCount * sizeof(T3dVertex), "T3DV");
 
     /* vertices start without a normal and without faces */
     for (i = 0; i < this->vertexCount; i++)
@@ -429,7 +429,7 @@ void T3dNode::load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u1
     }
 
     this->faceCount = faceCount;
-    this->faces = heap_alloc_block(1, faceCount * sizeof(T3dFace), "T3DP");
+    this->faces = heap_alloc_block(HEAP_EWRAM, faceCount * sizeof(T3dFace), "T3DP");
 
     /* the faces: their three corners, and the extra value of each */
     for (i = 0; i < this->faceCount; i++)
@@ -569,10 +569,10 @@ void T3dLight::update() {}
 
 T3dModel::T3dModel()
 {
-    camera = new (1, "T3DC", 0) T3dCamera;
-    light = new (1, "T3DL", 0) T3dLight;
+    camera = new (HEAP_EWRAM, "T3DC", false) T3dCamera;
+    light = new (HEAP_EWRAM, "T3DL", false) T3dLight;
     nodeCount = 0;
-    root = new (1, "T3DF", 0) T3dNode;
+    root = new (HEAP_EWRAM, "T3DF", false) T3dNode;
 }
 
 T3dModel::~T3dModel()

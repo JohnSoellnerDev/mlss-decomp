@@ -8,9 +8,6 @@
 #include "struct/map_units.h"
 #include "struct/room.h"
 
-extern RoomZoneTable *const gRoomZoneTables[];
-extern u8 *const gRoomBlockTables[];
-
 /* Sets up an object from entry `index` of a room's list. Each axis of its place is a tile and a signed 5-bit
  * offset in pixels. */
 FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
@@ -59,8 +56,10 @@ FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
     obj->spriteExtraIndex = (number == NO_DEF_SPRITE_EXTRA) ? NO_SPRITE_EXTRA : number;
     obj->hasTileMap = (def->cellZ >> 7) & 1;
     obj->defaultRecord = def->defaultRecord;
-    obj->defWord0 = (def->word0[3] << 24) | (def->word0[2] << 16) | (def->word0[1] << 8) | def->word0[0];
-    obj->defWord1.word = (def->word1[3] << 24) | (def->word1[2] << 16) | (def->word1[1] << 8) | def->word1[0];
+    obj->startScript = (def->startScript[3] << 24) | (def->startScript[2] << 16) |
+                       (def->startScript[1] << 8) | def->startScript[0];
+    obj->onMeet.script = (def->meetScript[3] << 24) | (def->meetScript[2] << 16) | (def->meetScript[1] << 8) |
+                         def->meetScript[0];
 
     /* without a shadow kind the object gets a small one that is not shown */
     if ((obj->shadowKind = def->flags[2] & 7) == SHADOW_NONE)
@@ -116,8 +115,8 @@ void enemy_body_load_def(u8 index, FieldObj *source, FieldObj *obj)
     obj->spriteExtraIndex = source->spriteExtraIndex;
     obj->hasTileMap = source->hasTileMap;
     obj->defaultRecord = source->defaultRecord;
-    obj->defWord0 = source->defWord0;
-    obj->defWord1.word = source->defWord1.word;
+    obj->startScript = source->startScript;
+    obj->onMeet.script = source->onMeet.script;
 
     /* sic: as in the definition of an object, but this one is shorter: it is a byte of a later entry */
     if ((obj->shadowKind = ((const ObjDef *)def)->flags[2] & 7) == SHADOW_NONE)

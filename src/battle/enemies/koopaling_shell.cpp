@@ -16,10 +16,10 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/map_units.h"
 #include "struct/obj_list_head.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/sys.h"
@@ -60,8 +60,8 @@ enum RoyAction
 /* The task roy_quake_landed starts (draw_task_add) to run shock_wave_tile_task. */
 struct ShockWaveTask
 {
-    u8 filler0[4];
-    u32 active; /* 0 ends the task */
+    u8 filler0[4]; /* unknown */
+    u32 active;    /* 0 ends the task */
     Actor *part;
 };
 
@@ -167,7 +167,7 @@ void roy_quake_jump(Actor *obj)
         obj->targetZ = 8 * ONE_PIXEL;
         obj->dhStep = 128;
         sprite_set_action(obj, ROY_LEAPS, SAME_SPRITE, 0);
-        play_sound(SE_ENEMY_JUMP, -1);
+        play_sound(SE_JUMP, -1);
         obj->state = roy_quake_rise;
     }
 }

@@ -14,11 +14,11 @@
 #include "struct/bro_sprite.h"
 #include "struct/file_select.h"
 #include "struct/io_shadow.h"
-#include "struct/menu_sound.h"
 #include "struct/obj_list_head.h"
 #include "struct/reset_info.h"
 #include "struct/save_file.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -41,10 +41,8 @@
 
 #define BRO_SPRITE_LUIGI_POSE 0x100E
 #define SPRITE_DEVELOPER_LOGO 0x814F
-#define SE_LOGO_LANDS         0x86
-#define SE_LOGO               0xDD /* the word is spoken */
 
-/* Logos.task.state */
+/* Logos.state */
 enum LogoState
 {
     LOGO_FALL,
@@ -186,7 +184,7 @@ Logos::Logos(u32 prio, const char *tag) : Task(prio, tag)
     REG_BUF_DISPCNT = 0;
     frame_update();
 
-    drawTask = new (0, "OPDR", 0) LogosDrawTask(8, "OPDR");
+    drawTask = new (HEAP_IWRAM, "OPDR", false) LogosDrawTask(8, "OPDR");
     drawTask->parent = this;
     gUnpackTask = NULL;
     sprites_init(0, 0, 0, 128);
@@ -221,7 +219,7 @@ Logos::Logos(u32 prio, const char *tag) : Task(prio, tag)
     luigiX = 160 * ONE_PIXEL;
     luigiY = -35 * ONE_PIXEL;
 
-    block = new (1, "CGDW", 0) u8[2 * BG_CHAR_SIZE];
+    block = new (HEAP_EWRAM, "CGDW", false) u8[2 * BG_CHAR_SIZE];
     gRamDecompressRoutine(gNintendoLogo, block);
     CpuFastCopy(block, BG_TILES(2, 0), read_packed_length(gNintendoLogo));
     CpuFastCopy(gNintendoLogoMap, BG_MAP(28), SCREEN_MAP_SIZE);
@@ -289,7 +287,7 @@ void Logos::run()
             timer = FADE_FRAMES;
             logoY = 0;
             speedY = -0x52C;
-            play_sound(SE_LOGO_LANDS, -1);
+            play_sound(SE_CANNON_SHOT, -1);
             state = LOGO_SHAKE;
         }
 
@@ -354,7 +352,7 @@ void Logos::run()
         REG_BUF_BLDY = timer;
 
         /* a key skips the developer's logo: it fades out */
-        if (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
+        if (gSys.keys[KEY_SLOT_PAD].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
         {
             timer = FADE_FRAMES - timer;
             state = DEVELOPER_FADE_OUT;
@@ -374,7 +372,7 @@ void Logos::run()
 
     case DEVELOPER_HOLD:
         /* the logo waits for a key, or for the timer */
-        if (!(gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)) && --timer != 0)
+        if (!(gSys.keys[KEY_SLOT_PAD].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)) && --timer != 0)
             break;
 
         timer = FADE_FRAMES;
@@ -393,11 +391,11 @@ void Logos::run()
             if (gSys.lang == LANG_NONE)
             {
                 gSys.lang = 0;
-                new (0, "OPTN", 0) OptionsMenu(8, "OPTN", 1);
+                new (HEAP_IWRAM, "OPTN", false) OptionsMenu(8, "OPTN", 1);
             }
             else
             {
-                new (0, "OPEN", 0) TitleScreen(8, "OPEN", TITLE_WITH_INTRO);
+                new (HEAP_IWRAM, "OPEN", false) TitleScreen(8, "OPEN", TITLE_WITH_INTRO);
             }
 
             return;
@@ -474,7 +472,7 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     gSys.bgPalDirty = 1;
     REG_BUF_DISPCNT = 0;
     frame_update();
-    gSys.keys[0].interval = 8;
+    gSys.keys[KEY_SLOT_PAD].interval = 8;
 
     /* What the title screen needs after a reset */
     ScoreRecord *record = save_record_get();
@@ -487,8 +485,8 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     gResetInfo.gbPlayer = gSys.gbPlayer;
 
     /* the scrolling sky and the record */
-    gTitleScroll = new (0, "ORST", 1) TitleScroll;
-    this->record = new (0, "OPDR", 0) TitleRecord(8, "OPDR", gResetInfo.score, gResetInfo.phase);
+    gTitleScroll = new (HEAP_IWRAM, "ORST", true) TitleScroll;
+    this->record = new (HEAP_IWRAM, "OPDR", false) TitleRecord(8, "OPDR", gResetInfo.score, gResetInfo.phase);
     this->record->parent = this;
 
     /* with an entry given, the cursor stands on it; else on Play */
@@ -505,7 +503,7 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
 
     /* the title's tiles are unpacked into VRAM */
     gUnpackTask = NULL;
-    block = new (1, "CGDW", 0) u8[2 * BG_CHAR_SIZE];
+    block = new (HEAP_EWRAM, "CGDW", false) u8[2 * BG_CHAR_SIZE];
     gRamDecompressRoutine(gTitleSkyCopyright, block);
     CpuFastCopy(block, BG_TILES(0, 0), read_packed_length(gTitleSkyCopyright));
     gRamDecompressRoutine(gTitleLogoTiles, block);
@@ -775,7 +773,7 @@ TitleScreen::~TitleScreen()
 
     gSys.bgPalDirty |= 1;
     REG_BUF_DISPCNT = 0;
-    gSys.keys[0].interval = 2;
+    gSys.keys[KEY_SLOT_PAD].interval = 2;
     frame_update();
 }
 
@@ -1096,7 +1094,8 @@ void TitleScreen::run()
         if (!skipping)
         {
             /* a press skips the intro, as long as it can be skipped */
-            if (canSkip && (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON)))
+            if (canSkip &&
+                (gSys.keys[KEY_SLOT_PAD].pressed & (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON)))
             {
                 skipping = 1;
                 timer = FADE_FRAMES;
@@ -1142,7 +1141,7 @@ void TitleScreen::run()
 
     case TITLE_PRESS_START:
         /* A or START: the prompt falls away and the menu opens */
-        if (gSys.keys[0].pressed & (A_BUTTON | START_BUTTON))
+        if (gSys.keys[KEY_SLOT_PAD].pressed & (A_BUTTON | START_BUTTON))
         {
             promptSpeed = 0;
             parts[TITLE_PART_PROMPT] = TITLE_PROMPT_FALLS;
@@ -1332,7 +1331,7 @@ void TitleScreen::run()
 
     case TITLE_MENU:
         /* A or START chooses the entry under the cursor */
-        if (gSys.keys[0].pressed & (A_BUTTON | START_BUTTON))
+        if (gSys.keys[KEY_SLOT_PAD].pressed & (A_BUTTON | START_BUTTON))
         {
             REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
             REG_BUF_BLDY = 0;
@@ -1346,14 +1345,14 @@ void TitleScreen::run()
             /* up and down move the cursor; it wraps around */
             s8 prev = cursor;
 
-            if (gSys.keys[0].fired & DPAD_UP)
+            if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_UP)
             {
                 if (--cursor < 0)
                     cursor = TITLE_MENU_OPTIONS;
 
                 play_sound(SE_MENU_MOVE, -1);
             }
-            else if (gSys.keys[0].fired & DPAD_DOWN)
+            else if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_DOWN)
             {
                 if (++cursor > TITLE_MENU_OPTIONS)
                     cursor = TITLE_MENU_PLAY;
@@ -1393,7 +1392,7 @@ void TitleScreen::run()
             sio_stop();
             session_alloc(0);
             REG_BUF_BLDCNT = 0;
-            new (0, "LOAD", 0) FileSelect(8, "LOAD", FADE_WHITE);
+            new (HEAP_IWRAM, "LOAD", false) FileSelect(8, "LOAD", FADE_WHITE);
             break;
 
         /* Mario Bros: the game boots into it with a reset */
@@ -1406,7 +1405,7 @@ void TitleScreen::run()
         /* options: the options menu opens */
         case TITLE_MENU_OPTIONS:
             sio_stop();
-            new (0, "OPTN", 0) OptionsMenu(8, "OPTN", 0);
+            new (HEAP_IWRAM, "OPTN", false) OptionsMenu(8, "OPTN", 0);
             break;
         }
 

@@ -17,9 +17,9 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
@@ -84,7 +84,7 @@ enum PhantomAction
     PHANTOM_APPEARS_BY_MARIO = 8
 };
 
-/* The ball is first FX_SPRITE_BLUE_ORB and gets another colour with every blow. */
+/* The ball is first FX_SPRITE_BLUE_ORB and gets another color with every blow. */
 enum SoulSprite
 {
     SPRITE_SOUL_BOLT = 0x4025,
@@ -123,15 +123,6 @@ enum SoulEffect
     EFFECT_HELPER_GONE = 0x2AA6
 };
 
-enum SoulSound
-{
-    SE_SOUL_SIGNALS = 0x42,
-    SE_LIGHTNING_CHARGE = SE_SPIN_UP,
-    SE_HELPER_CHANGES_SPOT = 0xD7,
-    SE_HELPER_IS_HIT = 0xE3,
-    SE_HELPER_STRIKES = 0xE6
-};
-
 /* The helper's two spots. gSoulHelperSpot is where he came to first: it does not change when he flies to the
  * other one, so there he still shoots as at the first. */
 enum HelperSpot
@@ -147,7 +138,7 @@ enum HelperOutcome
     HELPER_IS_BACK = 2
 };
 
-/* SE_LIGHTNING_CHARGE comes again after so many frames (u.dx) until the bolts are gone. */
+/* SE_POP_UP, the charge of the bolts, comes again after so many frames (u.dx) until the bolts are gone. */
 #define LIGHTNING_SOUND_INTERVAL 10
 
 /* Which bolts fly over their hero; any other value: both strike the ground. */
@@ -326,7 +317,7 @@ static void soul_lightning_freeze(Actor *obj)
 
         /* the music goes silent and the charge sound plays */
         music_set_volume(1, 0, 0);
-        play_sound(SE_LIGHTNING_CHARGE, -1);
+        play_sound(SE_POP_UP, -1);
         gWorld->battleMap->animLock = 1;
         obj->dx = LIGHTNING_SOUND_INTERVAL;
         obj->state = soul_lightning_gather;
@@ -337,7 +328,7 @@ static void soul_lightning_gather(Actor *obj)
 {
     if (--obj->dx <= 0)
     {
-        play_sound(SE_LIGHTNING_CHARGE, -1);
+        play_sound(SE_POP_UP, -1);
         obj->dx = LIGHTNING_SOUND_INTERVAL;
     }
 
@@ -391,7 +382,7 @@ static void soul_lightning_shoot(Actor *obj)
     /* the charge sound plays every few frames */
     if (--obj->dx <= 0)
     {
-        play_sound(SE_LIGHTNING_CHARGE, -1);
+        play_sound(SE_POP_UP, -1);
         obj->dx = LIGHTNING_SOUND_INTERVAL;
     }
 
@@ -544,7 +535,7 @@ static void soul_lightning_unfreeze(Actor *obj)
     /* the charge sound repeats while the bolts are out */
     if (--obj->dx <= 0)
     {
-        play_sound(SE_LIGHTNING_CHARGE, -1);
+        play_sound(SE_POP_UP, -1);
         obj->dx = LIGHTNING_SOUND_INTERVAL;
     }
 
@@ -840,7 +831,7 @@ static void soul_dark_ball_throw(Actor *obj)
         child->drawGroup = obj->drawGroup;
         child->state = dark_ball_above_hero;
         child->dx = 0;
-        play_sound(SE_ENEMY_FIRE, -1);
+        play_sound(SE_CANNON_SHOT, -1);
         obj->state = soul_dark_ball_end;
     }
 }
@@ -928,7 +919,7 @@ static void soul_lightning_shooting(Actor *obj)
 {
     if (--obj->dx <= 0)
     {
-        play_sound(SE_LIGHTNING_CHARGE, -1);
+        play_sound(SE_POP_UP, -1);
         obj->dx = LIGHTNING_SOUND_INTERVAL;
     }
 
@@ -943,7 +934,7 @@ static void soul_lightning_lower_arms(Actor *obj)
 {
     if (--obj->dx <= 0)
     {
-        play_sound(SE_LIGHTNING_CHARGE, -1);
+        play_sound(SE_POP_UP, -1);
         obj->dx = LIGHTNING_SOUND_INTERVAL;
     }
 
@@ -1036,7 +1027,7 @@ static void dark_ball_sink(Actor *shot)
             shot->part->onceScale = 0;
 
         enemy_attack_hit(shot, shot->target, FACE_UNKNOWN);
-        play_sound(SE_SHOT_HITS, -1);
+        play_sound(SE_GLASS_CHIME, -1);
         shot->part->onceScale = 0x100;
         effect_spawn_at(EFFECT_DARK_BALL_HITS_HERO, shot->baseX / ONE_PIXEL, shot->baseY / ONE_PIXEL,
                         shot->baseZ / ONE_PIXEL, shot);
@@ -1049,7 +1040,7 @@ static void dark_ball_remove(Actor *obj)
     actor_release(obj);
 }
 
-/* Flies up again in another colour; the fourth time it bursts. */
+/* Flies up again in another color; the fourth time it bursts. */
 static s32 dark_ball_hit_by_hammer(Actor *shot, Actor *hero, s32 face)
 {
     s32 result = hammer_contact_check(shot, hero, face);
@@ -1058,7 +1049,7 @@ static s32 dark_ball_hit_by_hammer(Actor *shot, Actor *hero, s32 face)
     if (result != CONTACT_PARRIED)
         return result;
 
-    /* the orb flies up in a new colour when its count is done */
+    /* the orb flies up in a new color when its count is done */
     if (--shot->timer <= 0)
     {
         shot->timer = 1;
@@ -1088,7 +1079,7 @@ static s32 dark_ball_hit_by_hammer(Actor *shot, Actor *hero, s32 face)
             effect_spawn_at(EFFECT_DARK_BALL_BURSTS, shot->baseX / ONE_PIXEL, shot->baseY / ONE_PIXEL,
                             shot->baseZ / ONE_PIXEL, shot);
             actor_release(shot);
-            play_sound(SE_SHOT_HITS, -1);
+            play_sound(SE_GLASS_CHIME, -1);
             return CONTACT_PARRIED;
         }
 
@@ -1645,7 +1636,7 @@ static void helper_shoot_fan(Actor *obj)
     if (obj->work[HELPER_PAUSE] <= 0)
     {
         helper_shoot_add_shot(obj);
-        play_sound(SE_ENEMY_FIRE, -1);
+        play_sound(SE_CANNON_SHOT, -1);
         obj->work[HELPER_PAUSE] = 6;
         obj->work[HELPER_SHOT] += 1;
 
@@ -1695,7 +1686,7 @@ static void helper_shoot_change_spot(Actor *obj)
             obj->motionStart = 0;
             start_motion(obj);
             obj->state = helper_shoot_arrive;
-            play_sound(SE_HELPER_CHANGES_SPOT, -1);
+            play_sound(SE_SWIM, -1);
         }
         else
         {

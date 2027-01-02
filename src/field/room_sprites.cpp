@@ -3,10 +3,6 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
-#include "field/bros/bro_contacts.h"
-#include "field/bros/bro_sounds.h"
-#include "field/bros/bros_pair_move.h"
-#include "field/bros/bros_state.h"
 #include "field/field_map.h"
 #include "field/field_map_load.h"
 #include "field/hit_block.h"
@@ -14,14 +10,9 @@
 #include "field/obj_defs.h"
 #include "field/obj_state.h"
 #include "field/room_build.h"
-#include "field/room_camera.h"
-#include "field/room_change.h"
 #include "field/room_sprites.h"
 #include "field/room_state.h"
 #include "field/room_update.h"
-#include "field/shot.h"
-#include "gfx/canvas.h"
-#include "gfx/ring_wipe.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
@@ -43,6 +34,7 @@
 #include "struct/palette_fader.h"
 #include "struct/party.h"
 #include "struct/room.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -273,7 +265,7 @@ void RoomTriggerTask::run()
 
                     case FIELD_OBJ_CHAR:
                         /* a character starts its script when its trigger fits the contact or the button */
-                        if (touched->defWord1.word != 0 && touched->interacts && bro->meetsChars &&
+                        if (touched->onMeet.script != 0 && touched->interacts && bro->meetsChars &&
                             ((touched->trigger == TRIGGER_TOUCH &&
                               (bro->contactIndex != bro->prevContactIndex ||
                                (bro->contactTool != -1 && bro->contactTool != bro->prevContactTool))) ||
@@ -291,7 +283,7 @@ void RoomTriggerTask::run()
                         break;
 
                     case FIELD_OBJ_BOARD:
-                        if (touched->defWord1.word != 0 && touched->interacts && bro->meetsBoards &&
+                        if (touched->onMeet.script != 0 && touched->interacts && bro->meetsBoards &&
                             ((touched->trigger == TRIGGER_TOUCH &&
                               (bro->contactIndex != bro->prevContactIndex ||
                                (bro->contactTool != -1 && bro->contactTool != bro->prevContactTool))) ||
@@ -342,7 +334,7 @@ void RoomTriggerTask::run()
                             else
                             {
                                 touched->show_sprite();
-                                play_sound(SOUND_HIDDEN_BLOCK, -1);
+                                play_sound(SE_HIDDEN_BLOCK, -1);
                             }
                         }
                         else if (bro->objContact & OBJ_ABOVE)
@@ -422,7 +414,7 @@ void RoomTriggerTask::run()
                             break;
 
                         /* the rock is too hard for his hammer */
-                        if (room->hammer_level() <= (touched->defWord1.word & 3))
+                        if (room->hammer_level() <= (touched->onMeet.script & 3))
                             break;
 
                         /* the rock breaks; its flag is set, so it stays broken */
@@ -430,7 +422,8 @@ void RoomTriggerTask::run()
                         sprite_set_anim(touched->sprite, ANIM_BREAKS, 0, NULL, 0);
                         touched->sprite->endMode = ANIM_VANISH;
                         touched->set_active(0);
-                        set_flag(gGameVars->roomFlags, NULL, touched->defWord1.bits.flagId + 0x1160, true);
+                        set_flag(gGameVars->roomFlags, NULL,
+                                 touched->onMeet.bits.flagId + FLAG_OBJ_BROKEN_BASE, true);
                         break;
 
                     /* a barrel breaks under the hammer */
@@ -781,13 +774,13 @@ MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, 
         switch (tile->floorSlope)
         {
         case TILE_RISES_RIGHT:
-            *floor += x & 0xF00;
+            *floor += x & CELL_OFFSET_MASK;
             break;
         case TILE_RISES_LEFT:
-            *floor += ONE_CELL - (x & 0xF00);
+            *floor += ONE_CELL - (x & CELL_OFFSET_MASK);
             break;
         case TILE_RISES_BACK:
-            *floor += ONE_CELL - (y & 0xF00);
+            *floor += ONE_CELL - (y & CELL_OFFSET_MASK);
             break;
         }
 
@@ -795,13 +788,13 @@ MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, 
         switch (tile->blockShape)
         {
         case TILE_RISES_RIGHT:
-            *blockTop += x & 0xF00;
+            *blockTop += x & CELL_OFFSET_MASK;
             break;
         case TILE_RISES_LEFT:
-            *blockTop += ONE_CELL - (x & 0xF00);
+            *blockTop += ONE_CELL - (x & CELL_OFFSET_MASK);
             break;
         case TILE_RISES_BACK:
-            *blockTop += ONE_CELL - (y & 0xF00);
+            *blockTop += ONE_CELL - (y & CELL_OFFSET_MASK);
             break;
         }
     }

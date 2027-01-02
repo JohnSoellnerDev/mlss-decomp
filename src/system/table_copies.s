@@ -5,15 +5,15 @@
 	.syntax unified
 
 	.comm test_tile_copy, 32
-	.comm test_colours_copy, 16
+	.comm test_colors_copy, 16
 
 	.text
 
 @ Byte by byte.
 	arm_func_start table_copy_bytes
 	push {r4, r5, r6, r7, r8, r9, r10, r11}
-	ldr r0, =gTestColours
-	ldr r1, =test_colours_copy
+	ldr r0, =gTestColors
+	ldr r1, =test_colors_copy
 	mov r2, #16
 .Lcopy_byte:
 	ldrb r3, [r0], #1
@@ -27,15 +27,15 @@
 
 @ The same table in one go.
 	arm_func_start table_copy_words
-	ldr r0, =gTestColours
+	ldr r0, =gTestColors
 	ldm r0, {r1, r2, r3, r12}
-	ldr r0, =test_colours_copy
+	ldr r0, =test_colors_copy
 	stm r0, {r1, r2, r3, r12}
 	bx lr
 	.ltorg
 	func_end table_copy_words
 
-@ Eight words, with colour 8 added to the four pixels on the left.
+@ Eight words, with color 8 added to the four pixels on the left.
 	arm_func_start tile_copy_or_8888
 	ldr r0, =gTestTile
 	ldr r1, =test_tile_copy

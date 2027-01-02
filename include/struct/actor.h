@@ -243,7 +243,7 @@ void hero_crouch_and_jump(Actor *obj);
 struct Actor
 {
     /* Its place in the lists and its sprite */
-    Actor *next;    /* next entry when listed in World.nodes */
+    Actor *next;    /* next entry when listed in World.layers */
     DrawNode *node; /* its entry in the draw list */
     Sprite *sprite;
 
@@ -279,7 +279,6 @@ struct Actor
     s8 boxMaxZ;
     s8 boxMinY;
     s8 boxMaxY;
-    u8 filler4A[0x4C - 0x4A];
 
     /* Its states */
     void (*state)(Actor *);
@@ -393,10 +392,9 @@ struct Actor
     /* the status its next hit inflicts (bits of ActorPart.status, 0: none), and what status_inflict gets with
      * it; actor_spawn copies them from the owner's object */
     u16 hitStatus;
-    u16 statusExtra;
-    u8 statusArg  : 7;
+    u16 statusExtra;   /* for Pow, Def and Speed: the factor (8.8), but see the bug in status_inflict */
+    u8 statusArg  : 7; /* the chance in percent */
     u8 keepStatus : 1; /* set by the script: the next attack doesn't clear hitStatus */
-    u8 fillerCD[0xD0 - 0xCD];
 
     /* Damage and jumps over others */
     s32 counter_damage(Actor *target, s32 mult);

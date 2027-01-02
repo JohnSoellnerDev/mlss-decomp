@@ -169,7 +169,7 @@ void mb_spawn_set_fireball_timers(void)
     field->greenTimer = gGreenFireballTimes[green];
 }
 
-/* Every frame: a fireball of each colour comes when its timer has run out. It goes for the next player who is
+/* Every frame: a fireball of each color comes when its timer has run out. It goes for the next player who is
  * on the field; when nobody is there the timer stays at its last frame. */
 void mb_spawn_fireballs(void)
 {

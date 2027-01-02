@@ -138,7 +138,7 @@ void mb_draw_bonus_time(void)
     map[1] = digits[1];
     map[3] = digits[2];
 
-    /* every fourth frame the colour of the time goes on to the next of three */
+    /* every fourth frame the color of the time goes on to the next of three */
     if (!(gMb.frameCounter & 3))
     {
         u8 color;
@@ -195,7 +195,7 @@ void mb_classic_load(void)
     CpuCopy16(gFieldBgPalette, gMb.bgPalette, sizeof(gMb.bgPalette));
     CpuCopy16(gFieldObjPalette, gMb.objPalette, sizeof(gMb.objPalette));
 
-    /* lava fields have their own colours */
+    /* lava fields have their own colors */
     if (scene->style == FIELD_STYLE_LAVA)
     {
         gMb.bgPalette[0x13] = gLavaColors[0];
@@ -372,7 +372,7 @@ void mb_classic_load(void)
     REG_BLDCNT = gMb.bldcnt =
         BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_EFFECT_BLEND;
     gMb.bldalpha = 0xB0B;
-    REG_BLDALPHA = 0xB0B;
+    REG_BLDALPHA = BLDALPHA_BLEND(11, 11);
     REG_BLDY = gMb.bldy = 11;
 
     /* more than one player: the link cable is set up */
@@ -441,7 +441,7 @@ u8 mb_bonus_sign_step(void)
     if (gMb.game->bonusCoins == 0 || gMb.game->timer <= 24 || signTimer == SIGN_GONE)
         return false;
 
-    /* the letters change their colour after a time for each colour */
+    /* the letters change their color after a time for each color */
     colorTimer++;
     if (colorTimer >= gBonusSignDurations[color])
     {
@@ -761,7 +761,7 @@ void mb_draw_continue(struct MbPlayer *player)
             sprite.x += 8;
         }
 
-        /* the answers YES and NO, coloured by the declines */
+        /* the answers YES and NO, colored by the declines */
         sprite.x = 112;
         sprite.y = 88;
         sprite.palette = (declines ^ 1) + 10;

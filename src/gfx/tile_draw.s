@@ -1,6 +1,6 @@
 @ Draws tiles at any pixel of a picture made of tiles: 4 bits per pixel, `stride` tiles side by side, one
-@ tile row after the other. The frames of the text windows are drawn with it (text/text_box_frame.c);
-@ effect/line_window.c copies the whole block to RAM, tile_draw up to tile_draw_routines_end
+@ tile row after the other. The frames of the text windows are drawn with it (text/text_system.cpp);
+@ text/text_routines.cpp copies the whole block to RAM, tile_draw up to tile_draw_routines_end
 @ (gTileDrawRoutines).
 @
 @ A tile that does not lie on the grid is spread over two tiles of the picture. They are not mixed with

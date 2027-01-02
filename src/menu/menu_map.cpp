@@ -3,7 +3,6 @@
 #include "global.h"
 #include "field/map_data.h"
 #include "gfx/archive.h"
-#include "menu/menu_map.h"
 #include "struct/area_entry.h"
 #include "struct/field_map.h"
 #include "struct/menu_map.h"
@@ -24,10 +23,10 @@ MenuMap::MenuMap(u8 prio, const char *tag, u16 selector, u16 x, u16 y, void *men
     this->menu = menu;
 
     /* buffers for the background, the tilemap, the metatiles and the unpacked tiles */
-    bgBuf = new (1, "MAPW", 0) u16[MAP_BG_SIZE / sizeof(u16)];
-    tilemap = new (1, "MPDW", 0) u16[MAP_TILEMAP_SIZE / sizeof(u16)];
-    metatiles = new (1, "MPCL", 0) u16[MAP_METATILES_SIZE / sizeof(u16[4])][4];
-    tileBuf = new (1, "CMPW", 0) u8[MAP_TILE_PART_SIZE];
+    bgBuf = new (HEAP_EWRAM, "MAPW", false) u16[MAP_BG_SIZE / sizeof(u16)];
+    tilemap = new (HEAP_EWRAM, "MPDW", false) u16[MAP_TILEMAP_SIZE / sizeof(u16)];
+    metatiles = new (HEAP_EWRAM, "MPCL", false) u16[MAP_METATILES_SIZE / sizeof(u16[4])][4];
+    tileBuf = new (HEAP_EWRAM, "CMPW", false) u8[MAP_TILE_PART_SIZE];
 
     /* all buffers start empty */
     CpuFastFill(0, bgBuf, MAP_BG_SIZE);
@@ -214,7 +213,7 @@ void MenuMap::load_palettes()
     {
         u8 used = 0;
 
-        /* colour 0 is transparent: only colours 1 to 15 decide if a palette is used */
+        /* color 0 is transparent: only colors 1 to 15 decide if a palette is used */
         for (u16 color = 1; color < 16; color++)
         {
             if (palettes[pal * 32 + color * 2] || palettes[pal * 32 + color * 2 + 1])

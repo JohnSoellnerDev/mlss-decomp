@@ -12,6 +12,7 @@
 #include "battle/battle_map.h"
 #include "battle/battle_sprites.h"
 #include "battle/bros/fire_bros.h"
+#include "struct/sound_ids.h"
 #include "system/interwork_glue.h"
 #include "math/mt19937.h"
 #include "battle/bros/hero_moves.h"
@@ -20,7 +21,6 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
@@ -30,6 +30,12 @@
 #include "system/sound.h"
 
 #define EFFECT_FIRE_RING 0x3002 /* behind the big fire ball */
+
+/* The fire ball that the others join */
+enum JoinedBallWork
+{
+    JOINED_BALLS /* how many balls are in it */
+};
 
 static void fire_bros_line_up(Actor *self);
 static void fire_bros_mario_arrive(Actor *self);
@@ -102,7 +108,7 @@ static void fire_adv_good_ball_hit(Actor *self);
 /* The first state of Fire Bros. */
 bool fire_bros_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -127,7 +133,7 @@ bool fire_bros_start(Actor *self)
     return true;
 }
 
-/* Luigi and Mario walk to the target. The advanced form is known or hinted from what Mario has learnt. */
+/* Luigi and Mario walk to the target. The advanced form is known or hinted from what Mario has learned. */
 static void fire_bros_line_up(Actor *self)
 {
     gWorld->brosMove = BROS_FIRE;
@@ -213,14 +219,14 @@ static void fire_bros_get_ready(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        play_sound(SE_HAND_FULL, -1);
+        play_sound(SE_FIRE_READY, -1);
         HERO_PLAY(mario, MARIO_FIRE_HOLD, SPRITE_MARIO_FIRE, ANIM_LOOP);
         mario->path_start(80);
 
         sprite_set_action(mario->child, HAND_LIGHT_FULL, SAME_SPRITE, 0);
         mario->child->sprite->endMode = ANIM_LOOP;
         mario->work[PRESS_HITS] = 0;
-        mario->work[1] = 0;
+        mario->work[PRESS_SHOTS] = 0;
         mario->timing &= 0xFFF;
         self->state = fire_bros_load;
     }
@@ -258,7 +264,7 @@ static void fire_bros_load(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 30, 0, BUTTON_MASH);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 mario->timing &= 0xFFF;
                 mario->timing |= TIMING_HIT << 12;
@@ -279,7 +285,8 @@ static void fire_bros_load(Actor *self)
             }
             else if (mario->progress <= pressEnd)
             {
-                if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+                if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                    (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
                 {
                     gWorld->pressDone |= A_BUTTON;
 
@@ -388,7 +395,7 @@ static void fire_bros_unloaded_catch(Actor *self)
         mario->child->sprite->endMode = ANIM_LOOP;
         mario->child->drawDepth = luigi->drawDepth - 1;
 
-        play_sound(SE_BURNT, -1);
+        play_sound(SE_LUIGI_YELP, -1);
         HERO_PLAY(luigi, LUIGI_FIRE_NOTICE, SPRITE_LUIGI_FIRE, ANIM_LOOP);
         luigi->path_start(30);
         self->state = fire_bros_unloaded_burn;
@@ -456,9 +463,10 @@ static void fire_bros_unloaded_hit(Actor *self)
     {
         play_sound(SE_BUMP, -1);
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (0 << 8) | HIT_PIERCES | HIT_POPUP_ON_GROUND);
+                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_UNLOADED) | HIT_PIERCES |
+                           HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
 
         /* the fire hit shows if the target is still there */
@@ -481,7 +489,7 @@ static void fire_bros_unloaded_stop(Actor *self)
     if (luigi->sprite->animDone)
     {
         actor_release(mario->child);
-        play_sound(SE_ENEMY_DIG, -1);
+        play_sound(SE_DIG, -1);
         HERO_PLAY(luigi, ONLY_ACTION, SPRITE_LUIGI_HURT_FORWARDS, ANIM_HOLD_LAST);
         self->state = fire_bros_unloaded_return;
     }
@@ -566,7 +574,7 @@ static void fire_bros_strike(Actor *self)
         {
             hero_show_button(luigi, B_BUTTON, 0, -40, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 hero_hide_button(luigi);
                 gWorld->pressDone |= B_BUTTON;
@@ -594,7 +602,7 @@ static void fire_bros_strike(Actor *self)
                 bros_undim_background();
                 hero_hide_button(luigi);
             }
-            else if (mario->child->progress <= pressEnd && (gSys.keys[1].pressed & B_BUTTON))
+            else if (mario->child->progress <= pressEnd && (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -642,7 +650,7 @@ static void fire_bros_strike(Actor *self)
     mario->child->drawDepth = luigi->drawDepth - 1;
 
     /* the ball burns out; Luigi notices the fire */
-    play_sound(SE_BURNT, -1);
+    play_sound(SE_LUIGI_YELP, -1);
     HERO_PLAY(luigi, LUIGI_FIRE_NOTICE, SPRITE_LUIGI_FIRE, ANIM_LOOP);
     luigi->path_start(30);
     self->state = fire_bros_missed_burn;
@@ -709,9 +717,10 @@ static void fire_bros_missed_hit(Actor *self)
         play_sound(SE_HIT, -1);
 
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (1 << 8) | HIT_PIERCES | HIT_POPUP_ON_GROUND);
+                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_MISSED) | HIT_PIERCES |
+                           HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
 
         /* the fire hit shows if the target is still there */
@@ -734,7 +743,7 @@ static void fire_bros_missed_stop(Actor *self)
     if (luigi->sprite->animDone)
     {
         actor_release(mario->child);
-        play_sound(SE_ENEMY_DIG, -1);
+        play_sound(SE_DIG, -1);
         HERO_PLAY(luigi, ONLY_ACTION, SPRITE_LUIGI_HURT_FORWARDS, ANIM_HOLD_LAST);
         self->state = fire_bros_missed_return;
     }
@@ -848,7 +857,7 @@ static void fire_bros_ball_fly(Actor *self)
                 hero_show_button(mario, PRESS_KEY_A_OR_BOTH, 24, -24, BUTTON_TAP);
 
                 /* A in time: ADVANCE shows over Mario */
-                if (gSys.keys[1].pressed & A_BUTTON)
+                if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
                 {
                     battle_word_show(WORD_ADVANCE, mario, 32, -32);
                     hero_hide_button(mario);
@@ -879,8 +888,8 @@ static void fire_bros_ball_fly(Actor *self)
                 }
                 else if (mario->progress <= pressEnd)
                 {
-                    if ((gSys.keys[1].pressed & PRESS_KEY_A_OR_BOTH) ||
-                        (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+                    if ((gSys.keys[KEY_SLOT_GAME].pressed & PRESS_KEY_A_OR_BOTH) ||
+                        (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
                     {
                         gWorld->pressDone |= PRESS_KEY_A_OR_BOTH;
 
@@ -927,10 +936,10 @@ static void fire_bros_ball_fly(Actor *self)
     /* the ball hits the target */
     play_sound(SE_HIT, -1);
     self->statusArg = 40;
-    self->statusExtra = 0x100;
+    self->statusExtra = Q8(1.0);
     bro_attack_hit(self, target, 0, 0,
-                   HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (2 << 8) | HIT_FIRE | HIT_PIERCES | HIT_REACHES |
-                       HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
+                   HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_BALL) | HIT_FIRE |
+                       HIT_PIERCES | HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
     self->pos.count++;
 
     if (target->part->hp > 0 || target->part->staysUp)
@@ -1015,14 +1024,14 @@ static void fire_adv_ball_join(Actor *self)
     }
     else
     {
-        self->work[0] = 0;
+        self->work[JOINED_BALLS] = 0;
     }
 
     /* one more ball joins the count */
-    self->work[0]++;
+    self->work[JOINED_BALLS]++;
 
     /* every second ball grows the picture, up to the biggest */
-    if (!(self->work[0] & 1) || self->sprite->anim >= FIRE_BALL_BIGGEST)
+    if (!(self->work[JOINED_BALLS] & 1) || self->sprite->anim >= FIRE_BALL_BIGGEST)
     {
         if (IN_PLAY(self))
             next = fire_adv_ball_rest;
@@ -1032,7 +1041,7 @@ static void fire_adv_ball_join(Actor *self)
     else
     {
         /* the picture grows by one size, and the shadow with it */
-        self->shadow = DIV(self->work[0], 3);
+        self->shadow = DIV(self->work[JOINED_BALLS], 3);
         sprite_set_action(self, self->sprite->anim + 1, SAME_SPRITE, 0);
         self->sprite->endMode = ANIM_HOLD_LAST;
         next = fire_adv_ball_grown;
@@ -1171,7 +1180,7 @@ static void fire_adv_strike(Actor *self)
         {
             hero_show_button(luigi, B_BUTTON, 0, -40, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GOOD, luigi, 0, -40);
                 hero_hide_button(luigi);
@@ -1200,7 +1209,7 @@ static void fire_adv_strike(Actor *self)
                 bros_undim_background();
                 hero_hide_button(luigi);
             }
-            else if (mario->child->progress <= pressEnd && (gSys.keys[1].pressed & B_BUTTON))
+            else if (mario->child->progress <= pressEnd && (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -1245,7 +1254,7 @@ static void fire_adv_strike(Actor *self)
         return;
 
     /* the ball burns out; Mario crouches, and Luigi runs off smoking */
-    play_sound(SE_BURNT, -1);
+    play_sound(SE_LUIGI_YELP, -1);
     sprite_set_action(mario->child, FIRE_BALL_BURN, SAME_SPRITE, 0);
     mario->child->noShadow = 1;
     mario->child->sprite->endMode = ANIM_LOOP;
@@ -1343,10 +1352,10 @@ static void fire_adv_missed_ball_hit(Actor *self)
         target->part->staysUp = 0;
         play_sound(SE_BUMP, -1);
         mario->child->statusArg = 70;
-        mario->child->statusExtra = 0x100;
+        mario->child->statusExtra = Q8(1.0);
         bro_attack_hit(mario->child, target, 0, 0,
-                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (3 << 8) | HIT_FIRE | HIT_PIERCES |
-                           HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_ADV_MISSED) | HIT_FIRE |
+                           HIT_PIERCES | HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
         mario->child->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1442,7 +1451,7 @@ static void fire_adv_ball_fly(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 24, -24, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_GOOD, mario, 32, -32);
                 hero_hide_button(mario);
@@ -1473,7 +1482,8 @@ static void fire_adv_ball_fly(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -1518,10 +1528,10 @@ static void fire_adv_ball_fly(Actor *self)
     /* the ball lands on the target with a fire hit */
     play_sound(SE_HIT, -1);
     self->statusArg = 40;
-    self->statusExtra = 0x100;
+    self->statusExtra = Q8(1.0);
     bro_attack_hit(self, target, 0, 0,
-                   HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (2 << 8) | HIT_FIRE | HIT_PIERCES | HIT_REACHES |
-                       HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
+                   HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_BALL) | HIT_FIRE |
+                       HIT_PIERCES | HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
     self->pos.count++;
 
     if (target->part->hp > 0 || target->part->staysUp)
@@ -1623,7 +1633,7 @@ static void fire_adv_final_swing(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 32, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_GREAT, mario, 46, 0);
                 hero_hide_button(mario);
@@ -1655,7 +1665,8 @@ static void fire_adv_final_swing(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -1811,10 +1822,10 @@ static void fire_adv_weak_ball_hit(Actor *self)
         target->part->staysUp = 0;
         play_sound(SE_BUMP, -1);
         self->statusArg = 25;
-        self->statusExtra = 0x100;
+        self->statusExtra = Q8(1.0);
         bro_attack_hit(self, target, 0, 0,
-                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (4 << 8) | HIT_FIRE | HIT_PIERCES |
-                           HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_ADV_WEAK) | HIT_FIRE |
+                           HIT_PIERCES | HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
         self->pos.count++;
 
         /* the fire effect depends on the ball's picture */
@@ -1968,10 +1979,10 @@ static void fire_adv_good_ball_hit(Actor *self)
         target->part->staysUp = 0;
         play_sound(SE_FLARE, -1);
         self->statusArg = 95;
-        self->statusExtra = 0x100;
+        self->statusExtra = Q8(1.0);
         bro_attack_hit(self, target, 0, 0,
-                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (5 << 8) | HIT_FIRE | HIT_PIERCES |
-                           HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_ADV_GOOD) | HIT_FIRE |
+                           HIT_PIERCES | HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
         self->pos.count++;
 
         /* the burning effect shows if the target is still there */

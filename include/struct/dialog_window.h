@@ -52,7 +52,7 @@ public:
     void add_triangle(const Vec2 *corners);
     void fill_spans(u16 color);
 
-    /* Colours */
+    /* Colors */
     void ramp_palette(u16 red, u16 green, u16 blue);
     void set_color(u32 index, u16 red, u16 green, u16 blue);
 };

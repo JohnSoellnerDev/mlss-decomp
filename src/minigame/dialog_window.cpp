@@ -9,9 +9,9 @@
 #include "math/vec3_lerp.h"
 #include "minigame/cart_common.h"
 #include "minigame/dialog_window.h"
-#include "minigame/tile_canvas.h"
 #include "struct/dialog_window.h"
 #include "struct/mini_obj.h"
+#include "struct/sound_ids.h"
 #include "struct/sys.h"
 #include "struct/text_obj.h"
 #include "struct/text_printer.h"
@@ -22,6 +22,17 @@
 #include "system/sound.h"
 #include "text/text_printer.h"
 #include "text/text_system.h"
+
+/* The drawing routines of a canvas run from its copy of them in the heap (TileCanvas.code). */
+typedef void (*RectRoutine)(u32 *tiles, const s32 *rect, u32 color);
+typedef void (*DotRoutine)(u32 *tiles, u32 x, u32 y, u32 color);
+typedef void (*LineRoutine)(u32 *tiles, const Vec2 *line, u32 color);
+typedef void (*SpanClearRoutine)(u32 *spans, u32 start, s32 end);
+typedef void (*SpanLineRoutine)(u32 *spans, const Vec2 *line);
+typedef void (*SpanFillRoutine)(u32 *tiles, u32 *spans, u32 color);
+
+/* A routine in the copy, in a method of TileCanvas */
+#define CANVAS_ROUTINE(type, routine) ((type)(code + (routine - tile_canvas_routines)))
 
 /* What text_print_char returns for a text code: DLG_CODE | code, with the code in the lower five bits */
 #define DLG_CODE_MASK 0xFFE0
@@ -57,22 +68,11 @@ const u32 gWindowTileGraphics[][8] = {
 #define WIN_MAX_BOTTOM    (160 - WIN_MARGIN)
 #define DLG_KEYS_PREVIOUS (DPAD_LEFT | DPAD_UP)
 #define DLG_KEYS_NEXT     (DPAD_RIGHT | DPAD_DOWN)
-#define SE_DIALOG_CURSOR  0x4E
-#define SE_DIALOG_CHOOSE  0x60
 
 /* The signs that show whether an entry of a list is the chosen one */
 u8 *gDialogJumpTargetFlagNonzero = (u8 *)"\xFF-\xFF\n";
 
 u8 *gDialogJumpTargetFlagZero = (u8 *)"\xFF)\xFF\n";
-
-extern u8 span_fill_rows[];
-extern u8 span_extents_line[];
-extern u8 span_clear_rows[];
-extern u8 dot2x2_4bpp_clip[];
-extern u8 pixel_4bpp_clip[];
-extern u8 dot3x3_4bpp_clip[];
-extern u8 line_3px_4bpp[];
-extern u8 line_1px_4bpp[];
 
 /* ==========================================================================
  * The canvas: drawing into tiles
@@ -101,9 +101,9 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
 
     /* the tiles come from the heap that is asked for */
     if (heap == 0)
-        tilesBlock = heap_alloc_block(0, CANVAS_SIZE + 31, "KKCG");
+        tilesBlock = heap_alloc_block(HEAP_IWRAM, CANVAS_SIZE + 31, "KKCG");
     else
-        tilesBlock = heap_alloc_block(1, CANVAS_SIZE + 31, "KKCG");
+        tilesBlock = heap_alloc_block(HEAP_EWRAM, CANVAS_SIZE + 31, "KKCG");
 
     /* the tiles start on a multiple of 32 bytes, and are cleared */
     tiles = (u32 *)(((u32)tilesBlock + 31) & ~31);
@@ -113,7 +113,7 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
     /* with spans the canvas can fill polygons: it gets a row buffer */
     if (hasSpans != 0)
     {
-        spansBlock = heap_alloc_block(0, CANVAS_SPANS_SIZE + 3, "SCAN");
+        spansBlock = heap_alloc_block(HEAP_IWRAM, CANVAS_SPANS_SIZE + 3, "SCAN");
         spans = (u32 *)(((u32)spansBlock + 3) & ~3);
     }
 
@@ -176,7 +176,7 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
 
     /* the drawing routines are copied to the heap, to run from there */
     size = tile_canvas_routines_end - tile_canvas_routines;
-    codeBlock = heap_alloc_block(0, size + 3, "KKDR");
+    codeBlock = heap_alloc_block(HEAP_IWRAM, size + 3, "KKDR");
     code = (u8 *)(((u32)codeBlock + 3) & ~3);
     CpuCopy32(tile_canvas_routines, code, size);
     this->code = code;
@@ -213,37 +213,36 @@ void TileCanvas::clear()
 /* Fills a rectangle. */
 void TileCanvas::fill_rect(const s32 *rect, u16 color)
 {
-    ((void (*)(u32 *, const s32 *, u32))(code + (fill_rect_4bpp_clip - tile_canvas_routines)))(tiles, rect,
-                                                                                               color);
+    CANVAS_ROUTINE(RectRoutine, fill_rect_4bpp_clip)(tiles, rect, color);
 }
 
 /* Draws a dot of 3x3 pixels. */
 void TileCanvas::draw_dot3(u32 x, u32 y, u16 color)
 {
-    ((void (*)(u32 *, u32, u32, u32))(code + (dot3x3_4bpp_clip - tile_canvas_routines)))(tiles, x, y, color);
+    CANVAS_ROUTINE(DotRoutine, dot3x3_4bpp_clip)(tiles, x, y, color);
 }
 
 void TileCanvas::draw_pixel(u32 x, u32 y, u16 color)
 {
-    ((void (*)(u32 *, u32, u32, u32))(code + (pixel_4bpp_clip - tile_canvas_routines)))(tiles, x, y, color);
+    CANVAS_ROUTINE(DotRoutine, pixel_4bpp_clip)(tiles, x, y, color);
 }
 
 /* Draws a dot of 2x2 pixels. */
 void TileCanvas::draw_dot2(u32 x, u32 y, u16 color)
 {
-    ((void (*)(u32 *, u32, u32, u32))(code + (dot2x2_4bpp_clip - tile_canvas_routines)))(tiles, x, y, color);
+    CANVAS_ROUTINE(DotRoutine, dot2x2_4bpp_clip)(tiles, x, y, color);
 }
 
 /* Draws a line of three pixels between two points. */
 void TileCanvas::draw_thick_line(const Vec2 *line, u16 color)
 {
-    ((void (*)(u32 *, const Vec2 *, u32))(code + (line_3px_4bpp - tile_canvas_routines)))(tiles, line, color);
+    CANVAS_ROUTINE(LineRoutine, line_3px_4bpp)(tiles, line, color);
 }
 
 /* Draws a line of one pixel between two points. */
 void TileCanvas::draw_line(const Vec2 *line, u16 color)
 {
-    ((void (*)(u32 *, const Vec2 *, u32))(code + (line_1px_4bpp - tile_canvas_routines)))(tiles, line, color);
+    CANVAS_ROUTINE(LineRoutine, line_1px_4bpp)(tiles, line, color);
 }
 
 /* Fills the canvas' palette with 16 steps from black to the given color. */
@@ -270,7 +269,7 @@ void TileCanvas::set_color(u32 index, u16 red, u16 green, u16 blue)
 void TileCanvas::clear_spans()
 {
     if (hasSpans)
-        ((void (*)(u32 *, u32, s32))(code + (span_clear_rows - tile_canvas_routines)))(spans, 10000, -10000);
+        CANVAS_ROUTINE(SpanClearRoutine, span_clear_rows)(spans, 10000, -10000);
 }
 
 /* Adds the edges of a triangle to the rows to fill. corners has four entries, the last is the first again. */
@@ -278,12 +277,9 @@ void TileCanvas::add_triangle(const Vec2 *corners)
 {
     if (hasSpans)
     {
-        ((void (*)(u32 *, const Vec2 *))(code + (span_extents_line - tile_canvas_routines)))(spans,
-                                                                                             &corners[0]);
-        ((void (*)(u32 *, const Vec2 *))(code + (span_extents_line - tile_canvas_routines)))(spans,
-                                                                                             &corners[1]);
-        ((void (*)(u32 *, const Vec2 *))(code + (span_extents_line - tile_canvas_routines)))(spans,
-                                                                                             &corners[2]);
+        CANVAS_ROUTINE(SpanLineRoutine, span_extents_line)(spans, &corners[0]);
+        CANVAS_ROUTINE(SpanLineRoutine, span_extents_line)(spans, &corners[1]);
+        CANVAS_ROUTINE(SpanLineRoutine, span_extents_line)(spans, &corners[2]);
     }
 }
 
@@ -292,7 +288,7 @@ void TileCanvas::fill_spans(u16 color)
 {
     if (hasSpans)
     {
-        ((void (*)(u32 *, u32 *, u32))(code + (span_fill_rows - tile_canvas_routines)))(tiles, spans, color);
+        CANVAS_ROUTINE(SpanFillRoutine, span_fill_rows)(tiles, spans, color);
     }
 }
 
@@ -317,7 +313,7 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     text_insert_alloc();
     tilesBlock = NULL;
     frame.tiles = NULL;
-    frame.frameTiles = heap_alloc_block(1, 9 * TILE_SIZE_4BPP, "KKMR");
+    frame.frameTiles = heap_alloc_block(HEAP_EWRAM, 9 * TILE_SIZE_4BPP, "KKMR");
     build_frame_tiles(gWindowTileGraphics);
 
     /* the frame starts small, at two by two tiles */
@@ -360,7 +356,7 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     CpuFastCopy(src, this->palette, PALETTE_SIZE);
 
     /* the frame's tiles go to the heap and are cleared */
-    tilesBlock = heap_alloc_block(1, DIALOG_TILES_SIZE + 31, "KKMG");
+    tilesBlock = heap_alloc_block(HEAP_EWRAM, DIALOG_TILES_SIZE + 31, "KKMG");
     if (tilesBlock == NULL)
         return;
 
@@ -413,14 +409,14 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
 
     /* the printer's glyph routines go to a block, then the text printer is set up */
     size = glyph_routines_end - glyph_routines;
-    printerBlock = heap_alloc_block(0, size, "bbw_");
+    printerBlock = heap_alloc_block(HEAP_IWRAM, size, "bbw_");
     CpuFastFill(0, printerBlock, size);
     text_printer_init(printerBlock, gFonts);
     text_set_control_handler(text_insert_command);
 
     /* the frame's drawing routine is copied to RAM */
     codeSize = dialog_frame_routine_end - dialog_frame_routine;
-    codeBlock = heap_alloc_block(0, codeSize + 3, "KKMG");
+    codeBlock = heap_alloc_block(HEAP_IWRAM, codeSize + 3, "KKMG");
     if (codeBlock == NULL)
         return;
 
@@ -624,7 +620,7 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
     s32 height = text_height(text);
     s32 heightPx = height << 3;
 
-    /* left, right, or centred over the speaker */
+    /* left, right, or centered over the speaker */
     switch (flags & 0xF)
     {
     case DIALOG_AT_LEFT:
@@ -723,7 +719,7 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
  * ended, and after a choice the chosen one (1 for the first) or DIALOG_CANCEL for B. */
 u32 DialogWindow::step()
 {
-    KeyRecord *input = &gSys.keys[0];
+    KeyRecord *input = &gSys.keys[KEY_SLOT_PAD];
     s32 c; /* the character or text code, then a code's byte argument */
 
     while (1)
@@ -961,14 +957,14 @@ u32 DialogWindow::step()
                 if (--choice < 0)
                     choice = choiceCount - 1;
 
-                play_sound(SE_DIALOG_CURSOR, -1);
+                play_sound(SE_CHOICE_MOVE, -1);
             }
             else if (input->pressed & DLG_KEYS_NEXT)
             {
                 if (++choice >= choiceCount)
                     choice = 0;
 
-                play_sound(SE_DIALOG_CURSOR, -1);
+                play_sound(SE_CHOICE_MOVE, -1);
             }
 
             /* the cursor is at the chosen answer */
@@ -978,7 +974,7 @@ u32 DialogWindow::step()
             /* A picks the answer: its number is returned */
             if (input->pressed & A_BUTTON)
             {
-                play_sound(SE_DIALOG_CHOOSE, -1);
+                play_sound(SE_MENU_CONFIRM, -1);
                 sprite_turn_off(cursor);
                 state = DIALOG_PRINTING;
                 return choice + 1;
@@ -987,7 +983,7 @@ u32 DialogWindow::step()
             /* B cancels the choice */
             if (input->pressed & B_BUTTON)
             {
-                play_sound(SE_DIALOG_CHOOSE, -1);
+                play_sound(SE_MENU_CONFIRM, -1);
                 sprite_turn_off(cursor);
                 state = DIALOG_PRINTING;
                 return DIALOG_CANCEL;

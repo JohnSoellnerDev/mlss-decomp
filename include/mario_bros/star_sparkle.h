@@ -6,7 +6,7 @@
 
 struct MbPlayer;
 
-#define SPARKLE_COLOR    0xD8 /* the first of three colours in gMb.objPalette */
+#define SPARKLE_COLOR    0xD8 /* the first of three colors in gMb.objPalette */
 #define SPARKLE_PICTURES 5
 #define SPARKLE_RATES    6
 

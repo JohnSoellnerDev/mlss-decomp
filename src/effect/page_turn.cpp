@@ -9,6 +9,7 @@
 #include "battle/tile_window.h"
 #include "effect/model_defs.h"
 #include "effect/page_turn.h"
+#include "field/room_sprites.h"
 #include "gba/oam.h"
 #include "struct/actor.h"
 #include "struct/battle_params.h"
@@ -43,13 +44,8 @@ struct OamEntry
 /* The tile map of the page: 21 rows, two entries in a word */
 #define PAGE_MAP_WORDS (21 * 32 / 2)
 
-extern u8 gPaletteGrayPink[];
-extern u32 gTileBlock5x2Table[];
-
 #define SCROLL_LINE_SIZE 0x10
 #define NO_LINE          0x1000
-
-extern u8 gShadowShapeTiles[];
 
 static void page_turn_vblank(void);
 static void page_turn_task(TaskNode *task);

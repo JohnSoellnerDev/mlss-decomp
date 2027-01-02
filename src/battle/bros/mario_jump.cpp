@@ -1,4 +1,14 @@
-/* The solo jump of Mario (gMarioSoloAttacks[0]). A press just before the landing makes the hit a good one. */
+/* The solo jump of Mario (gMarioSoloAttacks[0]). A press just before the landing makes the hit a good one.
+ *
+ * Luigi's jump (luigi_jump.cpp) has the same steps and the same press window: 8 frames before the landing to
+ * 4 after it. A heavy bro does it at 1.6 times the speed and a light one at 0.4 times. What differs:
+ *                                    Mario                 Luigi
+ *   button                           A                     B
+ *   run-up                           24 px at 3 a frame    35 px at 2 a frame
+ *   rises above the target           38 px                 42 px
+ *   bounces back from a weak hit     46 px                 56 px
+ *   rises on the way home            22 px                 26 px
+ *   walks home after a weak hit at   0x3CC                 0x399 */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -11,9 +21,9 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -44,7 +54,7 @@ static void mario_jump_target_return(Actor *self);
 
 bool mario_jump_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -160,7 +170,7 @@ static void mario_jump_fly(Actor *self)
     if (mario->timing >> 12 == TIMING_PENDING)
     {
         /* a press of A in the window is a hit */
-        if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & A_BUTTON))
+        if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
         {
             mario->timing &= 0xFFF;
             mario->timing |= TIMING_HIT << 12;
@@ -175,7 +185,8 @@ static void mario_jump_fly(Actor *self)
                 mario->timing |= TIMING_MISSED << 12;
             }
             else if (mario->progress <= pressEnd &&
-                     ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
+                     ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                      (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON))))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -243,11 +254,11 @@ static void mario_jump_fly(Actor *self)
     /* the stomp lands: the sound, and the hit on the target */
     play_sound(SE_STOMP, -1);
     mario->statusArg = 0;
-    mario->statusExtra = 0x100;
+    mario->statusExtra = Q8(1.0);
 
     s32 result = bro_attack_hit(mario, target, 0, 0,
-                                HIT_MARIO | HIT_JUMP | HIT_SOLO | (0 << 8) | HIT_AS_JUMP | HIT_REACHES |
-                                    HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+                                HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_AS_JUMP |
+                                    HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     mario->pos.count++;
 
     /* Mario lands on spikes: he goes back home */
@@ -334,11 +345,11 @@ static void mario_jump_good_hit(Actor *self)
 
     play_sound(SE_HIT, -1);
     mario->statusArg = 0;
-    mario->statusExtra = 0x100;
+    mario->statusExtra = Q8(1.0);
 
     s32 result = bro_attack_hit(mario, target, 0, 0,
-                                HIT_MARIO | HIT_JUMP | HIT_SOLO | (1 << 8) | HIT_AS_JUMP | HIT_REACHES |
-                                    HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+                                HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_AS_JUMP |
+                                    HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     mario->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)

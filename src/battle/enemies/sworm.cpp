@@ -9,8 +9,8 @@
 #include "battle/enemies/sworm.h"
 #include "math/mt19937.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -153,7 +153,7 @@ static void sworm_dig_home(Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        play_sound(SE_ENEMY_DIG, -1);
+        play_sound(SE_DIG, -1);
         sprite_set_action(obj, SWORM_DIGS_IN, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
         obj->state = sworm_home_go_under;
@@ -250,7 +250,7 @@ static void sworm_bite_rise(Actor *obj)
         obj->handlers[CONTACT_HAMMER] = sworm_hit_by_hammer;
         obj->handlers[3] = sworm_hit_by_hammer;
         sprite_set_action(obj, SWORM_COMES_OUT, SAME_SPRITE, 0);
-        play_sound(SE_ENEMY_DIG, -1);
+        play_sound(SE_DIG, -1);
 
         obj->sprite->endMode = ANIM_HOLD_LAST;
         obj->state = sworm_bite_risen;
@@ -402,7 +402,7 @@ static void sworm_bite_dig(Actor *obj)
 {
     obj->timer = 0;
     sprite_set_action(obj, SWORM_DIGS_IN, SAME_SPRITE, 0);
-    play_sound(SE_ENEMY_DIG, -1);
+    play_sound(SE_DIG, -1);
     obj->sprite->endMode = ANIM_HOLD_LAST;
     obj->state = sworm_bite_go_under;
 }
@@ -410,7 +410,7 @@ static void sworm_bite_dig(Actor *obj)
 static void sworm_ambush_dig(Actor *obj)
 {
     sprite_set_action(obj, SWORM_DIGS_IN, SAME_SPRITE, 0);
-    play_sound(SE_ENEMY_DIG, -1);
+    play_sound(SE_DIG, -1);
     obj->sprite->endMode = ANIM_HOLD_LAST;
     obj->state = sworm_ambush_go_under;
 }

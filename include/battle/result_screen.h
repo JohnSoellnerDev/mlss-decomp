@@ -9,7 +9,7 @@ struct ActorPart;
 /* The first half of a ResultCount: the number that is added */
 struct ResultGain
 {
-    u8 filler0[4];
+    u8 filler0[4]; /* unknown */
     u32 gainBcd;
     u32 total; /* without the gain */
     u32 totalBcd;
@@ -53,7 +53,6 @@ struct ResultCount
     s16 y;
     s16 arrowX;
     s16 limit; /* LIMIT_3_DIGITS, or LIMIT_IS_4_DIGITS, LIMIT_IS_6_DIGITS */
-    u8 filler1A[2];
 };
 
 #endif /* GUARD_BATTLE_RESULT_SCREEN_H */

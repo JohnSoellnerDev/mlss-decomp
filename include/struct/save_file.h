@@ -23,7 +23,6 @@ struct SaveBro
     u16 room;
     u8 dir : 3;
     u8     : 5;
-    u8 filler3;
     s16 x;
     s16 y;
     s16 z;
@@ -97,6 +96,9 @@ struct ScoreRecord
 #define DEFAULT_RECORD_SCORE 20000
 #define DEFAULT_RECORD_PHASE 3
 
+/* the EEPROM between the three slots and the score record */
+#define SAVE_UNUSED_SIZE 0xB00
+
 /* The contents of the 8 KiB EEPROM (gSaveFile). A checksum is the low byte of the sum of the bytes. */
 struct SaveFile
 {
@@ -105,7 +107,7 @@ struct SaveFile
     u8 damaged;   /* while loading; bit 0: the header, bit n + 1: slot n */
     SaveOpts opts;
     SaveSlot slots[3];
-    u8 unused[0x1FF8 - 0x14F8];
+    u8 unused[SAVE_UNUSED_SIZE];
     ScoreRecord record;
 };
 

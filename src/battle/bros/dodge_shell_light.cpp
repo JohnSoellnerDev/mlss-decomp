@@ -1,4 +1,5 @@
-/* The jumps on the shell of a Troopea for a bro with STATUS_LIGHT. */
+/* The jumps on the shell of a Troopea for a bro with STATUS_LIGHT: as high as in dodge_shell.cpp, with about
+ * half the gravity, after one frame of crouching. */
 
 #include "global.h"
 #include "battle/bros/dodge_moves.h"
@@ -7,6 +8,7 @@
 #include "struct/actor_part.h"
 #include "struct/bros_attack.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 
 static u32 shell_light_mario_start(Actor *self);

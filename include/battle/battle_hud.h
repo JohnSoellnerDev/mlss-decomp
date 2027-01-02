@@ -12,7 +12,7 @@ struct CommandRing
 {
     TaskNode *next;
     void (*fn)(CommandRing *);
-    u8 filler8[4];
+    u8 filler8[4]; /* unknown */
     u8 *kinds; /* of each block (0x7F: a blank one, else added to base); NULL: only the block to go back */
     s16 index; /* the block in front */
     s16 count; /* blocks to set up */
@@ -27,8 +27,8 @@ struct BlockFlight
     TaskNode *next;
     void (*fn)(BlockFlight *);
     Actor *obj;
-    u8 fillerC[4];
-    s16 progress; /* 0 to 0x4000 */
+    u8 fillerC[4]; /* unknown */
+    s16 progress;  /* 0 to 0x4000 */
     s16 startX;
     s16 startY;
 };
@@ -38,13 +38,13 @@ struct HintWindow
 {
     TaskNode *next;
     void (*fn)(HintWindow *);
-    u8 filler8[4];
+    u8 filler8[4];          /* unknown */
     RasterNode *windowLine; /* sets the window up at its first scanline */
-    u8 filler10[2];
-    s16 scroll; /* of the text, 8.8 fixed point */
-    u8 filler14[2];
-    s16 holdTime; /* frames before the text starts to scroll */
-    s16 fits;     /* the text is narrow enough to stay still */
+    u8 filler10[2];         /* unknown */
+    s16 scroll;             /* of the text, 8.8 fixed point */
+    u8 filler14[2];         /* unknown */
+    s16 holdTime;           /* frames before the text starts to scroll */
+    s16 fits;               /* the text is narrow enough to stay still */
 };
 
 /* ListWindow.kind: it is to be drawn anew */
@@ -58,9 +58,9 @@ struct ListWindow
     u8 *items;
     s32 kind; /* 0-2; LIST_NEW */
     s16 row;
-    u8 filler12[2];
-    s16 scroll; /* 8.8 fixed point */
-    s16 count;  /* rows */
+    u8 filler12[2]; /* unknown */
+    s16 scroll;     /* 8.8 fixed point */
+    s16 count;      /* rows */
 };
 
 /* What the hint window tells about (World.hintMode) */
@@ -79,7 +79,7 @@ enum HintMode
  * Luigi's. */
 enum BattleIcon
 {
-    /* 0-4: a command block (enum BattleCommand), 5-8: greyed out (COMMAND_GREYED) */
+    /* 0-4: a command block (enum BattleCommand), 5-8: grayed out (COMMAND_GRAYED) */
     CURSOR_LIST = 9,
     CURSOR_LIST_BARRED = 11, /* the entry can't be used now */
     CURSOR_ON_ENEMY = 13,
@@ -101,7 +101,7 @@ s32 command_ring_move_cursor(u32 cursor, u32 count);
 s32 command_block_check_hit(u32 slot);
 
 void draw_big_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle);
-void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred);
+void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centered);
 void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture);
 void cursor_point_at_part(ActorPart *part, s32 action);
 void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase);
@@ -151,10 +151,10 @@ void cursor_point_at_active(s32 frame);
 void cursor_set_position(s32 x, s32 y, s32 z);
 s32 number_right_edge(u32 value, s32 x);
 
-void draw_big_digits_luigi(u32 value, u32 x, s32 y, s32 centred);
-void draw_digits_luigi(u32 value, u32 x, s32 y, s32 centred);
-void draw_big_digits_mario(u32 value, u32 x, s32 y, s32 centred);
-void draw_digits_mario(u32 value, u32 x, s32 y, s32 centred);
+void draw_big_digits_luigi(u32 value, u32 x, s32 y, s32 centered);
+void draw_digits_luigi(u32 value, u32 x, s32 y, s32 centered);
+void draw_big_digits_mario(u32 value, u32 x, s32 y, s32 centered);
+void draw_digits_mario(u32 value, u32 x, s32 y, s32 centered);
 
 BlockFlight *command_block_put_back(void);
 BlockFlight *command_block_take_out(void);

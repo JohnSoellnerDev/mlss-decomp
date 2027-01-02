@@ -1,5 +1,5 @@
-#ifndef GUARD_ACTOR_PICKUP_STEPS_H
-#define GUARD_ACTOR_PICKUP_STEPS_H
+#ifndef GUARD_MINIGAME_PICKUP_STEPS_H
+#define GUARD_MINIGAME_PICKUP_STEPS_H
 
 #include "global.h"
 #include "minigame/cart_obj.h"
@@ -22,4 +22,4 @@ enum PickupState
 /* Upward speed a pickup jumps with (8.8 fixed point) */
 #define PICKUP_JUMP_SPEED -0x190
 
-#endif /* GUARD_ACTOR_PICKUP_STEPS_H */
+#endif /* GUARD_MINIGAME_PICKUP_STEPS_H */

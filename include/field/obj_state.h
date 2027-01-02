@@ -5,10 +5,6 @@
 
 class FieldObj;
 
-/* Stops the horizontal scale tween */
-
-/* Nonzero while the horizontal scale tween runs */
-
 /* The places of the glow of Firebrand and Thunderhand: at the hand of a bro alone, of one who carries mini
  * Mario (ACTIONS_MINI) and of the one behind the other */
 enum GlowPlace

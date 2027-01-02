@@ -146,7 +146,7 @@ enum BattleSprite
 {
     SPRITE_BUTTONS = 0x2083,      /* the button to press now (enum ButtonPicture) */
     SPRITE_WORDS = 0x2084,        /* "Good!" and the others (battle_word_show), here in English */
-    SPRITE_WORD_ADVANCE = 0x2088, /* the same with the colours for "Advance!" (WORD_ADVANCE_PICTURE) */
+    SPRITE_WORD_ADVANCE = 0x2088, /* the same with the colors for "Advance!" (WORD_ADVANCE_PICTURE) */
 
     SPRITE_WORD_ADVANCE_ITALIAN = 0x209A,
     SPRITE_WORD_ADVANCE_GERMAN = 0x209E,

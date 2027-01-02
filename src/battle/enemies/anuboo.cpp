@@ -15,9 +15,9 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -93,6 +93,7 @@ static void anuboo_beam_shoot(Actor *obj)
         child->side = SIDE_OUT;
         child->target = obj->target;
 
+        /* the attack's own values go on with it (Actor.work) */
         child->work[0] = obj->work[0];
         child->work[1] = obj->work[1];
         child->work[2] = obj->work[2];

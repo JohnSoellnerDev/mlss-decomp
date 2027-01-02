@@ -21,9 +21,6 @@
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 
-class Room;
-class FieldObj;
-
 enum ChuckGuyAnim /* the numbers in the sprite: up, to the side and down */
 {
     CHUCK_GUY_ANIM_WALK = 0,
@@ -123,7 +120,7 @@ static void pestnut_start_leave(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
-/* Behaviour 26: a Pestnut. */
+/* Behavior 26: a Pestnut. */
 void pestnut_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
@@ -193,7 +190,7 @@ static void pestnut_wander(Room *room, Enemy *enemy)
             FieldObj *bro = *(room->entries + broIndex);
             s16 box[BOX_SIZE];
 
-            /* zone tiles to tile centres in pixels: left, right, bottom, top */
+            /* zone tiles to tile centers in pixels: left, right, bottom, top */
             box[BOX_LEFT] = zone->nextZone.left * 16 + 8;
             box[BOX_TOP] = zone->nextZone.top * 16 + 8;
             box[BOX_RIGHT] = zone->nextZone.right * 16 + 8;
@@ -328,7 +325,7 @@ static void pestnut_start_dash(Room *room, Enemy *enemy, EnemySteps *steps)
  * The Chuck Guy: wandering and throwing its body
  * ========================================================================== */
 
-/* Behaviour 27: a Chuck Guy. The body it throws is put away. */
+/* Behavior 27: a Chuck Guy. The body it throws is put away. */
 void chuck_guy_start(Room *room, Enemy *enemy)
 {
     FieldObj *body = enemy->body;

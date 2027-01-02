@@ -56,12 +56,12 @@ struct GbPlayerLink
 /* The handshake with the Game Boy Player */
 struct SerialHandshake
 {
-    u8 side;   /* which half of the 32-bit word is ours */
-    u16 count; /* matched exchanges so far */
-    u16 sendA; /* our half of the next word */
-    u16 sendB; /* the other half: ~ what we got */
-    u8 filler8[0xA - 0x8];
-    u16 reply; /* the player's answer once the count is reached */
+    u8 side;               /* which half of the 32-bit word is ours */
+    u16 count;             /* matched exchanges so far */
+    u16 sendA;             /* our half of the next word */
+    u16 sendB;             /* the other half: ~ what we got */
+    u8 filler8[0xA - 0x8]; /* unknown */
+    u16 reply;             /* the player's answer once the count is reached */
 };
 
 enum RumblePhase

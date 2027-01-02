@@ -12,8 +12,8 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -48,12 +48,6 @@ enum QueenBeanHitbox
 {
     HITBOX_QUEEN_BEAN_FAR_FIST = 0x18A6,
     HITBOX_QUEEN_BEAN_NEAR_FIST = 0x18BA
-};
-
-enum QueenBeanSound
-{
-    SE_BEANIE_BEAN_BOUNCES = 0x2F,
-    SE_QUEEN_BEAN_WIND_UP = 0x8A
 };
 
 /* The arm she punches with: ActorPart.enemyState, which is added to the action */
@@ -104,7 +98,7 @@ static void queen_bean_punch_approach(Actor *obj)
 
 static void queen_bean_punch_walk(Actor *obj)
 {
-    if ((obj->targetX & ~0xFF) != (obj->baseX & ~0xFF))
+    if ((obj->targetX & ~PIXEL_FRAC_MASK) != (obj->baseX & ~PIXEL_FRAC_MASK))
     {
         if (obj->work[PUNCH_DUST_TIMER] == 0)
         {
@@ -141,7 +135,7 @@ static void queen_bean_punch_strike(Actor *obj)
 
             obj->handlers[CONTACT_HAMMER] = queen_bean_punch_on_hammer;
             obj->state = queen_bean_punch_land;
-            sound_stop_song(SE_QUEEN_BEAN_WIND_UP);
+            sound_stop_song(SE_SWOOP);
             play_sound(SE_VANISH, -1);
         }
     }
@@ -264,7 +258,7 @@ static void beanie_bean_bounce(Actor *bean)
     {
         bean->pos.z = 8 * ONE_PIXEL;
         bean->arcHeight = -(bean->arcHeight << 8) / 0x180;
-        play_sound(SE_BEANIE_BEAN_BOUNCES, -1);
+        play_sound(SE_SMALL_JUMP, -1);
     }
 
     if (bean->pos.x / ONE_PIXEL <= -32)
@@ -357,7 +351,7 @@ static s32 beanie_bean_on_jump(Actor *bean, Actor *bro, s32 face)
     return CONTACT_PARRIED;
 }
 
-/* Queen Bean spits a bean that bounces towards the bro. When he jumps on it, it flies behind her and a
+/* Queen Bean spits a bean that bounces toward the bro. When he jumps on it, it flies behind her and a
  * Beanie hatches from it. */
 bool queen_bean_throw_start(Actor *obj)
 {
@@ -399,7 +393,7 @@ static void queen_bean_punch_wind_up(Actor *obj)
         sprite_set_action(obj, QUEEN_BEAN_HOLDS_FIST + obj->part->enemyState, SAME_SPRITE, 0);
         obj->timer = 3;
         obj->state = queen_bean_punch_strike;
-        play_sound(SE_QUEEN_BEAN_WIND_UP, -1);
+        play_sound(SE_SWOOP, -1);
     }
 }
 

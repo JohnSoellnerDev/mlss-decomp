@@ -22,9 +22,6 @@
 #include "text/get_font.h"
 #include "text/text_printer.h"
 
-extern u8 gObjWidths[];
-extern u8 gObjHeights[];
-
 /* ==========================================================================
  * Starting a sprite's action
  * ========================================================================== */
@@ -891,7 +888,7 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
  * Palette for the menu over the bros
  * ========================================================================== */
 
-/* After menu_palette_borrow: OBJ palette 13 gets its old colours again. Whatever has taken it since then
+/* After menu_palette_borrow: OBJ palette 13 gets its old colors again. Whatever has taken it since then
  * moves to a free palette below. */
 void menu_palette_give_back(void)
 {
@@ -931,7 +928,7 @@ void menu_palette_give_back(void)
             }
         }
 
-        /* the colours now in palette 13 are saved; its owner is taken over from palette 12 */
+        /* the colors now in palette 13 are saved; its owner is taken over from palette 12 */
         gActiveObjList->palSlots[13] = gActiveObjList->palSlots[12];
         MEM_COPY(gWorkBuf->savedPalettes[13], OBJ_PALETTE(13), PALETTE_SIZE);
         gSys.objPalDirty |= 1 << 13;
@@ -1065,7 +1062,7 @@ s32 part_height(ActorPart *part)
     return part->setup->ofsZ;
 }
 
-/* Keeps the colours of OBJ palette 13 aside and frees it, for the menu over the bros. */
+/* Keeps the colors of OBJ palette 13 aside and frees it, for the menu over the bros. */
 void menu_palette_borrow(void)
 {
     MEM_COPY(OBJ_PALETTE(13), gWorkBuf->savedPalettes[13], PALETTE_SIZE);

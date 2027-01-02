@@ -1,5 +1,6 @@
 /* The solo hammer attack of Luigi (gLuigiSoloAttacks[1]): he walks up to the target, holds the hammer up and
- * swings it on the button. */
+ * swings it on the button. He stops farther from the target than Mario and is a little slower before and
+ * after; mario_hammer.cpp has the list. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -11,9 +12,9 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/world.h"
 #include "system/sound.h"
 #include "battle/battle_draw.h"
@@ -38,7 +39,7 @@ static void luigi_hammer_good_return(Actor *self);
 
 bool luigi_hammer_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -154,7 +155,7 @@ static void luigi_hammer_wait_press(Actor *self)
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         /* a press in the window is a hit */
-        if (luigi->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & B_BUTTON))
+        if (luigi->step_in_window(pressStart, pressEnd) && (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON))
         {
             luigi->timing &= 0xFFF;
             luigi->timing |= TIMING_HIT << 12;
@@ -170,7 +171,8 @@ static void luigi_hammer_wait_press(Actor *self)
                 luigi->timing |= TIMING_MISSED << 12;
             }
             else if (luigi->progress <= pressEnd &&
-                     ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
+                     ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                      (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON))))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -214,10 +216,10 @@ static void luigi_hammer_weak_hit(Actor *self)
     {
         play_sound(SE_HAMMER_WEAK_HIT, -1);
         luigi->statusArg = chance;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAMMER | HIT_SOLO | (0 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
-                           HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
+                       HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_AS_HAMMER |
+                           HIT_PIERCES | HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
         self->state = luigi_hammer_weak_rest;
     }
@@ -289,10 +291,10 @@ static void luigi_hammer_good_hit(Actor *self)
     {
         play_sound(SE_HAMMER_HIT, -1);
         luigi->statusArg = chance;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAMMER | HIT_SOLO | (1 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
-                           HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
+                       HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_AS_HAMMER |
+                           HIT_PIERCES | HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
         self->state = luigi_hammer_good_rest;
     }

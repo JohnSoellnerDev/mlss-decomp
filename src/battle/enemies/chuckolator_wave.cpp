@@ -11,17 +11,15 @@
 #include "battle/enemies/shot.h"
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
-
-#define SE_CHUCKOLATOR_RAISES_SWORD 0x125
 
 static void chuckolator_wave_end(Actor *obj);
 
 /* No attack starts with this: the Chuckolator walks up to the hero before it sends the wave, and back
- * afterwards. */
+ * afterward. */
 void chuckolator_wave_walk(Actor *obj)
 {
     if (obj->sprite->animDone)

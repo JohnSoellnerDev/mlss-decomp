@@ -1,5 +1,19 @@
-/* Effects 217 to 308: the flash and sparks of a hit in every colour, the stars and flashes of the Bros.
- * Attacks, shock waves, lightning and splashes, and the functions that start them. */
+/* Effects 217 to 308: the flash and sparks of a hit in every color, the stars and flashes of the Bros.
+ * Attacks, shock waves, lightning and splashes, and the functions that start them.
+ *
+ * Each effect is a PointModel. Most here have a single point and only change the size of its sprite; the
+ * sparks and twinkles have up to 8. A step function reads the state and the points from obj->data, draws the
+ * points with the MODEL_* macros and writes the state back. effect/point_model.h explains the coordinates
+ * (8.8 pixels, y down), the angles (256 is a full turn) and the order of the steps.
+ *
+ * The words of the state:
+ *   growth, size      the size of the sprite, 0x100 is its own, and how fast it grows
+ *   size, shrink      the same for one that gets smaller
+ *   zoom, zoomSpeed   how far the points are from the middle, and how fast they spread
+ *   spin              the angle by which the model has turned
+ *   turn              the angle of the sprite itself
+ *   age               frames since the start; some take it off the size of the sprite
+ *   unused            kept, but nothing is done with it */
 
 #include "global.h"
 #include "effect/battle_effects.h"

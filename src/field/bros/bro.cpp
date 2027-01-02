@@ -3,19 +3,12 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
-#include "field/bros/bro_class.h"
-#include "field/bros/bro_contacts.h"
-#include "field/bros/bro_sounds.h"
-#include "field/bros/bro_tools.h"
-#include "field/bros/bro_walls.h"
 #include "field/bros/bros.h"
 #include "field/field_map_load.h"
 #include "field/obj.h"
-#include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "field/obj_tween.h"
 #include "field/room_sprites.h"
-#include "field/shot.h"
 #include "field/tile_settle.h"
 #include "field/tile_stop.h"
 #include "gfx/sprite.h"
@@ -23,12 +16,14 @@
 #include "struct/bro_action.h"
 #include "struct/bro_button.h"
 #include "struct/bro_sprite.h"
+#include "struct/emote.h"
 #include "struct/field_obj.h"
 #include "struct/map_tile.h"
 #include "struct/map_units.h"
 #include "struct/obj_list_head.h"
 #include "struct/palette_fader.h"
 #include "struct/room.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/water_shot.h"
 #include "system/heap.h"
@@ -93,9 +88,6 @@ enum Tapers
 #define BEHIND_MIDDLE (1 << 2)
 #define LAST_PLACE    (1 << 3)
 
-struct MapTile;
-class FieldMap;
-
 /* whether an area overlaps the ground area of an object */
 static s32 area_hits_obj(FieldObj *other, s32 left, s32 right, s32 back, s32 front)
 {
@@ -119,9 +111,6 @@ static s32 area_hits_obj(FieldObj *other, s32 left, s32 right, s32 back, s32 fro
 
 /* From the animation of a flying shot to that of its splash */
 #define SHOT_SPLASH 5
-
-extern const u8 gPartShapeRow00[];
-extern s16 gDirectionStepVectors[];
 
 #define MAX_HEIGHT 0xFFFFFF
 
@@ -861,7 +850,7 @@ void Bro::swim_up()
     jump_at_speed(defaultJumpSpeed, defaultGravity, -1);
     counter = 1;
     action = BRO_SWIM;
-    play_sound(SOUND_SWIM, -1);
+    play_sound(SE_SWIM, -1);
 }
 
 /* The bro has his breath back: ends the exhausted pose if he shows it. */
@@ -903,9 +892,9 @@ void Bro::swing_hammer(bool underwater)
     sprite->endMode = ANIM_HOLD_LAST;
 
     if (!underwater)
-        play_sound(SOUND_HAMMER_SWING, -1);
+        play_sound(SE_HAMMER_SWING, -1);
     else
-        play_sound(SOUND_HAMMER_SWING, -1);
+        play_sound(SE_HAMMER_SWING, -1);
 
     action = BRO_HAMMER_SWING;
     shadowOnGround = 1;
@@ -926,7 +915,7 @@ void Bro::charge_hand()
 
     set_sprite(spriteId);
     attach_glow(button->actionSet == ACTIONS_MINI ? GLOW_IN_FRONT_MINI : GLOW_IN_FRONT);
-    play_sound(index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE, -1);
+    play_sound(index == 0 ? SE_FIRE_CHARGE : SE_THUNDER_SPARK, -1);
     action = BRO_HAND_CHARGE;
     counter = 0;
     queueing = 0;
@@ -945,8 +934,8 @@ void Bro::end_hand()
         spriteId = BRO_SPRITE_LUIGI;
 
     set_sprite(spriteId);
-    sound_stop_song(index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
-    sound_stop_song(index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY);
+    sound_stop_song(index == 0 ? SE_FIRE_CHARGE : SE_THUNDER_SPARK);
+    sound_stop_song(index == 0 ? SE_FIRE_READY : SE_THUNDER_READY);
     action = ACTION_STAND;
 }
 
@@ -1026,8 +1015,8 @@ void Bro::attach_bean_sign()
 /* Shows an emote above the bro. */
 void Bro::attach_sign_unused()
 {
-    attachedKind = BRO_SPRITE_EMOTE;
-    sprite_change(attached, 0, BRO_SPRITE_EMOTE, 1, -1, -1, -1, -1);
+    attachedKind = SPRITE_EMOTES;
+    sprite_change(attached, 0, SPRITE_EMOTES, 1, -1, -1, -1, -1);
     sprite_set_anim(attached, 0, -1, NULL, 0);
     sprite_enlist(attached);
 
@@ -1840,7 +1829,7 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                             {
                                 /* when he lands he is put on its top, in whole pixels */
                                 if (prev.standingOn != other->index)
-                                    zOffset = (zOffset + overlapZ) & ~0xFF;
+                                    zOffset = (zOffset + overlapZ) & ~PIXEL_FRAC_MASK;
 
                                 linkIndex = other->index;
                                 standingOn = other->index;
@@ -1864,7 +1853,7 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                             }
                             else
                             {
-                                /* beside it. What cannot be stood on tapers off towards its
+                                /* beside it. What cannot be stood on tapers off toward its
                                  * top when one of the two comes from above */
                                 tapers = TAPERS_NONE;
 
@@ -2133,13 +2122,52 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
  * What the bro touches and is inside
  * ========================================================================== */
 
+/* The height of the lower side of an object. An offset below zero counts from its second frame on. */
+static s32 obj_bottom(FieldObj *obj)
+{
+    s32 bottom = obj->posZ;
+    s32 zOffset = obj->zOffset;
+
+    if (zOffset > 0 || (zOffset < 0 && obj->prev.zOffset < 0))
+        bottom += zOffset;
+
+    return bottom;
+}
+
+/* How far the two boxes overlap in x; below zero it is the gap between them. Both are given by their left sides. */
+static s32 overlap_x(s32 left, s32 width, s32 otherLeft, s32 otherWidth)
+{
+    if (otherLeft < left)
+        return otherLeft + otherWidth - left;
+
+    return left + width - otherLeft;
+}
+
+/* The same in y, where the boxes are given by their front sides */
+static s32 overlap_y(s32 front, s32 depth, s32 otherFront, s32 otherDepth)
+{
+    if (otherFront > front)
+        return front - (otherFront - otherDepth);
+
+    return otherFront - (front - depth);
+}
+
+/* The same in height, from the lower sides */
+static s32 overlap_z(s32 bottom, s32 height, s32 otherBottom, s32 otherHeight)
+{
+    if (otherBottom <= bottom)
+        return otherBottom + otherHeight - bottom;
+
+    return bottom + height - otherBottom;
+}
+
 /* Works out on which side the bro touches `other` (ObjSides) and whether he is below or above it
  * (enum ObjContact, in bits 4 and 5), keeps both and returns them; 0 when the boxes do not touch. */
 u8 Bro::touches_obj(FieldObj *other)
 {
     s32 width, depth, height;
     u16 otherWidth, otherDepth, otherHeight;
-    s32 otherLeft, left, overlapX, otherFront, front, overlapY, otherBottom, zOffset, bottom, overlapZ;
+    s32 otherLeft, left, overlapX, otherFront, front, overlapY, otherBottom, bottom, overlapZ;
     s32 contact, prevBottom, otherPrevX, prevMiddle, otherPrevMiddle, reach;
 
     /* only an object that is on and can be touched counts */
@@ -2155,34 +2183,22 @@ u8 Bro::touches_obj(FieldObj *other)
         /* how far the two boxes overlap in x */
         otherLeft = other->posX - (otherWidth >> 1);
         left = boxX;
-        if (otherLeft < left)
-            overlapX = otherLeft + otherWidth - left;
-        else
-            overlapX = left + width - otherLeft;
+        overlapX = overlap_x(left, width, otherLeft, otherWidth);
 
         if (overlapX >= 0)
         {
             /* the same in y, from the front edges */
             otherFront = other->posY + other->boxOfsY;
             front = boxY;
-            if (otherFront > front)
-                overlapY = front - (otherFront - otherDepth);
-            else
-                overlapY = otherFront - (front - depth);
+            overlapY = overlap_y(front, depth, otherFront, otherDepth);
 
             if (overlapY >= 0 && (overlapY != 0 || overlapX != 0))
             {
                 /* the overlap in height */
-                otherBottom = other->posZ;
-                zOffset = other->zOffset;
-                if (zOffset > 0 || (zOffset < 0 && other->prev.zOffset < 0))
-                    otherBottom += zOffset;
+                otherBottom = obj_bottom(other);
 
                 bottom = boxZ;
-                if (otherBottom <= bottom)
-                    overlapZ = otherBottom + otherHeight - bottom;
-                else
-                    overlapZ = bottom + height - otherBottom;
+                overlapZ = overlap_z(bottom, height, otherBottom, otherHeight);
 
                 if (overlapZ >= 0)
                 {
@@ -2265,7 +2281,7 @@ bool Bro::overlaps_obj(FieldObj *other)
 {
     s32 width, depth, height, otherDepth, otherHeight;
     u32 otherWidth;
-    s32 otherLeft, left, overlapX, otherFront, front, overlapY, otherBottom, zOffset, bottom, overlapZ;
+    s32 otherLeft, left, overlapX, otherFront, front, overlapY, otherBottom, bottom, overlapZ;
 
     /* an object that is off, or does not stop bros, does not count */
     if (!other->active)
@@ -2289,34 +2305,22 @@ bool Bro::overlaps_obj(FieldObj *other)
     /* all three overlaps must be positive: in x, in y and in height */
     otherLeft = other->posX - (otherWidth >> 1);
     left = boxX;
-    if (otherLeft < left)
-        overlapX = otherLeft + otherWidth - left;
-    else
-        overlapX = left + width - otherLeft;
+    overlapX = overlap_x(left, width, otherLeft, otherWidth);
 
     if (overlapX <= 0)
         return false;
 
     otherFront = other->posY + other->boxOfsY;
     front = boxY;
-    if (otherFront > front)
-        overlapY = front - (otherFront - otherDepth);
-    else
-        overlapY = otherFront - (front - depth);
+    overlapY = overlap_y(front, depth, otherFront, otherDepth);
 
     if (overlapY <= 0)
         return false;
 
-    otherBottom = other->posZ;
-    zOffset = other->zOffset;
-    if (zOffset > 0 || (zOffset < 0 && other->prev.zOffset < 0))
-        otherBottom += zOffset;
+    otherBottom = obj_bottom(other);
 
     bottom = boxZ;
-    if (otherBottom <= bottom)
-        overlapZ = otherBottom + otherHeight - bottom;
-    else
-        overlapZ = bottom + height - otherBottom;
+    overlapZ = overlap_z(bottom, height, otherBottom, otherHeight);
 
     if (overlapZ <= 0)
         return false;
@@ -3639,7 +3643,7 @@ s32 Bro::slip_around_corner()
             if (slideY != posY)
                 return -1;
 
-            /* the edge he walks towards */
+            /* the edge he walks toward */
             if (speedX < 0)
             {
                 aheadX = slideX - (tileBoxWidth >> 1);
@@ -3669,7 +3673,7 @@ s32 Bro::slip_around_corner()
                 (airborne && bottom > floor && bottom != blockTop))
                 stopped |= LAST_PLACE;
 
-            /* only the back row is blocked: he is moved one pixel towards the front */
+            /* only the back row is blocked: he is moved one pixel toward the front */
             if (stopped == FIRST_PLACE)
             {
                 posY = (posY + ONE_PIXEL) & -ONE_PIXEL;
@@ -4040,10 +4044,7 @@ void Bro::scan_objs_above(FieldObj **list, s32 count)
                 {
                     s32 otherFront = other->posY + other->boxOfsY;
 
-                    if (otherFront > front)
-                        overlapY = front - (otherFront - otherDepth);
-                    else
-                        overlapY = otherFront - (front - depth);
+                    overlapY = overlap_y(front, depth, otherFront, otherDepth);
 
                     if (overlapY > 0)
                     {
@@ -4096,7 +4097,7 @@ void Bro::scan_objs_above(FieldObj **list, s32 count)
  * ========================================================================== */
 
 /* Gives the shot a new sprite after a menu or battle, an empty one while it is not active. The sprite's
- * colours use palette slot 12; the animation goes by the direction. */
+ * colors use palette slot 12; the animation goes by the direction. */
 void WaterShot::create_sprite()
 {
     u16 paletteSlots;
@@ -4178,7 +4179,7 @@ void WaterShot::start(u32 kind, Bro *bro, s32 frame)
     zOffset = prevZOffset = bro->zOffset + gAttachedSpriteZOffsetTable[kind];
 
     /* the sizes of its box and of its tile box, from the sprite's shape */
-    shape = &gPartShapeRow00[this->sprite->spriteId * SIZE_ROW_LENGTH];
+    shape = &gSpriteSizes0[this->sprite->spriteId * SIZE_ROW_LENGTH];
     boxWidth = ((((shape[0] >> 3) << 1) & 0x3F) + 2) * ONE_PIXEL;
     boxHeight = ((((shape[0] << 3) | (shape[1] >> 5)) & 0x3F) + 1) * ONE_PIXEL;
     boxDepth = ((((shape[1] << 1) | (shape[2] >> 7)) & 0x3F) + 1) * ONE_PIXEL;
@@ -4204,7 +4205,7 @@ void WaterShot::start(u32 kind, Bro *bro, s32 frame)
     /* whether the shot stops at walls comes from its kind */
     solid = gSpriteFlipTable[kind];
     active = 1;
-    travelled = 0;
+    traveled = 0;
     objSides = 0;
     tileSides = 0;
     owner = bro;
@@ -4236,8 +4237,8 @@ void WaterShot::step(FieldObj **list, u32 count)
             posY += speedY;
 
             /* the flight is counted; past its range the shot ends */
-            travelled += speed;
-            if (travelled > range)
+            traveled += speed;
+            if (traveled > range)
             {
                 end();
             }
@@ -4700,10 +4701,11 @@ u8 WaterShot::stop_at_tiles()
                             s32 blockBack = blockFront - ONE_CELL;
                             s32 inY = back - blockBack;
 
-                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + blockLeft + tileBoxWidth / 2) & ~0xFF;
+                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + blockLeft + tileBoxWidth / 2) &
+                                    ~PIXEL_FRAC_MASK;
                             stopY =
                                 (inY + (ONE_CELL - inY - inX) / 2 + blockBack + (tileBoxDepth - ONE_PIXEL)) &
-                                ~0xFF;
+                                ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_UP;
                         }
@@ -4716,8 +4718,9 @@ u8 WaterShot::stop_at_tiles()
                             s32 inX = right - blockLeft;
                             s32 inY = back - blockBack;
 
-                            stopX = (inY + (inX - inY) / 2 + blockLeft - tileBoxWidth / 2) & ~0xFF;
-                            stopY = (inX + (inY - inX) / 2 + blockBack + (tileBoxDepth - ONE_PIXEL)) & ~0xFF;
+                            stopX = (inY + (inX - inY) / 2 + blockLeft - tileBoxWidth / 2) & ~PIXEL_FRAC_MASK;
+                            stopY = (inX + (inY - inX) / 2 + blockBack + (tileBoxDepth - ONE_PIXEL)) &
+                                    ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_UP;
                         }
@@ -4804,8 +4807,8 @@ u8 WaterShot::stop_at_tiles()
                             s32 inY = front - blockBack;
                             s32 inX = left - blockLeft;
 
-                            stopX = (inY + (inX - inY) / 2 + blockLeft + tileBoxWidth / 2) & ~0xFF;
-                            stopY = (inX + (inY - inX) / 2 + blockBack - ONE_PIXEL) & ~0xFF;
+                            stopX = (inY + (inX - inY) / 2 + blockLeft + tileBoxWidth / 2) & ~PIXEL_FRAC_MASK;
+                            stopY = (inX + (inY - inX) / 2 + blockBack - ONE_PIXEL) & ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_DOWN;
                         }
@@ -4817,8 +4820,10 @@ u8 WaterShot::stop_at_tiles()
                             s32 inX = right - blockLeft;
                             s32 inY = front - blockBack;
 
-                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + blockLeft - tileBoxWidth / 2) & ~0xFF;
-                            stopY = (inY + (ONE_CELL - inY - inX) / 2 + blockBack - ONE_PIXEL) & ~0xFF;
+                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + blockLeft - tileBoxWidth / 2) &
+                                    ~PIXEL_FRAC_MASK;
+                            stopY =
+                                (inY + (ONE_CELL - inY - inX) / 2 + blockBack - ONE_PIXEL) & ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_DOWN;
                         }
@@ -4906,10 +4911,11 @@ u8 WaterShot::stop_at_tiles()
                             s32 blockLeft = blockRight - ONE_CELL;
                             s32 inX = left - blockLeft;
 
-                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + tileBoxWidth / 2 + blockLeft) & ~0xFF;
+                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + tileBoxWidth / 2 + blockLeft) &
+                                    ~PIXEL_FRAC_MASK;
                             stopY =
                                 (inY + (ONE_CELL - inY - inX) / 2 + (tileBoxDepth - ONE_PIXEL) + blockBack) &
-                                ~0xFF;
+                                ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_LEFT;
                         }
@@ -4922,8 +4928,8 @@ u8 WaterShot::stop_at_tiles()
                             s32 inX = left - blockLeft;
                             s32 inY = front - blockBack;
 
-                            stopX = (inY + (inX - inY) / 2 + blockLeft + tileBoxWidth / 2) & ~0xFF;
-                            stopY = (inX + (inY - inX) / 2 + blockBack - ONE_PIXEL) & ~0xFF;
+                            stopX = (inY + (inX - inY) / 2 + blockLeft + tileBoxWidth / 2) & ~PIXEL_FRAC_MASK;
+                            stopY = (inX + (inY - inX) / 2 + blockBack - ONE_PIXEL) & ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_LEFT;
                         }
@@ -5009,8 +5015,9 @@ u8 WaterShot::stop_at_tiles()
                             s32 inX = right - blockLeft;
                             s32 inY = back - blockBack;
 
-                            stopX = (inY + (inX - inY) / 2 + blockLeft - tileBoxWidth / 2) & ~0xFF;
-                            stopY = (inX + (inY - inX) / 2 + blockBack + (tileBoxDepth - ONE_PIXEL)) & ~0xFF;
+                            stopX = (inY + (inX - inY) / 2 + blockLeft - tileBoxWidth / 2) & ~PIXEL_FRAC_MASK;
+                            stopY = (inX + (inY - inX) / 2 + blockBack + (tileBoxDepth - ONE_PIXEL)) &
+                                    ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_RIGHT;
                         }
@@ -5022,8 +5029,10 @@ u8 WaterShot::stop_at_tiles()
                             s32 inX = right - blockLeft;
                             s32 inY = front - blockBack;
 
-                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + blockLeft - tileBoxWidth / 2) & ~0xFF;
-                            stopY = (inY + (ONE_CELL - inY - inX) / 2 + blockBack - ONE_PIXEL) & ~0xFF;
+                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + blockLeft - tileBoxWidth / 2) &
+                                    ~PIXEL_FRAC_MASK;
+                            stopY =
+                                (inY + (ONE_CELL - inY - inX) / 2 + blockBack - ONE_PIXEL) & ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_RIGHT;
                         }

@@ -24,7 +24,7 @@ void mb_link_start_sound(void)
     gMb.phase++;
 }
 
-/* Prepares the start of a link game. The screen is set up, the link is initialised, and the mask of the
+/* Prepares the start of a link game. The screen is set up, the link is initialized, and the mask of the
  * consoles that take part is made. */
 void mb_link_start_init(void)
 {

@@ -18,7 +18,7 @@ struct MbSpawnList
     struct MbSpawn left[4];
 };
 
-/* Looks of the playing field: tiles, colours and the picture behind it */
+/* Looks of the playing field: tiles, colors and the picture behind it */
 enum MbFieldStyle
 {
     FIELD_STYLE_PIPES = 0,

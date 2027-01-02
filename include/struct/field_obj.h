@@ -196,13 +196,13 @@ struct FieldObjWander
     s16 areaBottom;
     s16 areaLeft;
     s16 areaRight;
-    s8 stepChance[2]; /* percent: how often it steps towards its goal along x, else y */
+    s8 stepChance[2]; /* percent: how often it steps toward its goal along x, else y */
 };
 
 /* An enemy that circles around a point, or holds a pose for a while. */
 struct FieldObjOrbit
 {
-    u8 filler0[0x36];
+    u8 filler0[0x36];     /* FieldObjWander's speeds, waits and lengths, which these enemies use too */
     u16 holdTimes[4];     /* frames, picked at random */
     s16 radii[4];         /* pixels, picked at random */
     s16 sectorWeights[8]; /* how often each eighth of the circle is picked */
@@ -239,7 +239,7 @@ enum PathMode /* what an enemy does at the last point of its path */
 /* A list of points to visit. */
 struct FieldObjPath
 {
-    u8 filler0[0x30];
+    u8 filler0[0x30]; /* FieldObjWander's speeds and waits, which these enemies use too */
     u8 mode     : 2;
     u8 random   : 1; /* goes to the next or the previous point at random */
     u8 backward : 1;
@@ -251,7 +251,7 @@ struct FieldObjPath
     s16 z[16];
     s8 cur; /* point it is at */
     s8 next;
-    u8 filler94[4];
+    u8 filler94[4]; /* unknown; part of the size of FieldObjAiParams */
 };
 
 union FieldObjAiParams
@@ -287,11 +287,11 @@ struct EnemySteps
 /* FieldObjAi.tables */
 enum AiTable
 {
-    AI_PARAMS, /* the parameters of the behaviour (their layout depends on it) */
+    AI_PARAMS, /* the parameters of the behavior (their layout depends on it) */
     AI_SENSOR  /* more of them: often the box a bro has to be in to be noticed */
 };
 
-/* What drives the object: its script thread and, for enemies, their behaviour. */
+/* What drives the object: its script thread and, for enemies, their behavior. */
 struct FieldObjAi
 {
     ScriptThread thread;
@@ -299,7 +299,7 @@ struct FieldObjAi
     EnemyState state;
     EnemyState nextState; /* the state to go on to when this one is done */
     EnemySteps steps;
-    void *tables[2]; /* the tables of its behaviour in the ROM (enum AiTable) */
+    void *tables[2]; /* the tables of its behavior in the ROM (enum AiTable) */
 
     s16 vecX; /* point of a move back, pixels */
     s16 vecY;
@@ -310,7 +310,6 @@ struct FieldObjAi
     u16 moveFromX; /* position when the last move started, pixels */
     u16 moveFromY;
     u16 moveFromZ;
-    u8 filler172[2];
 
     s32 moveFrames; /* the frames a move takes; step moves: its length */
     u16 index;      /* which of the four speeds, waits, ... it uses now */
@@ -324,7 +323,7 @@ struct FieldObjAi
     u8 bit3  : 1;
     u8 bit4  : 1;
     u8 bit5  : 1;
-    u8 filler1D7[1];
+    u8 filler1D7[1]; /* unknown */
 
     /* 0x1D8 */
     bool broInReach : 1;
@@ -336,6 +335,11 @@ struct FieldObjAi
     s32 homeZOffset;
     Swing swing; /* 0x1EC */
 };
+
+/* The flags of a dash (FieldObjAi). enemy_start_dash clears them; with both set, cond_obj_not_stuck and a
+ * Spiny count the dash as stuck, though no code sets them while it runs. */
+#define DASH_BLOCKED_X(ai) ((ai)->bit2)
+#define DASH_BLOCKED_Y(ai) ((ai)->bit3)
 
 /* State of a sprite, kept while the sprite is gone. */
 struct SpriteSave
@@ -349,10 +353,9 @@ struct SpriteSave
     u16 hold     : 1;
     u16 unused1  : 6;
 
-    u8 filler2;
+    u8 filler2; /* unknown; only the stray read in enemy_check_move uses it */
     u8 anim;
     u8 frame;
-    u8 filler5;
     u16 frameTime;
     u16 animTime;
     u16 scaleX;
@@ -386,15 +389,17 @@ enum TossStep
     TOSS_SHAKE /* and shakes its head */
 };
 
-union FieldObjDefWord1
+/* What a bro who meets the object starts */
+union FieldObjMeeting
 {
-    u32 word;
+    u32 script;
 
+    /* of an enemy or a rock */
     struct
     {
-        u32 lo10   : 10;
+        u32 number : 10; /* an enemy's battle; a rock: the hammer that breaks it, in bits 0-1 */
         u32 flagId : 12; /* the flag that keeps it away: the enemy is defeated or the rock broken */
-        u32 hi10   : 10;
+        u32        : 10;
     } bits;
 };
 
@@ -437,7 +442,7 @@ public:
     s16 prevSpriteY;
     u8 index;         /* its place in Room.entries */
     u8 defaultRecord; /* 0x55 */
-    u8 filler56[2];
+    u8 filler56[2];   /* unknown */
 
     FieldObjAi ai; /* 0x58 */
 
@@ -474,7 +479,7 @@ public:
     /* 0x210 */
     u32 climbsInAir       : 1; /* treated as if on the ground while airborne */
     u32 passesHardFloor   : 1; /* floors that cannot be dug through do not stop it */
-    u32 passesLedges      : 1;
+    u32 stoppedByLedges   : 1; /* not set for Luigi while he is buried: he passes below them */
     u32 blockedByOpenTop  : 1;
     u32 savedSolidToBros  : 1; /* solidToBros as defined */
     u32 stopsBuried       : 1;
@@ -530,8 +535,8 @@ public:
     u8 spriteKindIndex;  /* index into spriteKinds, 0xFF: sprite 0x8006 */
     u8 spriteExtraIndex; /* index into spriteExtras */
     MapTile *hitTile;    /* the map cell FieldObj::stop_at_tiles was last stopped by */
-    u32 defWord0;        /* two words of its definition */
-    FieldObjDefWord1 defWord1;
+    u32 startScript;     /* the script it starts with */
+    FieldObjMeeting onMeet;
 
     s32 cellX; /* 0x230: the position its map cell is read at, -1: posX */
     s32 cellY;
@@ -545,7 +550,6 @@ public:
     s16 savedMoveSpeed; /* moveSpeed before the jump, restored on landing */
     s16 speedX;
     s16 speedY;
-    u8 filler246[2];
 
     s32 gravity;         /* 0x248: taken off speedZ each frame of a jump */
     s32 jumpStartZ;      /* posZ + zOffset when the jump started */
@@ -559,10 +563,9 @@ public:
     s16 defaultJumpSpeed;
     s16 defaultGravity;
     s16 savedGravity; /* defaultGravity to restore (FieldObj::set_jump_gravity) */
-    u8 filler26A[2];
-    u16 paletteAnim; /* 0x26C: the animation of its palette (PaletteFader::anim_find), or NO_PALETTE_ANIM */
-    u8 paletteSlot;  /* where it runs (PaletteFader::anim_start), or NO_PALETTE_SLOT */
-    u8 filler26F;
+    u8 filler26A[2];  /* unknown */
+    u16 paletteAnim;  /* 0x26C: the animation of its palette (PaletteFader::anim_find), or NO_PALETTE_ANIM */
+    u8 paletteSlot;   /* where it runs (PaletteFader::anim_start), or NO_PALETTE_SLOT */
 
     s16 boxOfsY; /* 0x270: collision box with other objects: y offset from posY, sizes */
     u16 boxWidth;
@@ -599,7 +602,6 @@ public:
     u32 moveStopsAtTiles : 1; /* the move ends when a map cell stops it */
     u32 moveLock         : 3; /* the axes that have arrived */
     s32 pivotEntry       : 8; /* the object a swinging move turns around, < 0: none */
-    u8 filler2B9[3];
 
     s32 moveStartX; /* 0x2BC */
     s32 moveStartY;
@@ -613,7 +615,6 @@ public:
     s16 moveStepZ;
     u16 moveTime; /* frames run and to run */
     u16 moveDuration;
-    u8 filler2E2[2];
 
     s32 pivotX; /* 0x2E4: a swinging move turns around it */
     s32 pivotY;
@@ -643,9 +644,8 @@ public:
     u16 stretchXFrames;
     u16 stretchYFrames;
 
-    s16 rotationStart; /* 0x322: the sprite's rotation when the tween started */
-    s16 rotationStep;  /* step per frame */
-    u8 filler326[2];
+    s16 rotationStart;  /* 0x322: the sprite's rotation when the tween started */
+    s16 rotationStep;   /* step per frame */
     s32 rotationTarget; /* 0x328: target offset from the base, 8.8 */
     s32 rotationOffset;
     u16 rotationCount;          /* frames run */
@@ -854,11 +854,10 @@ public:
     u32 waterFilled : 1; /* has drunk water he can spit */
     u32 inBarrel    : 1; /* walks around in a barrel */
     u32             : 1;
-    s32 maxZ; /* 0x35C: he does not rise above it */
-    u8 filler24[0x362 - 0x360];
-    s16 prevSpeedX; /* 0x362 */
+    s32 maxZ;                   /* 0x35C: he does not rise above it */
+    u8 filler24[0x362 - 0x360]; /* unknown */
+    s16 prevSpeedX;             /* 0x362 */
     s16 prevSpeedY;
-    u8 filler2A[2];
 
     BroButtonState *button; /* 0x368 */
     Sprite *attached;       /* 0x36C: a second sprite drawn with him */
@@ -866,7 +865,6 @@ public:
     s8 attachedX; /* its position relative to his */
     s8 attachedY;
     s8 attachedDepth;
-    u8 filler39[0x378 - 0x375];
     SpriteSave attachedSave; /* 0x378 */
     Bro *partner;            /* 0x388 */
 
@@ -958,7 +956,6 @@ public:
     u32                : 3;
     u8 savedHeading; /* 0x33F: from before the spin */
     s8 spinTimer;    /* 0x340 */
-    u8 filler5[3];
     EnemyBody *body; /* 0x344: the second object it is made of */
 
     Enemy(u32 defId, u32 index);
@@ -1002,8 +999,8 @@ public:
     u8 statePending : 1;
     u8 pendingState : 3; /* the same for the body */
     u8              : 3;
-    u8 filler1[7];
-    Enemy *enemy; /* 0x344: the object it belongs to */
+    u8 filler1[7]; /* unknown */
+    Enemy *enemy;  /* 0x344: the object it belongs to */
 
     EnemyBody(u32 def, u32 index, u8 bodyDef, Enemy *enemy);
 };
@@ -1024,7 +1021,7 @@ public:
 
     s16 hitsLeft;          /* 0x340 */
     s16 hitTimer;          /* frames left for the next hit, -1: not hit yet */
-    s16 blockId;           /* 0x344: its story flag is 0x1360 + blockId; -1: none */
+    s16 blockId;           /* 0x344: its flag is FLAG_BLOCK_HIT_BASE + blockId; -1: none */
     BlockDef *mapDef;      /* 0x348: its entry in the block table */
     Sprite *pendingSprite; /* built in the background, shown once it is loaded */
 

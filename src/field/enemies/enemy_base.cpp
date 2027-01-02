@@ -28,7 +28,7 @@ struct Box6
     s16 zTop, zBottom;
 };
 
-/* What enemy_dirs_to returns: the bits of the sides that lead towards the bro */
+/* What enemy_dirs_to returns: the bits of the sides that lead toward the bro */
 enum WanderDirs
 {
     WANDER_UP = 1,
@@ -986,13 +986,13 @@ s8 enemy_wander_diagonal(FieldObj *enemy, u16 dist, s32 speed)
     return dir;
 }
 
-/* Starts a move of `dist` pixels along one axis towards `other`, with a chance per axis (enemy_dirs_to); if
+/* Starts a move of `dist` pixels along one axis toward `other`, with a chance per axis (enemy_dirs_to); if
  * none comes up the enemy goes to a random side. Returns -1 if there is no room. The
  * other results are of no use: the two ways number the sides differently. */
 s8 enemy_wander_to(Room *room, FieldObj *enemy, FieldObj *other, u16 dist, u16 speed, s8 chanceX, s8 chanceY,
                    u16 boxFlags, u16 boxIndex)
 {
-    /* the sides that lead towards the other one, by chance */
+    /* the sides that lead toward the other one, by chance */
     u8 dir = enemy_dirs_to(enemy, other, dist, chanceX, chanceY, boxFlags, boxIndex);
 
     /* a side leads there: the move goes along it */
@@ -1075,7 +1075,7 @@ s8 enemy_wander_to(Room *room, FieldObj *enemy, FieldObj *other, u16 dist, u16 s
     return dir;
 }
 
-/* The same for the four diagonals. The diagonal towards `other` is never taken: the test for it can not be
+/* The same for the four diagonals. The diagonal toward `other` is never taken: the test for it can not be
  * true. */
 s8 enemy_wander_to_diagonal(Room *room, FieldObj *enemy, FieldObj *other, u16 dist, u16 speed, s8 chanceX,
                             s8 chanceY, u16 boxFlags, u16 boxIndex)
@@ -1119,7 +1119,7 @@ s8 enemy_wander_to_diagonal(Room *room, FieldObj *enemy, FieldObj *other, u16 di
     }
     else
     {
-        /* no diagonal towards the other one: a random diagonal */
+        /* no diagonal toward the other one: a random diagonal */
         dir = enemy_wander_diagonal(enemy, dist, speed);
     }
 
@@ -1173,10 +1173,10 @@ bool enemy_leap_z_step(FieldObj *enemy)
 }
 
 /* ==========================================================================
- * The sides that lead towards a bro
+ * The sides that lead toward a bro
  * ========================================================================== */
 
-/* The directions (enum WanderDirs) that lead towards `other` by `margin` pixels and stay inside the box.
+/* The directions (enum WanderDirs) that lead toward `other` by `margin` pixels and stay inside the box.
  * Each axis comes up only with its chance in percent. */
 static u8 enemy_dirs_to(FieldObj *enemy, FieldObj *other, u16 margin, s8 chanceX, s8 chanceY, u16 boxFlags,
                         u16 boxIndex)

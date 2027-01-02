@@ -59,6 +59,14 @@ enum BuriedFishState
     BURIED_FISH_HOP_OFF,
 };
 
+/* FieldObjAi flag of a hidden Blooper: its appearing animation runs */
+#define HIDDEN_BLOOPER_APPEARING(ai) ((ai)->bit4)
+
+/* FieldObjAi flags of a fish in the sand: the side of the next step of its shaking, and that it still
+ * goes up in its leap */
+#define BURIED_FISH_SHAKES_RIGHT(ai) ((ai)->bit2)
+#define BURIED_FISH_RISING(ai)       ((ai)->bit4)
+
 /* Step length of a hop: the per-frame speed decrease that brings a jump started at `speed` back
    down after rising `height`, for the given gravity term. */
 static s32 hop_step_len(s32 height, s32 speed, s32 gravity)
@@ -183,7 +191,7 @@ static void blooper_rise_and_sink(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
-/* Swims hopLength pixels towards the bro and to flyHeight above them. It goes on with blooper_start_rise, not
+/* Swims hopLength pixels toward the bro and to flyHeight above them. It goes on with blooper_start_rise, not
  * with blooper_chase, so that the next frame replaces this move: the Blooper never really goes for a bro. */
 static void blooper_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -200,7 +208,7 @@ static void blooper_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     hopLength = *(params->hopLength + ai->index);
     u16 rise = sensor->flyHeight;
 
-    /* the hop goes towards the bro it is after */
+    /* the hop goes toward the bro it is after */
     FieldObj *bro = room->target_bro();
     s32 dx = bro->posX - enemy->posX;
     s32 dy = bro->posY - enemy->posY;
@@ -333,6 +341,7 @@ static void drifter_start_sink_unused(Room *room, Enemy *enemy, EnemySteps *step
 
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
 
+    /* Both really are volatile: the ROM keeps them on the stack and reads each one back. */
     volatile s8 percent = 3;
     volatile s8 roll = rand_below(100, mt19937_next());
     if (-percent + roll < 0)
@@ -454,7 +463,7 @@ static void drifter_sink_unused(Room *room, Enemy *enemy, EnemySteps *steps)
     drifter_go_on_unused(enemy, steps);
 }
 
-/* Swims 160 pixels towards the bro in 40 frames, and rises by their height plus 32 pixels (meant was
+/* Swims 160 pixels toward the bro in 40 frames, and rises by their height plus 32 pixels (meant was
  * probably: to 32 pixels above them). With no active bro it wanders. */
 static void drifter_start_chase_unused(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -529,7 +538,7 @@ static void drifter_drop_unused(Room *room, Enemy *enemy, EnemySteps *steps)
  * Drifter: sinking and diving at a bro
  * ========================================================================== */
 
-/* Unused behaviour 35, a sibling of the Blooper: runs the current step. It chases a bro who jumps in its
+/* Unused behavior 35, a sibling of the Blooper: runs the current step. It chases a bro who jumps in its
  * zone (ai.chasesBro) until both bros are on the ground. */
 static void drifter_run(Room *room, Enemy *enemy)
 {
@@ -596,6 +605,7 @@ static void drifter_start_sink(Room *room, Enemy *enemy, EnemySteps *steps)
 
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
 
+    /* Both really are volatile: the ROM keeps them on the stack and reads each one back. */
     volatile s8 percent = 3;
     volatile s8 roll = rand_below(100, mt19937_next());
     if (-percent + roll < 0)
@@ -610,7 +620,7 @@ static void drifter_start_sink(Room *room, Enemy *enemy, EnemySteps *steps)
     steps->now = drifter_sink;
 }
 
-/* It dives 160 pixels far towards the bro, to a place above them; without one it wanders. */
+/* It dives 160 pixels far toward the bro, to a place above them; without one it wanders. */
 static void drifter_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     u8 broIndex;
@@ -811,7 +821,7 @@ static void hidden_blooper_appear(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->touchable = 0;
     enemy->stoppedByBros = 0;
     enemy->solidToBros = 0;
-    enemy->ai.bit4 = 1;
+    HIDDEN_BLOOPER_APPEARING(&enemy->ai) = 1;
 
     steps->now = hidden_blooper_first_dive;
     steps->next = hidden_blooper_first_chase;
@@ -826,7 +836,7 @@ static void hidden_blooper_first_dive(Room *room, Enemy *enemy, EnemySteps *step
     s32 dx, dy;
 
     /* the dive starts when its appearing animation is over */
-    if (ai->bit4)
+    if (HIDDEN_BLOOPER_APPEARING(ai))
     {
         if (enemy->sprite->animDone)
         {
@@ -852,7 +862,7 @@ static void hidden_blooper_first_dive(Room *room, Enemy *enemy, EnemySteps *step
             enemy->touchable = 1;
             enemy->stoppedByBros = 1;
             enemy->solidToBros = 1;
-            ai->bit4 = 0;
+            HIDDEN_BLOOPER_APPEARING(ai) = 0;
         }
     }
     else
@@ -940,7 +950,7 @@ static void hidden_blooper_start_drop(Room *room, Enemy *enemy, EnemySteps *step
         steps->next = hidden_blooper_start_home;
 }
 
-/* A fixed length towards the home, ending two cells above it; higher up it goes up two more cells. */
+/* A fixed length toward the home, ending two cells above it; higher up it goes up two more cells. */
 static void hidden_blooper_start_home(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s32 above = -2 * ONE_CELL;
@@ -1224,10 +1234,10 @@ static void buried_fish_leap(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (enemy->moveStepZ < 0)
     {
-        if (enemy->ai.bit4)
+        if (BURIED_FISH_RISING(&enemy->ai))
         {
             buried_fish_play_state(room, enemy, BURIED_FISH_FALL);
-            enemy->ai.bit4 = 0;
+            BURIED_FISH_RISING(&enemy->ai) = 0;
         }
 
         if (enemy->zOffset <= 4 * ONE_PIXEL)
@@ -1392,7 +1402,7 @@ static void buried_fish_shake(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (++enemy->moveTime > 3)
     {
-        if (ai->bit2)
+        if (BURIED_FISH_SHAKES_RIGHT(ai))
             enemy->posX += 4 * ONE_PIXEL;
         else
             enemy->posX -= 4 * ONE_PIXEL;
@@ -1402,7 +1412,7 @@ static void buried_fish_shake(Room *room, Enemy *enemy, EnemySteps *steps)
         if (ai->timer < U16_MAX)
             ai->timer++;
 
-        ai->bit2 = !ai->bit2;
+        BURIED_FISH_SHAKES_RIGHT(ai) = !BURIED_FISH_SHAKES_RIGHT(ai);
     }
 
     if (ai->timer >= 30 &&
@@ -1435,7 +1445,7 @@ static void buried_fish_hop_off(Room *room, Enemy *enemy, EnemySteps *steps)
     if (enemy->ai.timer != 1)
         return;
 
-    /* each frame moves it towards the height it hops to */
+    /* each frame moves it toward the height it hops to */
     rise = DIV(enemy->moveDestZ - enemy->moveStartZ, 4);
     if (rise != 0)
     {
@@ -1647,7 +1657,7 @@ static void buried_fish_play_state(Room *room, FieldObj *enemy, u8 state)
     }
     else if (state == BURIED_FISH_GO_HOME)
     {
-        /* going home: the picture turns towards home */
+        /* going home: the picture turns toward home */
         enemy->heading = ((ai->homeX - enemy->posX) | (ai->homeY - enemy->posY)) != 0
                              ? (vector_angle(ai->homeX - enemy->posX, ai->homeY - enemy->posY) + 16) >> 8
                              : NO_HEADING;
@@ -1712,7 +1722,7 @@ static void buried_fish_set_timers(Room *room, FieldObj *enemy, u8 state)
     }
     else if (state == BURIED_FISH_LEAP)
     {
-        enemy->ai.bit4 = 1;
+        BURIED_FISH_RISING(&enemy->ai) = 1;
     }
     else if (state == BURIED_FISH_5)
     {

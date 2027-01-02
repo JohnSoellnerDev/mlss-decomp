@@ -109,7 +109,7 @@
 020047C4 gBootObjPalette data size=C0
 02004884 gBootObjTiles data size=91C
 03000000 sStarCount ram
-03000004 sUnused3000004 ram
+03000004 sUnused ram
 03000008 sSkyPhase ram
 03000009 sFadingClouds ram
 0300000A sSkyTimer ram
@@ -118,7 +118,7 @@
 03000030 gBoot ram size=C58
 03000C90 gBootIrqHandlerTable ram
 03000CC4 gBootBlock ram
-03000CC8 gBootUnused3000CC8 ram
+03000CC8 gBootUnused1 ram
 03000CCC gBootBldcnt ram
 03000CD0 gBootBlockBuffer ram
 03000CE0 gBootRecvSum ram
@@ -138,11 +138,11 @@
 03001120 gBootBlockSource ram
 03001130 gBootBlendChanged ram
 03001134 gBootRecvEnd ram
-03001140 gBootUnused3001140 ram
+03001140 gBootUnused2 ram
 03001200 gBootSerialIntrCode ram size=1000
 03002200 gBootLastRecvPos ram
 03002204 gBootCheckTimer ram
-03002208 gBootUnused3002208 ram
+03002208 gBootUnused3 ram
 03002210 gBootErrorY ram
 03002214 gBootMarioGone ram
 03002218 gBootPipeScroll ram

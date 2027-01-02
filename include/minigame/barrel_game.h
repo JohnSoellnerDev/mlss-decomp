@@ -20,9 +20,6 @@ class BarrelDrawTask;
 /* The BG map of the cells' lights */
 #define CELL_MAP ((u16 *)BG_MAP(15))
 
-#define SE_BINK_TALK    0x93
-#define SE_BARREL_SLIDE 0x97 /* repeats until it is stopped */
-
 /* BarrelGame.state */
 enum BarrelGameState
 {

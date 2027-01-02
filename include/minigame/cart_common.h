@@ -20,6 +20,7 @@ extern const u8 gCartTiles[];
 extern const u8 gCartLevel0MapA[]; /* packed map of the first level: Mario's ground */
 extern const u8 gCartLevel0MapB[]; /* Luigi's ground */
 extern const u16 gCartPalette[];
+extern const u8 gCartPaletteBright[];
 extern const u8 gCartDarknessMap[];
 
 #endif /* GUARD_MINIGAME_CART_COMMON_H */

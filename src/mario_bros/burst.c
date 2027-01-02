@@ -73,7 +73,7 @@ void mb_burst_spawn(s32 x, s32 y, s32 otherX, s32 otherY)
     starVx = work->vx;
     starVy = work->vy;
 
-    /* each star starts at the centre, with a speed picked at random from the table */
+    /* each star starts at the center, with a speed picked at random from the table */
     for (index = 0; index < BURST_STARS; index++)
     {
         starX[index] = 0;
@@ -169,7 +169,7 @@ void mb_burst_fly(struct MbEffect *effect)
         /* the star is drawn at its place on the screen */
         mb_burst_draw_star((starX[i] >> 8) + x, (starY[i] >> 8) + y);
 
-        /* the speed of each star goes down towards zero: the brake */
+        /* the speed of each star goes down toward zero: the brake */
         if (!gMb.game->frozen)
         {
             /* the sideways speed is braked first, then the vertical one */

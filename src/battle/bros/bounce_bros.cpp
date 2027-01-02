@@ -14,10 +14,10 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/interwork_glue.h"
@@ -75,7 +75,7 @@ static void bounce_adv_mario_drop(Actor *self);
 /* The first state of the attack */
 bool bounce_bros_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -233,10 +233,10 @@ static void bounce_bros_over_mario(Actor *self)
             if (gWorld->advance == ADVANCE_KNOWN)
                 hero_show_button(mario, A_BUTTON, 24, 0, BUTTON_TAP);
             else if (gWorld->advance == ADVANCE_HINT)
-                hero_show_button(mario, BUTTON_IF_LEARNT, 24, 0, BUTTON_TAP);
+                hero_show_button(mario, BUTTON_IF_LEARNED, 24, 0, BUTTON_TAP);
 
             /* A in time: the advanced form, and the word ADVANCE shows */
-            if (gWorld->advance != ADVANCE_NONE && (gSys.keys[1].pressed & A_BUTTON))
+            if (gWorld->advance != ADVANCE_NONE && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
             {
                 battle_word_show(WORD_ADVANCE, mario, 46, 0);
                 hero_hide_button(luigi);
@@ -252,7 +252,7 @@ static void bounce_bros_over_mario(Actor *self)
                 luigi->timing &= 0xFFF;
                 luigi->timing |= TIMING_ADVANCED << 12;
             }
-            else if (gSys.keys[1].pressed & B_BUTTON)
+            else if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 /* B in time: the word OK appears over Luigi */
                 battle_word_show(WORD_OK, luigi, 46, 0);
@@ -286,7 +286,8 @@ static void bounce_bros_over_mario(Actor *self)
                 hero_hide_button(luigi);
                 hero_hide_button(mario);
             }
-            else if (luigi->progress <= pressEnd && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            else if (luigi->progress <= pressEnd &&
+                     (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -346,7 +347,7 @@ static void bounce_bros_over_mario(Actor *self)
 
         if (IN_PLAY(luigi))
         {
-            /* he is set to fall towards Mario's aim point */
+            /* he is set to fall toward Mario's aim point */
             path_set_end(luigi, mario->aim_x(), mario->aim_y(), mario->aim_z() - 12, -1);
             path_set_accel(luigi, 0, 0x33);
         }
@@ -446,7 +447,7 @@ static void bounce_bros_low_fly(Actor *self)
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
             /* B in time: the word GOOD shows, and the hit is good */
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GOOD, luigi, -42, 0);
                 hero_hide_button(luigi);
@@ -479,7 +480,8 @@ static void bounce_bros_low_fly(Actor *self)
         else if (luigi->progress <= pressEnd)
         {
             /* a press too early, or the wrong button, is a miss */
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -508,17 +510,17 @@ static void bounce_bros_low_fly(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (1 << 8);
+                  HIT_GRADE(BOUNCE_HIT_LOW_GOOD);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
         else
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (0 << 8);
+                  HIT_GRADE(BOUNCE_HIT_LOW_WEAK);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
 
         /* Luigi's hit lands on the target */
@@ -730,7 +732,7 @@ static void bounce_bros_high_rise(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 0, -34, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 /* A in time: the word GOOD appears over Mario */
                 battle_word_show(WORD_GOOD, mario, -22, -34);
@@ -764,7 +766,8 @@ static void bounce_bros_high_rise(Actor *self)
         else if (luigi->progress <= pressEnd)
         {
             /* a press too early, with A or B, is a miss */
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -849,7 +852,7 @@ static void bounce_bros_high_fall(Actor *self)
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 /* B in time: the word GOOD appears over Luigi */
                 battle_word_show(WORD_GOOD, luigi, -42, 0);
@@ -882,7 +885,8 @@ static void bounce_bros_high_fall(Actor *self)
         }
         else if (luigi->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 /* a press too early is a miss, with the word MISS */
                 gWorld->pressDone |= B_BUTTON;
@@ -912,17 +916,17 @@ static void bounce_bros_high_fall(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (3 << 8);
+                  HIT_GRADE(BOUNCE_HIT_HIGH_GOOD);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
         else
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (2 << 8);
+                  HIT_GRADE(BOUNCE_HIT_HIGH_WEAK);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
 
         /* Luigi's hit lands on the target */
@@ -1084,7 +1088,7 @@ static void bounce_bros_joint_fall(Actor *self)
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 /* B in time: the word GREAT appears over Luigi */
                 battle_word_show(WORD_GREAT, luigi, -42, 0);
@@ -1117,7 +1121,8 @@ static void bounce_bros_joint_fall(Actor *self)
         }
         else if (luigi->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -1146,17 +1151,17 @@ static void bounce_bros_joint_fall(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (5 << 8);
+                  HIT_GRADE(BOUNCE_HIT_JOINT_GOOD);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
         else
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (4 << 8);
+                  HIT_GRADE(BOUNCE_HIT_JOINT_WEAK);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
 
         s32 contact = bro_attack_hit(luigi, target, 0, 0, hit);
@@ -1284,7 +1289,7 @@ static void bounce_adv_land(Actor *self)
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 /* B in time: the word GOOD appears over Luigi */
                 battle_word_show(WORD_GOOD, luigi, 46, 0);
@@ -1316,7 +1321,8 @@ static void bounce_adv_land(Actor *self)
         }
         else if (luigi->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -1411,12 +1417,12 @@ static void bounce_adv_joint_hit(Actor *self)
     {
         gWorld->bothReturn = 1;
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
 
         /* Mario's hit lands; on spikes he is sent back home */
         s32 result = bro_attack_hit(mario, target, 0, 0,
-                                    HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | (6 << 8) | HIT_AS_JUMP |
-                                        HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+                                    HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_GRADE(BOUNCE_HIT_ADV_JOINT) |
+                                        HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         if (result == ATTACK_ON_SPIKES)
@@ -1513,7 +1519,7 @@ static void bounce_adv_luigi_fly(Actor *self)
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GREAT, luigi, 46, 0);
                 hero_hide_button(luigi);
@@ -1544,7 +1550,8 @@ static void bounce_adv_luigi_fly(Actor *self)
         }
         else if (luigi->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -1573,17 +1580,17 @@ static void bounce_adv_luigi_fly(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (8 << 8);
+                  HIT_GRADE(BOUNCE_HIT_ADV_LUIGI_GOOD);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
         else
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (7 << 8);
+                  HIT_GRADE(BOUNCE_HIT_ADV_LUIGI_WEAK);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
 
         s32 contact = bro_attack_hit(luigi, target, 0, 0, hit);
@@ -1752,7 +1759,7 @@ static void bounce_adv_mario_fly(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 /* A in time: the word GREAT appears over Mario */
                 battle_word_show(WORD_GREAT, mario, 46, 0);
@@ -1784,7 +1791,8 @@ static void bounce_adv_mario_fly(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 /* a press too early is a miss, with the word MISS */
                 gWorld->pressDone |= A_BUTTON;
@@ -1814,17 +1822,17 @@ static void bounce_adv_mario_fly(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (10 << 8);
+                  HIT_GRADE(BOUNCE_HIT_ADV_MARIO_GOOD);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
         else
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (9 << 8);
+                  HIT_GRADE(BOUNCE_HIT_ADV_MARIO_WEAK);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
 
         /* Mario's hit lands on the target */

@@ -136,7 +136,7 @@ void mb_player_squash(struct MbPlayer *player)
     }
 }
 
-/* The next picture of the flashing while he is ready for the high jump, otherwise his normal colours again */
+/* The next picture of the flashing while he is ready for the high jump, otherwise his normal colors again */
 void mb_player_flash_step(struct MbPlayer *player)
 {
     /* with a star, the flashing is left out */
@@ -216,14 +216,14 @@ void mb_player_star_step(struct MbPlayer *player)
         mb_star_sparkle_spawn(player);
     }
 
-    /* the colours of the player change every two frames, four frames in all */
+    /* the colors of the player change every two frames, four frames in all */
     frame = (timer >> 1) & 3;
     colors = gPlayerPalettes[bank][frame];
     color = bank * 16;
     for (i = 0; i < 16; i++, color++)
         palette[color] = colors[i];
 
-    /* the sparkle colours change with the same frame */
+    /* the sparkle colors change with the same frame */
     palette = &gMb.objPalette[SPARKLE_COLOR];
     colors = gStarSparkleColors[frame];
     for (i = 0; i < 3; i++)

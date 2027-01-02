@@ -1,4 +1,4 @@
-@ Square root, division and remainder. math_routines_init (system/ram_routines.c) copies the routines to IWRAM at
+@ Square root, division and remainder. math_routines_init (system/ram_routines.cpp) copies the routines to IWRAM at
 @ the start, up to the sine table (gSineTable, ROM data) that follows here; C calls them through
 @ gSqrt, DIV and MOD.
 
@@ -21,7 +21,7 @@ math_routines:
 	bx lr
 	func_end iwram_sqrt
 
-@ iwram_div(a, b): a / b, rounded towards 0; 0 if b is 0. The division returns to the address in r3, one for
+@ iwram_div(a, b): a / b, rounded toward 0; 0 if b is 0. The division returns to the address in r3, one for
 @ each sign of the result, with the last step still to do: "le" says that the divisor fits once more.
 	arm_func_start iwram_div
 	eors r12, r0, r1

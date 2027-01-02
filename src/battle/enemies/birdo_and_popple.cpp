@@ -17,10 +17,10 @@
 #include "menu/gear.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/part_template.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -103,12 +103,6 @@ enum BirdoAndPoppleEffect
 
     EFFECT_BAG_COIN = 0x2375,
     EFFECT_BAG_BOB_OMB_BURSTS = 0x2381
-};
-
-enum BirdoSound
-{
-    SE_BIRDO_INHALE = 0xD2,
-    SE_BIRDO_LAY_EGG = 0x13B
 };
 
 /* Popple's invisible hammer in gEffectScriptTable */
@@ -577,7 +571,7 @@ static void birdo_inhale_start(Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_WALK);
-        play_sound(SE_BIRDO_INHALE, -1);
+        play_sound(SE_WARBLE_LOOP, -1);
         sprite_set_action(obj, BIRDO_INHALES, SAME_SPRITE, 0);
         obj->timer = 10;
         obj->work[TARGET_COUNT] = 10;
@@ -591,7 +585,7 @@ static void birdo_inhale_start(Actor *obj)
 
 static s32 birdo_inhale_catch(Actor *obj, Actor *partner, s32 face)
 {
-    sound_stop_song(SE_BIRDO_INHALE);
+    sound_stop_song(SE_WARBLE_LOOP);
     if (obj->target->onEnd != NULL)
         obj->target->onEnd(obj->target);
 
@@ -608,7 +602,7 @@ static s32 birdo_inhale_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     if (contact != CONTACT_PARRIED)
         return contact;
 
-    sound_stop_song(SE_BIRDO_INHALE);
+    sound_stop_song(SE_WARBLE_LOOP);
     sprite_set_action(obj, BIRDO_IS_HIT, SAME_SPRITE, 0);
     obj->targetX = 60; /* a wait, probably: birdo_inhale_hit_wait counts timer */
     obj->state = birdo_inhale_hit_wait;
@@ -945,7 +939,7 @@ bool egg_hatch(Actor *obj)
 static void egg_hatch_start(Actor *obj)
 {
     sprite_set_action(obj, EGG_BREAKS, SAME_SPRITE, 0);
-    play_sound(SE_SWALLOW, -1);
+    play_sound(SE_CRUNCH, -1);
     obj->state = egg_hatch_jump_out;
 }
 

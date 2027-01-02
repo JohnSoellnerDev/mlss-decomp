@@ -25,11 +25,11 @@ public:
     u16 loaded;   /* 1 while the palette `shown` is loaded into slot 0 of the fader */
     u16 unused22; /* these two are only cleared */
     u16 unused24;
-    u8 filler26[0x46 - 0x26];
+    u8 filler26[0x46 - 0x26]; /* unknown */
 
-    u8 cursor; /* palette 0-7 to load */
-    u8 shown;  /* the palette that was loaded */
-    u8 filler48[0x4C - 0x48];
+    u8 cursor;                /* palette 0-7 to load */
+    u8 shown;                 /* the palette that was loaded */
+    u8 filler48[0x4C - 0x48]; /* unknown */
 
     PaletteTestView *toggle;
     PaletteFader *fader;

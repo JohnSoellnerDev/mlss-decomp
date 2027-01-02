@@ -1,4 +1,12 @@
-/* Attack of Queen Bean: a quick shock wave of 9 pictures with the far arm. */
+/* Attack of Queen Bean: a quick shock wave of 9 pictures with the far arm.
+ *
+ * She has three waves. Each is the part of a flat ring that faces the heroes. It starts 50 pixels in front of
+ * her, grows faster and faster, and is gone at a radius of 200 pixels:
+ *   queen_bean_wave_a      far arm    9 pictures of the ground wave    speeds up by 25, 64 frames
+ *   queen_bean_wave_b      near arm   the same
+ *   queen_bean_slow_wave   both arms  5 pink spikes, no shadow         speeds up by 12, 92 frames
+ * The speeds are in 256ths of a pixel per frame for each frame. The two quick ones share a bug: they check
+ * the second hero with the distance of the first. queen_bean_slow_wave measures it again. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -11,7 +19,7 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "system/sound.h"
@@ -108,11 +116,12 @@ static void queen_bean_wave_a_spread(Actor *self)
         enemy_attack_hit(self, bro, FACE_UNKNOWN);
     }
 
-    /* the other hero is checked the same way */
     ActorPart *other = other_active_hero(bro->part);
     if (other != NULL)
     {
         bro = &other->body;
+
+        /* BUG: `distance` is still that of the first hero, so the wave hits both when it reaches him */
         if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
             bro->baseZ < 8 * ONE_PIXEL && (bro->side == SIDE_HERO && !bro->hurt))
         {

@@ -26,6 +26,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import constants  # noqa: E402
 import scripts  # noqa: E402
 import texts  # noqa: E402
 from datatypes import declared_types, flatten, included_tables, parse_type  # noqa: E402
@@ -42,12 +43,15 @@ ROOM_LISTS = {
     "room.objs": ("gRoomObjLists", "counts:x16,sprites:u16,palettes:u16,objs:u16", {
         "sprites": "u16", "palettes": "u16",
         "objs": "cellX:u8,cellY:u8,cellZ:u8,offsetX:u8,offsetY:u8,spriteKind:u8,spriteExtra:u8,defaultRecord:u8,"
-                "word0:ptr,word1:ptr,flags:x8[3],unk13:u8"}),
+                "startScript:ptr,meetScript:ptr,flags:x32"}),
     "room.zones": ("gRoomZoneTables", "enterScript:ptr,count:u8,zones:u16", {
         "zones": "cellX:u8,cellY:u8,width:u8,depth:u8,z:u8,height:u8,trigger:u8,script:ptr"}),
     "room.blocks": ("gRoomBlockTables", "count:u8,first:u16,blocks:u16", {
         "blocks": "kind:u8,cellX:u8,cellY:u8,cellZ:u8,offsets:u8[2],drops:u8[2]"}),
 }
+# What the numbers in these lists mean (tools/constants.py)
+ROOM_MEANINGS = {"cellZ": "DEF_HAS_TILE_MAP*|+", "spriteKind": "NO_DEF_SPRITE_KIND", "spriteExtra": "NO_DEF_SPRITE_EXTRA",
+                 "flags": "FieldObjType<<19|Shadow<<16|ObjTrigger<<1|ObjDefFlag*", "trigger": "ZoneTrigger", "kind": "BlockKind*"}
 SONG_ADDRESSES = {0xB2: 0, 0xB3: 0, 0xB5: 1}  # song.m4a: GOTO, PATT and REPT -> what stands between command and address
 SONG_ARGUMENTS = {0xB9: 3, 0xCD: 2, **dict.fromkeys(range(0xBA, 0xCD), 1)}  # of commands whose first one can look like a command
 KINDS = {*BINARY, *TEXTS, *ROOM_LISTS, "offsets", "song.m4a", *(f"script.{name}" for name in scripts.LANGUAGES)}
@@ -406,7 +410,7 @@ class Extractor:
             sys.exit(f"{self.names.get(block.start)}: no type")
         count = None if block.start in self.single else (block.end - block.start) // t.size
         try:
-            return Initializer(self.bytes(block.start, block.start + (count or 1) * t.size), references).rows(t, count)
+            return Initializer(self.bytes(block.start, block.start + (count or 1) * t.size), references).rows(self.names[block.start], t, count)
         except ValueError as e:
             self.problem(f"{self.names[block.start]}: {e}")
             return []
@@ -527,21 +531,35 @@ class Extractor:
             yield self.label(start) + f"\t.incbin \"{path}\"{part}\n"
 
     def room_lines(self, block):
-        """The lists of each room and then their header, as the distance back to each list."""
-        lists = {}
+        """The names of the numbers, then the lists of each room and behind them their header, as the distance back to each
+        list. Each list begins with what stands in its rows."""
+        lists, lines = {}, []
         for address, name, entries in block.parts:
             if name:
                 lists[name] = entries
                 continue
             header = self.names[address]
-            yield "\n"
+            lines.append("\n")
             for name, entries_of_list in lists.items():
-                yield f"{header}_{name}:\n"
+                lines.append(f"{header}_{name}:\n")
+                if entries_of_list and len(entries_of_list[0]) > 1:
+                    lines.append(f"\t@ {', '.join(v.name for v, _ in entries_of_list[0])}\n")
                 for row in entries_of_list:
-                    yield from rows([(v.size, self.number(v, n)) for v, n in row])
-            yield self.label(address)
-            yield from rows([(v.size, f"{header} - {header}_{v.name}" if v.name in lists else self.number(v, n)) for v, n in entries[0]])
+                    lines += rows([(v.size, self.room_number(block.kind, v, n)) for v, n in row])
+            lines.append(self.label(address))
+            lines += rows([(v.size, f"{header} - {header}_{v.name}" if v.name in lists else self.number(v, n)) for v, n in entries[0]])
             lists = {}
+        names = constants.names(ROOM_MEANINGS.values())
+        used = sorted(set(re.findall(r"\b[A-Z]\w+", "".join(lines))) & set(names), key=lambda name: (names[name], name))
+        yield "".join(f"\t.set {name}, 0x{names[name]:X}\n" for name in used)
+        yield from lines
+
+    def room_number(self, kind, value, number):
+        text = self.number(value, number)
+        if value.name == "meetScript" and re.fullmatch(r"0x\w+", text) and number != 0xFFFFFFFF:  # of an enemy or a rock: FieldObjMeeting
+            return f"{number & 0x3FF} | {number >> 10} << 10"
+        named = constants.name(number, ROOM_MEANINGS.get(value.name))
+        return text if named == str(number) else named
 
     def number(self, value, number):
         if value.kind == "pointer":
@@ -609,9 +627,10 @@ def rows(values):
     """One line for the values, or more if they are many, with a directive for each run of the same size."""
     lines, last = [], None
     for size, text in values:
-        if lines and size == last and len(lines[-1]) < WIDTH:
+        fits = lines and len(lines[-1]) + len(text) < WIDTH
+        if fits and size == last:
             lines[-1] += f", {text}"
-        elif lines and size != last and len(lines[-1]) < WIDTH:
+        elif fits:
             lines[-1] += f"; {DIRECTIVES[size]} {text}"
         else:
             lines.append(f"\t{DIRECTIVES[size]} {text}")

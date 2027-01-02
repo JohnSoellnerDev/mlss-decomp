@@ -1,4 +1,4 @@
-/* What moves in the map of a room: animated tiles and palettes, changes made by scripts, waves and the colour
+/* What moves in the map of a room: animated tiles and palettes, changes made by scripts, waves and the color
  * gradient. */
 
 #include "global.h"
@@ -25,7 +25,7 @@ u16 *gGradientLines;
 #define WAVE_LINES_SIZE     (SCREEN_HEIGHT * 4)
 #define GRADIENT_LINES_SIZE (SCREEN_HEIGHT * 2)
 
-/* The bits of the three components of a colour */
+/* The bits of the three components of a color */
 #define RGB_RED 0x1F
 
 #define RGB_GREEN 0x3E0
@@ -541,7 +541,7 @@ void FieldMap::start_palette_anim(u8 slot)
     }
 }
 
-/* Stops a palette animation. restore set: the palette gets its old colours back. */
+/* Stops a palette animation. restore set: the palette gets its old colors back. */
 void FieldMap::stop_palette_anim(u8 slot, u8 restore)
 {
     fader->anim_stop(paletteAnims[slot], restore);
@@ -551,8 +551,8 @@ void FieldMap::stop_palette_anim(u8 slot, u8 restore)
  * The gradient behind a map
  * ========================================================================== */
 
-/* Constructor of the gradient behind a map: colour 0 of the background for each line, blended from the
- * first three colours of the map's palettes. lowerLines is too long, as upperLines is
+/* Constructor of the gradient behind a map: color 0 of the background for each line, blended from the
+ * first three colors of the map's palettes. lowerLines is too long, as upperLines is
  * subtracted from a line and not from a length. Never used. */
 GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag)
 {
@@ -561,10 +561,10 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
     /* no gradient unless the map has one */
     active = 0;
     u16 lineIndex = mapId * 3;
-    gGradientColors = new (1, "GRDS", 0) u16[2 * GRADIENT_LINES_SIZE / sizeof(u16)];
-    gGradientLines = new (0, "GRDT", 0) u16[2 * GRADIENT_LINES_SIZE / sizeof(u16)];
+    gGradientColors = new (HEAP_EWRAM, "GRDS", false) u16[2 * GRADIENT_LINES_SIZE / sizeof(u16)];
+    gGradientLines = new (HEAP_IWRAM, "GRDT", false) u16[2 * GRADIENT_LINES_SIZE / sizeof(u16)];
 
-    /* the map has a gradient: its colours are worked out */
+    /* the map has a gradient: its colors are worked out */
     if (gMapGradientLineTable[lineIndex] != NO_GRADIENT)
     {
         s16 topBlue;
@@ -589,7 +589,7 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
             offsets = gMapPalettes;
         }
 
-        /* the palette of the map: its first three colours are blended */
+        /* the palette of the map: its first three colors are blended */
         const u16 *palette = (const u16 *)palettes +
                              (offsets[*(gMapPaletteNumbers + gAreaEntryTable[mapId & 0x7FFF].palette)] >> 1);
         s16 topRed = palette[0] & RGB_RED;
@@ -608,11 +608,11 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
         upperLines = gMapGradientLineTable[lineIndex + 1] - start;
         s16 lowerLines = gMapGradientLineTable[lineIndex + 2] - upperLines;
 
-        /* the lines above the gradient have the top colour */
+        /* the lines above the gradient have the top color */
         for (i = 0; i < start; i++)
             gGradientColors[i] = palette[0];
 
-        /* the upper part blends from the top colour to the middle colour */
+        /* the upper part blends from the top color to the middle color */
         for (i = 0; i < upperLines; i++)
         {
             red = (topRed + DIV((middleRed - topRed) * i, upperLines)) & RGB_RED;
@@ -621,7 +621,7 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
             gGradientColors[i + start] = red | green | blue;
         }
 
-        /* the lower part blends from the middle colour to the bottom colour */
+        /* the lower part blends from the middle color to the bottom color */
         for (i = 0; i < lowerLines; i++)
         {
             red = (middleRed + DIV((bottomRed - middleRed) * i, lowerLines)) & RGB_RED;
@@ -630,14 +630,14 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
             gGradientColors[i + upperLines + start] = red | green | blue;
         }
 
-        /* the lines below the gradient have the last colour */
+        /* the lines below the gradient have the last color */
         if (upperLines + i < SCREEN_HEIGHT)
         {
             for (u16 line = i + upperLines; line < SCREEN_HEIGHT; line++)
                 gGradientColors[line] = red | green | blue;
         }
 
-        /* the lines start with the colours of the gradient */
+        /* the lines start with the colors of the gradient */
         for (i = 0; i < SCREEN_HEIGHT; i++)
             gGradientLines[i] = gGradientColors[i];
 
@@ -659,7 +659,7 @@ GradientTask::~GradientTask()
 /* The task's step: nothing to do. */
 void GradientTask::run() {}
 
-/* At the VBlank: sets HBlank DMA up that changes colour 0 line by line. */
+/* At the VBlank: sets HBlank DMA up that changes color 0 line by line. */
 void map_gradient_vblank(void)
 {
     BACKDROP_COLOR = *gGradientLines;
@@ -693,8 +693,8 @@ void FieldMap::start_waves()
         lineScrollOn = 1;
 
         /* The buffers for the waves, still without any, and the first frame of them; i counts the lines. */
-        gWaveLines = new (1, "RSTS", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
-        gWaveLinesShown = new (0, "RSTT", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+        gWaveLines = new (HEAP_EWRAM, "RSTS", false) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+        gWaveLinesShown = new (HEAP_IWRAM, "RSTT", false) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
 
         for (i = 0; i < SCREEN_HEIGHT; i++)
         {
@@ -729,8 +729,8 @@ void FieldMap::start_growing_waves()
         waveGrowTimer = 0;
 
         /* The buffers for the waves, still without any, and the first frame of them; i counts the lines. */
-        gWaveLines = new (1, "RSTS", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
-        gWaveLinesShown = new (0, "RSTT", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+        gWaveLines = new (HEAP_EWRAM, "RSTS", false) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+        gWaveLinesShown = new (HEAP_IWRAM, "RSTT", false) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
 
         for (i = 0; i < SCREEN_HEIGHT; i++)
         {
@@ -775,8 +775,8 @@ void FieldMap::start_full_waves()
         }
 
         /* The buffers for the waves, still without any, and the first frame of them; i counts the lines. */
-        gWaveLines = new (1, "RSTS", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
-        gWaveLinesShown = new (0, "RSTT", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+        gWaveLines = new (HEAP_EWRAM, "RSTS", false) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+        gWaveLinesShown = new (HEAP_IWRAM, "RSTT", false) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
 
         for (i = 0; i < SCREEN_HEIGHT; i++)
         {

@@ -12,10 +12,10 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/sys.h"
@@ -109,7 +109,7 @@ static void flee_other_wait(Actor *self);
 
 u32 flee_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -283,8 +283,8 @@ static void flee_run(Actor *self)
     self->work[FLEE_FRAMES]++;
 
     /* a press of the button: a bigger step to the left, and the sprint picture */
-    if ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) ||
-        (self == luigi && (gSys.keys[1].pressed & B_BUTTON) != 0))
+    if ((self == mario && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) != 0) ||
+        (self == luigi && (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) != 0))
     {
         u32 rnd = rand_below(gWorkBuf->scratch[FLEE_SPEED_FACTOR], mt19937_next());
 

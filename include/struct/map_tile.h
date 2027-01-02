@@ -28,7 +28,7 @@ enum TileKind /* MapTile.kind */
     TILE_KIND_HARD = 1,         /* where its shape is TILE_HARD: cannot be dug */
     TILE_KIND_SURF_SLOPE = 2,   /* the surfing bros glide up its slope */
     TILE_KIND_MINI_PASSAGE = 3, /* only mini Mario fits through */
-    TILE_KIND_LEDGE = 5,        /* passed by objects without FieldObj.passesLedges */
+    TILE_KIND_LEDGE = 5,        /* stops objects with FieldObj.stoppedByLedges */
     TILE_KIND_SHOTS_PASS = 6,
     TILE_KIND_LEDGE_SHOTS_PASS = 7,
     TILE_KIND_HAMMER_PASSES = 8, /* on the layers the bro is not on */

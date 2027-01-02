@@ -11,9 +11,9 @@ class MenuMap : public Task
 {
 public:
     /* The phase and the map it shows */
-    s16 phase;    /* enum MapPhase (MenuMap::run) */
-    u16 selector; /* the map's row in gMapLayoutSets */
-    u8 filler20[0x22 - 0x20];
+    s16 phase;                /* enum MapPhase (MenuMap::run) */
+    u16 selector;             /* the map's row in gMapLayoutSets */
+    u8 filler20[0x22 - 0x20]; /* unknown */
 
     /* Where it starts, and the size of its layers */
     u16 startX;
@@ -26,23 +26,22 @@ public:
     u16 pixelH[3];
     u16 mapCols[3]; /* size in metatiles */
     u16 mapRows[3];
-    u8 filler4E[0x94 - 0x4E];
+    u8 filler4E[0x94 - 0x4E]; /* unknown */
 
     /* The tilemaps and metatiles */
-    u16 *bgBuf;   /* tilemap of BG1-BG3 */
-    u16 *tilemap; /* 0x800 metatile numbers a layer */
-    u8 filler9C[0xA4 - 0x9C];
+    u16 *bgBuf;               /* tilemap of BG1-BG3 */
+    u16 *tilemap;             /* 0x800 metatile numbers a layer */
+    u8 filler9C[0xA4 - 0x9C]; /* unknown */
     void *tileBuf;
     u16 (*metatiles)[4];
 
     /* The tile animations and the menu */
     MapAnimSlot anim[32];
-    u8 fillerA2C[0xA39 - 0xA2C];
-    u8 bgDirty[3]; /* set: the tilemap is copied to VRAM; only the first one is used */
+    u8 fillerA2C[0xA39 - 0xA2C]; /* unknown */
+    u8 bgDirty[3];               /* set: the tilemap is copied to VRAM; only the first one is used */
     void *menu;
-    u8 fillerA40[0xA5A - 0xA40];
-    u8 emptyLayer; /* the last layer without a layout */
-    u8 fillerA5B;
+    u8 fillerA40[0xA5A - 0xA40]; /* unknown */
+    u8 emptyLayer;               /* the last layer without a layout */
 
     MenuMap(u8 prio, const char *tag, u16 selector, u16 x, u16 y, void *menu);
     ~MenuMap();

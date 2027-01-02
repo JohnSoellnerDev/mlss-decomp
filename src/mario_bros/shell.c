@@ -42,7 +42,7 @@ MbActorFn *const gShellStateTable[6] = {
 #include "data/mario_bros/shell/gShellStateTable.inc"
 };
 
-/* Prepares a shell as an actor: its box, its colours and its sliding state, and clears its work. */
+/* Prepares a shell as an actor: its box, its colors and its sliding state, and clears its work. */
 void mb_shell_init(struct MbActor *actor)
 {
     struct MbShellWork *work;

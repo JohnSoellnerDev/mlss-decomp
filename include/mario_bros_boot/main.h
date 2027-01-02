@@ -42,7 +42,7 @@ struct BootMain
     /* 816 */ u16 bgPalette[256]; /* never read */
     /* A16 */ u16 objPalette[256];
     /* C16 */ u16 unusedC16;
-    /* C18 */ u16 bgTarget[16];  /* the sky gets these colours step by step */
+    /* C18 */ u16 bgTarget[16];  /* the sky gets these colors step by step */
     /* C38 */ u16 objTarget[16]; /* and the clouds these */
 };
 

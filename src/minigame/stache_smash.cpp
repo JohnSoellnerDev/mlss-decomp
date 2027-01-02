@@ -14,6 +14,7 @@
 #include "struct/dialog_window.h"
 #include "struct/mini_obj.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/stache_game.h"
 #include "struct/sys.h"
@@ -24,14 +25,6 @@
 #include "system/sound.h"
 #include "system/task.h"
 
-/* What is said in the game, in each language */
-extern u8 *const gTextStacheWelcome[]; /* "our most popular machine" */
-
-extern u8 *const gTextStachePressStart[]; /* "to view the rules" */
-extern u8 *const gTextStacheCongratulations[];
-extern u8 *const gTextStacheGoodbye[];
-extern u8 *const gTextStacheAskAgain[];
-extern u8 *const gTextStacheHighScore[];
 #define SPRITE_STACHE_GAME 0x5007
 
 /* The animations of SPRITE_STACHE_GAME */
@@ -72,13 +65,6 @@ enum StacheObjKind
     STACHE_OBJ_CLOCK_DIGIT,
     STACHE_OBJ_CLOCK_STOP
 };
-
-#define SE_STACHE_STAR        0x2E
-#define SE_STACHE_PAUSE       0x37
-#define SE_STACHE_BOMB        0x40
-#define SE_STACHE_MOUTH_OPENS 0x5C
-#define SE_STACHE_HOST_TALK   0x70
-#define SE_STACHE_THRUST      0x97 /* loops */
 
 /* The variables of the save file the game writes */
 #define VAR_STACHE_BEST_SCORE 0x1CDD /* of this visit */
@@ -386,7 +372,7 @@ StacheClock::StacheClock(MiniObjList *list)
 
     for (i = 0; i < 2; i++)
     {
-        digits[i] = new (0, "K_TI", 0) MiniObj(STACHE_OBJ_CLOCK_DIGIT);
+        digits[i] = new (HEAP_IWRAM, "K_TI", false) MiniObj(STACHE_OBJ_CLOCK_DIGIT);
         list->append(digits[i]);
         digits[i]->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_CLOCK_DIGIT, 3);
         MiniObj *digit = digits[i];
@@ -406,10 +392,10 @@ StacheScores::StacheScores(MiniObjList *list, u32 best)
 {
     for (s32 i = 0; i < 3; i++)
     {
-        digits[SCORE_NOW][i] = new (0, "K_SA", 0) MiniObj(STACHE_OBJ_SCORE_DIGIT);
+        digits[SCORE_NOW][i] = new (HEAP_IWRAM, "K_SA", false) MiniObj(STACHE_OBJ_SCORE_DIGIT);
         list->append(digits[SCORE_NOW][i]);
         digits[SCORE_NOW][i]->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_SCORE_DIGIT, 3);
-        digits[SCORE_BEST][i] = new (0, "K_SA", 0) MiniObj(STACHE_OBJ_SCORE_DIGIT);
+        digits[SCORE_BEST][i] = new (HEAP_IWRAM, "K_SA", false) MiniObj(STACHE_OBJ_SCORE_DIGIT);
         list->append(digits[SCORE_BEST][i]);
 
         digits[SCORE_BEST][i]->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_SCORE_DIGIT, 3);
@@ -608,9 +594,9 @@ void StacheBarEnd::place()
 /* Makes the bar with its two ends. */
 StacheBar::StacheBar(MiniObjList *list) : MiniObj(STACHE_OBJ_BAR)
 {
-    left = new (0, "K_LD", 0) StacheBarEnd(STACHE_ANIM_LEFT_END, 80 * ONE_PIXEL);
+    left = new (HEAP_IWRAM, "K_LD", false) StacheBarEnd(STACHE_ANIM_LEFT_END, 80 * ONE_PIXEL);
     list->append(left);
-    right = new (0, "K_RD", 0) StacheBarEnd(STACHE_ANIM_RIGHT_END, 160 * ONE_PIXEL);
+    right = new (HEAP_IWRAM, "K_RD", false) StacheBarEnd(STACHE_ANIM_RIGHT_END, 160 * ONE_PIXEL);
     list->append(right);
     create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_BAR, 2);
 
@@ -627,7 +613,7 @@ StacheBar::~StacheBar() {}
 /* One frame of the bar: B thrusts the left end up and A the right one; an end that is let go falls again. */
 void StacheBar::step()
 {
-    if (gSys.keys[0].held & B_BUTTON)
+    if (gSys.keys[KEY_SLOT_PAD].held & B_BUTTON)
     {
         StacheBarEnd *end = left;
 
@@ -642,7 +628,7 @@ void StacheBar::step()
     }
 
     /* the right end: A lifts it, and it falls when A is let go */
-    if (gSys.keys[0].held & A_BUTTON)
+    if (gSys.keys[KEY_SLOT_PAD].held & A_BUTTON)
     {
         StacheBarEnd *end = right;
 
@@ -657,7 +643,7 @@ void StacheBar::step()
     }
 
     /* the sound plays while either button is held */
-    if (gSys.keys[0].held & (A_BUTTON | B_BUTTON))
+    if (gSys.keys[KEY_SLOT_PAD].held & (A_BUTTON | B_BUTTON))
         start_sound();
     else
         stop_sound();
@@ -695,7 +681,7 @@ void StacheBar::start_sound()
     if (soundOn == 0)
     {
         soundOn = 1;
-        play_sound(SE_STACHE_THRUST, -1);
+        play_sound(SE_SLIDE_LOOP, -1);
     }
 }
 
@@ -704,7 +690,7 @@ void StacheBar::stop_sound()
     if (soundOn != 0)
     {
         soundOn = 0;
-        sound_stop_song(SE_STACHE_THRUST);
+        sound_stop_song(SE_SLIDE_LOOP);
     }
 }
 
@@ -717,14 +703,14 @@ void StacheBar::stop_sound()
 StacheMouth::StacheMouth(MiniObjList *list, s32 x, s32 y, s32 yStep) : MiniObj(STACHE_OBJ_MOUTH)
 {
     /* a mouth is made of an upper lip, a lower lip and eyes, all in the list */
-    upper = new (0, "K_T2", 0) MiniObj(STACHE_OBJ_UPPER_LIP);
+    upper = new (HEAP_IWRAM, "K_T2", false) MiniObj(STACHE_OBJ_UPPER_LIP);
     list->append(upper);
     upper->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_UPPER_LIP, 2);
 
-    lower = new (0, "K_T3", 0) MiniObj(STACHE_OBJ_LOWER_LIP);
+    lower = new (HEAP_IWRAM, "K_T3", false) MiniObj(STACHE_OBJ_LOWER_LIP);
     list->append(lower);
     lower->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_LOWER_LIP, 2);
-    eyes = new (0, "K_T4", 0) MiniObj(STACHE_OBJ_EYES);
+    eyes = new (HEAP_IWRAM, "K_T4", false) MiniObj(STACHE_OBJ_EYES);
     list->append(eyes);
 
     /* the mouth at the right border is mirrored, with the right eyes */
@@ -1101,7 +1087,7 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
     /* the screen fades in from black */
     flags = 0;
     timer.set(MINIGAME_FADE_FRAMES);
-    new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_FROM_BLACK, MINIGAME_FADE_FRAMES);
+    new (HEAP_IWRAM, "K_FA", false) FadeTask(8, "K_FA", FADE_FROM_BLACK, MINIGAME_FADE_FRAMES);
 
     bestScore = STACHE_FIRST_RECORD;
     game_flag_set(FLAG_STACHE_NEW_BEST, 0);
@@ -1113,11 +1099,11 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
         best = STACHE_FIRST_RECORD;
 
     /* the objects of the game are kept in one list: bar, mouths, stars and host */
-    objs = new (0, "K_LS", 0) MiniObjList();
-    window = new (0, "K_MS", 0) DialogWindow(1, 2, 23, 13);
+    objs = new (HEAP_IWRAM, "K_LS", false) MiniObjList();
+    window = new (HEAP_IWRAM, "K_MS", false) DialogWindow(1, 2, 23, 13);
     window->set_sound(SE_STACHE_HOST_TALK);
 
-    pausePanel = new (0, "K_SC", 0) Scroller(8);
+    pausePanel = new (HEAP_IWRAM, "K_SC", false) Scroller(8);
     pausePanel->set_pos(0, -SCREEN_HEIGHT_FIXED);
     pausePanel->step();
 
@@ -1144,7 +1130,7 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
     sprite_load_tile_map(4, SPRITE_STACHE_GAME, -1, 1);
     obj_palettes_load(4, SPRITE_STACHE_GAME, 0, 0, 0, &slots, -1);
 
-    StacheDrawTask *drawTask = new (0, "K_DR", 0) StacheDrawTask(8, "K_DR");
+    StacheDrawTask *drawTask = new (HEAP_IWRAM, "K_DR", false) StacheDrawTask(8, "K_DR");
     this->drawTask = drawTask;
     drawTask->parent = this;
 
@@ -1154,19 +1140,20 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
     rightIsOpen = 0;
 
     /* the bar and the two mouths, which sit at the side edges of the screen */
-    objs->append(bar = new (0, "K_BR", 0) StacheBar(objs));
-    objs->append(leftMouth = new (0, "K_TL", 0) StacheMouth(objs, 0, 128 * ONE_PIXEL, 0x80));
-    objs->append(rightMouth = new (0, "K_TR", 0) StacheMouth(objs, 240 * ONE_PIXEL, 128 * ONE_PIXEL, -0x80));
-    scores = new (0, "K_SC", 0) StacheScores(objs, best);
-    clock = new (0, "K_TM", 0) StacheClock(objs);
+    objs->append(bar = new (HEAP_IWRAM, "K_BR", false) StacheBar(objs));
+    objs->append(leftMouth = new (HEAP_IWRAM, "K_TL", false) StacheMouth(objs, 0, 128 * ONE_PIXEL, 0x80));
+    objs->append(rightMouth = new (HEAP_IWRAM, "K_TR", false)
+                     StacheMouth(objs, 240 * ONE_PIXEL, 128 * ONE_PIXEL, -0x80));
+    scores = new (HEAP_IWRAM, "K_SC", false) StacheScores(objs, best);
+    clock = new (HEAP_IWRAM, "K_TM", false) StacheClock(objs);
 
     /* the host starts out of view; he comes in once the door opens */
-    objs->append(host = new (0, "K_BO", 0) MiniObj(STACHE_OBJ_HOST));
+    objs->append(host = new (HEAP_IWRAM, "K_BO", false) MiniObj(STACHE_OBJ_HOST));
     host->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_HOST, 2);
     host->pos.x = HOST_OUT_X;
     host->pos.y = HOST_Y;
 
-    objs->append((clockStopLabel = new (0, "K_ST", 0) MiniObj(STACHE_OBJ_CLOCK_STOP)));
+    objs->append((clockStopLabel = new (HEAP_IWRAM, "K_ST", false) MiniObj(STACHE_OBJ_CLOCK_STOP)));
     clockStopLabel->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_CLOCK_STOP, 2);
     clockStopLabel->depth = 256;
     clockStopLabel->pos.x = 120 * ONE_PIXEL;
@@ -1291,7 +1278,7 @@ void StacheGame::step_objs()
             {
                 if (points > 0)
                 {
-                    play_sound(SE_STACHE_STAR, -1);
+                    play_sound(SE_FALL_FLAT, -1);
                     scores->add(points);
                 }
             }
@@ -1306,7 +1293,7 @@ void StacheGame::step_objs()
                     {
                         leftMouth->state = MOUTH_CLOSING;
                         leftMouth->wobble += 16;
-                        play_sound(SE_STACHE_BOMB, -1);
+                        play_sound(SE_BLAST, -1);
                     }
                 }
 
@@ -1316,7 +1303,7 @@ void StacheGame::step_objs()
                     {
                         rightMouth->state = MOUTH_CLOSING;
                         rightMouth->wobble += 16;
-                        play_sound(SE_STACHE_BOMB, -1);
+                        play_sound(SE_BLAST, -1);
                     }
                 }
             }
@@ -1346,11 +1333,11 @@ void StacheGame::intro()
     case STACHE_INTRO_MOUTHS_CHEW:
     case STACHE_INTRO_LAST_WAIT:
         /* START opens the pause panel; the intro goes on when it is gone */
-        if (gSys.keys[0].pressed & START_BUTTON)
+        if (gSys.keys[KEY_SLOT_PAD].pressed & START_BUTTON)
         {
             /* The game waits until the pause panel is gone, then goes on with this stage */
             bar->stop_sound();
-            play_sound(SE_STACHE_PAUSE, -1);
+            play_sound(SE_RISING_CHIME, -1);
             nextStage = STACHE_STAGE_INTRO;
             stage = STACHE_STAGE_PAUSE;
             pauseStep = STACHE_PAUSE_START;
@@ -1532,11 +1519,11 @@ void StacheGame::intro()
  * over when the clock is and both mouths have closed. */
 void StacheGame::play()
 {
-    if (gSys.keys[0].pressed & START_BUTTON)
+    if (gSys.keys[KEY_SLOT_PAD].pressed & START_BUTTON)
     {
         /* The game waits until the pause panel is gone, then goes on with this stage */
         bar->stop_sound();
-        play_sound(SE_STACHE_PAUSE, -1);
+        play_sound(SE_RISING_CHIME, -1);
         nextStage = STACHE_STAGE_PLAY;
         stage = STACHE_STAGE_PAUSE;
         pauseStep = STACHE_PAUSE_START;
@@ -1584,7 +1571,7 @@ void StacheGame::play()
                 if (++spawnCount >= 16)
                     spawnCount = 0;
 
-                objs->append(new (0, "K_TA", 0) StacheStar(kind));
+                objs->append(new (HEAP_IWRAM, "K_TA", false) StacheStar(kind));
             }
         }
 
@@ -1595,13 +1582,13 @@ void StacheGame::play()
             {
                 rightMouth->state = MOUTH_OPENING;
                 rightIsOpen = 1;
-                play_sound(SE_STACHE_MOUTH_OPENS, -1);
+                play_sound(SE_GURGLE, -1);
             }
             else
             {
                 leftMouth->state = MOUTH_OPENING;
                 rightIsOpen = 0;
-                play_sound(SE_STACHE_MOUTH_OPENS, -1);
+                play_sound(SE_GURGLE, -1);
             }
         }
 
@@ -1804,7 +1791,7 @@ void StacheGame::results()
         {
             window->close(0);
             timer.set(MINIGAME_FADE_FRAMES);
-            new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_TO_BLACK, MINIGAME_FADE_FRAMES);
+            new (HEAP_IWRAM, "K_FA", false) FadeTask(8, "K_FA", FADE_TO_BLACK, MINIGAME_FADE_FRAMES);
             stage = STACHE_STAGE_FADE_OUT;
         }
 
@@ -1859,9 +1846,9 @@ void StacheGame::paused()
 
     case STACHE_PAUSE_WAIT:
         /* START sends the panel away again */
-        if (gSys.keys[0].pressed & START_BUTTON)
+        if (gSys.keys[KEY_SLOT_PAD].pressed & START_BUTTON)
         {
-            play_sound(SE_STACHE_PAUSE, -1);
+            play_sound(SE_RISING_CHIME, -1);
             pausePanel->scroll_to(0, -SCREEN_HEIGHT_FIXED, 20, 0);
             pauseStep++;
         }

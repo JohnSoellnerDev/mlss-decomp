@@ -9,6 +9,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import constants  # noqa: E402
 from datatypes import included_tables  # noqa: E402
 from scripts import LANGUAGES  # noqa: E402
 from symbols import binutil, data_label, load_programs  # noqa: E402
@@ -17,8 +18,8 @@ from symbols import binutil, data_label, load_programs  # noqa: E402
 CONFIG = [f"config/{folder}{name}.txt" for folder in ("", "mario_bros/", "mario_bros_boot/", "mario_bros_battle/")
           for name in ("symbols", "units")] + ["config/rom.sha1"]
 ASM_INPUTS = [*CONFIG, "config/pool_numbers.txt", "tools/disasm.py", "tools/symbols.py"]
-DATA_INPUTS = [*CONFIG, "tools/datatypes.py", "tools/extract.py",
-               "tools/initializers.py", "tools/scripts.py", "tools/stabs.py", "tools/symbols.py", "tools/texts.py"]
+DATA_INPUTS = [*CONFIG, "tools/constants.py", "tools/datatypes.py", "tools/extract.py", "tools/initializers.py",
+               "tools/scripts.py", "tools/stabs.py", "tools/symbols.py", "tools/texts.py"]
 
 
 STRUCTURE = re.compile(r"(?ms)^(?:struct|union|enum|class) \w*[^;{}()]*\{.*?^\}[^;]*;")
@@ -38,8 +39,8 @@ def structures():
 
 def key_of(folder, inputs):
     h = hashlib.sha1()
-    if folder == "data":  # the sources say which tables they want, and the structures what the tables look like
-        h.update(repr(([sorted(included_tables(p).items()) for p in load_programs()], *structures())).encode())
+    if folder == "data":  # the sources say which tables they want, the structures what they look like, the constants their names
+        h.update(repr(([sorted(included_tables(p).items()) for p in load_programs()], *structures(), constants.constants())).encode())
     for p in inputs:
         h.update(open(os.path.join(ROOT, p), "rb").read())
     return h.hexdigest()

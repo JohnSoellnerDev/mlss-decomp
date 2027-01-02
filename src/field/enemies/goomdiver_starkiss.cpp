@@ -21,9 +21,6 @@
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 
-class Room;
-class FieldObj;
-
 #define GOOMDIVER_ANIM_BUBBLES 1 /* rise where it is going to come down */
 
 enum StarkissAnim /* one for each side, but the heart */
@@ -42,7 +39,7 @@ struct GoomdiverTables
     const SharpeaSensor *sensor;
 };
 
-/* Moves the hovering height towards `target` above the ground, 0x60 a frame. */
+/* Moves the hovering height toward `target` above the ground, 0x60 a frame. */
 static void cheep_cheep_hover(s32 *hoverZ, FieldObj *enemy, s32 target)
 {
     s32 z;
@@ -101,7 +98,7 @@ static bool starkiss_sees_bro(Room *room, Enemy *enemy);
  * Goomdivers: the shadow on the ground, then the dive
  * ========================================================================== */
 
-/* Behaviour 32: a Goomdiver; its body is the shadow that falls ahead of a bro. It is invisible until it
+/* Behavior 32: a Goomdiver; its body is the shadow that falls ahead of a bro. It is invisible until it
  * dives. */
 void goomdiver_start(Room *room, Enemy *enemy)
 {
@@ -493,7 +490,7 @@ static void cheep_cheep_start_return(Room *room, Enemy *enemy, EnemySteps *steps
     steps->now = cheep_cheep_return;
 }
 
-/* Behaviour 33: a Cheep Cheep. */
+/* Behavior 33: a Cheep Cheep. */
 void cheep_cheep_start(Room *room, Enemy *enemy)
 {
     u16 bobSpeed;
@@ -732,7 +729,7 @@ static void starkiss_release_heart(Room *room, Enemy *enemy, EnemySteps *steps)
     body->set_visible(1);
     body->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
 
-    /* swing: centre where the body is, radii and angles from zero */
+    /* swing: center where the body is, radii and angles from zero */
     body->pivotX = body->posX;
     body->pivotY = body->posY;
     body->pivotZ = body->posZ;
@@ -828,7 +825,7 @@ static void starkiss_swing_heart(Room *room, Enemy *enemy, EnemySteps *steps)
 
         enemy_start_move_xyz(body, bro->posX, bro->posY, targetZ, speed, relative);
 
-        /* move the centre along, then place the body on the ellipse around it */
+        /* move the center along, then place the body on the ellipse around it */
         body->moveStepX = body->speedX;
         body->moveStepY = body->speedY;
         body->gravity = body->moveStepZ << 1;
@@ -876,7 +873,7 @@ static void starkiss_swing_heart(Room *room, Enemy *enemy, EnemySteps *steps)
         body->speedX = body->posX - body->prev.posX;
         body->speedY = body->posY - body->prev.posY;
 
-        /* when the swing timer runs out: recentre the swing, reset radii, angles and rates */
+        /* when the swing timer runs out: recenter the swing, reset radii, angles and rates */
         if (--ai->waitTimer != 0)
             return;
 
@@ -896,7 +893,7 @@ static void starkiss_swing_heart(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
-/* The heart circles upwards around a fixed centre with a growing radius and disappears at a height of 320
+/* The heart circles upwards around a fixed center with a growing radius and disappears at a height of 320
  * pixels. */
 static void starkiss_star_rise(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -905,7 +902,7 @@ static void starkiss_star_rise(Room *room, Enemy *enemy, EnemySteps *steps)
     s32 sin = gSineTable[(body->rotationTarget / 256) & 0xFF] / 64;
     u16 step;
 
-    /* the heart circles its centre, with the radii in arcPos and arcAngle */
+    /* the heart circles its center, with the radii in arcPos and arcAngle */
     body->posX = body->pivotX + cos * DIV(body->arcPos, 256);
     body->posY = body->pivotY + sin * DIV(body->arcAngle, 256);
 
@@ -973,7 +970,7 @@ static void starkiss_place_heart(EnemyBody *heart)
     }
 }
 
-/* Behaviour 37: a Starkiss; its body is the heart it blows. */
+/* Behavior 37: a Starkiss; its body is the heart it blows. */
 void starkiss_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;

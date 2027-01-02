@@ -11,8 +11,6 @@
 
 LinkState *gMultiLink;
 
-struct LinkState;
-
 /* LinkState.phase */
 enum LinkPhase
 {
@@ -27,19 +25,19 @@ enum LinkPhase
 /* The multiplayer link between several GBAs (gMultiLink), set up by multi_link_open. */
 struct LinkState
 {
-    u8 parent;         /* SIO_MULTI_SD (8) on the parent GBA, 0 on a child */
-    u8 phase;          /* enum LinkPhase */
-    u8 connected;      /* bit per GBA that ever sent a packet */
-    u8 received;       /* bit per GBA whose packet came this frame */
-    u8 packetReady;    /* packet is finished */
-    u8 packetsArrived; /* a whole transfer came in since the packets were taken */
-    u8 sendRequested;  /* parent: multi_link_request_send */
-    u8 error;          /* SIOCNT's error bit when the last transfer started */
-    u8 settled;        /* frames since the first GBA connected, up to 8 */
-    u8 serialRan;      /* the serial interrupt came since the last frame */
-    u8 fillerA;
-    u8 counter; /* LinkPacket.counter of the next packet */
-    u8 fillerC[0x14 - 0xC];
+    u8 parent;              /* SIO_MULTI_SD (8) on the parent GBA, 0 on a child */
+    u8 phase;               /* enum LinkPhase */
+    u8 connected;           /* bit per GBA that ever sent a packet */
+    u8 received;            /* bit per GBA whose packet came this frame */
+    u8 packetReady;         /* packet is finished */
+    u8 packetsArrived;      /* a whole transfer came in since the packets were taken */
+    u8 sendRequested;       /* parent: multi_link_request_send */
+    u8 error;               /* SIOCNT's error bit when the last transfer started */
+    u8 settled;             /* frames since the first GBA connected, up to 8 */
+    u8 serialRan;           /* the serial interrupt came since the last frame */
+    u8 fillerA;             /* unknown */
+    u8 counter;             /* LinkPacket.counter of the next packet */
+    u8 fillerC[0x14 - 0xC]; /* unknown */
 
     u32 sendPos; /* byte offset in `sending` of the next halfword, LINK_POS_IDLE */
     u32 recvPos; /* the same for `receiving` */
@@ -73,17 +71,9 @@ struct LinkBuf
 
     u8 send[16];    /* copied into each packet */
     u8 recv[4][16]; /* the packets received from each GBA (multi_link_receive) */
-    u8 filler52[2];
 };
 
 static LinkBuf *gMultiLinkBuf;
-
-/* The routines that run in RAM (system/multi_link_irq.s) */
-extern u8 multi_link_take_packets[];
-
-extern u8 multi_link_take_packets_end[];
-extern u8 multi_link_serial_irq[];
-extern u8 multi_link_serial_irq_end[];
 
 static u8 multi_link_receive(u8 *base);
 
@@ -97,16 +87,16 @@ void multi_link_open(void)
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
 
     /* the state and the buffers, all empty */
-    gMultiLink = new (0, "MSA", 0) LinkState;
+    gMultiLink = new (HEAP_IWRAM, "MSA", false) LinkState;
     CpuFill32(0, gMultiLink, sizeof(LinkState));
-    gMultiLinkBuf = new (0, "MSIO", 0) LinkBuf;
+    gMultiLinkBuf = new (HEAP_IWRAM, "MSIO", false) LinkBuf;
     CpuFill32(0, gMultiLinkBuf, sizeof(LinkBuf));
 
     /* two of its routines run in RAM, one behind the other */
     gMultiLink->code =
-        new (0, "MFNC", 0) u32[((u32)multi_link_take_packets_end - (u32)multi_link_take_packets +
-                                ((u32)multi_link_serial_irq_end - (u32)multi_link_serial_irq)) /
-                               4];
+        new (HEAP_IWRAM, "MFNC", false) u32[((u32)multi_link_take_packets_end - (u32)multi_link_take_packets +
+                                             ((u32)multi_link_serial_irq_end - (u32)multi_link_serial_irq)) /
+                                            4];
     gMultiLink->code2 =
         gMultiLink->code + ((u32)multi_link_take_packets_end - (u32)multi_link_take_packets) / 4;
 

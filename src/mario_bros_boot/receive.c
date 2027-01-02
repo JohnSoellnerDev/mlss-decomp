@@ -30,7 +30,7 @@
 u32 gBootSerialIntrCode[0x400];
 u32 gBootLastRecvPos;
 u8 gBootCheckTimer;
-u32 gBootUnused3002208[2];
+u32 gBootUnused3[2]; /* nothing uses it */
 
 /* ==========================================================================
  * The transfer
@@ -52,7 +52,7 @@ void boot_serial_start(void)
 
     gBootSendSum = 0;
     gBootRecvSum = 0;
-    gBootUnused3000CC8 = 0;
+    gBootUnused1 = 0;
     gBootComplete = false;
 }
 
@@ -291,7 +291,7 @@ void boot_screen_init(void)
     DmaCopy32(3, gBootBgTiles, VRAM + 0x4000, 0x240);
     huff_uncomp(gBootObjTiles, (void *)OBJ_VRAM);
 
-    /* a tile in each of the 16 colours */
+    /* a tile in each of the 16 colors */
     dst = (u16 *)(VRAM + 0x4600);
     value = 0;
 
@@ -357,7 +357,7 @@ void boot_screen_init(void)
         *dst++ = 6;
     }
 
-    /* the sky: every row is one colour */
+    /* the sky: every row is one color */
     dst = (u16 *)(VRAM + 0x6000);
 
     for (i = 0; i < 15; i++)
@@ -636,7 +636,7 @@ void boot_start_battle(void)
 
         CpuCopy16(gBootBlockBuffer[BOOT_BLOCK_OBJ_TILES_1], OBJ_VRAM, 0xD00);
         REG_IME = 0;
-        REG_IF = 0xFFFF;
+        REG_IF = IRQ_ALL;
         REG_DISPCNT = DISPCNT_FORCED_BLANK;
         REG_BLDCNT = gBootBldcnt = 0;
         register_ram_reset(RESET_SIO_REGS);

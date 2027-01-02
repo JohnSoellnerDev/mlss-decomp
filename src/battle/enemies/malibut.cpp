@@ -13,8 +13,8 @@
 #include "battle/enemies/unpacking.h"
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -56,12 +56,6 @@ enum MalibutEffect
     EFFECT_MALIBUT_BLOWS = 0x1079,
     EFFECT_MALIBUT_BUBBLE_BURSTS = 0x1081,
     EFFECT_MALIBUT_WAKES_UP = 0x1089 /* specks fly in a ring */
-};
-
-enum MalibutSound
-{
-    SE_MALIBUT_WAKES_UP = 0xB5,
-    SE_MALIBUT_SMALL_BUBBLE = 0x113
 };
 
 static void malibut_bubble_fly(Actor *obj);

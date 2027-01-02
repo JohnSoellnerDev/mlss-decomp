@@ -13,8 +13,8 @@
 #include "effect/battle_effects.h"
 #include "effect/point_model.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -44,7 +44,7 @@ enum OucherGlassEffect
     EFFECT_SAND_BALL_LANDS = 0xF08,
     EFFECT_SAND_FIST_RISES = 0xF16,         /* the map shakes */
     EFFECT_SAND_FIST_BURSTS = 0xF24,        /* jumped on before it is up */
-    EFFECT_OUCHER_GLASS_CALLS_FIST = 0x230A /* only its colours */
+    EFFECT_OUCHER_GLASS_CALLS_FIST = 0x230A /* only its colors */
 };
 
 /* Rows for actor_spawn_hitbox */

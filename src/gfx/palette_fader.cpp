@@ -9,18 +9,18 @@
 #include "system/ram_routines.h"
 #include "system/task.h"
 
-/* A moving palette in the ROM: what PaletteFader::anim_start fills a slot of a PaletteFader with. The colours
+/* A moving palette in the ROM: what PaletteFader::anim_start fills a slot of a PaletteFader with. The colors
  * come twice, the second time for the Game Boy Player. */
 struct PaletteAnim
 {
     u16 kind;  /* bits 0-3 palette row, 4-6 mode, 7 OBJ palette */
-    u16 range; /* bits 0-3 last colour, 4-7 first colour */
+    u16 range; /* bits 0-3 last color, 4-7 first color */
     u16 frames;
-    u16 extra; /* bits 0-3 and 4-7: the two extra colours */
+    u16 extra; /* bits 0-3 and 4-7: the two extra colors */
     u16 extraFrames;
     u16 id;
-    u16 altColours[2][16];
-    u16 altColours2[2][16];
+    u16 altColors[2][16];
+    u16 altColors2[2][16];
 };
 
 /* PaletteSlot.timer and extraTimer: that half of a slot that runs once is over; the slot is freed when both
@@ -43,8 +43,8 @@ extern const PaletteAnim *const gPaletteAnimsA[];
  * routines are copied to RAM. */
 PaletteFader::PaletteFader(u8 prio, const char *tag, u8 entryCount) : Task(prio, tag)
 {
-    palettes = new (0, "TVPW", 0) u16[PLTT_SIZE / sizeof(u16)];
-    routines = new (0, "TPPW", 0) u8[PALETTE_ROUTINES_SIZE];
+    palettes = new (HEAP_IWRAM, "TVPW", false) u16[PLTT_SIZE / sizeof(u16)];
+    routines = new (HEAP_IWRAM, "TPPW", false) u8[PALETTE_ROUTINES_SIZE];
     CpuCopy32(palette_routines, routines, PALETTE_ROUTINES_SIZE);
 
     blendRows = routines;
@@ -53,11 +53,11 @@ PaletteFader::PaletteFader(u8 prio, const char *tag, u8 entryCount) : Task(prio,
 
     slotCount = entryCount;
     takenRows = 0;
-    slots = new (0, "TPDW", 0) PaletteSlot[entryCount];
+    slots = new (HEAP_IWRAM, "TPDW", false) PaletteSlot[entryCount];
     CpuFill16(0, slots, entryCount * sizeof(PaletteSlot));
 
     fadeFlags = 0;
-    fadeColour = 0;
+    fadeColor = 0;
     fadeFrames = 0;
     fadeSixteenth = 0;
     fadeStep = 0;
@@ -84,13 +84,13 @@ PaletteFader::~PaletteFader()
         {
             if (entry->mode & PAL_SLOT_HAS_ALTERNATES)
             {
-                if (entry->altColours2 != NULL)
-                    delete entry->altColours2;
+                if (entry->altColors2 != NULL)
+                    delete entry->altColors2;
 
-                delete entry->altColours;
+                delete entry->altColors;
             }
 
-            delete entry->colours;
+            delete entry->colors;
         }
     }
 
@@ -157,14 +157,14 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
         slots[slot].row = attr;
     }
 
-    /* the colour range, the frame times and the extra colours of the animation */
+    /* the color range, the frame times and the extra colors of the animation */
     slots[slot].first = (anims[idx]->range & 0xF0) >> 4;
     slots[slot].last = anims[idx]->range;
     slots[slot].frames = anims[idx]->frames;
     slots[slot].extraA = (anims[idx]->extra & 0xF0) >> 4;
     slots[slot].extraB = anims[idx]->extra & 0xF;
 
-    /* the second frame time is used only with extra colours */
+    /* the second frame time is used only with extra colors */
     if (anims[idx]->extra != 0)
         slots[slot].extraFrames = anims[idx]->extraFrames;
 
@@ -173,65 +173,65 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
     slots[slot].direction = 1;
     slots[slot].step = 0;
     slots[slot].extraStep = 0;
-    slots[slot].colours = new (0, "TPWS", 0) u16[PALETTE_SIZE / sizeof(u16)];
+    slots[slot].colors = new (HEAP_IWRAM, "TPWS", false) u16[PALETTE_SIZE / sizeof(u16)];
 
-    /* the row is copied to the palette; the slot keeps the original colours */
-    colourIndex = slots[slot].isObj * 256 + slots[slot].row * 16;
-    CpuCopy32(BG_PALETTE(0) + colourIndex, palettes + colourIndex, PALETTE_SIZE);
-    CpuCopy32(BG_PALETTE(0) + colourIndex, slots[slot].colours, PALETTE_SIZE);
+    /* the row is copied to the palette; the slot keeps the original colors */
+    colorIndex = slots[slot].isObj * 256 + slots[slot].row * 16;
+    CpuCopy32(BG_PALETTE(0) + colorIndex, palettes + colorIndex, PALETTE_SIZE);
+    CpuCopy32(BG_PALETTE(0) + colorIndex, slots[slot].colors, PALETTE_SIZE);
 
-    /* with other colours: the player on this console gets its own set */
+    /* with other colors: the player on this console gets its own set */
     if (slots[slot].mode & PAL_SLOT_HAS_ALTERNATES)
     {
-        slots[slot].altColours = new (0, "TPW1", 0) u16[PALETTE_SIZE / sizeof(u16)];
+        slots[slot].altColors = new (HEAP_IWRAM, "TPW1", false) u16[PALETTE_SIZE / sizeof(u16)];
 
-        /* a whole row, or an OBJ row, has one other set of colours */
+        /* a whole row, or an OBJ row, has one other set of colors */
         if (slots[slot].last == slots[slot].row || slots[slot].isObj)
         {
             if (gSys.gbPlayer == 0)
             {
-                CpuCopy32(anims[idx]->altColours[0], slots[slot].altColours, PALETTE_SIZE);
+                CpuCopy32(anims[idx]->altColors[0], slots[slot].altColors, PALETTE_SIZE);
             }
             else
             {
-                CpuCopy32(anims[idx]->altColours[1], slots[slot].altColours, PALETTE_SIZE);
+                CpuCopy32(anims[idx]->altColors[1], slots[slot].altColors, PALETTE_SIZE);
             }
 
-            /* a second other set of colours, when the range is one row */
+            /* a second other set of colors, when the range is one row */
             if (slots[slot].first == slots[slot].last)
             {
-                slots[slot].altColours2 = new (0, "TPW2", 0) u16[PALETTE_SIZE / sizeof(u16)];
+                slots[slot].altColors2 = new (HEAP_IWRAM, "TPW2", false) u16[PALETTE_SIZE / sizeof(u16)];
 
                 if (gSys.gbPlayer == 0)
                 {
-                    CpuCopy32(anims[idx]->altColours2[0], slots[slot].altColours2, PALETTE_SIZE);
+                    CpuCopy32(anims[idx]->altColors2[0], slots[slot].altColors2, PALETTE_SIZE);
                 }
                 else
                 {
-                    CpuCopy32(anims[idx]->altColours2[1], slots[slot].altColours2, PALETTE_SIZE);
+                    CpuCopy32(anims[idx]->altColors2[1], slots[slot].altColors2, PALETTE_SIZE);
                 }
             }
             else
             {
-                slots[slot].altColours2 = NULL;
+                slots[slot].altColors2 = NULL;
             }
         }
         else
         {
-            /* the other colours are the row's colours as they are now */
-            colourIndex = slots[slot].isObj * 256 + slots[slot].last * 16;
-            CpuCopy32(BG_PALETTE(0) + colourIndex, slots[slot].altColours, PALETTE_SIZE);
+            /* the other colors are the row's colors as they are now */
+            colorIndex = slots[slot].isObj * 256 + slots[slot].last * 16;
+            CpuCopy32(BG_PALETTE(0) + colorIndex, slots[slot].altColors, PALETTE_SIZE);
 
             /* a second row changes too, when the range starts in another row */
             if (slots[slot].first != 0xF && slots[slot].first != slots[slot].row)
             {
-                slots[slot].altColours2 = new (0, "TPW2", 0) u16[PALETTE_SIZE / sizeof(u16)];
-                colourIndex = slots[slot].isObj * 256 + slots[slot].first * 16;
-                CpuCopy32(BG_PALETTE(0) + colourIndex, slots[slot].altColours2, PALETTE_SIZE);
+                slots[slot].altColors2 = new (HEAP_IWRAM, "TPW2", false) u16[PALETTE_SIZE / sizeof(u16)];
+                colorIndex = slots[slot].isObj * 256 + slots[slot].first * 16;
+                CpuCopy32(BG_PALETTE(0) + colorIndex, slots[slot].altColors2, PALETTE_SIZE);
             }
             else
             {
-                slots[slot].altColours2 = NULL;
+                slots[slot].altColors2 = NULL;
             }
         }
     }
@@ -239,14 +239,14 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
     /* the row is taken: no other animation can use it */
     takenRows |= (1 << slots[slot].row) << (slots[slot].isObj << 4);
 
-    /* a cycle with extra colours waits one frame before it starts */
+    /* a cycle with extra colors waits one frame before it starts */
     if (slots[slot].mode == PAL_SLOT_CYCLE && slots[slot].extraFrames != 0)
         slots[slot].extraTimer = SLOT_TIMER_OFF;
 
     return slot;
 }
 
-/* Stops the animated palette of a slot and frees its row, with restorePalette after putting its colours back.
+/* Stops the animated palette of a slot and frees its row, with restorePalette after putting its colors back.
  * Returns false if the slot was free. */
 bool PaletteFader::anim_stop(u8 slotIndex, u8 restorePalette)
 {
@@ -255,12 +255,12 @@ bool PaletteFader::anim_stop(u8 slotIndex, u8 restorePalette)
 
     takenRows ^= (1 << slots[slotIndex].row) << (slots[slotIndex].isObj << 4);
 
-    /* first colour of the palette row: BG rows 0-15, OBJ rows 16-31 */
-    colourIndex = (slots[slotIndex].isObj << 8) + (slots[slotIndex].row << 4);
+    /* first color of the palette row: BG rows 0-15, OBJ rows 16-31 */
+    colorIndex = (slots[slotIndex].isObj << 8) + (slots[slotIndex].row << 4);
 
     if (restorePalette != 0)
     {
-        CpuCopy32(slots[slotIndex].colours, BG_PALETTE(0) + colourIndex, PALETTE_SIZE);
+        CpuCopy32(slots[slotIndex].colors, BG_PALETTE(0) + colorIndex, PALETTE_SIZE);
 
         if (slots[slotIndex].isObj)
             gSys.objPalDirty |= 1 << slots[slotIndex].row;
@@ -270,11 +270,11 @@ bool PaletteFader::anim_stop(u8 slotIndex, u8 restorePalette)
 
     if (slots[slotIndex].mode & PAL_SLOT_HAS_ALTERNATES)
     {
-        delete[] slots[slotIndex].altColours2;
-        delete[] slots[slotIndex].altColours;
+        delete[] slots[slotIndex].altColors2;
+        delete[] slots[slotIndex].altColors;
     }
 
-    delete[] slots[slotIndex].colours;
+    delete[] slots[slotIndex].colors;
     slots[slotIndex].state = FADER_SLOT_FREE;
     slots[slotIndex].isObj = 0;
     slots[slotIndex].mode = 0;
@@ -311,9 +311,9 @@ void PaletteFader::anim_resume(u8 index)
  * Fading the palettes in and out
  * ========================================================================== */
 
-/* Starts fading the given rows of the BG and the OBJ palettes to a colour (PALETTE_FADE_OUT) or from it, over
- * `frames` frames, and 160 more colours from extraSrc to extraDst. Does nothing while a fade runs. */
-void PaletteFader::fade_start(u8 mode, u16 colour, u16 frames, u16 bgMask, u16 objMask, u16 *extraSrc,
+/* Starts fading the given rows of the BG and the OBJ palettes to a color (PALETTE_FADE_OUT) or from it, over
+ * `frames` frames, and 160 more colors from extraSrc to extraDst. Does nothing while a fade runs. */
+void PaletteFader::fade_start(u8 mode, u16 color, u16 frames, u16 bgMask, u16 objMask, u16 *extraSrc,
                               u16 *extraDst)
 {
     if (fadeFrames != 0)
@@ -326,7 +326,7 @@ void PaletteFader::fade_start(u8 mode, u16 colour, u16 frames, u16 bgMask, u16 o
         fadeFlags |= PALETTE_FADE_NO_BG;
 
     savedFrames = 0;
-    fadeColour = colour;
+    fadeColor = color;
     fadeFrames = frames;
     fadeSixteenth = frames / 16;
 
@@ -350,9 +350,9 @@ void PaletteFader::fade_start(u8 mode, u16 colour, u16 frames, u16 bgMask, u16 o
     if ((fadeFlags & PALETTE_FADE_OUT) != 0)
         return;
 
-    /* fading back in: fill the rows with the fade colour now, and mark them for upload */
-    blend_rows(NULL, BG_PALETTE(0), 0, fadeBgMask, colour, 1);
-    blend_rows(NULL, OBJ_PALETTE(0), 0, fadeObjMask, colour, 1);
+    /* fading back in: fill the rows with the fade color now, and mark them for upload */
+    blend_rows(NULL, BG_PALETTE(0), 0, fadeBgMask, color, 1);
+    blend_rows(NULL, OBJ_PALETTE(0), 0, fadeObjMask, color, 1);
     gSys.bgPalDirty |= fadeBgMask;
     gSys.objPalDirty |= fadeObjMask;
 }
@@ -512,16 +512,16 @@ void PaletteFader::run()
     {
         u16 colors[2];
 
-        /* a paused or stopped slot keeps its colours */
+        /* a paused or stopped slot keeps its colors */
         if (slot->direction == 0)
             continue;
         if (slot->state != FADER_SLOT_RUNNING)
             continue;
 
-        /* the first colour of the row; the OBJ rows come after the BG rows */
-        colourIndex = slot->isObj * 256 + slot->row * 16;
+        /* the first color of the row; the OBJ rows come after the BG rows */
+        colorIndex = slot->isObj * 256 + slot->row * 16;
 
-        /* the mode decides how the colours move */
+        /* the mode decides how the colors move */
         switch (slot->mode)
         {
         case PAL_SLOT_CYCLE:
@@ -544,19 +544,19 @@ void PaletteFader::run()
                 colors[0] = slot->frames;
             }
 
-            /* the colours move once the timer has reached the frame time */
+            /* the colors move once the timer has reached the frame time */
             s32 rem = MOD(slot->timer, colors[0]);
             if (rem != 0)
                 break;
 
-            /* the colours of the range move on by one step */
-            rotate(palettes + colourIndex, slot->colours, slot->first, slot->last, 16, slot->extraTimer);
+            /* the colors of the range move on by one step */
+            rotate(palettes + colorIndex, slot->colors, slot->first, slot->last, 16, slot->extraTimer);
             slot->extraTimer++;
             if (slot->last < slot->extraTimer)
                 slot->extraTimer = slot->first;
 
             slot->timer = rem;
-            CpuCopy32(palettes + colourIndex, BG_PALETTE(0) + colourIndex, PALETTE_SIZE);
+            CpuCopy32(palettes + colorIndex, BG_PALETTE(0) + colorIndex, PALETTE_SIZE);
             mark_palette_dirty(slot);
             break;
         }
@@ -581,7 +581,7 @@ void PaletteFader::run()
             if (MOD(slot->timer, colors[0]) != 0)
                 break;
 
-            rotate(palettes + colourIndex, slot->colours, slot->first, slot->last, 16, slot->extraTimer);
+            rotate(palettes + colorIndex, slot->colors, slot->first, slot->last, 16, slot->extraTimer);
 
             /* the cycle goes back and forth: it turns at both ends */
             if (slot->direction == -1 && slot->extraTimer == 0)
@@ -591,61 +591,61 @@ void PaletteFader::run()
 
             slot->extraTimer += slot->direction;
             slot->timer = 0;
-            CpuCopy32(palettes + colourIndex, BG_PALETTE(0) + colourIndex, PALETTE_SIZE);
+            CpuCopy32(palettes + colorIndex, BG_PALETTE(0) + colorIndex, PALETTE_SIZE);
             mark_palette_dirty(slot);
             break;
 
         case PAL_SLOT_SWAP:
         case PAL_SLOT_SWAP_ONCE:
-            /* at each frame time the row shows the next set of colours */
+            /* at each frame time the row shows the next set of colors */
             if (MOD(slot->timer, slot->frames) == 0)
             {
                 if (slot->extraFrames != 0)
                 {
                     if (slot->extraA != 0)
-                        colors[0] = (palettes + colourIndex)[slot->extraA];
+                        colors[0] = (palettes + colorIndex)[slot->extraA];
                     if (slot->extraB != 0)
-                        colors[1] = (palettes + colourIndex)[slot->extraB];
+                        colors[1] = (palettes + colorIndex)[slot->extraB];
                 }
 
-                /* step 1 shows the other colours, step 2 the second set, 0 and 3 the normal ones */
+                /* step 1 shows the other colors, step 2 the second set, 0 and 3 the normal ones */
                 switch (DIV(slot->timer, slot->frames))
                 {
                 case 1:
-                    CpuCopy32(slot->altColours, palettes + colourIndex, PALETTE_SIZE);
+                    CpuCopy32(slot->altColors, palettes + colorIndex, PALETTE_SIZE);
                     break;
 
                 case 2:
-                    if (slot->altColours2 == NULL)
-                        CpuCopy32(slot->colours, palettes + colourIndex, PALETTE_SIZE);
+                    if (slot->altColors2 == NULL)
+                        CpuCopy32(slot->colors, palettes + colorIndex, PALETTE_SIZE);
                     else
-                        CpuCopy32(slot->altColours2, palettes + colourIndex, PALETTE_SIZE);
+                        CpuCopy32(slot->altColors2, palettes + colorIndex, PALETTE_SIZE);
 
                     break;
 
                 case 0:
                 case 3:
-                    CpuCopy32(slot->colours, palettes + colourIndex, PALETTE_SIZE);
+                    CpuCopy32(slot->colors, palettes + colorIndex, PALETTE_SIZE);
                     slot->timer = 0;
                     break;
                 }
 
-                /* the extra colours are set on top of the row */
+                /* the extra colors are set on top of the row */
                 if (slot->extraFrames != 0)
                 {
                     if (slot->extraA != 0)
-                        (palettes + colourIndex)[slot->extraA] = colors[0];
+                        (palettes + colorIndex)[slot->extraA] = colors[0];
                     if (slot->extraB != 0)
-                        (palettes + colourIndex)[slot->extraB] = colors[1];
+                        (palettes + colorIndex)[slot->extraB] = colors[1];
                 }
 
-                CpuCopy32(palettes + colourIndex, BG_PALETTE(0) + colourIndex, PALETTE_SIZE);
+                CpuCopy32(palettes + colorIndex, BG_PALETTE(0) + colorIndex, PALETTE_SIZE);
                 mark_palette_dirty(slot);
 
                 /* a swap that runs once is released after its last picture */
                 if (DIV(slot->timer, slot->frames) == 1)
                 {
-                    if (slot->mode == PAL_SLOT_SWAP_ONCE && slot->altColours2 == NULL)
+                    if (slot->mode == PAL_SLOT_SWAP_ONCE && slot->altColors2 == NULL)
                     {
                         if (slot->extraFrames != 0)
                         {
@@ -660,7 +660,7 @@ void PaletteFader::run()
                 }
                 else if (DIV(slot->timer, slot->frames) == 2)
                 {
-                    if (slot->altColours2 == NULL)
+                    if (slot->altColors2 == NULL)
                     {
                         slot->timer = 0;
                     }
@@ -674,37 +674,37 @@ void PaletteFader::run()
                 }
             }
 
-            /* the extra colours have their own timer and steps */
+            /* the extra colors have their own timer and steps */
             if (slot->extraFrames == 0)
                 break;
             if (MOD(slot->extraTimer, slot->extraFrames) != 0)
                 break;
 
-            /* the extra colours change in the same steps, on their own timer */
+            /* the extra colors change in the same steps, on their own timer */
             switch (DIV(slot->extraTimer, slot->extraFrames))
             {
             case 1:
                 if (slot->extraA != 0)
-                    (palettes + colourIndex)[slot->extraA] = slot->altColours[slot->extraA];
+                    (palettes + colorIndex)[slot->extraA] = slot->altColors[slot->extraA];
                 if (slot->extraB != 0)
-                    (palettes + colourIndex)[slot->extraB] = slot->altColours[slot->extraB];
+                    (palettes + colorIndex)[slot->extraB] = slot->altColors[slot->extraB];
 
                 break;
 
             case 2:
-                if (slot->altColours2 == NULL)
+                if (slot->altColors2 == NULL)
                 {
                     if (slot->extraA != 0)
-                        (palettes + colourIndex)[slot->extraA] = slot->colours[slot->extraA];
+                        (palettes + colorIndex)[slot->extraA] = slot->colors[slot->extraA];
                     if (slot->extraB != 0)
-                        (palettes + colourIndex)[slot->extraB] = slot->colours[slot->extraB];
+                        (palettes + colorIndex)[slot->extraB] = slot->colors[slot->extraB];
                 }
                 else
                 {
                     if (slot->extraA != 0)
-                        (palettes + colourIndex)[slot->extraA] = slot->altColours2[slot->extraA];
+                        (palettes + colorIndex)[slot->extraA] = slot->altColors2[slot->extraA];
                     if (slot->extraB != 0)
-                        (palettes + colourIndex)[slot->extraB] = slot->altColours2[slot->extraB];
+                        (palettes + colorIndex)[slot->extraB] = slot->altColors2[slot->extraB];
                 }
 
                 break;
@@ -712,25 +712,25 @@ void PaletteFader::run()
             case 0:
             case 3:
                 if (slot->extraA != 0)
-                    (palettes + colourIndex)[slot->extraA] = slot->colours[slot->extraA];
+                    (palettes + colorIndex)[slot->extraA] = slot->colors[slot->extraA];
                 if (slot->extraA != 0) /* sic, not b */
-                    (palettes + colourIndex)[slot->extraB] = slot->colours[slot->extraB];
+                    (palettes + colorIndex)[slot->extraB] = slot->colors[slot->extraB];
 
                 slot->extraTimer = 0;
                 break;
             }
 
-            /* the extra colours are copied to the screen too */
+            /* the extra colors are copied to the screen too */
             if (slot->extraA != 0)
-                (BG_PALETTE(0) + colourIndex)[slot->extraA] = (palettes + colourIndex)[slot->extraA];
+                (BG_PALETTE(0) + colorIndex)[slot->extraA] = (palettes + colorIndex)[slot->extraA];
             if (slot->extraB != 0)
-                (BG_PALETTE(0) + colourIndex)[slot->extraB] = (palettes + colourIndex)[slot->extraB];
+                (BG_PALETTE(0) + colorIndex)[slot->extraB] = (palettes + colorIndex)[slot->extraB];
 
             mark_palette_dirty(slot);
 
             if (DIV(slot->extraTimer, slot->extraFrames) == 1)
             {
-                if (slot->mode == PAL_SLOT_SWAP_ONCE && slot->altColours2 == NULL)
+                if (slot->mode == PAL_SLOT_SWAP_ONCE && slot->altColors2 == NULL)
                 {
                     if (slot->timer != SLOT_TIMER_OFF)
                         slot->extraTimer = 0xFFF; /* sic */
@@ -740,7 +740,7 @@ void PaletteFader::run()
             }
             else if (DIV(slot->extraTimer, slot->extraFrames) == 2)
             {
-                if (slot->altColours2 == NULL)
+                if (slot->altColors2 == NULL)
                 {
                     slot->extraTimer = 0;
                 }
@@ -763,45 +763,45 @@ void PaletteFader::run()
                 if (slot->extraFrames != 0)
                 {
                     if (slot->extraA != 0)
-                        colors[0] = (palettes + colourIndex)[slot->extraA];
+                        colors[0] = (palettes + colorIndex)[slot->extraA];
                     if (slot->extraB != 0)
-                        colors[1] = (palettes + colourIndex)[slot->extraB];
+                        colors[1] = (palettes + colorIndex)[slot->extraB];
                 }
 
-                /* the blend goes from one set of colours to the next */
+                /* the blend goes from one set of colors to the next */
                 switch (slot->step)
                 {
                 case 0:
-                    blendRows(palettes + colourIndex, slot->colours, slot->altColours, 16,
+                    blendRows(palettes + colorIndex, slot->colors, slot->altColors, 16,
                               DIV(slot->timer << 5, slot->frames));
                     break;
 
                 case 1:
-                    blendRows(palettes + colourIndex, slot->altColours, slot->altColours2, 16,
+                    blendRows(palettes + colorIndex, slot->altColors, slot->altColors2, 16,
                               DIV(slot->timer << 5, slot->frames));
                     break;
 
                 case 2:
-                    blendRows(palettes + colourIndex, slot->altColours2, slot->colours, 16,
+                    blendRows(palettes + colorIndex, slot->altColors2, slot->colors, 16,
                               DIV(slot->timer << 5, slot->frames));
                     break;
 
                 case 3:
-                    blendRows(palettes + colourIndex, slot->altColours, slot->colours, 16,
+                    blendRows(palettes + colorIndex, slot->altColors, slot->colors, 16,
                               DIV(slot->timer << 5, slot->frames));
                     break;
                 }
 
-                /* the extra colours keep their values, they are not blended */
+                /* the extra colors keep their values, they are not blended */
                 if (slot->extraFrames != 0)
                 {
                     if (slot->extraA != 0)
-                        (palettes + colourIndex)[slot->extraA] = colors[0];
+                        (palettes + colorIndex)[slot->extraA] = colors[0];
                     if (slot->extraB != 0)
-                        (palettes + colourIndex)[slot->extraB] = colors[1];
+                        (palettes + colorIndex)[slot->extraB] = colors[1];
                 }
 
-                CpuCopy32(palettes + colourIndex, BG_PALETTE(0) + colourIndex, PALETTE_SIZE);
+                CpuCopy32(palettes + colorIndex, BG_PALETTE(0) + colorIndex, PALETTE_SIZE);
                 mark_palette_dirty(slot);
 
                 /* a blend is complete: the next step of the blend begins */
@@ -811,7 +811,7 @@ void PaletteFader::run()
 
                     if (slot->mode == PAL_SLOT_BLEND_ONCE)
                     {
-                        if (slot->altColours2 == NULL || ++slot->step > 1)
+                        if (slot->altColors2 == NULL || ++slot->step > 1)
                         {
                             if (slot->extraTimer == SLOT_TIMER_OFF || slot->extraFrames == 0)
                                 release = true;
@@ -819,7 +819,7 @@ void PaletteFader::run()
                                 slot->timer |= SLOT_TIMER_OFF;
                         }
                     }
-                    else if (slot->altColours2 == NULL)
+                    else if (slot->altColors2 == NULL)
                     {
                         slot->step ^= 3;
                     }
@@ -833,7 +833,7 @@ void PaletteFader::run()
             if (slot->extraFrames == 0)
                 break;
 
-            /* the extra colours blend in their own steps */
+            /* the extra colors blend in their own steps */
             if (MOD(slot->extraTimer << 5, slot->extraFrames) == 0)
             {
                 switch (slot->extraStep)
@@ -841,15 +841,15 @@ void PaletteFader::run()
                 case 0:
                     if (slot->extraA != 0)
                     {
-                        blendRows(palettes + colourIndex + slot->extraA, slot->colours + slot->extraA,
-                                  slot->altColours + slot->extraA, 1,
+                        blendRows(palettes + colorIndex + slot->extraA, slot->colors + slot->extraA,
+                                  slot->altColors + slot->extraA, 1,
                                   DIV(slot->extraTimer << 5, slot->extraFrames));
                     }
 
                     if (slot->extraB != 0)
                     {
-                        blendRows(palettes + colourIndex + slot->extraB, slot->colours + slot->extraB,
-                                  slot->altColours + slot->extraB, 1,
+                        blendRows(palettes + colorIndex + slot->extraB, slot->colors + slot->extraB,
+                                  slot->altColors + slot->extraB, 1,
                                   DIV(slot->extraTimer << 5, slot->extraFrames));
                     }
 
@@ -858,15 +858,15 @@ void PaletteFader::run()
                 case 1:
                     if (slot->extraA != 0)
                     {
-                        blendRows(palettes + colourIndex + slot->extraA, slot->altColours + slot->extraA,
-                                  slot->altColours2 + slot->extraA, 1,
+                        blendRows(palettes + colorIndex + slot->extraA, slot->altColors + slot->extraA,
+                                  slot->altColors2 + slot->extraA, 1,
                                   DIV(slot->extraTimer << 5, slot->extraFrames));
                     }
 
                     if (slot->extraB != 0)
                     {
-                        blendRows(palettes + colourIndex + slot->extraB, slot->altColours + slot->extraB,
-                                  slot->altColours2 + slot->extraB, 1,
+                        blendRows(palettes + colorIndex + slot->extraB, slot->altColors + slot->extraB,
+                                  slot->altColors2 + slot->extraB, 1,
                                   DIV(slot->extraTimer << 5, slot->extraFrames));
                     }
 
@@ -875,15 +875,15 @@ void PaletteFader::run()
                 case 2:
                     if (slot->extraA != 0)
                     {
-                        blendRows(palettes + colourIndex + slot->extraA, slot->altColours2 + slot->extraA,
-                                  slot->colours + slot->extraA, 1,
+                        blendRows(palettes + colorIndex + slot->extraA, slot->altColors2 + slot->extraA,
+                                  slot->colors + slot->extraA, 1,
                                   DIV(slot->extraTimer << 5, slot->extraFrames));
                     }
 
                     if (slot->extraB != 0)
                     {
-                        blendRows(palettes + colourIndex + slot->extraB, slot->altColours2 + slot->extraB,
-                                  slot->colours + slot->extraB, 1,
+                        blendRows(palettes + colorIndex + slot->extraB, slot->altColors2 + slot->extraB,
+                                  slot->colors + slot->extraB, 1,
                                   DIV(slot->extraTimer << 5, slot->extraFrames));
                     }
 
@@ -892,26 +892,26 @@ void PaletteFader::run()
                 case 3:
                     if (slot->extraA != 0)
                     {
-                        blendRows(palettes + colourIndex + slot->extraA, slot->altColours + slot->extraA,
-                                  slot->colours + slot->extraA, 1,
+                        blendRows(palettes + colorIndex + slot->extraA, slot->altColors + slot->extraA,
+                                  slot->colors + slot->extraA, 1,
                                   DIV(slot->extraTimer << 5, slot->extraFrames));
                     }
 
                     if (slot->extraB != 0)
                     {
-                        blendRows(palettes + colourIndex + slot->extraB, slot->altColours + slot->extraB,
-                                  slot->colours + slot->extraB, 1,
+                        blendRows(palettes + colorIndex + slot->extraB, slot->altColors + slot->extraB,
+                                  slot->colors + slot->extraB, 1,
                                   DIV(slot->extraTimer << 5, slot->extraFrames));
                     }
 
                     break;
                 }
 
-                /* the extra colours of the screen row are updated */
+                /* the extra colors of the screen row are updated */
                 if (slot->extraA != 0)
-                    (BG_PALETTE(0) + colourIndex)[slot->extraA] = (palettes + colourIndex)[slot->extraA];
+                    (BG_PALETTE(0) + colorIndex)[slot->extraA] = (palettes + colorIndex)[slot->extraA];
                 if (slot->extraB != 0)
-                    (BG_PALETTE(0) + colourIndex)[slot->extraB] = (palettes + colourIndex)[slot->extraB];
+                    (BG_PALETTE(0) + colorIndex)[slot->extraB] = (palettes + colorIndex)[slot->extraB];
 
                 mark_palette_dirty(slot);
             }
@@ -924,7 +924,7 @@ void PaletteFader::run()
                 if (slot->mode == PAL_SLOT_BLEND_ONCE)
                 {
                     /* BUG: this counts `step`, not `extraStep` */
-                    if (slot->altColours2 == NULL || ++slot->step > 1)
+                    if (slot->altColors2 == NULL || ++slot->step > 1)
                     {
                         if (slot->timer == SLOT_TIMER_OFF)
                             release = true;
@@ -932,7 +932,7 @@ void PaletteFader::run()
                             slot->extraTimer |= SLOT_TIMER_OFF;
                     }
                 }
-                else if (slot->altColours2 == NULL)
+                else if (slot->altColors2 == NULL)
                 {
                     slot->extraStep ^= 3;
                 }
@@ -967,18 +967,18 @@ void PaletteFader::run()
     fadeLevel += fadeStep;
     if (MOD(fadeLevel << 5, fadeFrames) == 0)
     {
-        /* the BG and OBJ rows are blended with the fade colour */
-        blend_rows(palettes, BG_PALETTE(0), DIV(fadeLevel << 5, fadeFrames), fadeBgMask, fadeColour, 0);
+        /* the BG and OBJ rows are blended with the fade color */
+        blend_rows(palettes, BG_PALETTE(0), DIV(fadeLevel << 5, fadeFrames), fadeBgMask, fadeColor, 0);
         blend_rows(palettes + 16 * 16, OBJ_PALETTE(0), DIV(fadeLevel << 5, fadeFrames), fadeObjMask,
-                   fadeColour, 0);
+                   fadeColor, 0);
         gSys.bgPalDirty |= fadeBgMask;
         gSys.objPalDirty |= fadeObjMask;
     }
 
-    /* a fade that goes out and back turns round at full colour */
+    /* a fade that goes out and back turns round at full color */
     if (fadeFlags & PALETTE_FADE_AND_BACK)
     {
-        /* full colour reached: the fade turns round */
+        /* full color reached: the fade turns round */
         if (fadeStep == 1 && fadeFrames <= fadeLevel)
         {
             fadeStep = -1;
@@ -986,7 +986,7 @@ void PaletteFader::run()
             return;
         }
 
-        /* still going back: wait until the colour is gone */
+        /* still going back: wait until the color is gone */
         if (fadeStep != -1 || fadeLevel != 0)
             return;
 
@@ -998,7 +998,7 @@ void PaletteFader::run()
         else
         {
             fadeFlags = 0;
-            fadeColour = 0;
+            fadeColor = 0;
             fadeFrames = 0;
             fadeSixteenth = 0;
             fadeStep = 0;
@@ -1013,7 +1013,7 @@ void PaletteFader::run()
         else
         {
             fadeFlags = 0;
-            fadeColour = 0;
+            fadeColor = 0;
             fadeFrames = 0;
             fadeSixteenth = 0;
             fadeStep = 0;
@@ -1025,8 +1025,8 @@ void PaletteFader::run()
  * Blending the rows of the palettes
  * ========================================================================== */
 
-/* Blends the rows whose bits are set, or fills them with the colour. */
-void PaletteFader::blend_rows(u16 *src, u16 *dst, u16 level, u16 rows, u16 colour, u8 fill)
+/* Blends the rows whose bits are set, or fills them with the color. */
+void PaletteFader::blend_rows(u16 *src, u16 *dst, u16 level, u16 rows, u16 color, u8 fill)
 {
     s32 row;
     u16 runStart = 0;
@@ -1040,11 +1040,11 @@ void PaletteFader::blend_rows(u16 *src, u16 *dst, u16 level, u16 rows, u16 colou
         {
             if (fill)
             {
-                gMemFill((colour << 16) | colour, dst + runStart * 16, (row - runStart) * 32);
+                gMemFill((color << 16) | color, dst + runStart * 16, (row - runStart) * 32);
             }
             else
             {
-                blend(dst + runStart * 16, src + runStart * 16, colour, (row - runStart) * 16, level);
+                blend(dst + runStart * 16, src + runStart * 16, color, (row - runStart) * 16, level);
             }
 
             inRun = false;
@@ -1066,24 +1066,24 @@ void PaletteFader::blend_rows(u16 *src, u16 *dst, u16 level, u16 rows, u16 colou
     {
         if (fill)
         {
-            gMemFill((colour << 16) | colour, dst + runStart * 16, (row - runStart) * 32);
+            gMemFill((color << 16) | color, dst + runStart * 16, (row - runStart) * 32);
         }
         else
         {
-            blend(dst + runStart * 16, src + runStart * 16, colour, (row - runStart) * 16, level);
+            blend(dst + runStart * 16, src + runStart * 16, color, (row - runStart) * 16, level);
         }
     }
 
-    /* the extra colours (ten rows at the end) are done in one go */
+    /* the extra colors (ten rows at the end) are done in one go */
     if (extraSrc != NULL && extraDst != NULL)
     {
         if (fill)
         {
-            CpuFill16(colour, extraDst, 10 * PALETTE_SIZE);
+            CpuFill16(color, extraDst, 10 * PALETTE_SIZE);
         }
         else
         {
-            blend(extraDst, extraSrc, colour, 160, level);
+            blend(extraDst, extraSrc, color, 160, level);
         }
     }
 }

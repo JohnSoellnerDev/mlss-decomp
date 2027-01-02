@@ -98,7 +98,7 @@ u8 mb_player_take_coin(struct MbPlayer *player, s16 x, s16 y, u8 cell)
     return false;
 }
 
-/* A player who stands on the POW block lifts it with B. Returns the cell under his feet afterwards. */
+/* A player who stands on the POW block lifts it with B. Returns the cell under his feet afterward. */
 u8 mb_player_lift_pow(struct MbPlayer *player, u8 cell, s16 x, s16 y)
 {
     u16 index;

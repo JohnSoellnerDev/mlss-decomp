@@ -27,7 +27,7 @@ struct RoomExit
     u16 toUpperFloor : 1; /* and leads to the upper floor there */
     u16 room         : 9;
     u16              : 1;
-    u8 filler6;
+    u8 filler6; /* unknown */
 
     u8 cellX; /* where they come in, */
     u8 cellY;
@@ -36,7 +36,6 @@ struct RoomExit
     u16 walkIn : 1; /* they walk in from the edge */
     u16 last   : 1; /* the list ends here */
     u16        : 6;
-    u8 fillerB;
 };
 
 /* A box in the room that starts a script when a bro is in it (Bro::find_zone). A cell is 16 pixels wide,
@@ -127,7 +126,7 @@ enum RoomPhase
     ROOM_SWITCH_ROOM /* the other bro takes the lead in the room he was left in */
 };
 
-/* How far the room is loaded (Room.task.state). A new room starts with the first step, the way back from a
+/* How far the room is loaded (Room.state). A new room starts with the first step, the way back from a
  * minigame with ROOM_LOAD_TEXT and from other screens with ROOM_LOAD_FADER. */
 enum RoomStep
 {
@@ -270,7 +269,7 @@ public:
     WaterShot *shots[ROOM_SHOTS]; /* the water the bros spit out */
     u16 *spriteList;
     u16 *paletteList;
-    KeyRecord *keys; /* &gSys.keys[1] */
+    KeyRecord *keys; /* &gSys.keys[KEY_SLOT_GAME] */
     AreaEntry *area;
     RoomZoneTable *zoneTable;
     u8 *blockTable;     /* count, first block id (u16), offset back to its 8-byte entries (u16) */
@@ -314,9 +313,9 @@ public:
     u16 messageDue      : 1;
     u16 fadeMode        : 4; /* the last one started */
     s16 waveMode        : 4; /* 0: the map waves (Room::start_waves), -1: it does not */
-    u16 restoresColour9 : 1;
+    u16 restoresColor9  : 1;
     u16                 : 4;
-    u16 savedColour9; /* colour 9 of BG palette 15 while a fade uses it */
+    u16 savedColor9; /* color 9 of BG palette 15 while a fade uses it */
 
     s16 walkSpeed;         /* of the bros, 8.8 */
     WipeCircle circleWipe; /* the fade modes 6 and 7 (Room::start_circle_wipe) */
@@ -353,11 +352,11 @@ public:
     u16 savedSwapUpDown    : 1;
     u16 savedSwapRightLeft : 1;
     u16 unused;
-    u16 room;       /* room id; some enemies have edge rules of their own in single rooms */
-    u16 objList;    /* of AreaEntry */
-    u16 fadeColour; /* the backdrop while the room is faded out */
-    u8 phase;       /* enum RoomPhase */
-    s8 minigame;    /* to start, NO_MINIGAME */
+    u16 room;      /* room id; some enemies have edge rules of their own in single rooms */
+    u16 objList;   /* of AreaEntry */
+    u16 fadeColor; /* the backdrop while the room is faded out */
+    u8 phase;      /* enum RoomPhase */
+    s8 minigame;   /* to start, NO_MINIGAME */
 
     /* 0x12C */
     s16 opensSaveMenu : 1;
@@ -374,13 +373,10 @@ public:
 
     s16 shakeX; /* added to the camera's position */
     s16 shakeY;
-    u8 filler132[0x134 - 0x132];
     BeanSpot beanSpots[16];
     u8 beanSpotCount;
-    u8 filler1F5;
     s16 konamiTimer;
     s8 konamiPos;
-    u8 filler1F9;
     u16 savedVolume;
     RingWipe *ringWipe; /* fade modes 3-5 */
     Bro *front;         /* the bro who leads */
@@ -433,26 +429,23 @@ public:
     u8 orderSwitched : 1; /* in this action the second bro has come in front of the first one */
     u8 pairMove      : 3;
     u8 savedDir      : 3;
-    u8 filler247;
 
     s16 returnX; /* where the bro behind jumps back to, in pixels */
     s16 returnY;
     s16 mountX; /* from the barrel to there */
     s16 mountY;
-    s8 curveStep;  /* of the one below, who goes down like a spring */
-    s8 flightTime; /* frames left of the spin jump */
-    u8 spinTimer;  /* frames until the spinning bros turn on */
-    u8 filler253;
-    s32 spinZ;      /* height the spinning bros stay at */
-    u16 spinPad;    /* d-pad bits they fly by */
-    s16 whirlSpeed; /* of rising in a whirlwind */
-    u8 spinEntry;   /* entry they spin on */
-    u8 filler25D[0x260 - 0x25D];
-    u8 turnFrom;  /* the turn while they roll: heading at its start, */
-    s8 turnAngle; /* how far it goes, 0: no turn, */
-    u8 filler262[0x264 - 0x262];
-    s32 turned;    /* how far they have come (8.8), */
-    s16 turnSpeed; /* and how much more each frame */
+    s8 curveStep;                /* of the one below, who goes down like a spring */
+    s8 flightTime;               /* frames left of the spin jump */
+    u8 spinTimer;                /* frames until the spinning bros turn on */
+    s32 spinZ;                   /* height the spinning bros stay at */
+    u16 spinPad;                 /* d-pad bits they fly by */
+    s16 whirlSpeed;              /* of rising in a whirlwind */
+    u8 spinEntry;                /* entry they spin on */
+    u8 filler25D[0x260 - 0x25D]; /* unknown */
+    u8 turnFrom;                 /* the turn while they roll: heading at its start, */
+    s8 turnAngle;                /* how far it goes, 0: no turn, */
+    s32 turned;                  /* how far they have come (8.8), */
+    s16 turnSpeed;               /* and how much more each frame */
 
     /* 0x26A */
     u16                   : 1;
@@ -464,10 +457,9 @@ public:
     u16 barrelIndex       : 6; /* entry of the barrel a bro is in */
     u16 waterShots        : 3; /* how often the bro who drank can still spit */
     s8 pushFrames;             /* frames the bros have been held up while the player steers */
-    u8 filler26D;
-    s16 timer;      /* of the step of the action that runs */
-    s16 pauseTimer; /* a second one, also a height */
-    u16 soundTimer; /* until the hammer hits */
+    s16 timer;                 /* of the step of the action that runs */
+    s16 pauseTimer;            /* a second one, also a height */
+    u16 soundTimer;            /* until the hammer hits */
 
     s16 focusX; /* 0x274: the point the camera follows, in map pixels */
     s16 focusY;
@@ -498,7 +490,7 @@ public:
     u8                    : 2;
     s16 transitionTimer;
     u16 savedBg0Cnt;
-    u8 filler296[0x2A8 - 0x296];
+    u8 filler296[0x2A8 - 0x296]; /* unknown */
 
     /* 0x2A8 */
     u16 battleEntry   : 5; /* entries[] index of the enemy the battle is with */
@@ -538,7 +530,6 @@ public:
     /* 0x2D8: the bro who was left behind in another room */
     u8 leftBro    : 5; /* index, NO_BRO_LEFT */
     u8 leftBroDir : 3;
-    u8 filler2D9;
     u16 leftBroRoom;
     s32 leftBroX;
     s32 leftBroY;
@@ -546,15 +537,15 @@ public:
     s32 leftBroZOffset;
     s16 scrollFromX;
     s16 scrollFromY;
-    u8 filler2F0[0x2F2 - 0x2F0];
+    u8 filler2F0[0x2F2 - 0x2F0]; /* unknown */
     s16 scrollToX;
     s16 scrollToY;
-    u8 filler2F6[0x2F8 - 0x2F6];
+    u8 filler2F6[0x2F8 - 0x2F6]; /* unknown */
     u16 scrollUnused;
     u16 scrollTime;
     u16 scrollDuration;
     u8 scrollAngle;
-    u8 filler2FF[0x304 - 0x2FF];
+    u8 filler2FF[0x304 - 0x2FF]; /* unknown */
 
     FieldMap *map;          /* the map FieldMap::map_tile_heights reads */
     GradientTask *gradient; /* never made */
@@ -598,10 +589,10 @@ public:
 
     /* The picture: fades, waves and the display */
     void restore_display();
-    void start_fade(u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask);
+    void start_fade(u32 mode, u32 frames, u16 color, u16 bgMask, u16 objMask);
     void start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y);
     bool fade_running();
-    void fade_palettes(u32 closes, u32 frames, u16 colour, u16 bgMask, u16 objMask);
+    void fade_palettes(u32 closes, u32 frames, u16 color, u16 bgMask, u16 objMask);
     void hold_fade();
     void resume_fade(s32 reverse);
     void start_waves(s32 flag);

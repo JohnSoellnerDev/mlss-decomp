@@ -1,4 +1,6 @@
-/* The dodges for a bro with STATUS_LIGHT, where gravity and the weight of the hammer differ. */
+/* The dodges for a bro with STATUS_LIGHT. He falls with half the gravity and stays in the air a third longer
+ * or more, but crouches before it, Mario for 2 frames and Luigi for 6. The hammer goes up in half the time
+ * (Luigi: two thirds) and can be held twice as long. The numbers of all the copies are in dodge.cpp. */
 
 #include "global.h"
 #include "battle/battle_draw.h"
@@ -16,6 +18,7 @@
 #include "struct/items.h"
 #include "struct/party.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/world.h"
@@ -103,7 +106,7 @@ static void light_hammer_mario_raise(Actor *self)
     if (self->timer != 4)
     {
         /* button let go before the top: the hammer comes down at once */
-        if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+        if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 1;
             self->state = light_hammer_mario_lower;
@@ -174,7 +177,7 @@ static void light_hammer_mario_hold(Actor *self)
     }
 
     /* the swing button is let go: the swing starts */
-    if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+    if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = 1;
         Actor *hammer;
@@ -339,7 +342,7 @@ static void light_hammer_luigi_raise(Actor *self)
     if (self->timer != 8)
     {
         /* button let go before the top: the hammer comes down at once */
-        if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+        if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 1;
             self->state = light_hammer_luigi_lower;
@@ -410,7 +413,7 @@ static void light_hammer_luigi_hold(Actor *self)
     }
 
     /* the swing button is let go: the swing starts */
-    if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+    if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = 1;
         Actor *hammer;

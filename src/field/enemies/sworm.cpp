@@ -5,7 +5,6 @@
 #include "field/enemies/enemy_base.h"
 #include "field/enemies/enemy_modes.h"
 #include "field/enemies/sworm.h"
-#include "field/obj_floor.h"
 #include "field/obj_state.h"
 #include "field/room_sprites.h"
 #include "math/mt19937.h"
@@ -307,7 +306,7 @@ static void sworm_sink(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
-/* Behaviour 16: a Sworm. */
+/* Behavior 16: a Sworm. */
 void sworm_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 0;

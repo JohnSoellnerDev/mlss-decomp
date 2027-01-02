@@ -6,7 +6,6 @@
 #include "field/enemies/ice_snifit_glurp.h"
 #include "field/enemies/troopea_and_others.h"
 #include "field/obj.h"
-#include "field/obj_floor.h"
 #include "field/obj_state.h"
 #include "field/obj_tween.h"
 #include "gfx/sprite.h"
@@ -55,6 +54,14 @@ enum GlurpCrawl
     GLURP_CRAWL_GOES_HOME,
 };
 
+/* FieldObjAi flags of an Ice Snifit: its walk has run into a wall */
+#define ICE_SNIFIT_HIT_WALL_X(ai) ((ai)->bit2)
+#define ICE_SNIFIT_HIT_WALL_Y(ai) ((ai)->bit3)
+
+/* FieldObjAi flags of a Glurp: it has its full width and height */
+#define GLURP_WIDTH_GROWN(ai)  ((ai)->bit2)
+#define GLURP_HEIGHT_GROWN(ai) ((ai)->bit3)
+
 static void ice_snifit_stroll(Room *room, Enemy *enemy, EnemySteps *steps);
 static void ice_snifit_start_chase(Room *room, Enemy *enemy, EnemySteps *steps);
 static void ice_snifit_chase(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -101,7 +108,7 @@ static void ice_snifit_shot_init(Enemy *enemy)
  * Ice Snifit: strolling, chasing and throwing ice balls
  * ========================================================================== */
 
-/* The Ice Snifit: it strolls around, walks towards a bro in its home and throws an ice ball at one it sees,
+/* The Ice Snifit: it strolls around, walks toward a bro in its home and throws an ice ball at one it sees,
  * either ahead or high up, so that it comes down on them. Its body is the ball. */
 static void ice_snifit_start_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -180,7 +187,7 @@ static void ice_snifit_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     s32 aimX, aimY;
 
     /* after a wall: one of the two axes, by chance */
-    if (ai->bit2 || ai->bit3)
+    if (ICE_SNIFIT_HIT_WALL_X(ai) || ICE_SNIFIT_HIT_WALL_Y(ai))
     {
         u32 seed = mt19937_next();
 
@@ -218,8 +225,8 @@ static void ice_snifit_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 
     /* the wall flags are cleared for the new walk */
-    ai->bit2 = 0;
-    ai->bit3 = 0;
+    ICE_SNIFIT_HIT_WALL_X(ai) = 0;
+    ICE_SNIFIT_HIT_WALL_Y(ai) = 0;
     enemy_start_move(
         enemy, aimX, aimY,
         *(((const IceSnifitParams *)ai->tables[AI_PARAMS])->walkSpeed + rand_below(2, mt19937_next())),
@@ -275,12 +282,12 @@ static void ice_snifit_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 
     /* a wall on the x axis or the y axis: the walk is given up */
     if (enemy->prev.tileSides & OBJ_SIDES_X)
-        (ai->bit2) = 1;
+        ICE_SNIFIT_HIT_WALL_X(ai) = 1;
     if (enemy->prev.tileSides & OBJ_SIDES_Y)
-        (ai->bit3) = 1;
+        ICE_SNIFIT_HIT_WALL_Y(ai) = 1;
 
     /* a wall was hit: back to strolling */
-    if (ai->bit2 || ai->bit3)
+    if (ICE_SNIFIT_HIT_WALL_X(ai) || ICE_SNIFIT_HIT_WALL_Y(ai))
     {
         steps->now = ice_snifit_start_stroll;
         return;
@@ -818,23 +825,23 @@ static void glurp_grow(Room *room, Enemy *enemy, EnemySteps *steps)
     if (!enemy->scale_x_tween_running())
     {
         enemy->stop_scale_x_tween();
-        ai->bit2 = 1;
+        GLURP_WIDTH_GROWN(ai) = 1;
     }
 
     if (!enemy->scale_y_tween_running())
     {
         enemy->stop_scale_y_tween();
-        ai->bit3 = 1;
+        GLURP_HEIGHT_GROWN(ai) = 1;
     }
 
-    if (ai->bit2 & ai->bit3)
+    if (GLURP_WIDTH_GROWN(ai) & GLURP_HEIGHT_GROWN(ai))
     {
         enemy->solidToBros = 1;
         enemy->stoppedByBros = 1;
         enemy->touchable = 1;
         enemy->allowsActions = 1;
-        ai->bit3 = 0;
-        ai->bit2 = 0;
+        GLURP_HEIGHT_GROWN(ai) = 0;
+        GLURP_WIDTH_GROWN(ai) = 0;
 
         enemy->boxWidth = 14 * ONE_PIXEL;
         enemy->boxHeight = ONE_PIXEL;

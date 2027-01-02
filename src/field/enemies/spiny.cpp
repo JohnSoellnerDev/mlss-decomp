@@ -10,9 +10,6 @@
 #include "struct/field_obj.h"
 #include "struct/room.h"
 
-class Room;
-class FieldObj;
-
 #define SPINY_ANIM_SPIN 4 /* drawn in its shell; 0 to 3: walks, one for each side */
 
 static void spiny_chase(Room *room, Enemy *enemy);
@@ -96,7 +93,7 @@ static void spiny_chase(Room *room, Enemy *enemy)
     ai->state = spiny_enter_wander;
 }
 
-/* Behaviour 25: a Spiny that dashes at the bros. */
+/* Behavior 25: a Spiny that dashes at the bros. */
 void spiny_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
@@ -131,6 +128,6 @@ static void spiny_enter_chase(Room *room, Enemy *enemy)
 static void spiny_dash(Room *room, Enemy *enemy)
 {
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
-    if (enemy->ai.ready || (enemy->ai.bit2 & enemy->ai.bit3))
+    if (enemy->ai.ready || (DASH_BLOCKED_X(&enemy->ai) & DASH_BLOCKED_Y(&enemy->ai)))
         enemy->ai.state = enemy->ai.nextState;
 }

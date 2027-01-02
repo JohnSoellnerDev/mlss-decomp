@@ -105,20 +105,20 @@ BroStats gBrosStartStats[] = {
 #include "data/system/party/gBrosStartStats.inc"
 };
 
-s16 gShopGoods0[] = {
-#include "data/system/party/gShopGoods0.inc"
+s16 gCastleItemShopGoods[] = {
+#include "data/system/party/gCastleItemShopGoods.inc"
 };
 
-s16 gShopGoods1[] = {
-#include "data/system/party/gShopGoods1.inc"
+s16 gCastleGearShopGoods[] = {
+#include "data/system/party/gCastleGearShopGoods.inc"
 };
 
-s16 gShopGoods2[] = {
-#include "data/system/party/gShopGoods2.inc"
+s16 gFungitownItemShopGoods[] = {
+#include "data/system/party/gFungitownItemShopGoods.inc"
 };
 
-s16 gShopGoods3[] = {
-#include "data/system/party/gShopGoods3.inc"
+s16 gFungitownGearShopGoods[] = {
+#include "data/system/party/gFungitownGearShopGoods.inc"
 };
 
 u8 gPriceRateStache[] = {
@@ -176,28 +176,28 @@ void party_init(void)
     gParty->coins = 0;
 
     /* the goods start as never had */
-    for (i = 0; i < 32; i++)
+    for (i = 0; i < ITEM_COUNT; i++)
         gParty->items[i] |= NEVER_HAD;
 
     /* no key items yet */
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < KEY_ITEM_BYTES; i++)
         gParty->keyItems[i] = 0;
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < BEAN_COUNT; i++)
         gParty->beans[i] |= NEVER_HAD;
 
-    for (i = 0; i < 56; i++)
+    for (i = 0; i < BADGE_COUNT; i++)
         gParty->badgeCount[i] |= NEVER_HAD;
-    for (i = 0; i < 56; i++)
+    for (i = 0; i < PANTS_COUNT; i++)
         gParty->pantsCount[i] |= NEVER_HAD;
 
-    for (i = 0; i < 16; i++)
+    for (i = 0; i < ACCESSORY_COUNT; i++)
         gParty->accessoryCount[i] |= NEVER_HAD;
-    for (i = 0; i < 56; i++)
+    for (i = 0; i < BADGE_COUNT; i++)
         gParty->badgeOrder[i] |= GEAR_NONE;
 
-    for (i = 0; i < 56; i++)
+    for (i = 0; i < PANTS_COUNT; i++)
         gParty->pantsOrder[i] |= GEAR_NONE;
-    for (i = 0; i < 16; i++)
+    for (i = 0; i < ACCESSORY_COUNT; i++)
         gParty->accessoryOrder[i] |= GEAR_NONE;
 
     /* the two starting pants are owned and put on */
@@ -471,7 +471,7 @@ void party_load(void)
 {
     SaveFile *save = gSaveFile;
 
-    gParty = new (1, "DBPD", 0) Party;
+    gParty = new (HEAP_EWRAM, "DBPD", false) Party;
     CpuCopy16(&save->slots[gSaveSlotCtl.bits.slot].data.party, gParty, sizeof(Party));
     gPartySpriteRecs = gParty->sprites;
 }
@@ -498,6 +498,6 @@ u8 *area_name(u16 idx)
 
 void clear_on_b_button(u8 *flag)
 {
-    if (gSys.keys[0].pressed & B_BUTTON)
+    if (gSys.keys[KEY_SLOT_PAD].pressed & B_BUTTON)
         *flag = 0;
 }

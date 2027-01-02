@@ -5,7 +5,7 @@
 
 struct Actor;
 
-/* Of the Beanie and of the Gold Beanie, which differ only in their colours */
+/* Of the Beanie and of the Gold Beanie, which differ only in their colors */
 enum BeanieAction
 {
     BEANIE_WALKS = 2,

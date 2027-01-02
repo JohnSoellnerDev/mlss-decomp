@@ -75,9 +75,9 @@ enum ButtonWay
 };
 
 /* What hero_show_button can show in place of a key */
-#define BUTTON_IF_LEARNT 0xFF000000 /* + the key: SPRITE_BUTTON_HINT until the advanced move is known */
-#define BUTTON_ONLY_HINT -1         /* SPRITE_BUTTON_HINT, pointing at the bro */
-#define BUTTON_NOTHING   -2
+#define BUTTON_IF_LEARNED 0xFF000000 /* + the key: SPRITE_BUTTON_HINT until the advanced move is known */
+#define BUTTON_ONLY_HINT  -1         /* SPRITE_BUTTON_HINT, pointing at the bro */
+#define BUTTON_NOTHING    -2
 
 /* battle_word_show */
 enum BattleWord
@@ -107,9 +107,9 @@ void contact_list_add_enemy(Actor *obj);
 
 void battle_fade_hold(void);
 void battle_fade_resume(u32 reverse, s32 unused);
-void battle_fade_start(u32 kind, u16 colour, u32 frames, u16 bgMask, u16 objMask);
-void battle_fade_start_background(u32 kind, u16 colour, u32 frames);
-void draw_number(u32 digits, s32 x, s32 y, u32 palette, u32 centred);
+void battle_fade_start(u32 kind, u16 color, u32 frames, u16 bgMask, u16 objMask);
+void battle_fade_start_background(u32 kind, u16 color, u32 frames);
+void draw_number(u32 digits, s32 x, s32 y, u32 palette, u32 centered);
 
 void oam_nodes_copy(OamNode *row, u32 count);
 

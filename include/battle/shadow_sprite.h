@@ -25,7 +25,6 @@ public:
     u8 running;  /* the script */
     u8 standing; /* it shows mode 0 */
     u8 baseDepth;
-    u8 filler25[0x28 - 0x25];
 
     /* Where it is */
     s32 x; /* 24.8 */

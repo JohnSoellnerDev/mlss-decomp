@@ -11,7 +11,7 @@
 #include "mario_bros/sprite_list.h"
 
 /* ==========================================================================
- * The fly's speed and colour
+ * The fly's speed and color
  * ========================================================================== */
 
 /* By MbActor.anger; gravity */
@@ -165,7 +165,7 @@ void mb_fly_bump(struct MbActor *actor, u8 cell)
             actor->hFlip = actor->goesRight;
         }
 
-        /* its speed and colour are set again */
+        /* its speed and color are set again */
         mb_fly_set_speed(actor);
         mb_fly_set_palette(actor);
         actor->frame = 1;
@@ -647,7 +647,7 @@ void mb_fly_animate_pipe(struct MbActor *actor)
     actor->frameTimer = frameTimer;
 }
 
-/* FLY_ON_BACK: moves its legs; it changes its colour two seconds before it gets up. */
+/* FLY_ON_BACK: moves its legs; it changes its color two seconds before it gets up. */
 void mb_fly_animate_on_back(struct MbActor *actor)
 {
     u8 anger = actor->anger;

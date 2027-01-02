@@ -1,5 +1,21 @@
-/* Effects 1 to 39: the stars and puffs of the heroes' attacks and jumps, and the functions that start
- * them. */
+/* Effects 1 to 39: the stars and puffs of the heroes' attacks and jumps, and the functions that start them.
+ *
+ * Each effect is a PointModel: up to 6 points, each drawn with the same sprite. Every step function does the
+ * same in one frame:
+ *   1. read the state from obj->data; the points (x, y and z each) follow behind it
+ *   2. MODEL_BEGIN: get the parts of the sprite's picture
+ *   3. for each point: MODEL_SCALE, MODEL_ROTATE, MODEL_PLACE, MODEL_DRAW_POINT
+ *   4. MODEL_END: keep the OAM rows that were used
+ *   5. move the state on by a frame and write it back; the points stay as they are
+ * Coordinates are 8.8 pixels: x to the right, y down, z away from the viewer. An angle of 256 is a full turn.
+ * effect/point_model.h tells more about both.
+ *
+ * The words of the state, always in this order:
+ *   zoom, zoomSpeed       how far the points are from the middle, and how fast they spread
+ *   shrink, shrinkSpeed   taken off the size of the sprite; the speed grows by 1 each frame
+ *   spin                  the angle by which the model has turned
+ *   age                   frames since the start; some take it off the size of the sprite
+ *   unused                kept, but nothing is done with it */
 
 #include "global.h"
 #include "effect/battle_effects.h"

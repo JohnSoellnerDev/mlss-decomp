@@ -11,4 +11,6 @@
 
 void set_vblank_handler(void (*handler)(void), u32 slot);
 
+extern const u8 gRoomDefaultScript[];
+
 #endif /* GUARD_FIELD_ROOM_STATE_H */

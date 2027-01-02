@@ -49,7 +49,7 @@ void init_heaps(void)
         EWRAM_HEAP->tag[k] = "FREE"[k];
 }
 
-/* Frees a block and merges it with free neighbours. */
+/* Frees a block and merges it with free neighbors. */
 void heap_free(void *p)
 {
     if (p == NULL)
@@ -80,7 +80,7 @@ void heap_free(void *p)
     }
 }
 
-/* Takes the first free block that is large enough from a heap (0: IWRAM, 1: EWRAM) and splits it if more than
+/* Takes the first free block that is large enough from a heap (enum HeapPool) and splits it if more than
    16 bytes would be left over. Returns NULL if nothing fits. */
 void *heap_alloc_block(u32 pool, u32 size, const char *tag)
 {
@@ -88,9 +88,9 @@ void *heap_alloc_block(u32 pool, u32 size, const char *tag)
     if (size == 0)
         return NULL;
 
-    /* the heap is EWRAM, or IWRAM for pool 0 */
+    /* the heap is EWRAM, or IWRAM for HEAP_IWRAM */
     HeapBlock *block = EWRAM_HEAP;
-    if (pool == 0)
+    if (pool == HEAP_IWRAM)
         block = IWRAM_HEAP;
 
     /* sizes are rounded up to whole words */

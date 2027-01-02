@@ -14,8 +14,8 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -62,7 +62,6 @@ enum GlurpAttack
     GLURP_ATTACK_COVER = 2
 };
 
-#define SE_GLURP_SLIDE    0x5C
 #define HITBOX_GLURP_SLAM 0x1428
 
 static void glurp_hit_wait(Actor *obj);
@@ -124,17 +123,17 @@ static void glurp_attack_approach(Actor *obj)
         s32 attack = obj->work[PICK_VARIANT];
         if (attack == GLURP_ATTACK_STRIKE)
         {
-            play_sound(SE_GLURP_SLIDE, -1);
+            play_sound(SE_GURGLE, -1);
             obj->state = glurp_strike_arrive;
         }
         else if (attack == GLURP_ATTACK_SPIT)
         {
-            play_sound(SE_GLURP_SLIDE, -1);
+            play_sound(SE_GURGLE, -1);
             obj->state = glurp_spit_arrive;
         }
         else
         {
-            play_sound(SE_GLURP_SLIDE, -1);
+            play_sound(SE_GURGLE, -1);
             obj->state = glurp_cover_arrive;
         }
     }
@@ -223,7 +222,7 @@ static void glurp_strike_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(SE_GLURP_SLIDE);
+        sound_stop_song(SE_GURGLE);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_HAMMER] = glurp_hit_by_hammer;
         sprite_set_action(obj, GLURP_RISES, SAME_SPRITE, 0);
@@ -310,7 +309,7 @@ static void glurp_spit_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(SE_GLURP_SLIDE);
+        sound_stop_song(SE_GURGLE);
         sprite_set_action(obj, GLURP_RISES, SAME_SPRITE, 0);
         obj->state = glurp_spit_wind_up;
     }
@@ -352,7 +351,7 @@ static void glurp_cover_arrive(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(SE_GLURP_SLIDE);
+        sound_stop_song(SE_GURGLE);
         sprite_set_action(obj, GLURP_RISES, SAME_SPRITE, 0);
         obj->state = glurp_cover_wind_up;
     }

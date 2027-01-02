@@ -13,10 +13,10 @@
 #include "gfx/archive.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/map_units.h"
 #include "struct/obj_list_head.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/sys.h"
@@ -48,8 +48,8 @@ enum WigglerEffect
 /* The task wiggler_wave_start_draw starts for wiggler_wave_draw_task. */
 struct LayerTileTask
 {
-    u8 filler0[4];
-    u32 active; /* 0 ends the task */
+    u8 filler0[4]; /* unknown */
+    u32 active;    /* 0 ends the task */
     Actor *owner;
 };
 
@@ -77,7 +77,7 @@ static void wiggler_wave_draw_task(LayerTileTask *task);
 static void wiggler_stamp_wave(Actor *self);
 static void wiggler_wave_spread(Actor *self);
 
-/* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE
+/* One of the steps of 1/8 pixel toward the bro (both runs take them alike); it stops WIGGLER_DISTANCE
  * right of it. */
 static void wiggler_run_slow_come(Actor *self)
 {
@@ -137,6 +137,8 @@ static void wiggler_run_slow_wait(Actor *self)
             /* each part takes the attack and the target of Wiggler */
             part->attack = self->attack;
             part->part->attackIndex = self->part->attackIndex;
+
+            /* the attack's own values go on with it (Actor.work) */
             part->work[0] = self->work[0];
             part->work[1] = self->work[1];
             part->work[2] = self->work[2];
@@ -350,7 +352,7 @@ static void wiggler_stamp_end(Actor *self)
         actor_end_attack(self);
 }
 
-/* Loads picture gEffectPictureIds[picture] (the next one when gSys.gbPlayer is set) as a 16-colour palette
+/* Loads picture gEffectPictureIds[picture] (the next one when gSys.gbPlayer is set) as a 16-color palette
  * into OBJ palette (first palette of entry `entry`'s part) + entry, and marks that palette dirty
  * in gSys.objPalDirty. */
 void load_obj_palette_picture(s32 entry, s32 picture)
@@ -375,7 +377,7 @@ void load_obj_palette_picture(s32 entry, s32 picture)
 /* Wiggler comes toward its bro in small steps, and stops a set distance to the bro's right. */
 static void wiggler_run_come(Actor *self)
 {
-    /* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE
+    /* One of the steps of 1/8 pixel toward the bro (both runs take them alike); it stops WIGGLER_DISTANCE
      * right of it. */
     s16 offset[2]; /* in quarters */
 
@@ -428,6 +430,8 @@ static void wiggler_run_wait(Actor *self)
 
             part->attack = self->attack;
             part->part->attackIndex = self->part->attackIndex;
+
+            /* the attack's own values go on with it (Actor.work) */
             part->work[0] = self->work[0];
             part->work[1] = self->work[1];
             part->work[2] = self->work[2];
@@ -557,7 +561,7 @@ static void wiggler_stamp_wave(Actor *self)
                                    self->baseZ / ONE_PIXEL, 1, 1);
         self->child = trail;
 
-        /* the wave starts small, at the centre */
+        /* the wave starts small, at the center */
         trail->work[CIRCLE_RADIUS] = 0;
         trail->attack = self->attack;
         trail->target = self->target;

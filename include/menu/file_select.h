@@ -77,6 +77,8 @@ enum SaveMenuText
 
 extern MenuTexts *gSaveMenuTexts[]; /* per language */
 
+extern const u8 gMenuGfx[];
+
 void save_slot_get_info(SaveSlotInfo *info, u8 slotIndex);
 void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);
 void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile, u8 flag);

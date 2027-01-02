@@ -20,15 +20,12 @@ struct Sprite;
 #define SHOP_ROWS 6
 
 /* ShopMenu.pick and broPick: the entry has been chosen */
-#define SHOP_CHOSEN 0x80
+#define SHOP_CHOSEN     0x80
+#define SHOP_INDEX_MASK 0x7F /* the rest: the entry or bro under the cursor */
 
 /* ShopMenu.entries: the bros have not seen it yet */
-#define SHOP_ENTRY_NEW 0x80
-
-/* GearRow.wearers */
-#define WEARER_MARIO 1
-#define WEARER_LUIGI 2
-#define WEARERS_BOTH (WEARER_MARIO | WEARER_LUIGI)
+#define SHOP_ENTRY_NEW     0x80
+#define SHOP_ENTRY_ID_MASK 0x7F /* the rest: the id */
 
 /* ShopMenu.redraw */
 enum ShopTextsStep
@@ -59,7 +56,7 @@ enum ShopMap
     SHOP_MAPS
 };
 
-/* ShopMenu.task.state */
+/* ShopMenu.state */
 enum ShopState
 {
     SHOP_BUILD_LISTS,
@@ -123,7 +120,6 @@ public:
     u16 savedKeyMask; /* the key settings from before the menu was opened */
     u8 savedKeyDelay;
     u8 savedKeyInterval;
-    u8 filler92[0x94 - 0x92];
 
     /* Graphics loaded for the shop */
     s32 gfxSize;        /* size of the unpacked graphics in work */
@@ -161,31 +157,32 @@ public:
     u8 pick;    /* bits 0-6: entry under the cursor, bit 7: chosen */
     u8 row;     /* screen row of the cursor, 0-5 */
     u8 broPick; /* gear shop: bits 0-6 the bro under the cursor, bit 7 choosing the bro */
-    u8 fillerC7;
 
     ShopMenu(u32 prio, const char *tag, u32 buying, u32 shop, s32 neg);
     ~ShopMenu();
     virtual void run();
-
-    /* Input in the three shops */
-    u8 sell_input();
-    u8 buy_input();
-    u8 gear_input();
 
     /* Drawing the menu */
     void make_sprites();
     u16 *draw(u16 *oam);
     void texts_step();
 
-    /* Prices and the list of what the bros sell */
     u16 get_price(u16 price, u8 rateClass, u8 wearers, u8 selling);
-    void sell_rate_update();
-    void sell_list_fill();
 
     /* Fading in and out */
     void fade_in();
     void fade_out();
     bool is_fading();
+
+private:
+    /* Input in the three shops */
+    u8 sell_input();
+    u8 buy_input();
+    u8 gear_input();
+
+    /* The list of what the bros sell */
+    void sell_rate_update();
+    void sell_list_fill();
 };
 
 #endif /* GUARD_STRUCT_SHOP_MENU_H */

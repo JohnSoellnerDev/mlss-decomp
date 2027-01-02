@@ -31,6 +31,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+from constants import SOURCES as CONSTANT_SOURCES  # noqa: E402
 from symbols import binutil, load_programs  # noqa: E402
 from unitbuild import ASM_INPUTS, DATA_INPUTS, expected_source, generate_asm, generate_data, data_tool, unit_source  # noqa: E402
 
@@ -208,13 +209,14 @@ def main():
     for file, unit in PACKED_CODE.items():
         n.append(f"build build/packed/{file}.lz: pack src/{file}.s | tools/lz77.py")
         packed.setdefault(unit, []).append(f"build/packed/{file}.lz")
+    tool_inputs = {"texts": ["tools/texts.py"], "scripts": ["tools/scripts.py", "tools/constants.py", *CONSTANT_SOURCES]}
     section_of = {d[2]: d[3] for p in programs for d in p.unit_data}
     for p, name in [(p, name) for p in programs for name in [u[2] for u in p.units if p.owns(u[2])] + p.data_units]:
         n.append(f"build build/expected/{name}.o: as build/expected/{name}.s")
         src = unit_source(name, p)
         tool_for = data_tool(src)
         if tool_for:
-            n.append(f"build build/src/{name}.s: {tool_for} {src} | tools/{tool_for}.py")
+            n.append(f"build build/src/{name}.s: {tool_for} {src} | {' '.join(tool_inputs[tool_for])}")
             n.append(f"  section = {section_of[name]}")
             n += [f"  language = {src.split('.')[1]}"] if tool_for == "scripts" else []
             src = f"build/src/{name}.s"

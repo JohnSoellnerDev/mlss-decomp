@@ -82,7 +82,7 @@ static void set_vcount_mode(u32 mode, u32 line)
         {
             set_irq_callback(IRQ_SLOT_VCOUNT, sound_flip_buffer);
             REG_IME = 0;
-            REG_BUF_DISPSTAT &= 0xFF;
+            REG_BUF_DISPSTAT &= DISPSTAT_CONTROL_MASK;
 
             u32 dispstat = (line << DISPSTAT_VCOUNT_SHIFT) | DISPSTAT_VCOUNT_IRQ;
             REG_BUF_DISPSTAT = dispstat | REG_BUF_DISPSTAT;
@@ -160,19 +160,23 @@ void sound_turn_off(void)
     gSys.soundOn = 0;
 }
 
+/* REG_DMAxCNT of sound_dma_reset: what stays of the sound DMA's settings, and the short DMA of 4 words */
+#define SOUND_DMA_KEPT  ((DMA_IRQ_ENABLE | DMA_SRC_MASK) << 16)
+#define SOUND_DMA_SHORT (((DMA_ENABLE | DMA_32BIT | DMA_DEST_FIXED) << 16) | 4)
+
 /* Stops the sample timer and the two sound DMAs, the way the SDK does it: first a short DMA without
    repetition, then off. */
 void sound_dma_reset(void)
 {
     REG_TM0CNT_H &= ~TIMER_ENABLE;
-    REG_SOUNDCNT_H = 0x88;
-    REG_DMA1CNT = (REG_DMA1CNT & 0x41800000) | 0x84400004;
+    REG_SOUNDCNT_H = SOUND_FIFO_B_FULL_VOLUME | 0x80; /* bit 7 does nothing */
+    REG_DMA1CNT = (REG_DMA1CNT & SOUND_DMA_KEPT) | SOUND_DMA_SHORT;
     DMA_WAIT_NOPS();
 
-    REG_DMA1CNT &= ~0x80000000u;
-    REG_DMA2CNT = (REG_DMA2CNT & 0x41800000) | 0x84400004;
+    REG_DMA1CNT &= ~((u32)DMA_ENABLE << 16);
+    REG_DMA2CNT = (REG_DMA2CNT & SOUND_DMA_KEPT) | SOUND_DMA_SHORT;
     DMA_WAIT_NOPS();
-    REG_DMA2CNT &= ~0x80000000u;
+    REG_DMA2CNT &= ~((u32)DMA_ENABLE << 16);
 }
 
 void sound_flip_buffer(void)

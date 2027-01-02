@@ -104,7 +104,7 @@ public:
     Banner *banner;
     ChuckolaDrawTask *drawTask;
     Scroller *view;
-    u8 filler34[0x38 - 0x34];
+    u8 filler34[0x38 - 0x34]; /* unknown */
 
     DialogWindow *window;
     TimeBar *timeBar;

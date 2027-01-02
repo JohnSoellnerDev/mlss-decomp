@@ -1,5 +1,14 @@
 /* The solo hand attack of Mario, his Firebrand (gMarioSoloAttacks[2]). The flame charges over his hand
- * (Actor.handLight); a press once it is full makes a strong hit. */
+ * (Actor.handLight); a press once it is full makes a strong hit.
+ *
+ * Luigi's Thunderhand (luigi_hand.cpp) has the same steps. Both hold the full charge for 120 frames at most.
+ * What differs, apart from the sounds:
+ *                                   Mario        Luigi
+ *   button                          A            B
+ *   element                         HIT_FIRE     HIT_THUNDER
+ *   time to charge                  70           82 frames
+ *   from the throw to a weak hit    2            8 frames
+ *   from the throw to a good hit    2            1 frame */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -15,8 +24,8 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/interwork_glue.h"
@@ -40,7 +49,7 @@ static void mario_hand_good_return(Actor *self);
 
 bool mario_hand_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -98,7 +107,7 @@ static void mario_hand_raise(Actor *self)
 
     if (mario->arrived)
     {
-        play_sound(SE_HAND_CHARGE, -1);
+        play_sound(SE_FIRE_CHARGE, -1);
         HERO_PLAY(mario, HAND_RAISE, SPRITE_MARIO_HAND, ANIM_HOLD_LAST);
         mario->handLight = sprite_create(SPRITE_FLAME, HAND_LIGHT_GROW, 2, 1);
         mario->path_start(70);
@@ -127,7 +136,7 @@ static void mario_hand_charge(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
-        if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & A_BUTTON))
+        if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
         {
             mario->timing &= 0xFFF;
             mario->timing |= TIMING_HIT << 12;
@@ -142,7 +151,8 @@ static void mario_hand_charge(Actor *self)
                 mario->timing |= TIMING_MISSED << 12;
             }
             else if (mario->progress <= pressEnd &&
-                     ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
+                     ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                      (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON))))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -169,7 +179,7 @@ static void mario_hand_charge(Actor *self)
         return;
 
     /* the hand is full: a sound, and the light stays on full */
-    play_sound(SE_HAND_FULL, -1);
+    play_sound(SE_FIRE_READY, -1);
     Sprite *spr = mario->handLight;
     sprite_set_anim(spr, HAND_LIGHT_FULL, -1, NULL, 0);
     spr->endMode = ANIM_LOOP;
@@ -199,7 +209,7 @@ static void mario_hand_charged(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
-        if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & A_BUTTON))
+        if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
         {
             mario->timing &= 0xFFF;
             mario->timing |= TIMING_HIT << 12;
@@ -214,7 +224,8 @@ static void mario_hand_charged(Actor *self)
                 mario->timing |= TIMING_MISSED << 12;
             }
             else if (mario->progress <= pressEnd &&
-                     ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
+                     ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                      (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON))))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -264,9 +275,9 @@ static void mario_hand_weak_hit(Actor *self)
     if (mario->arrived)
     {
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_MARIO | HIT_HAND | HIT_SOLO | (0 << 8) | HIT_FIRE | HIT_PIERCES |
+                       HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_FIRE | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
         mario->pos.count++;
         self->state = mario_hand_weak_rest;
@@ -339,9 +350,9 @@ static void mario_hand_good_hit(Actor *self)
     if (mario->arrived)
     {
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_MARIO | HIT_HAND | HIT_SOLO | (1 << 8) | HIT_FIRE | HIT_PIERCES |
+                       HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_FIRE | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
         mario->pos.count++;
         self->state = mario_hand_good_rest;

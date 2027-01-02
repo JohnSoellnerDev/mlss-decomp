@@ -93,9 +93,9 @@ struct BattleWork
 
         struct
         {
-            u8 filler0[0xF80];
+            u8 filler0[0xF80];          /* the part of scroll in front of it */
             u8 animTiles[2 * 16][0x20]; /* animations of 2 frames of 8 tiles */
-            u8 fillerF80[0x80];
+            u8 fillerF80[0x80];         /* the rest of scroll */
         } tiles;
     } lines;
 

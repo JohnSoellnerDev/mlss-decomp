@@ -1,6 +1,6 @@
 @ The movement of the rope in "Border Jump": a chain of points that all fall, held together by
-@ segments of a fixed length. rope_init copies the block to RAM (rope_routines up to
-@ rope_routines_end; minigame/border_jump.c).
+@ segments of a fixed length. The constructor of Rope copies the block to RAM
+@ (rope_routines up to rope_routines_end; minigame/border_jump.cpp).
 
 	.include "asm/macros.inc"
 	.syntax unified
@@ -16,7 +16,7 @@
 	.equ ROPE_DAMPING, 0x220
 	.equ ROPE_SEGMENT_LENGTH, 0x224
 
-@ Moves the two ends of a segment towards or away from each other, half of the difference to the length
+@ Moves the two ends of a segment toward or away from each other, half of the difference to the length
 @ it should have each. The first and the last point of the rope are held by the players and stay.
 @   in:  r4 = the point, r11 = ROPE_SEGMENT_LENGTH << 15, r12 = segments left
 @   out: r4 = the next point

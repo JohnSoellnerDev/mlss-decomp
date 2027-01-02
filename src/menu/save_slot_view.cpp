@@ -7,16 +7,13 @@
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
-#include "gfx/tile_heap.h"
 #include "menu/file_select.h"
 #include "menu/menu_draw.h"
 #include "menu/menu_sprites.h"
 #include "menu/title_screen.h"
 #include "minigame/tile_ring.h"
-#include "script/menu_script.h"
 #include "sound/mixer.h"
 #include "struct/file_select.h"
-#include "struct/menu_sound.h"
 #include "struct/palette_fader.h"
 #include "struct/save_file.h"
 #include "struct/script.h"
@@ -42,8 +39,6 @@
 #include "text/get_font.h"
 #include "text/text_printer.h"
 #include "text/text_system.h"
-
-extern const u8 gMenuGfx[];
 
 /* Fills info with what the menus show of a save slot. */
 void save_slot_get_info(SaveSlotInfo *info, u8 slotIndex)
@@ -147,12 +142,12 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct)
 
     if (direct != 0)
     {
-        dst = heap_alloc_block(1, size, "WORK");
+        dst = heap_alloc_block(HEAP_EWRAM, size, "WORK");
         gRamDecompressRoutine(src, dst);
     }
     else
     {
-        void *unpacked = heap_alloc_block(1, size, "WORK");
+        void *unpacked = heap_alloc_block(HEAP_EWRAM, size, "WORK");
 
         gRamDecompressRoutine(src, unpacked);
         CpuCopy32(unpacked, dst, size);
@@ -165,7 +160,7 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct)
 /* The number of the tile at a VRAM offset within the tile block of BG0. */
 u32 vram_tile_index(u8 *addr)
 {
-    u32 charBase = (REG_BUF_BG0CNT & 0xC) << 12;
+    u32 charBase = (REG_BUF_BG0CNT & BGCNT_CHARBASE_MASK) << 12;
 
     return ((u32)addr - charBase) % (2 * BG_CHAR_SIZE) / TILE_SIZE_4BPP;
 }

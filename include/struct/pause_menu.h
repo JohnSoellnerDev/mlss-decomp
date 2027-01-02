@@ -37,7 +37,6 @@ struct BgLayer
     s8 stepBack;
     u8 state; /* enum LayerState, of the slider SLIDE_... */
     u8 on;    /* set once the layer was switched on in DISPCNT */
-    u8 fillerE[2];
 };
 
 /* A sprite of the menu that moves around. */
@@ -77,8 +76,7 @@ struct TweenEntry
     u16 frame;
     u16 duration; /* frames from start to end in interpolate mode */
     u8 angle;     /* direction of travel, 256 steps (PauseMenu::tween_move_to) */
-    u8 filler35;
-    s16 stepX; /* about how far it moves per frame, 0 while it stands */
+    s16 stepX;    /* about how far it moves per frame, 0 while it stands */
     s16 stepY;
     u16 speed; /* of moves that give none, 8.8 pixels per frame */
 
@@ -107,7 +105,7 @@ enum PageFade
     PAGE_FADE_BACK
 };
 
-/* PauseMenu.task.state */
+/* PauseMenu.state */
 enum PauseMenuState
 {
     PAUSE_SETUP,
@@ -192,24 +190,22 @@ public:
     u8 blendLo; /* BLDALPHA */
     u8 blendHi;
 
-    u8 page; /* enum PauseMenuPage */
-    u8 filler150;
-    u8 mode;   /* PAUSE_MODE_PLAYER, else row of gPauseMenuScripts (opened by a script) */
-    u8 redraw; /* enum PauseRedraw */
+    u8 page;      /* enum PauseMenuPage */
+    u8 filler150; /* unknown */
+    u8 mode;      /* PAUSE_MODE_PLAYER, else row of gPauseMenuScripts (opened by a script) */
+    u8 redraw;    /* enum PauseRedraw */
     u8 redrawStep;
     u8 transActive;
     u8 transTicks;
     u8 busy; /* enum PageFade */
-    u8 filler157;
 
-    TweenEntry *tweens; /* 12 sprites the scripts move */
-    TileHeap *textHeap; /* the text buffers come from it */
-    u8 filler160[0x164 - 0x160];
+    TweenEntry *tweens;          /* 12 sprites the scripts move */
+    TileHeap *textHeap;          /* the text buffers come from it */
+    u8 filler160[0x164 - 0x160]; /* unknown */
     s16 slideSpeed;
-    u8 filler166;
+    u8 filler166; /* unknown */
     u8 slidePhase;
     u8 waveTimer;
-    u8 filler169[0x16C - 0x169];
 
     s32 gfxSize;        /* size of the unpacked graphics in work */
     const void *packed; /* ROM data being unpacked */
@@ -229,14 +225,14 @@ public:
     u8 itemRow[3];   /* per item list: screen row of the cursor, 0-5 */
     u8 itemCount[3]; /* per item list: number of entries */
     u8 itemList;     /* enum Bag: the one shown */
-    u8 filler195;
-    u8 target;      /* bro the chosen item is for, or ITEM_TARGET_* */
-    u8 rebuildItem; /* the item's sprite has to be set up again */
-    u8 reelMode;    /* enum StatReel */
-    u8 reelStat;    /* stat picked by the reel, or STAT_REEL_NONE */
+    u8 filler195;    /* unknown */
+    u8 target;       /* bro the chosen item is for, or ITEM_TARGET_* */
+    u8 rebuildItem;  /* the item's sprite has to be set up again */
+    u8 reelMode;     /* enum StatReel */
+    u8 reelStat;     /* stat picked by the reel, or STAT_REEL_NONE */
     u8 reelPrev;
     u8 reelTimer;
-    u8 filler19C[0x19E - 0x19C];
+    u8 filler19C[0x19E - 0x19C]; /* unknown */
 
     u8 gearList;     /* bits 0-6 enum GearList, bit 7 GEAR_LIST_OPEN */
     u8 gearBro;      /* the bro whose gear is shown */
@@ -245,7 +241,6 @@ public:
     u8 gearCursor;
     u8 gearRow;  /* screen row of the cursor, 0-5 */
     u8 gearSwap; /* 1: the icon of the changed gear flies to its place, 2: it lands */
-    u8 filler1A7;
 
     s32 iconX; /* 24.8 fixed point */
     s32 iconY;
@@ -257,13 +252,12 @@ public:
     u8 labelWidth[2]; /* pixel width of each label, rounded up */
     u8 labelX[2];
     u8 labelY[2];
-    u8 filler1C7;
 
-    u16 bgBase[12];     /* VRAM offsets of the tilemaps, bits 11-15: screen block */
-    void *pageMaps[11]; /* the tilemaps of the pages */
-    u8 filler20C[0x220 - 0x20C];
-    u16 *textMap; /* tilemap of the texts */
-    u8 filler224[0x24C - 0x224];
+    u16 bgBase[12];              /* VRAM offsets of the tilemaps, bits 11-15: screen block */
+    void *pageMaps[11];          /* the tilemaps of the pages */
+    u8 filler20C[0x220 - 0x20C]; /* unknown */
+    u16 *textMap;                /* tilemap of the texts */
+    u8 filler224[0x24C - 0x224]; /* unknown */
 
     u8 *description; /* text buffers (PauseMenu::texts_redraw) */
     u8 *list;
@@ -273,14 +267,6 @@ public:
     PauseMenu(u32 prio, const char *tag, u32 mode, s32 b, u32 flag);
     ~PauseMenu();
     virtual void run();
-
-    /* Input */
-    u8 input();
-    u8 overview_input();
-    u8 items_input();
-    u8 gear_input();
-    u32 status_input();
-    s32 map_input();
 
     /* Drawing the pages */
     u16 *overview_draw(u16 *oam);
@@ -323,6 +309,15 @@ public:
     u32 vram_addr_to_tile_num(u32 addr);
     void tilemap_fill_block(u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode);
     u8 return_0();
+
+private:
+    /* Input: of the open page, and of each page */
+    u8 input();
+    u8 overview_input();
+    u8 items_input();
+    u8 gear_input();
+    u32 status_input();
+    s32 map_input();
 };
 
 /* BgLayer.state of the slider */
@@ -338,7 +333,8 @@ enum SlideState
 #define PAUSE_MODE_PLAYER 0xFF
 
 /* PauseMenu.itemPick: the item is chosen, now its target is */
-#define ITEM_CHOSEN 0x80
+#define ITEM_CHOSEN     0x80
+#define ITEM_INDEX_MASK 0x7F /* the rest: the entry under the cursor */
 
 /* PauseMenu.reelMode */
 enum StatReel
@@ -393,7 +389,6 @@ struct MapPlace
     u8 x;
     u8 y;
     u8 text; /* its name */
-    u8 filler3;
 };
 
 extern u16 *gCircleWindowNext;

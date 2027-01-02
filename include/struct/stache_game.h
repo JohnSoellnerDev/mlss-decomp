@@ -19,7 +19,7 @@ class StacheGame : public Task
 public:
     MiniObjList *objs;
     StacheDrawTask *drawTask;
-    u8 filler24[0x28 - 0x24];
+    u8 filler24[0x28 - 0x24]; /* unknown */
 
     DialogWindow *window;
     StacheBar *bar;

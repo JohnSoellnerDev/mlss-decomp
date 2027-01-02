@@ -13,14 +13,14 @@
 #include "battle/enemies/shot.h"
 #include "battle/enemies/unpacking.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "system/sound.h"
 
-/* RED and GREEN: the colour of the lamp */
+/* RED and GREEN: the color of the lamp */
 enum MechaChompAction
 {
     MECHA_CHOMP_STANDS = 0,
@@ -47,14 +47,6 @@ enum MechaChompSprite
     SPRITE_CHOMP_HEAD_GREEN = 0x4093,
     SPRITE_CHOMP_CHAIN_LINK = 0x4094,
     SPRITE_MECHA_CHOMP_SPARKS = 0x4095
-};
-
-enum MechaChompSound
-{
-    SE_MECHA_CHOMP_LAMP = 0x123,
-    SE_MECHA_CHOMP_BROKEN_LAMP = 0x124,
-    SE_MECHA_CHOMP_RUNS = 0x129,
-    SE_MECHA_CHOMP_BROKEN_RUNS = 0x12A
 };
 
 /* work[AIM_VARIANT] */
@@ -365,7 +357,7 @@ static void mecha_chomp_launch_arrive(Actor *obj)
         obj->state = mecha_chomp_launch_open;
 
         if (obj->work[AIM_VARIANT] == MECHA_CHOMP_INTACT)
-            play_sound(SE_MECHA_CHOMP_LAMP, -1);
+            play_sound(SE_BEEP_LOOP, -1);
         else
             play_sound(SE_MECHA_CHOMP_BROKEN_LAMP, -1);
     }

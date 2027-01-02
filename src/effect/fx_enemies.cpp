@@ -1,5 +1,22 @@
-/* Effects 1 to 216: the stars and puffs of the heroes' attacks and jumps, hits, smoke and dust, rocks, orbs,
- * flames, coins, leaves, bubbles and what enemies lose when they are hit, and the functions that start them. */
+/* Effects 40 to 216: hits, smoke and dust, rocks, orbs, flames, coins, leaves, bubbles and what enemies lose
+ * when they are hit, and the functions that start them.
+ *
+ * Each effect is a PointModel: up to 10 points, each drawn with the same sprite. A step function reads the
+ * state and the points from obj->data, draws the points with the MODEL_* macros and writes the state back.
+ * effect/point_model.h explains the coordinates (8.8 pixels, y down), the angles (256 is a full turn) and the
+ * order of the steps. A few rings and puffs (fx_orb_ring4_rise) are placed without MODEL_PLACE and never
+ * mirrored.
+ *
+ * The words of the state:
+ *   zoom, zoomSpeed       how far the points are from the middle, and how fast they spread
+ *   size, growth          the size of the sprite, 0x100 is its own, and how fast it grows
+ *   shrink, shrinkSpeed   taken off the size of the sprite
+ *   spin, spinSpeed       the angle by which the model has turned
+ *   offsetX, speedX       how far the whole model has moved to the right
+ *   offsetY, speedY       the same downward: what flies in an arc gets faster here each frame
+ *   rebound               speedY after the next bounce off the ground, in whole pixels; each one is weaker
+ *   turn, turnSpeed       the angle of the sprite itself
+ *   age                   frames since the start */
 
 #include "global.h"
 #include "effect/battle_effects.h"
@@ -6259,7 +6276,7 @@ static void fx_popple_sucked_in(PointModel *obj)
  * Fireballs
  * ========================================================================== */
 
-/* Five specks spin towards the object from the side. */
+/* Five specks spin toward the object from the side. */
 static void fx_speck_ring5_converge(PointModel *obj)
 {
     u32 *data = obj->data;

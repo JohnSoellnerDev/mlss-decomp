@@ -237,7 +237,7 @@ void sprites_free(void)
     gActiveObjList = NULL;
 }
 
-/* Steps the animations of all sprites. One that has ended can hide or free its sprite (Sprite.mode). */
+/* Steps the animations of all sprites. One that has ended can hide or free its sprite (Sprite.endMode). */
 void sprites_step_anims(void)
 {
     Sprite *obj = gObjLists.first;
@@ -470,7 +470,7 @@ Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTile
         tiles <<= 5;
         vramTiles <<= 5;
         u8 *table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
-        u32 parts = (set[SET_MAX_PARTS] & 0x7F) + 1;
+        u32 parts = (set[SET_MAX_PARTS] & SET_MAX_PARTS_MASK) + 1;
         u32 cells = table[0];
 
         /* the tile map: a flag, and one byte per part of every cell */
@@ -574,7 +574,7 @@ void sprite_change(Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32 tiles,
     /* the tile counts become bytes, 32 per tile */
     tiles <<= 5;
     u8 *table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
-    u32 parts = (set[SET_MAX_PARTS] & 0x7F) + 1;
+    u32 parts = (set[SET_MAX_PARTS] & SET_MAX_PARTS_MASK) + 1;
     u32 cells = table[0];
 
     /* the tile map: one byte per part of every cell, and a flag */
@@ -689,7 +689,7 @@ void *sprite_load_tile_map(u32 bank, s32 index, s32 mapSize, u8 reuse)
     if (tileMapOffset == 0)
     {
         u8 *table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
-        u32 parts = (set[SET_MAX_PARTS] & 0x7F) + 1;
+        u32 parts = (set[SET_MAX_PARTS] & SET_MAX_PARTS_MASK) + 1;
         u16 cells = table[0];
 
         if (mapSize == -1)
@@ -797,7 +797,7 @@ u32 obj_palettes_load(u32 bank, s32 index, u32 own, u32 noCopy, u32 autoFree, u1
             found |= 1 << slot;
             slots[slot] = key;
 
-            /* the colours are copied unless the caller only takes the slots */
+            /* the colors are copied unless the caller only takes the slots */
             if (noCopy == 0)
             {
                 CpuCopy16(palettes + n * 16, OBJ_PALETTE(slot), PALETTE_SIZE);
@@ -1091,7 +1091,7 @@ static void sprite_free_blocks(Sprite *obj)
  * The sprite heap: blocks, allocated and freed
  * ========================================================================== */
 
-/* Frees a block of the sprite heap and joins it with free neighbours. */
+/* Frees a block of the sprite heap and joins it with free neighbors. */
 void sprite_block_free(void *node)
 {
     if (node != NULL)

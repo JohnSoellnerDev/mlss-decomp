@@ -81,7 +81,7 @@ struct TextBox
     u16 waitFrames; /* the text goes on after so many frames */
 
     u16 flags;
-    u8 filler3E[3];
+    u8 filler3E[3]; /* unknown */
     u32            : 3;
     u32 soundMode  : 2; /* enum TextSoundMode */
     u32 sound      : 3; /* index into gTextSounds */
@@ -192,7 +192,7 @@ public:
     void box_draw_plaque_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h);
     void box_set_pointer(TextBox *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags);
 
-    /* Filling the boxes with colour */
+    /* Filling the boxes with color */
     void box_fill_buffer(u8 *tiles, u32 unused2, u32 unused3, u8 cols, u8 rows, u32 pattern);
     void box_clear(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows);
     void box_fill_white(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows);
@@ -271,8 +271,6 @@ class Emotes;
 extern TextCursor *gTextCursor;
 extern TextInsert *gTextInsert;
 extern u8 gTextPalettes[];
-
-#define SPRITE_EMOTE 0x8004
 
 extern u8 gEmoteDurations[];
 extern u16 gTextSounds[];

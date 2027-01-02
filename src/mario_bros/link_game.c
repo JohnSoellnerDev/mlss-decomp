@@ -371,7 +371,7 @@ void mb_link_classic_loop(void)
         gMb.heldKeys = heldKeys;
         CpuCopy32(gMb.oam, (void *)OAM, sizeof(gMb.oam));
 
-        /* colours are copied only when they changed */
+        /* colors are copied only when they changed */
         if (gMb.palRequest)
         {
             if (gMb.palRequest & PAL_REQUEST_BG)
@@ -692,7 +692,7 @@ void mb_link_battle_loop(void)
                         m4a_sound_vsync_off();
                         register_ram_reset(RESET_SIO_REGS);
                         REG_IME = 0;
-                        REG_IF = 0xFFFF;
+                        REG_IF = IRQ_ALL;
                         REG_DISPCNT = DISPCNT_FORCED_BLANK;
                         program();
                     }

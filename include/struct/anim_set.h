@@ -32,10 +32,12 @@ enum AnimSetPart
     SET_CELLS = 0,      /* 2 bytes: the cells start that many bytes before the set */
     SET_TILE_MAP = 2,   /* 2 bytes: the same for its tile map; 0: sprite_make_tile_map makes it */
     SET_TILE_COUNT = 4, /* 9 bits: all of its tiles, 7 bits: most tiles of a cell; both minus 1 */
-    SET_MAX_PARTS = 6,  /* the low 7 bits: most parts of a cell, minus 1; bit 7: has 256 colours */
+    SET_MAX_PARTS = 6,  /* the low 7 bits: most parts of a cell, minus 1; bit 7: has 256 colors */
     SET_ANIM_COUNT = 7,
     SET_ANIMS = 8 /* 2 bytes each: where the animation starts, from the start of the set */
 };
+
+#define SET_MAX_PARTS_MASK 0x7F /* the byte at SET_MAX_PARTS without the 256-color bit */
 
 /* An animation is the number of its frames, then the cell and the duration (in 1/60 s) of each. Without
  * frames it is another one mirrored: the next byte has its number (ANIM_MIRRORED) and the ANIM_FLIP bits. */
@@ -43,6 +45,11 @@ enum AnimSetPart
 #define ANIM_FLIP_X   0x40
 #define ANIM_FLIP_Y   0x80
 #define ANIM_FLIP     (ANIM_FLIP_X | ANIM_FLIP_Y)
+
+/* The first byte of a cell is the number of its parts; with CELL_HAS_AFFINE it is the number of affine
+ * matrices, which come first, and the number of parts follows them. */
+#define CELL_HAS_AFFINE 0x80
+#define CELL_COUNT_MASK 0x7F
 
 /* The cells of a set: how many there are, then 2 bytes for each: where it starts, from the start of this
  * table. A cell with turned parts has these before the parts: */

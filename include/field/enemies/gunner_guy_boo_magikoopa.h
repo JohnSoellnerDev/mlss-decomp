@@ -8,7 +8,7 @@ struct EnemySteps;
 class FieldObj;
 class Room;
 
-/* The Gunner Guy, a cannon that shoots to its side or towards the viewer. Its body is the shot, which has
+/* The Gunner Guy, a cannon that shoots to its side or toward the viewer. Its body is the shot, which has
  * steps of its own. The second half is in gunner_guy_boo_magikoopa.cpp. */
 enum GunDirection
 {

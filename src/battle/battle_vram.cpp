@@ -19,8 +19,6 @@
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "math/mt19937.h"
-#include "script/battle_script.h"
-#include "script/battle_threads.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"

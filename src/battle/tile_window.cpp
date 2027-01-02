@@ -7,7 +7,6 @@
 #include "battle/battle_setup.h"
 #include "battle/tile_window.h"
 #include "gfx/archive.h"
-#include "gfx/tile_heap.h"
 #include "struct/sys.h"
 #include "struct/text_obj.h"
 #include "struct/tile_window.h"
@@ -27,7 +26,7 @@ TileWindow::TileWindow()
 {
     SpanNode *spans;
 
-    tilemap = heap_alloc_block(1, TILE_WINDOW_MAP_SIZE, "yScr");
+    tilemap = heap_alloc_block(HEAP_EWRAM, TILE_WINDOW_MAP_SIZE, "yScr");
     gMemFill(0, tilemap, TILE_WINDOW_MAP_SIZE);
     gMemFill(0, this, sizeof slots);
     dirtySpans = NULL;
@@ -514,7 +513,7 @@ void TileWindow::slot_draw_number(u8 idx, u32 x, u32 y, u32 value, u8 palette, u
     draw_text_number(slot->block, slot->width, x, y, value, palette, align, NULL);
 }
 
-/* Fills a slot with one colour. The high nibble of colors is the palette, the low one the colour. */
+/* Fills a slot with one color. The high nibble of colors is the palette, the low one the color. */
 void TileWindow::slot_fill(u8 idx, u32 colors)
 {
     TileSlot *slot = &slots[idx];

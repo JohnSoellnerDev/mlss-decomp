@@ -12,9 +12,9 @@
 #include "battle/enemies/shot.h"
 #include "battle/enemies/unpacking.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 

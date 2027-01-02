@@ -14,8 +14,8 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -78,6 +78,8 @@ static void egg_throw(Actor *egg, Actor *obj)
     contact_list_add_enemy(egg);
 
     egg->handlers[CONTACT_HAMMER] = lakipea_egg_hit_by_hammer;
+
+    /* the attack's own values go on with it (Actor.work) */
     egg->work[0] = obj->work[0];
     egg->work[1] = obj->work[1];
     egg->work[2] = obj->work[2];

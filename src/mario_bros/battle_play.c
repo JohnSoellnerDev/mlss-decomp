@@ -89,7 +89,7 @@ void mb_battle_load(void)
     layout = gBattleLayouts[gMb.game->sceneNumber];
     powPlaced = false;
 
-    /* the layout is a list of cells, each with a count; NEXT_BLOCK starts a new block */
+    /* the layout is a list of cells, each with a count; LAYOUT_NEXT_BLOCK starts a new block */
     while (*layout != LAYOUT_END)
     {
         /* a new block is 32 tiles to the right; after every second block the map goes 32 rows down */
@@ -229,7 +229,7 @@ void mb_battle_load(void)
         BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_EFFECT_BLEND;
 
     gMb.bldalpha = 0xB0B;
-    REG_BLDALPHA = 0xB0B;
+    REG_BLDALPHA = BLDALPHA_BLEND(11, 11);
     REG_BLDY = gMb.bldy = 11;
     gMbLink.sendCount = -1;
     REG_SIO_MULTI->send = LINK_WORD_IDLE;

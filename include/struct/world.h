@@ -165,7 +165,7 @@ struct World
     /* The heroes and enemies left */
     u8 heroesLeft;  /* 0: the battle is lost */
     u8 enemiesLeft; /* 0: the battle is won */
-    u8 filler6;
+    u8 filler6;     /* unknown */
 
     /* The sprite slots and what is busy */
     u8 affineNext : 5; /* the 32 OAM affine parameter slots are handed out downwards */
@@ -174,7 +174,7 @@ struct World
     u8 movingBlock     : 3;
     u16 attackKinds    : 4; /* enum AttackKind: bits 0-3 of Mario, 4-7 of Luigi */
     u16 unused8        : 4;
-    u16 palette15Users : 4; /* effects that have their colours in OBJ palette 15 */
+    u16 palette15Users : 4; /* effects that have their colors in OBJ palette 15 */
     u16 busyKinds      : 4; /* 1 << Actor.side of the objects drawn or running a state */
 
     u8 phase : 2; /* enum BattlePhase */
@@ -209,16 +209,14 @@ struct World
     u8 heroDone : 2;
     u8          : 4;
     u8 brosMove; /* enum BrosMove */
-    u8 fillerF;
+    u8 fillerF;  /* unknown */
     u8 holdTimer;
-    u8 filler11;
 
     /* Palettes and the gains of the battle */
     u16 usedPalettes; /* OBJ palettes of the sprites shown, the only ones uploaded */
     u16 paletteAnims; /* bit n: slot n of the fader moves the palette of a sprite */
     u16 expGain;
     u16 coinGain;
-    u8 filler1A[0x1C - 0x1A];
 
     /* The battle state and its task lists */
     const BattleEntry *pickedBattle; /* its entry of gBattles */
@@ -241,14 +239,14 @@ struct World
     /* gMarioBrosAttacks or gLuigiBrosAttacks, the bros attacks of the active hero */
     BrosAttack *brosAttackRows;
     Actor *target;
-    u16 *shadows[8]; /* pictures of the shadows on the ground (Actor.shadow) */
-    u8 filler1E0[0x1F0 - 0x1E0];
+    u16 *shadows[8];             /* pictures of the shadows on the ground (Actor.shadow) */
+    u8 filler1E0[0x1F0 - 0x1E0]; /* unknown */
 
     /* Tiles and sprites loaded for the battle */
     u8 *tileBank;
     BlockListEntry *loadedBlocks;
     DispEntry *uploadTop;
-    u8 filler1FC[0x200 - 0x1FC];
+    u8 filler1FC[0x200 - 0x1FC]; /* unknown */
     Sprite *sprites[8];
     Sprite *hammerSprites[2]; /* the hammers: their palette depends on the hammer level */
 
@@ -283,7 +281,6 @@ struct World
 
     u16 savedWinOut;
     u8 pointCount; /* number of special-mode points (BattleWork.points) */
-    u8 filler271[0x274 - 0x271];
 
     /* The cursor, the HP panels and the windows */
     TaskNode *scrollBlock;
@@ -292,7 +289,7 @@ struct World
     TaskNode *dodgeSigns[2]; /* over the bros in the enemies' turn */
     ListWindow *listWindow;
     HintWindow *hintWindow;
-    u8 filler294[0x29C - 0x294];
+    u8 filler294[0x29C - 0x294]; /* unknown */
 
     /* The hint text and the keys */
     TextPrinter hintText;
@@ -356,7 +353,6 @@ struct World
     u32 pendingFlags;        /* script flags battle_raise_events_and_pause waits for */
     u8 paused;               /* nonzero: the state and the objects do not run */
     u8 dodge;                /* enum DodgeKind of the attack going on (Attack.dodge) */
-    u8 filler2FA[0x2FC - 0x2FA];
 
     /* The command blocks and the bros attack levels */
     Actor *commandBlocks[4]; /* the blocks of the battle menu, on a ring over the hero */
@@ -390,7 +386,6 @@ struct World
     u8 lastPick[3][2]; /* each hero's last pick, per list */
     u8 lastTarget[2];  /* and the slot of its last target, or NO_LAST_TARGET */
     s8 targetSlot;
-    u8 filler353;
 
     /* Scrolling the battle map */
     s16 scrollStartX;
@@ -399,7 +394,7 @@ struct World
     s16 scrollDY;
     u16 scrollSpeed;
     s16 scrollProgress;
-    u8 filler360[0x364 - 0x360];
+    u8 filler360[0x364 - 0x360]; /* unknown */
 
     /* Marks, signs and the level-up screen */
     DrawNode *targetMarks;
@@ -416,7 +411,6 @@ struct World
     u8 hintTextIndex;
     u8 hintMode;
     u8 beatenKinds; /* entries of BattleWork.beatenIds */
-    u8 filler3A7;
 };
 
 extern World *gWorld;

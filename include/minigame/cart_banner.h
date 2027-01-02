@@ -11,15 +11,15 @@ enum CounterEffect
     COUNTER_EFFECT_BLINK, /* the value went up */
 };
 
-#define COUNTER_DIGITS_BLINK 10 /* animation of digit 0 in the other colour */
+#define COUNTER_DIGITS_BLINK 10 /* animation of digit 0 in the other color */
 
 /* A three-digit counter on screen (CartCounter(), CartCounter::add, CartCounter::show). */
 class CartCounter
 {
 public:
     Sprite *digits[3]; /* hundreds, tens and ones */
-    u8 fillerC[8];
-    s32 x; /* 24.8 (nothing reads it) */
+    u8 fillerC[8];     /* unknown */
+    s32 x;             /* 24.8 (nothing reads it) */
     s32 y;
 
     s32 value;       /* the value shown */
@@ -28,7 +28,7 @@ public:
     s32 shake;       /* 0 or 4, the digits move by it - 2 each frame */
     s32 framesShown; /* nothing reads it */
     s32 firstRecord; /* animation of digit 0: 0, or COUNTER_DIGITS_BLINK */
-    s32 blinkTimer;  /* frames until the colour flips */
+    s32 blinkTimer;  /* frames until the color flips */
 
     CartCounter();
     ~CartCounter();
@@ -39,8 +39,6 @@ public:
     void stop_effect();
     void show();
 };
-
-#define SOUND_CART_START 0x4B
 
 enum CartTitleState
 {
@@ -64,10 +62,8 @@ class CartTitle
 {
 public:
     s16 timer; /* frames it has held */
-    u8 filler02[2];
     Sprite *sprite;
     s16 state; /* enum CartTitleState */
-    u8 filler0A[2];
 
     s32 x;
     s32 y;

@@ -6,11 +6,10 @@
 #include "agb/libagbsyscall.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
-#include "gfx/tile_heap.h"
 #include "struct/anim_set.h"
 #include "struct/emote.h"
 #include "struct/items.h"
-#include "struct/menu_sound.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/text_obj.h"
@@ -21,7 +20,6 @@
 #include "system/sound.h"
 #include "system/unpack.h"
 #include "text/get_font.h"
-#include "text/text_box_frame.h"
 #include "text/text_box_tiles.h"
 #include "text/text_layer.h"
 #include "text/text_printer.h"
@@ -76,12 +74,6 @@ u8 gTextBoxTopGaps[] = {
 #define SCROLL_BY_SPEED   1
 #define SCROLL_SPEED_SLOW 0x40 /* in the speed: it is in 1/16 pixels */
 
-extern u8 tile_draw_row[];
-extern u8 tile_repeat_right[];
-extern u8 tile_repeat_down[];
-extern u8 tile_row_repeat_right[];
-extern u8 tile_column_repeat_down[];
-
 /* The tile drawing routines run from their copy in the heap (gTileDrawRoutines). They draw 4bpp tiles
  * at any pixel position into a picture `stride` tiles wide. */
 typedef void (*TileRoutine)(u8 *tiles, const u8 *src, u16 x, u16 y, u8 stride);
@@ -115,10 +107,10 @@ TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
     gTextCursor->skipKeys = A_BUTTON;
     gTextCursor->cancelChoice = 1;
 
-    state = heap_alloc_block(1, sizeof(TextLayerState), "AMSI");
+    state = heap_alloc_block(HEAP_EWRAM, sizeof(TextLayerState), "AMSI");
     gMemFill(0, state, sizeof(TextLayerState));
-    heap = new (1, "AMCW", 0) TileHeap(regionBase, regionSize, recordCount);
-    void *block = heap_alloc_block(1, regionSize + 32, "AERW");
+    heap = new (HEAP_EWRAM, "AMCW", false) TileHeap(regionBase, regionSize, recordCount);
+    void *block = heap_alloc_block(HEAP_EWRAM, regionSize + 32, "AERW");
     state->tileBlock = block;
 
     u32 aligned = ((u32)block + 31) & ~31;
@@ -449,6 +441,24 @@ u32 TextLayer::box_text_size(void *text, u32 mode)
  * One frame of the text layer
  * ========================================================================== */
 
+/* The choice before this one; the first is followed by the last */
+static void previous_choice(TextCursor *cursor)
+{
+    if (cursor->choice != 0)
+        cursor->choice--;
+    else
+        cursor->choice = cursor->count - 1;
+}
+
+/* The choice after this one; the last is followed by the first */
+static void next_choice(TextCursor *cursor)
+{
+    if (cursor->choice < cursor->count - 1)
+        cursor->choice++;
+    else
+        cursor->choice = 0;
+}
+
 /* One frame of the text layer: the cursor and the keys, then the boxes, each of which prints a letter every
  * other frame, or the rest of its page at once. Returns the boxes that are still there, bit i for box i. */
 u16 TextLayer::update()
@@ -486,51 +496,39 @@ u16 TextLayer::update()
         /* several choices: the d-pad moves the cursor between them */
         if (cursor->count > 1)
         {
-            if (gSys.keys[0].held & DPAD_UP)
+            if (gSys.keys[KEY_SLOT_PAD].held & DPAD_UP)
             {
-                if (gSys.keys[0].fired & DPAD_UP)
+                if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_UP)
                 {
                     /* The cursor goes to the choice before or after; from one end of the list to the other */
-                    if (cursor->choice != 0)
-                        cursor->choice--;
-                    else
-                        cursor->choice = cursor->count - 1;
+                    previous_choice(cursor);
 
                     play_sound(SE_CHOICE_MOVE, -1);
                 }
             }
-            else if (gSys.keys[0].held & DPAD_LEFT)
+            else if (gSys.keys[KEY_SLOT_PAD].held & DPAD_LEFT)
             {
-                if (gSys.keys[0].fired & DPAD_LEFT)
+                if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_LEFT)
                 {
-                    if (cursor->choice != 0)
-                        cursor->choice--;
-                    else
-                        cursor->choice = cursor->count - 1;
+                    previous_choice(cursor);
 
                     play_sound(SE_CHOICE_MOVE, -1);
                 }
             }
-            else if (gSys.keys[0].held & DPAD_DOWN)
+            else if (gSys.keys[KEY_SLOT_PAD].held & DPAD_DOWN)
             {
-                if (gSys.keys[0].fired & DPAD_DOWN)
+                if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_DOWN)
                 {
-                    if (cursor->choice < cursor->count - 1)
-                        cursor->choice++;
-                    else
-                        cursor->choice = 0;
+                    next_choice(cursor);
 
                     play_sound(SE_CHOICE_MOVE, -1);
                 }
             }
-            else if (gSys.keys[0].held & DPAD_RIGHT)
+            else if (gSys.keys[KEY_SLOT_PAD].held & DPAD_RIGHT)
             {
-                if (gSys.keys[0].fired & DPAD_RIGHT)
+                if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_RIGHT)
                 {
-                    if (cursor->choice < cursor->count - 1)
-                        cursor->choice++;
-                    else
-                        cursor->choice = 0;
+                    next_choice(cursor);
 
                     play_sound(SE_CHOICE_MOVE, -1);
                 }
@@ -560,7 +558,7 @@ u16 TextLayer::update()
         else if (gTextCursor->count > 1)
         {
             /* the confirm keys pick the choice */
-            if (gTextCursor->chooseKeys & gSys.keys[0].pressed)
+            if (gTextCursor->chooseKeys & gSys.keys[KEY_SLOT_PAD].pressed)
             {
                 play_sound(SE_MENU_CONFIRM, -1);
                 state->waitsForKey = 0;
@@ -569,7 +567,7 @@ u16 TextLayer::update()
                 gTextCursor->count = 0;
             }
             else if (gTextCursor->cancelChoice < gTextCursor->count &&
-                     (gTextCursor->cancelKeys & gSys.keys[0].pressed))
+                     (gTextCursor->cancelKeys & gSys.keys[KEY_SLOT_PAD].pressed))
             {
                 /* the cancel keys pick the cancel choice, if there is one */
                 play_sound(SE_MENU_BACK, -1);
@@ -581,7 +579,7 @@ u16 TextLayer::update()
                 gTextCursor->count = 0;
             }
         }
-        else if (gTextCursor->nextKeys & gSys.keys[0].pressed)
+        else if (gTextCursor->nextKeys & gSys.keys[KEY_SLOT_PAD].pressed)
         {
             state->waitsForKey = 0;
             state->cursorOff = 1;
@@ -591,7 +589,7 @@ u16 TextLayer::update()
         /* the cursor is drawn at its place */
         cursor_draw(cursor);
     }
-    else if (gTextCursor->skipKeys & gSys.keys[0].pressed)
+    else if (gTextCursor->skipKeys & gSys.keys[KEY_SLOT_PAD].pressed)
     {
         state->skip = 1;
     }
@@ -1120,8 +1118,8 @@ void TextLayer::scroll_start(u8 mode, s16 x, s16 y, s16 speed)
 
         /* the background is reset, and the window is turned on */
         REG_BUF_DISPCNT |= DISPCNT_WIN0_ON;
-        REG_BUF_WIN0H = (state->boxX0 << 8) | state->boxX1;
-        REG_BUF_WIN0V = (state->boxY0 << 8) | state->boxY1;
+        REG_BUF_WIN0H = WIN_RANGE(state->boxX0, state->boxX1);
+        REG_BUF_WIN0V = WIN_RANGE(state->boxY0, state->boxY1);
         REG_BUF_WININ = WIN_ALL_LAYERS;
         REG_BUF_WINOUT = WIN_BG1 | WIN_BG2 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS;
     }
@@ -1210,8 +1208,8 @@ void TextLayer::scroll_step()
 
         scrollY = -scrollY;
         REG_BUF_BG0VOFS = scrollY;
-        REG_BUF_WIN0H = (state->boxX0 << 8) | state->boxX1;
-        REG_BUF_WIN0V = (state->boxY0 << 8) | state->boxY1;
+        REG_BUF_WIN0H = WIN_RANGE(state->boxX0, state->boxX1);
+        REG_BUF_WIN0V = WIN_RANGE(state->boxY0, state->boxY1);
     }
 }
 
@@ -1438,7 +1436,7 @@ void TextLayer::box_draw_speech_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     /* the pieces of the frame are copied one by one into a buffer and drawn */
     src = state->frameTiles;
     stride = w + 1;
-    buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, "AMCG");
+    buf = heap_alloc_block(HEAP_EWRAM, 4 * TILE_SIZE_4BPP, "AMCG");
     DmaCopy32(3, src + 6 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 7 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 2 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
@@ -1479,7 +1477,7 @@ void TextLayer::box_draw_shout_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
 {
     u8 *src = state->frameTiles;
     u8 stride = w + 1;
-    u8 *buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, "AMCG");
+    u8 *buf = heap_alloc_block(HEAP_EWRAM, 4 * TILE_SIZE_4BPP, "AMCG");
 
     /* the top edge: its left corner and edge tiles */
     DmaCopy32(3, src + 25 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
@@ -1557,7 +1555,7 @@ void TextLayer::box_draw_plaque_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     /* the frame is drawn in pieces: top row, bottom row, then the sides */
     src = state->frameTiles;
     stride = w + 1;
-    buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, "AMCG");
+    buf = heap_alloc_block(HEAP_EWRAM, 4 * TILE_SIZE_4BPP, "AMCG");
     DmaCopy32(3, src + 36 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 37 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x, y, stride, 2);
@@ -1681,7 +1679,7 @@ void TextLayer::box_clear(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
     gTileRectFill(tiles, cols + 1, x, y, x + cols * 8, y + rows * 8, 0);
 }
 
-/* Fills the inside of a box with the colour of a balloon. */
+/* Fills the inside of a box with the color of a balloon. */
 void TextLayer::box_fill_white(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
     gTileRectFill(tiles, cols + 1, x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
@@ -1695,7 +1693,7 @@ void TextLayer::box_fill_white_2(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
                   TEXT_FILL_WHITE);
 }
 
-/* Fills the inside of a box of cols x rows tiles with the colour of a plaque; the frame is one tile wide. */
+/* Fills the inside of a box of cols x rows tiles with the color of a plaque; the frame is one tile wide. */
 void TextLayer::box_fill_blue(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
     gTileRectFill(tiles, cols + 1, x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
@@ -1706,7 +1704,7 @@ void TextLayer::box_fill_blue(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
  * line. */
 void TextLayer::box_new_page(TextBox *slot)
 {
-    /* the frame kind decides the colour the box is emptied with */
+    /* the frame kind decides the color the box is emptied with */
     switch (slot->flags & 7)
     {
     case TEXT_FRAME_SPEECH:
@@ -1830,7 +1828,7 @@ Emotes::Emotes()
     Emote *emote;
     u16 slotMask;
 
-    emote = entries = heap_alloc_block(1, EMOTE_COUNT * sizeof(Emote), "ABPW");
+    emote = entries = heap_alloc_block(HEAP_EWRAM, EMOTE_COUNT * sizeof(Emote), "ABPW");
     gMemFill(0, emote, EMOTE_COUNT * sizeof(Emote));
     obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 15);
 
@@ -2208,13 +2206,13 @@ void text_system_open(void)
 {
     load_text_routines();
     text_set_control_handler(text_insert_command);
-    gTextCursor = heap_alloc_block(1, sizeof(TextCursor), "AMS1");
+    gTextCursor = heap_alloc_block(HEAP_EWRAM, sizeof(TextCursor), "AMS1");
     gMemFill(0, gTextCursor, sizeof(TextCursor));
     text_insert_alloc();
 
     const TileArchive *archive = gTileArchives[7];
     const u8 *gfxRecord = archive->data + archive->offsets[3];
-    u8 *gfxBuf = heap_alloc_block(1, read_packed_length(gfxRecord), "AMOC");
+    u8 *gfxBuf = heap_alloc_block(HEAP_EWRAM, read_packed_length(gfxRecord), "AMOC");
     gRamDecompressRoutine(gfxRecord, gfxBuf);
     DmaCopy32(3, gfxBuf, OBJ_TILES(0), 20 * TILE_SIZE_4BPP);
     heap_free(gfxBuf);
@@ -2236,7 +2234,7 @@ void text_system_close(void)
 
 void text_insert_alloc(void)
 {
-    gTextInsert = heap_alloc_block(1, sizeof(TextInsert), "AMS2");
+    gTextInsert = heap_alloc_block(HEAP_EWRAM, sizeof(TextInsert), "AMS2");
     gMemFill(0, gTextInsert, sizeof(TextInsert));
 }
 

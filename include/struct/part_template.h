@@ -61,7 +61,6 @@ struct Attack
     u8 hitFlags;              /* ATTACK_* */
     u8 openFlags;             /* ATTACK_OPEN */
     u8 dodge;                 /* enum DodgeKind */
-    u8 fillerB;
 };
 
 /* An attack in an enemy's list; the enemy runs its routine once it is attached to it (enemy_start_attack). */
@@ -106,7 +105,6 @@ struct PartTemplate
 {
     u8 ***names; /* per language */
     u8 level;
-    u8 filler5;
     u16 hp;
     PartSetup *setup;
 
@@ -117,11 +115,10 @@ struct PartTemplate
 
     u16 speed;
     u8 status;   /* what class it is */
-    u8 reaction; /* how it reacts to a jump */
+    u8 reaction; /* enum PartReaction to a jump << 6, a hammer << 4 and a hand << 2 */
     u8 unused0 : 4;
     u8 thunder : 2;
     u8 fire    : 2;
-    u8 filler1F;
     ScriptAddr turnScript; /* ActorPart.turnScript */
     u16 exp;               /* added to gWorld->expGain when it is beaten */
     u16 coins;             /* added to gWorld->coinGain */

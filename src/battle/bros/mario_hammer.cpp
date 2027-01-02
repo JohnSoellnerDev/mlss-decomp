@@ -1,5 +1,13 @@
 /* The solo hammer attack of Mario (gMarioSoloAttacks[1]): he walks up to the target, holds the hammer up and
- * swings it on the button. */
+ * swings it on the button.
+ *
+ * Luigi's (luigi_hammer.cpp) has the same steps and the same 20 frames for the press. A heavy bro does it at
+ * 0.8 times the speed and a light one at 1.6 times. What differs:
+ *                                       Mario    Luigi
+ *   button                              A        B
+ *   stops before the target             32 px    40 px
+ *   waits before he lifts the hammer    8        11 frames
+ *   leans on it after a good hit        18       20 frames */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -11,9 +19,9 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/world.h"
 #include "system/sound.h"
 #include "battle/battle_draw.h"
@@ -38,7 +46,7 @@ static void mario_hammer_good_return(Actor *self);
 
 bool mario_hammer_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -160,7 +168,7 @@ static void mario_hammer_wait_press(Actor *self)
     if (mario->timing >> 12 == TIMING_PENDING)
     {
         /* a press in the window is a hit */
-        if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & A_BUTTON))
+        if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
         {
             mario->timing &= 0xFFF;
             mario->timing |= TIMING_HIT << 12;
@@ -175,7 +183,8 @@ static void mario_hammer_wait_press(Actor *self)
                 mario->timing |= TIMING_MISSED << 12;
             }
             else if (mario->progress <= pressEnd &&
-                     ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
+                     ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                      (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON))))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -220,10 +229,10 @@ static void mario_hammer_weak_hit(Actor *self)
     {
         play_sound(SE_HAMMER_WEAK_HIT, -1);
         mario->statusArg = chance;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_MARIO | HIT_HAMMER | HIT_SOLO | (0 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
-                           HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
+                       HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_AS_HAMMER |
+                           HIT_PIERCES | HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         mario->pos.count++;
         self->state = mario_hammer_weak_rest;
     }
@@ -295,10 +304,10 @@ static void mario_hammer_good_hit(Actor *self)
     {
         play_sound(SE_HAMMER_HIT, -1);
         mario->statusArg = chance;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_MARIO | HIT_HAMMER | HIT_SOLO | (1 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
-                           HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
+                       HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_AS_HAMMER |
+                           HIT_PIERCES | HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         mario->pos.count++;
         self->state = mario_hammer_good_rest;
     }

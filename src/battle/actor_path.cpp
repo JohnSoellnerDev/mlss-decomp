@@ -17,7 +17,6 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/bros_attack.h"
 #include "struct/map_units.h"
 #include "struct/part_template.h"

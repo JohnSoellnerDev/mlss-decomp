@@ -6,7 +6,7 @@
 /* The buffered copy of the I/O registers (gBgRequestPtr), offsets as in the I/O area. */
 struct IoShadow
 {
-    u8 filler0;
+    u8 filler0;      /* DISPCNT, low byte: not buffered */
     u8 bg0On    : 1; /* DISPCNT, high byte */
     u8 bg1On    : 1;
     u8 bg2On    : 1;
@@ -15,7 +15,7 @@ struct IoShadow
     u8 win0On   : 1; /* DISPCNT_WIN0_ON */
     u8 win1On   : 1; /* DISPCNT_WIN1_ON */
     u8 objWinOn : 1;
-    u8 filler2[0x8 - 0x2];
+    u8 filler2[0x8 - 0x2]; /* the rest before BG0CNT: not buffered */
 
     u16 bg0Prio : 2; /* BG0CNT */
     u16 bg0Rest : 14;
@@ -30,7 +30,7 @@ struct IoShadow
     u16 bg0HofsRest : 7;
     u16 bg0Vofs     : 9; /* BG0VOFS */
     u16 bg0VofsRest : 7;
-    u8 filler14[0x40 - 0x14];
+    u8 filler14[0x40 - 0x14]; /* scrolling of BG1-BG3 and the affine registers: not buffered */
 
     u8 win0Right; /* WIN0H */
     u8 win0Left;
@@ -62,7 +62,7 @@ struct IoShadow
     u16 outObj  : 1;
     u16 outEff  : 1;
     u16 outRest : 2;
-    u8 filler4B[0x50 - 0x4B];
+    u8 filler4B[0x50 - 0x4B]; /* the rest before BLDCNT (WINOUT's high byte, MOSAIC): not buffered */
 
     u16 aBg0   : 1; /* BLDCNT, first target */
     u16 aBg1   : 1;

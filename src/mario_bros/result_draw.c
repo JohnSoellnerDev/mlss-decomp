@@ -540,7 +540,7 @@ void mb_result_draw_press_start(s32 x)
     sprite.vFlip = false;
     sprite.palette = 9;
 
-    /* the classic game has another colour for the words */
+    /* the classic game has another color for the words */
     if (gMbGameKind == GAME_CLASSIC)
         sprite.palette = 15;
 

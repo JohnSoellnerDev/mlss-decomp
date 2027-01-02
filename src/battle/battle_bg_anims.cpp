@@ -15,6 +15,7 @@
 
 #define BATTLE_BG_VRAM BG_MAP(26)
 
+/* Not in battle_bg.h: battle_bg.cpp would then write the table in front of its strings. */
 extern const u16 gBattleBgPriorities[];
 
 /* Starts the animations of the background that change rectangles of metatiles. Never used, like

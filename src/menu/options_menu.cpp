@@ -13,9 +13,9 @@
 #include "menu/title_screen.h"
 #include "minigame/tile_ring.h"
 #include "struct/io_shadow.h"
-#include "struct/menu_sound.h"
 #include "struct/save_file.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -103,8 +103,6 @@ u16 gOptionsTitleTiles[] = {
 #include "data/menu/options_menu/gOptionsTitleTiles.inc"
 };
 
-extern u8 *const gTextOptionsSaveError[]; /* "Settings Save Error" */
-
 /* The format screen */
 
 u16 gFormatCursorX[] = {
@@ -127,9 +125,6 @@ u8 **gFormatPageTexts[] = {
 };
 
 #define FORMAT_TEXT_SIZE 256
-
-/* What the screens say */
-extern u8 *const gTextSaveError[]; /* "Failed to save MARIO BROS. data" */
 
 /* The save error screen */
 
@@ -226,7 +221,7 @@ static void popup_step(PopupWindow *win)
     if (win->step == 0)
         return;
 
-    /* the box is centred, and its half width grows with the step */
+    /* the box is centered, and its half width grows with the step */
     u8 halfWidth = (win->width * win->step) / 16;
     u8 halfHeight = (win->height * win->step) / 16;
     gBgRequestPtr->win0Right = win->x + (win->width >> 1) + halfWidth;
@@ -266,6 +261,22 @@ FormatScreenSpriteTask::FormatScreenSpriteTask(u8 prio, const char *tag) : Task(
  * The options menu: setup and its first screen
  * ========================================================================== */
 
+/* The palettes of the two screens with nothing but text, on a white backdrop */
+static void load_text_palettes()
+{
+    if (gSys.gbPlayer == 0)
+    {
+        CpuFastCopy(gOptionsBgPalette, BG_PALETTE(0), 15 * PALETTE_SIZE);
+    }
+    else
+    {
+        CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 15 * PALETTE_SIZE);
+    }
+
+    BG_PALETTE(0)[0] = RGB_WHITE;
+    gSys.bgPalDirty = ALL_PALETTES;
+}
+
 /* Opens the options menu, or only its language window (mode 1) when the game starts for the first time. */
 OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
 {
@@ -276,25 +287,25 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
     REG_BUF_BLDY = 16;
     REG_BUF_DISPCNT = 0;
     frame_update();
-    gSys.keys[0].interval = 8;
+    gSys.keys[KEY_SLOT_PAD].interval = 8;
 
     /* mode 0: the whole menu; mode 1: only the language window */
     languageOnly = mode;
     gbplayer_link_open();
-    oamTask = new (0, "OTDR", 0) OptionsMenuSpriteTask(8, "OTDR");
+    oamTask = new (HEAP_IWRAM, "OTDR", false) OptionsMenuSpriteTask(8, "OTDR");
     oamTask->parent = this;
 
     /* the menu starts on the language item */
     item = OPTION_ITEM_LANGUAGE;
     timer = 16;
-    windowMap = new (1, "WINW", 0) u16[BG_MAP_SIZE / sizeof(u16)];
+    windowMap = new (HEAP_EWRAM, "WINW", false) u16[BG_MAP_SIZE / sizeof(u16)];
     lang = gSys.lang;
     options = gSys.easySleep | (gSys.rumble << 1) | (gSaveFile->opts.autoSleep << 2);
     inputDelay = 0;
     gMemFill(0, &window, sizeof(window));
 
     /* the tiles are unpacked into a buffer and copied to VRAM */
-    u16 *buf = new (1, "CGDW", 0) u16[2 * BG_CHAR_SIZE / sizeof(u16)];
+    u16 *buf = new (HEAP_EWRAM, "CGDW", false) u16[2 * BG_CHAR_SIZE / sizeof(u16)];
     gRamDecompressRoutine(gOptionsBgTiles, buf);
     CpuFastCopy(buf, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
     gRamDecompressRoutine(gOptionsObjTiles, buf);
@@ -365,18 +376,18 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
     /* the palettes are copied to the screen */
     gSys.objPalDirty = ALL_PALETTES;
     gSys.bgPalDirty = ALL_PALETTES;
-    printerCode = new (0, "BBWF", 1) u8[glyph_routines_end - glyph_routines];
+    printerCode = new (HEAP_IWRAM, "BBWF", true) u8[glyph_routines_end - glyph_routines];
     text_printer_init(printerCode, gFonts);
 
     /* text is printed with the game's font into a buffer of tiles */
-    printer = new (0, "BBWI", 1) TextPrinter;
-    textBuf = new (1, "BWCW", 1) u8[6 * OPTION_PAGE_TILES + 31];
+    printer = new (HEAP_IWRAM, "BBWI", true) TextPrinter;
+    textBuf = new (HEAP_EWRAM, "BWCW", true) u8[6 * OPTION_PAGE_TILES + 31];
     u8 *aligned = (u8 *)(((u32)textBuf + 31) & ~31);
     itemTiles = aligned;
     pageTiles = aligned + 3 * OPTION_PAGE_TILES;
 
     /* the tilemaps of the three info pages */
-    pageMaps = new (1, "BWSW", 1) u16[3 * OPTION_PAGE_MAP];
+    pageMaps = new (HEAP_EWRAM, "BWSW", true) u16[3 * OPTION_PAGE_MAP];
     u16 *row;
     s32 line;
     s32 k;
@@ -463,7 +474,7 @@ OptionsMenu::~OptionsMenu()
     if (!languageOnly)
         gbplayer_link_close();
 
-    gSys.keys[0].interval = 2;
+    gSys.keys[KEY_SLOT_PAD].interval = 2;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = BLDCNT_TGT1_OBJ;
 }
@@ -518,7 +529,7 @@ void OptionsMenu::run()
             break;
 
         /* A opens the language window, on the language item only */
-        if (gSys.keys[0].pressed & A_BUTTON)
+        if (gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON)
         {
             if (item != OPTION_ITEM_LANGUAGE)
                 break;
@@ -531,7 +542,7 @@ void OptionsMenu::run()
         }
 
         /* B saves the settings and closes the menu; if saving fails, an error shows */
-        if (gSys.keys[0].pressed & B_BUTTON)
+        if (gSys.keys[KEY_SLOT_PAD].pressed & B_BUTTON)
         {
             if (save())
             {
@@ -546,7 +557,7 @@ void OptionsMenu::run()
         }
 
         /* up and down move the cursor through the items and wrap around */
-        if (gSys.keys[0].fired & DPAD_UP)
+        if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_UP)
         {
             item--;
             if (item < 0)
@@ -554,7 +565,7 @@ void OptionsMenu::run()
 
             play_sound(SE_MENU_MOVE, -1);
         }
-        else if (gSys.keys[0].fired & DPAD_DOWN)
+        else if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_DOWN)
         {
             item++;
             if (item >= OPTION_ITEMS)
@@ -575,7 +586,7 @@ void OptionsMenu::run()
             /* option off: left turns it on and opens its info page; option on: right turns it off */
             if (!(options & 1))
             {
-                if ((gSys.keys[0].pressed & DPAD_LEFT) == 0)
+                if ((gSys.keys[KEY_SLOT_PAD].pressed & DPAD_LEFT) == 0)
                     break;
 
                 options |= OPTION_EASY_SLEEP;
@@ -585,7 +596,7 @@ void OptionsMenu::run()
                 break;
             }
 
-            if ((gSys.keys[0].pressed & DPAD_RIGHT) == 0)
+            if ((gSys.keys[KEY_SLOT_PAD].pressed & DPAD_RIGHT) == 0)
                 break;
 
             options &= ~OPTION_EASY_SLEEP;
@@ -599,7 +610,7 @@ void OptionsMenu::run()
 
             if (!(options & OPTION_RUMBLE))
             {
-                if ((gSys.keys[0].pressed & DPAD_LEFT) == 0)
+                if ((gSys.keys[KEY_SLOT_PAD].pressed & DPAD_LEFT) == 0)
                     break;
 
                 options |= OPTION_RUMBLE;
@@ -609,7 +620,7 @@ void OptionsMenu::run()
                 break;
             }
 
-            if ((gSys.keys[0].pressed & DPAD_RIGHT) == 0)
+            if ((gSys.keys[KEY_SLOT_PAD].pressed & DPAD_RIGHT) == 0)
                 break;
 
             options &= ~OPTION_RUMBLE;
@@ -620,7 +631,7 @@ void OptionsMenu::run()
         case OPTION_ITEM_AUTO_SLEEP:
             if (!(options & OPTION_AUTO_SLEEP))
             {
-                if ((gSys.keys[0].pressed & DPAD_LEFT) == 0)
+                if ((gSys.keys[KEY_SLOT_PAD].pressed & DPAD_LEFT) == 0)
                     break;
 
                 options |= OPTION_AUTO_SLEEP;
@@ -630,7 +641,7 @@ void OptionsMenu::run()
                 break;
             }
 
-            if ((gSys.keys[0].pressed & DPAD_RIGHT) == 0)
+            if ((gSys.keys[KEY_SLOT_PAD].pressed & DPAD_RIGHT) == 0)
                 break;
 
             options &= ~OPTION_AUTO_SLEEP;
@@ -644,14 +655,14 @@ void OptionsMenu::run()
         /* A or B closes the language window */
         if (window.step == 0)
         {
-            if (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON))
+            if (gSys.keys[KEY_SLOT_PAD].pressed & (A_BUTTON | B_BUTTON))
             {
                 if (!languageOnly)
                 {
                     cursor->x = 40;
                     cursor->y = item * 24 + 47;
 
-                    if (gSys.keys[0].pressed & A_BUTTON)
+                    if (gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON)
                     {
                         lang = langItem;
                         draw_items(1);
@@ -687,7 +698,7 @@ void OptionsMenu::run()
             }
 
             /* up and down move through the languages and wrap around */
-            if (gSys.keys[0].fired & DPAD_UP)
+            if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_UP)
             {
                 if (langItem == 0)
                     langItem = 4;
@@ -696,7 +707,7 @@ void OptionsMenu::run()
 
                 play_sound(SE_MENU_MOVE, -1);
             }
-            else if (gSys.keys[0].fired & DPAD_DOWN)
+            else if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_DOWN)
             {
                 if (langItem == 4)
                     langItem = 0;
@@ -727,7 +738,7 @@ void OptionsMenu::run()
         /* the window is open: A closes it and the cursor goes back */
         if (window.step == 0)
         {
-            if ((gSys.keys[0].pressed & A_BUTTON) == 0)
+            if ((gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON) == 0)
                 break;
 
             cursor_back(this);
@@ -765,7 +776,7 @@ void OptionsMenu::run()
         /* the window is open: A turns rumble on and closes it */
         if (window.step == 0)
         {
-            if ((gSys.keys[0].pressed & A_BUTTON) == 0)
+            if ((gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON) == 0)
                 break;
 
             cursor_back(this);
@@ -802,7 +813,7 @@ void OptionsMenu::run()
     case OPTIONS_AUTO_SLEEP_INFO:
         if (window.step == 0)
         {
-            if ((gSys.keys[0].pressed & A_BUTTON) == 0)
+            if ((gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON) == 0)
                 break;
 
             cursor_back(this);
@@ -844,7 +855,7 @@ void OptionsMenu::run()
         /* the error waits for A, B or START, or until its timer runs out */
         if (window.step == 0)
         {
-            if (--timer != 0 && (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)) == 0)
+            if (--timer != 0 && (gSys.keys[KEY_SLOT_PAD].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)) == 0)
                 break;
 
             /* the music fades out for the full menu; the language window closes at once */
@@ -886,7 +897,7 @@ void OptionsMenu::run()
                 break;
 
             delete this;
-            new (0, "OPEN", 0) TitleScreen(8, "OPEN", TITLE_MENU_OPTIONS + 1);
+            new (HEAP_IWRAM, "OPEN", false) TitleScreen(8, "OPEN", TITLE_MENU_OPTIONS + 1);
             return;
         }
 
@@ -896,7 +907,7 @@ void OptionsMenu::run()
             break;
 
         delete this;
-        new (0, "OPEN", 0) TitleScreen(8, "OPEN", TITLE_WITH_INTRO);
+        new (HEAP_IWRAM, "OPEN", false) TitleScreen(8, "OPEN", TITLE_WITH_INTRO);
         return;
     }
 
@@ -948,7 +959,7 @@ static void fill_page_map(u16 *map, s16 width)
 }
 
 /* Draws the menu's four items in the current language; queue: copies them to VRAM in the next VBlank instead
- * of at once. The rumble's item is grey unless the game runs on a Game Boy Player. */
+ * of at once. The rumble's item is gray unless the game runs on a Game Boy Player. */
 void OptionsMenu::draw_items(u32 queue)
 {
     gMemFill(0, itemTiles, OPTION_ITEM_TILES);
@@ -1200,7 +1211,7 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
     REG_BUF_BLDY = 16;
     REG_BUF_DISPCNT = 0;
     frame_update();
-    gSys.keys[0].interval = 2;
+    gSys.keys[KEY_SLOT_PAD].interval = 2;
     gSys.oamSwap = 1;
     gSys.cpuCopy = 1;
 
@@ -1209,19 +1220,19 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
         gSys.lang = LANG_FRENCH;
 
     /* the sprites of the screen */
-    oamTask = new (0, "BIDR", 0) FormatScreenSpriteTask(8, "BIDR");
+    oamTask = new (HEAP_IWRAM, "BIDR", false) FormatScreenSpriteTask(8, "BIDR");
     oamTask->parent = this;
     answerNo = 1;
     nextBlock = 0;
     timer = 16;
-    windowMap = new (1, "WINW", 0) u16[BG_MAP_SIZE / sizeof(u16)];
+    windowMap = new (HEAP_EWRAM, "WINW", false) u16[BG_MAP_SIZE / sizeof(u16)];
 
     /* the background tiles are unpacked and copied to VRAM */
-    void *gfx = new (1, "CGDW", 0) u16[2 * BG_CHAR_SIZE / sizeof(u16)];
+    void *gfx = new (HEAP_EWRAM, "CGDW", false) u16[2 * BG_CHAR_SIZE / sizeof(u16)];
     gRamDecompressRoutine(gOptionsBgTiles, gfx);
     CpuFastCopy(gfx, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
     delete[] gfx;
-    u16 *map = new (1, "SCDW", 1) u16[BG_MAP_SIZE / sizeof(u16)];
+    u16 *map = new (HEAP_EWRAM, "SCDW", true) u16[BG_MAP_SIZE / sizeof(u16)];
 
     for (s32 i = 0; i < 16; i++)
         map[11 * 32 + 7 + i] = (TILEMAP_PALETTE(1) | 108) + i;
@@ -1236,29 +1247,18 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
     cursor->x = gFormatCursorX[(gSys.lang * 2) + 1];
     cursor->y = 90;
 
-    if (gSys.gbPlayer == 0)
-    {
-        CpuFastCopy(gOptionsBgPalette, BG_PALETTE(0), 15 * PALETTE_SIZE);
-    }
-    else
-    {
-        CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 15 * PALETTE_SIZE);
-    }
-
-    /* the backdrop is white */
-    BG_PALETTE(0)[0] = RGB_WHITE;
-    gSys.bgPalDirty = ALL_PALETTES;
-    printerCode = new (0, "BBWF", 1) u8[glyph_routines_end - glyph_routines];
+    load_text_palettes();
+    printerCode = new (HEAP_IWRAM, "BBWF", true) u8[glyph_routines_end - glyph_routines];
     text_printer_init(printerCode, gFonts);
 
-    printer = new (0, "BBWI", 1) TextPrinter;
+    printer = new (HEAP_IWRAM, "BBWI", true) TextPrinter;
 
     /* five pages of text, each with its own tiles and map */
-    textBuf = new (1, "BWCW", 1) u8[5 * FORMAT_PAGE_TILES + 31];
+    textBuf = new (HEAP_EWRAM, "BWCW", true) u8[5 * FORMAT_PAGE_TILES + 31];
     pageTiles = (u8 *)(((u32)textBuf + 31) & ~31);
-    pageMaps = new (1, "BWSW", 1) u16[5 * FORMAT_PAGE_MAP];
+    pageMaps = new (HEAP_EWRAM, "BWSW", true) u16[5 * FORMAT_PAGE_MAP];
     CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
-    u8 *text = new (0, "STRW", 0) u8[FORMAT_TEXT_SIZE];
+    u8 *text = new (HEAP_IWRAM, "STRW", false) u8[FORMAT_TEXT_SIZE];
 
     /* the five pages of the screen, one by one */
     for (s32 page = 0; page < 5; page++)
@@ -1284,7 +1284,7 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
             }
         } while (text_print_char(printer) != 0);
 
-        /* the page's map: a box of 16 rows, centred on the screen */
+        /* the page's map: a box of 16 rows, centered on the screen */
         map = pageMaps + page * FORMAT_PAGE_MAP;
         u16 tile = 0xE001;
         s32 row;
@@ -1342,7 +1342,7 @@ FormatScreen::~FormatScreen()
     gSys.oamSwap = 0;
     gSys.cpuCopy = 0;
     gSys.oamBank = 0;
-    gSys.keys[0].interval = 2;
+    gSys.keys[KEY_SLOT_PAD].interval = 2;
 
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
@@ -1379,7 +1379,7 @@ void FormatScreen::run()
                 }
             }
         }
-        else if (gSys.keys[0].pressed & A_BUTTON)
+        else if (gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON)
         {
             /* A closes the question: with No the screen closes, with Yes it asks again */
             gBgRequestPtr->win0On = 1;
@@ -1390,7 +1390,7 @@ void FormatScreen::run()
             if (answerNo)
                 state = FORMAT_CLOSE;
         }
-        else if (gSys.keys[0].pressed & KEY_LEFT_RIGHT)
+        else if (gSys.keys[KEY_SLOT_PAD].pressed & KEY_LEFT_RIGHT)
         {
             answerNo ^= 1;
             play_sound(SE_MENU_MOVE, -1);
@@ -1428,7 +1428,7 @@ void FormatScreen::run()
                 }
             }
         }
-        else if (gSys.keys[0].pressed & A_BUTTON)
+        else if (gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON)
         {
             gBgRequestPtr->win0On = 1;
             window.closing = 1;
@@ -1438,7 +1438,7 @@ void FormatScreen::run()
             if (answerNo)
                 state = FORMAT_CLOSE;
         }
-        else if (gSys.keys[0].pressed & KEY_LEFT_RIGHT)
+        else if (gSys.keys[KEY_SLOT_PAD].pressed & KEY_LEFT_RIGHT)
         {
             answerNo ^= 1;
             play_sound(SE_MENU_MOVE, -1);
@@ -1528,7 +1528,7 @@ void FormatScreen::run()
     case FORMAT_DONE:
     case FORMAT_FAILED:
         /* the result stays for 240 frames or until a button is pressed */
-        if (--timer == 0 || (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)))
+        if (--timer == 0 || (gSys.keys[KEY_SLOT_PAD].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)))
         {
             gBgRequestPtr->win0On = 1;
             gBgRequestPtr->outBg0 = 0;
@@ -1549,7 +1549,7 @@ void FormatScreen::run()
             break;
 
         delete this;
-        new (0, "OPEN", 0) Logos(8, "COMP");
+        new (HEAP_IWRAM, "OPEN", false) Logos(8, "COMP");
         return;
     }
 
@@ -1597,31 +1597,21 @@ SaveErrorScreen::SaveErrorScreen(u32 prio, const char *tag) : Task(prio & 0xFF, 
     REG_BUF_DISPCNT = 0;
     frame_update();
     timer = 240;
-    windowMap = new (1, "WINW", 0) u16[BG_MAP_SIZE / sizeof(u16)];
+    windowMap = new (HEAP_EWRAM, "WINW", false) u16[BG_MAP_SIZE / sizeof(u16)];
 
-    void *tiles = new (1, "CGDW", 0) u16[2 * BG_CHAR_SIZE / sizeof(u16)];
+    void *tiles = new (HEAP_EWRAM, "CGDW", false) u16[2 * BG_CHAR_SIZE / sizeof(u16)];
     gRamDecompressRoutine(gOptionsBgTiles, tiles);
     CpuFastCopy(tiles, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
     delete[] tiles;
 
-    if (gSys.gbPlayer == 0)
-    {
-        CpuFastCopy(gOptionsBgPalette, BG_PALETTE(0), 15 * PALETTE_SIZE);
-    }
-    else
-    {
-        CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 15 * PALETTE_SIZE);
-    }
-
-    BG_PALETTE(0)[0] = RGB_WHITE;
-    gSys.bgPalDirty = ALL_PALETTES;
-    printerCode = new (0, "BBWF", 1) u8[glyph_routines_end - glyph_routines];
+    load_text_palettes();
+    printerCode = new (HEAP_IWRAM, "BBWF", true) u8[glyph_routines_end - glyph_routines];
     text_printer_init(printerCode, gFonts);
 
-    printer = new (0, "BBWI", 1) TextPrinter;
-    textBuf = new (1, "BWCW", 1) u8[4 * BG_CHAR_SIZE + 31];
+    printer = new (HEAP_IWRAM, "BBWI", true) TextPrinter;
+    textBuf = new (HEAP_EWRAM, "BWCW", true) u8[4 * BG_CHAR_SIZE + 31];
     this->tiles = (u8 *)(((u32)textBuf + 31) & ~31);
-    this->map = new (1, "BWSW", 1) u16[4 * BG_MAP_SIZE / sizeof(u16)];
+    this->map = new (HEAP_EWRAM, "BWSW", true) u16[4 * BG_MAP_SIZE / sizeof(u16)];
     CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
 
     /* without a language, the first language's text is used */
@@ -1640,7 +1630,7 @@ SaveErrorScreen::SaveErrorScreen(u32 prio, const char *tag) : Task(prio & 0xFF, 
         }
     } while (text_print_char(printer) != 0);
 
-    /* the box of the text, centred, 16 rows high */
+    /* the box of the text, centered, 16 rows high */
     u16 *map = this->map;
     u16 tile = 0xE001;
     s32 row;
@@ -1696,7 +1686,7 @@ void SaveErrorScreen::run()
             break;
         }
 
-        if (--timer != 0 && (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)) == 0)
+        if (--timer != 0 && (gSys.keys[KEY_SLOT_PAD].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)) == 0)
             break;
 
         gBgRequestPtr->win0On = 1;
@@ -1711,7 +1701,7 @@ void SaveErrorScreen::run()
             break;
 
         delete this;
-        new (0, "OPEN", 0) TitleScreen(8, "OPEN", TITLE_MENU_MARIO_BROS + 1);
+        new (HEAP_IWRAM, "OPEN", false) TitleScreen(8, "OPEN", TITLE_MENU_MARIO_BROS + 1);
         break;
     }
 }

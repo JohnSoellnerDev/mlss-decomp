@@ -1,5 +1,5 @@
 @ The decompression of graphics, maps and scripts. It runs in a heap copy, which unpack_init makes
-@ (system/unpack.c, gRamDecompressRoutine).
+@ (system/unpack.cpp, gRamDecompressRoutine).
 @
 @ Packed data starts with its unpacked size: bits 0-5 of the first byte, whose bits 6-7 give the
 @ number of bytes with more of it (read_packed_length); the routine only skips it. Commands follow:

@@ -47,7 +47,7 @@ extern u32 *gBootRecvPos;
 extern u32 *gBootRecvEnd;
 extern u32 gBootSendSum;
 extern u32 gBootRecvSum;
-extern u8 gBootUnused3000CC8; /* only cleared */
+extern u8 gBootUnused1; /* only cleared */
 
 extern u32 gBootSerialIntrCode[0x400]; /* copy of boot_serial_intr */
 

@@ -29,4 +29,21 @@ public:
     virtual void run();
 };
 
+/* What is said in the game, in each language */
+extern u8 *const gTextChuckolaWelcome[]; /* "Welcome to Winkle Colosseum." */
+extern u8 *const gTextChuckolaRules[];
+extern u8 *const gTextChuckolaChuckoroks[]; /* "These are Chuckoroks." */
+extern u8 *const gTextChuckolaRock[];       /* "One shot out a rock." */
+extern u8 *const gTextChuckolaColor[];      /* "Chuckola Rocks change color." */
+extern u8 *const gTextChuckolaMushroom[];   /* "This is a Barrier Mushroom." */
+extern u8 *const gTextChuckolaBarrier[];    /* "You're wrapped in a barrier." */
+extern u8 *const gTextChuckolaBarrierOff[]; /* the buttons that turn it off */
+extern u8 *const gTextChuckolaHowMany[];    /* "how many Chuckoroks can you beat" */
+extern u8 *const gTextChuckolaGoodbye[];
+extern u8 *const gTextChuckolaFirstRecord[]; /* "Incredible! You did it!" */
+extern u8 *const gTextChuckolaRecord[];
+extern u8 *const gTextChuckolaFirstAsk[]; /* "Ready to try Chuckola Bounce?" */
+extern u8 *const gTextChuckolaAsk[];
+extern u8 *const gTextChuckolaAskAgain[];
+
 #endif /* GUARD_MINIGAME_CHUCKOLA_BOUNCE_H */
