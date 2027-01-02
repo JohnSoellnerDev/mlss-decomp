@@ -1452,7 +1452,7 @@ void Room::update()
                     /* together, the bros change places only at the same depth */
                     if (front->compare_depth(back) == 0)
                     {
-                        play_sound(leader == LEADER_MARIO ? 0x1B : 9, -1);
+                        play_sound(leader == LEADER_MARIO ? SE_LUIGI_LEADS : SE_MARIO_LEADS, -1);
                         bros_change_places(0);
                     }
                 }
@@ -1461,7 +1461,7 @@ void Room::update()
                     /* apart: the switch sound plays when no bro is left behind */
                     if (leftBro == NO_BRO_LEFT)
                     {
-                        play_sound(leader == LEADER_MARIO ? 0x1B : 9, -1);
+                        play_sound(leader == LEADER_MARIO ? SE_LUIGI_LEADS : SE_MARIO_LEADS, -1);
                     }
                     else if (back->button->savedPosB[0] != -1)
                     {
