@@ -78,6 +78,7 @@ out.
 | `save_image_write_blocks`, `save_options_write`, `save_record_write`, `src/system/save.cpp` | the same comparison | What was written well is not read back and compared. `save_slot_write_blocks` does it right. |
 | `music_set_tick_length`, `src/system/sound.cpp` | The present value is shifted by 8 bits although it already is. | A change of the tempo over some time starts with the wrong step. |
 | `sound_set_volume`, `src/system/sound.cpp` | the same with the volume | the same with a fade of the sound effects |
+| `gToneBank`, `src/sound/sound_driver.c` | Program 3 has wave 4, but there are only 0 to 3. | 16 sound effects play what lies behind the waves: the text `EEPROM_V124`, the version of the save library. |
 | `sound_dma_reset`, `src/system/sound.cpp` | Bit 7 of `SOUNDCNT_H` is set. | None: the hardware has nothing there. |
 | `cmd_set_var_language`, `cmd_set_var_direction`, `cmd_set_var_distance`, `src/script/shared_cmds.cpp`, `src/script/field_script.cpp`, `src/script/battle_script.cpp` | If the second argument is not 0, the result is never set. | The variable gets garbage. The scripts always ask for the language with a 0. |
 

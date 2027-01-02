@@ -171,8 +171,9 @@ The scripts of the field, those of the battles and the messages of the field are
 `data/scripts/field_scripts.field.script`, `data/scripts/battle_scripts.battle.script` and `data/text/field_message_texts.txt`
 list them in ROM order.
 
-To change the data, edit the files in `data/`: `tools/bin/ninja` builds them like sources, and the ROM check then of course fails.
-`configure.py` stops instead of overwriting what you changed there.
+[docs/data_formats.md](docs/data_formats.md) shows how to look at each of these and edit it. To change the data, edit the
+files in `data/`: `tools/bin/ninja` builds them like sources, and the ROM check then of course fails. `configure.py` stops
+instead of overwriting what you changed there.
 
 An address never stands in the code or data as a number. To see whether something still does, put a gap somewhere: all that follows
 moves, and the game has to play on as before.
@@ -207,7 +208,7 @@ the first line of a file (`/* agbcc: … */`) gives the options that are special
 | `tools/check_rom.py ROM` | SHA-1 check; on a mismatch names the first misplaced function and the first differing byte |
 | `tools/lz77.py` | Packs code that the original has LZ77-compressed (`PACKED_CODE` in `configure.py`: the mixer's inner loops, `src/sound/mixer_iwram.s`) |
 | `tools/disasm.py` | The disassembler behind `asm/`; `tools/disasm.py FUNC` prints one function |
-| `tools/extract.py` | Writes `data/`, with `datatypes.py` (the types of the tables, from the compiler), `initializers.py` (their rows), `scripts.py`, `texts.py`, `samples.py`, `songs.py`, `m4a_songs.py`, `gfx.py`, `tile_colors.py`, `palettes.py`, `sprites.py`, `pack.py`, `parts.py` and `sensor_records.py` |
+| `tools/extract.py` | Writes `data/` and `data/README.md`, with `datatypes.py` (the types of the tables, from the compiler), `initializers.py` (their rows), `scripts.py`, `texts.py`, `samples.py`, `songs.py`, `m4a_songs.py`, `gfx.py`, `tile_colors.py`, `palettes.py`, `sprites.py`, `pack.py`, `parts.py` and `sensor_records.py` |
 | `tools/preview_sprite.py --sprite NAME --sheet OUT.png --gif OUT.gif` | Draws a sprite of `data/` with all its animations; `--all --out FOLDER` all of them |
 | `tools/render_map.py ROOM OUT.png` | Draws the map of a room, with `--collision --objects --zones --blocks` also what is in it; `--all FOLDER` all of them, `--list` their numbers |
 | `tools/tiled_map.py export ROOM FOLDER`, `import ROOM.tmx FOLDER` | A room as a map for Tiled, and back into files for `data/`; `check` does both with all rooms. `maps.py` reads the rooms for these two |

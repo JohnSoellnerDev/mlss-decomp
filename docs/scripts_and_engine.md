@@ -101,13 +101,14 @@ ends in `_BASE`, and a number is added to it:
 ## From the ROM to readable files
 
 `configure.py` writes `data/` from your ROM. Nothing in there is a raw dump if the tools know what it is: numbers that
-have a name in the C get it, addresses are labels, scripts and texts are text.
+have a name in the C get it, addresses are labels, scripts and texts are text. [data_formats.md](data_formats.md) has all kinds of
+files and shows how to edit them.
 
 | Tool | |
 |---|---|
 | `tools/extract.py` | walks through `config/`, cuts the data into its tables and files and gives names to what only a pointer leads to |
 | `tools/initializers.py` | writes the rows of a table for the C++ source (`data/UNIT/TABLE.inc`) |
-| `tools/scripts.py` | turns scripts into commands (`data/scripts/*.script`) and back into bytes when the game is built |
+| `tools/scripts.py` | turns scripts into commands (`data/scripts/**/*.script`) and back into bytes when the game is built |
 | `tools/texts.py` | the same for texts (`data/**/*.txt`) |
 | `tools/parts.py` | divides the longest files of both into one for each place, enemy or battle, and reads the lists of these |
 | `tools/sensor_records.py` | names the fields in the records of the enemies (`data/scripts/sensor_boxes.s`, [field.md](field.md#parameters-and-sensor)) |

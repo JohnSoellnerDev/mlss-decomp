@@ -174,7 +174,7 @@ struct ToneBank
 {
     u16 toneOffsets[261];
     struct ToneEntry tones[241] __attribute__((packed));
-    u8 waves[4][16];
+    u8 waves[4][16]; /* program 3 asks for a fifth and gets what lies behind: gEepromVersion */
 };
 
 /* Each CGB channel's sound registers, copied onto the stack by cgb_sequencer: frequency and
