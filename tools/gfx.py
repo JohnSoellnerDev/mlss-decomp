@@ -23,7 +23,7 @@ import pack  # noqa: E402
 
 SIGNATURE = b"\x89PNG\r\n\x1a\n"
 HEADER = struct.Struct(">2I5B")     # width, height, depth, color type, compression, filter, interlace
-GRAY, INDEXED = 0, 3
+GRAY, TRUE_COLOR, INDEXED = 0, 2, 3
 TILES_PER_ROW = 16
 NO_TILE = 255
 GRAYS = [(i * 17, i * 17, i * 17) for i in range(16)]
@@ -41,7 +41,16 @@ def write_png(width, rows, colors, transparent=None):
     chunks = [(b"IHDR", HEADER.pack(width, len(rows), depth, INDEXED, 0, 0, 0)), (b"PLTE", bytes(part for color in colors for part in color))]
     if transparent is not None:
         chunks.append((b"tRNS", b"\xFF" * transparent + b"\0"))
-    chunks += [(b"IDAT", zlib.compress(b"".join(b"\0" + row for row in rows), 9)), (b"IEND", b"")]
+    return png_file(chunks, rows)
+
+
+def write_rgb_png(width, rows):
+    """A PNG without a palette: rows of three bytes for each pixel."""
+    return png_file([(b"IHDR", HEADER.pack(width, len(rows), 8, TRUE_COLOR, 0, 0, 0))], rows)
+
+
+def png_file(chunks, rows):
+    chunks = [*chunks, (b"IDAT", zlib.compress(b"".join(b"\0" + row for row in rows), 9)), (b"IEND", b"")]
     return SIGNATURE + b"".join(struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data)) for name, data in chunks)
 
 

@@ -18,8 +18,9 @@ the map is one source file, its area the size of its code.
 The data is there as well, as far as it is ours to give. Variables and tables are defined in the source file that owns them,
 with their types: `Attack gMarioSoloAttacks[] = { … }`. What stands between the braces is the game's, and comes from your
 ROM: `configure.py` writes it to `data/`, the tables as rows of numbers and names, scripts, texts and songs as text, samples as
-WAV files, pictures as PNG files, palettes and sprites as text, and every map as a file of its own. All addresses in there are names, and no piece of the ROM is copied
-that would hide one. So **code and data can move**: a ROM with nearly 12,000 gaps between its functions and tables plays the same as the original.
+WAV files, pictures as PNG files, palettes and sprites as text, and every map as a file of its own. `tools/render_map.py` draws
+a room, and `tools/tiled_map.py` opens it in [Tiled](https://www.mapeditor.org) and reads it back. All addresses in the data are
+names, and no piece of the ROM is copied that would hide one. So **code and data can move**: a ROM with nearly 12,000 gaps between its functions and tables plays the same as the original.
 
 The cartridge holds two programs, and both are here. *Mario Bros.*, the arcade game that comes with the main game, lies
 at the end of the ROM (08F50000 to 08FDF73C) and has its own start code, heap, sound driver and link library. It is
