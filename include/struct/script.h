@@ -69,6 +69,18 @@ struct ScriptThread
 #define ARG_FRACTION      0x40
 #define ARG_FRACTION_MASK 0xF
 
+/* Flags in the arguments of the commands that move something. Above them is how the last argument is meant,
+ * as a speed or as a number of frames: MOVE_BY_SPEED << 1 | FROM_HERE. */
+#define FROM_HERE 1 /* the place is a distance from where it is now */
+#define IN_TILES  1 /* the numbers are tiles, not pixels */
+
+/* What the commands that pause something do */
+enum PauseCmd
+{
+    PAUSE_START,
+    PAUSE_END
+};
+
 /* The commands that the scripts of the field, the menus and the battle share */
 class ScriptCommands
 {

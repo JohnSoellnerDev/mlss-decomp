@@ -34,6 +34,7 @@
 #include "struct/battle_work.h"
 #include "struct/dir.h"
 #include "struct/emote.h"
+#include "struct/field_obj.h"
 #include "struct/game_vars.h"
 #include "struct/items.h"
 #include "struct/map_units.h"
@@ -142,11 +143,44 @@ enum SlotRemove
     SLOT_GROUP_DEFEATED /* it and its group */
 };
 
+enum MenuOrFade
+{
+    BRO_MENU_OPENS,
+    FADES_TO_BLACK = 1, /* or the game is over, if no bro is left */
+    FADES_TO_WHITE = 3,
+    FADES_TO_BLACK_ANYWAY = 5
+};
+
+enum HomeCmd
+{
+    HOME_TO, /* to a place */
+    HOME_BY  /* by a distance */
+};
+
+enum CountOrWait
+{
+    COUNT_BEATEN,
+    WAIT_FOR_LEVEL
+};
+
+enum WaitAttack
+{
+    WAIT_ATTACK_OVER,
+    WAIT_NO_ATTACK
+};
+
+/* BattleScript::cmd_own_attack, cmd_slot_attack */
+#define TARGET_RANDOM_BRO 15
+
+#define START_ATTACK_AND_WAIT   1 /* for its end */
+#define START_ATTACK_ALONE      2
+#define START_ATTACK_WHILE_BUSY 4 /* even if the slot is */
+
 enum PlacePart
 {
-    PART_LOAD_GRAPHICS, /* of part args[2] into one of three places (args[1]) */
+    PART_LOAD_GRAPHICS, /* of part args[2] (enum EnemyId) into one of three places (args[1]) */
     PART_DO_NOTHING,
-    PART_PUT_IN_SLOT /* part args[1] into slot args[2] */
+    PART_PUT_IN_SLOT /* part args[1] (enum EnemyId) into slot args[2] */
 };
 
 enum LoadOrSwap
@@ -154,7 +188,7 @@ enum LoadOrSwap
     LOAD_SPRITE, /* the graphics of sprite args[1] */
     LOAD_EFFECT, /* those of effect args[1] */
     SWAP_SLOTS,  /* args[1] and args[2] change places */
-    CHANGE_SETUP /* slot args[1] gets the setup of part args[2] */
+    CHANGE_SETUP /* slot args[1] gets the setup of part args[2] (enum EnemyId) */
 };
 
 enum TurnCmd
@@ -1414,7 +1448,7 @@ u32 BattleScript::cmd_own_move(ScriptThread *thread, s32 *args)
     enum
     {
         ARG_WHOLE_PIXELS, /* the place is in pixels, else in 1/16 pixels */
-        ARG_FLAGS,        /* bit 0: relative to where the slot is, bits 1-2 == 1: a speed, else frames */
+        ARG_FLAGS,        /* FROM_HERE, enum MoveKind << 1 */
         ARG_X,
         ARG_Y,
         ARG_Z,
@@ -1430,8 +1464,8 @@ u32 BattleScript::cmd_own_move(ScriptThread *thread, s32 *args)
         args[ARG_Z] <<= 4;
     }
 
-    slot_set_speed_or_time(slot, args[ARG_SPEED_OR_TIME], ((args[ARG_FLAGS] >> 1) & 3) == 1);
-    slot_set_target(slot, args[ARG_X], args[ARG_Y], args[ARG_Z], !(args[ARG_FLAGS] & 1));
+    slot_set_speed_or_time(slot, args[ARG_SPEED_OR_TIME], ((args[ARG_FLAGS] >> 1) & 3) == MOVE_BY_SPEED);
+    slot_set_target(slot, args[ARG_X], args[ARG_Y], args[ARG_Z], !(args[ARG_FLAGS] & FROM_HERE));
     slot_start_motion(slot, 1);
     thread->flags |= SCRIPT_WAIT_MOVE;
     return 0;
@@ -2250,16 +2284,16 @@ static void pick_slot(s32 *slot)
  * Attacks, defeats and placing the parts
  * ========================================================================== */
 
-/* The slot of the thread attacks slot ARG_TARGET; above 8 it is a random one, 15 of the bros, else of the
- * enemies. Waits while the slot is busy (unless ARG_FLAGS bit 2 is set) and, with ARG_PICK_UP_FIRST, until
- * a bro who is down has been picked up. */
+/* The slot of the thread attacks slot ARG_TARGET; above 8 it is a random one, with TARGET_RANDOM_BRO of the
+ * bros, else of the enemies. Waits while the slot is busy (unless ARG_FLAGS has START_ATTACK_WHILE_BUSY) and,
+ * with ARG_PICK_UP_FIRST, until a bro who is down has been picked up. */
 u32 BattleScript::cmd_own_attack(BattleThread *thread, s32 *args)
 {
     enum
     {
         ARG_TARGET,
         ARG_ATTACK,
-        ARG_FLAGS,
+        ARG_FLAGS,  /* START_ATTACK_* */
         ARG_WORK_0, /* for this and the next two: KEEP_VAR leaves the actor's own */
         ARG_WORK_1,
         ARG_WORK_2,
@@ -2271,8 +2305,8 @@ u32 BattleScript::cmd_own_attack(BattleThread *thread, s32 *args)
 
     ActorPart *slot = gWorld->active;
 
-    /* the slot is busy: this command runs again later, unless bit 2 is set */
-    if ((args[ARG_FLAGS] & 4) == 0 && slot->body.state != NULL)
+    /* the slot is busy: this command runs again later, unless it does not matter */
+    if ((args[ARG_FLAGS] & START_ATTACK_WHILE_BUSY) == 0 && slot->body.state != NULL)
     {
         thread->thread.pc = thread->thread.cmdStart;
         return 0;
@@ -2341,7 +2375,7 @@ u32 BattleScript::cmd_slot_attack(ScriptThread *thread, s32 *args)
     };
 
     /* the slot is busy: this command runs again later */
-    if ((args[ARG_FLAGS] & 4) == 0 && slot->body.state != NULL)
+    if ((args[ARG_FLAGS] & START_ATTACK_WHILE_BUSY) == 0 && slot->body.state != NULL)
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -2917,8 +2951,8 @@ u32 BattleScript::cmd_scroll(ScriptThread *thread, s32 *args)
     return 0;
 }
 
-/* args[0] bit 0 clear: the menu opens. Set: the screen fades to black (bit 1: white) and its palettes are
- * kept, or, when no bro is left and bit 2 is clear, the game is over. */
+/* args[0]: enum MenuOrFade. Bit 0 clear: the menu opens. Set: the screen fades to black (bit 1: white) and
+ * its palettes are kept, or, when no bro is left and bit 2 is clear, the game is over. */
 u32 BattleScript::cmd_open_menu_or_fade(ScriptThread *thread, s32 *args)
 {
     u32 flags = *args;
@@ -3810,23 +3844,23 @@ bool BattleScript::run_thread(BattleThread *node)
     return true;
 }
 
-/* Pauses the script of slot ARG_SLOT (ARG_RESUME = 0) or lets it go on (1). */
+/* Pauses the script of slot ARG_SLOT or lets it go on. */
 u32 BattleScript::cmd_pause_slot_script(ScriptThread *thread, s32 *args)
 {
     enum
     {
-        ARG_RESUME,
+        ARG_PAUSE, /* enum PauseCmd */
         ARG_SLOT
     };
 
     ScriptThread *slotThread = &(&state->main + args[ARG_SLOT])[BATTLE_THREAD_SLOTS].thread;
 
-    switch (args[ARG_RESUME])
+    switch (args[ARG_PAUSE])
     {
-    case 0:
+    case PAUSE_START:
         slotThread->flags |= SCRIPT_PAUSED;
         break;
-    case 1:
+    case PAUSE_END:
         slotThread->flags &= ~SCRIPT_PAUSED;
         break;
     }
@@ -4177,20 +4211,20 @@ u32 BattleScript::cmd_slot_show_frame(ScriptThread *thread, s32 *args)
  * Pausing the battle and ending it
  * ========================================================================== */
 
-/* Pauses the battle (ARG_RESUME = 0) or lets it go on (1). */
+/* Pauses the battle or lets it go on. */
 u32 BattleScript::cmd_pause_battle(ScriptThread *thread, s32 *args)
 {
     enum
     {
-        ARG_RESUME
+        ARG_PAUSE /* enum PauseCmd */
     };
 
-    switch (args[ARG_RESUME])
+    switch (args[ARG_PAUSE])
     {
-    case 0:
+    case PAUSE_START:
         gWorld->paused = 1;
         break;
-    case 1:
+    case PAUSE_END:
         gWorld->paused = 0;
         break;
     default:
@@ -4430,18 +4464,18 @@ u32 BattleScript::cmd_block_battle_keys(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* ARG_KIND = 0: if an object of the own actor is attacking, waits for the end of the attack; 1: waits
- * until the own actor does no attack. */
+/* WAIT_ATTACK_OVER: if an object of the own actor is attacking, waits for the end of the attack;
+ * WAIT_NO_ATTACK: waits until the own actor does no attack. */
 u32 BattleScript::cmd_own_wait_attack(BattleThread *thread, s32 *args)
 {
     enum
     {
-        ARG_KIND
+        ARG_KIND /* enum WaitAttack */
     };
 
     switch (args[ARG_KIND])
     {
-    case 0:
+    case WAIT_ATTACK_OVER:
     {
         Actor *obj;
 
@@ -4460,7 +4494,7 @@ u32 BattleScript::cmd_own_wait_attack(BattleThread *thread, s32 *args)
         break;
     }
 
-    case 1:
+    case WAIT_NO_ATTACK:
         if (gWorld->slots[thread->slot]->body.state != NULL)
         {
             /* the command runs again, so the thread keeps waiting */
@@ -4570,8 +4604,8 @@ u32 BattleScript::cmd_free_extra_slot(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* Sets the home place of slot args[1] to args[2..4] (args[0] = 0) or moves it by that (1; there the last
- * two are the other way round: z, then y). */
+/* Sets the home place of slot args[1] to args[2..4] or moves it by that (args[0]: enum HomeCmd; for
+ * HOME_BY the last two are the other way round: z, then y). */
 u32 BattleScript::cmd_slot_set_home(ScriptThread *thread, s32 *args)
 {
     enum
@@ -4596,13 +4630,13 @@ u32 BattleScript::cmd_slot_set_home(ScriptThread *thread, s32 *args)
 
     switch (mode)
     {
-    case 0:
+    case HOME_TO:
         slot->homeX = args[ARG_X] * ONE_PIXEL;
         slot->homeY = args[ARG_Y] * ONE_PIXEL;
         slot->homeZ = args[ARG_Z] * ONE_PIXEL;
         break;
 
-    case 1:
+    case HOME_BY:
         slot->homeX += args[ARG_BY_X] * ONE_PIXEL;
         slot->homeY += args[ARG_BY_Y] * ONE_PIXEL;
         slot->homeZ += args[ARG_BY_Z] * ONE_PIXEL;
@@ -4650,19 +4684,19 @@ u32 BattleScript::cmd_set_bros_level(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* args[0] = 0: counts the enemy of slot args[1] as beaten; 1: waits until no other part runs at level
- * args[1] or below. */
+/* COUNT_BEATEN: counts the enemy of slot args[1] as beaten; WAIT_FOR_LEVEL: waits until no other part runs at
+ * level args[1] or below. */
 u32 BattleScript::cmd_count_beaten_or_wait(BattleThread *thread, s32 *args)
 {
     u32 subcmd = *args++;
 
     switch (subcmd)
     {
-    case 0:
+    case COUNT_BEATEN:
         battle_count_beaten(*(gWorld->slots + *args));
         break;
 
-    case 1:
+    case WAIT_FOR_LEVEL:
         thread->level = *args;
         thread->thread.flags |= BATTLE_SCRIPT_WAIT_LEVEL;
         return 0;

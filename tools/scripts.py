@@ -7,7 +7,7 @@ A script is a list of commands (include/script/script_commands.h has their names
 
     gStardustFieldsScript:
         set_var $12, BINOP_NONE, 1, 0
-        branch_if CMP_EQ, $FIELD_VAR_LEAD_HERO, 0, 1, gStardustFieldsScript_2
+        branch_if CMP_EQ, $FIELD_VAR_LEAD_HERO, PARTY_MARIO, true, gStardustFieldsScript_2
 
 `$12` is variable 12: most arguments can be a number or a variable. A name is the address of another script or a text, or
 it stands for a number: MEANINGS says which enum or #defines of the C an argument has its names from, VARIABLES the same for
@@ -38,13 +38,17 @@ ADDRESS = 0x80   # the width of an argument that is an address
 VARIABLES = {"field": ["FieldVar", "VAR_TEXT_NUMBER"], "battle": ["BattleVar", "VAR_TEXT_NUMBER"],
              "menu": ["MenuVar", "VAR_TEXT_NUMBER"]}
 
-# What the arguments of the commands mean, as tools/constants.py reads it, in the order they are written; `-` is a plain number.
-# An entry with the name of the first argument goes for the command with that argument.
+# What the variables hold where a command compares them with a number
+VARIABLE_MEANINGS = {"BATTLE_VAR_FLAGS": "BattleEvent*", "FIELD_VAR_LEAD_HERO": "PartyBro"}
+
+# What the arguments of the commands mean, as tools/constants.py reads it, in the order they are written; `-` is a plain
+# number, `=` what the variable in front of it holds. An entry with the name of the first argument goes for the command
+# with that argument.
 MEANINGS = {
     "all": {
         "start_script": "ScriptStart*",
-        "move_in_direction": "Dir8/Offset",
-        "show_emote": "-, EmoteKind, -, -, -, EMOTE_USUAL_TIME",
+        "move_in_direction": "Dir8/Offset, -, Bool, MoveKind",
+        "show_emote": "-, EmoteKind, Bool, -, -, EMOTE_USUAL_TIME",
         "wait_emote": "SCRIPT_ANY_OBJECT",
         "music": "MusicCmd",
         "music MUSIC_PLAY": "MusicCmd, -, Song",
@@ -56,40 +60,53 @@ MEANINGS = {
         "sound SOUND_STOP": "SoundCmd, ALL_SOUNDS/SoundEffect",
         "screen_timer": "ScreenTimerCmd",
         "set_var_timer": "-, TimerVar",
-        "change_bro_stats": "-, ChangedStat, ChangeSign",
-        "set_var_bro_stat": "-, -, BroStatVar",
-        "change_goods": "-, GoodsChange, Goods<<7|+, ChangeSign",
-        "set_var_goods": "-, PARTY_COINS/Goods<<7|+",
+        "change_bro_stats": "PartyBro, ChangedStat, ChangeSign",
+        "set_var_bro_stat": "-, PartyBro, BroStatVar",
+        "change_goods": f"-, GoodsChange, {constants.THING}, ChangeSign",
+        "set_var_goods": f"-, PARTY_COINS/{constants.THING}",
         "set_var": "-, BinaryOp",
         "press_keys": "PressKeys, Key*",
         "block_keys": "Key*",
         "set_key_sounds": "Key*",
-        "branch_if_keys": "-, -, Key*",
-        "branch_if_keys_fired": "-, -, Key*",
-        "branch_if": "CompareOp",
+        "branch_if_keys": "KeyTest, KeyMatch, Key*",
+        "branch_if_keys_fired": "KeyFiredTest, KeyMatch, Key*",
+        "branch_if": "CompareOp, -, =, Bool",
         "loop_next": "LoopStep|LoopEnd, CompareOp",
         "case": "CompareOp",
         "system": "SystemCmd",
+        "branch_or_call": "BranchKind",
+        "play_anim": "-, Bool",
+        "wait_script": "Bool",
+        "text_pause": "TextPause",
+        "start_shake": "Bool",
+        "rumble": "-, -, -, Bool",
+        "other_play_anim": "-, -, Bool",
+        "other_show_anim": "-, -, -, Bool",
+        "pause_script": "PauseCmd",
     },
     "field": {
         "start_thread": "ScriptPlace",
         "stop_thread": "ScriptPlace",
         "branch_if_thread_runs": "ScriptPlace",
         "set_var_thread_runs": "-, ScriptPlace",
-        "start_watch": "-, -, ScriptPlace",
-        "show_anim": "SAME_ANIM",
+        "start_watch": "-, -, ScriptPlace, Bool",
+        "show_anim": "SAME_ANIM, -, Bool",
         "fade": "ScreenFade",
         "control_fade": "FadeControl",
-        "set_object_flag": "ObjectFlag",
+        "set_object_flag": "ObjectFlag, Bool",
+        "set_object_flag OBJECT_FLAG_DEPTH": "ObjectFlag, ObjectDepth",
         "set_object_flag OBJECT_FLAG_SPRITE_MODE": "ObjectFlag, ObjMode",
         "set_object_value": "ObjectValue",
+        "set_object_value OBJECT_COLLISION": "ObjectValue, Bool, ObjectCollision*",
+        "set_object_value OBJECT_SPEED": "ObjectValue, Bool, ARG_FRACTION*|+",
         "set_object_value OBJECT_TRIGGER": "ObjectValue, ObjTrigger",
-        "entry_set_flag": "-, EntryFlag",
+        "entry_set_flag": "-, EntryFlag, Bool",
         "entry_set_value": "EntryValue, ENTRY_LEADER",
+        "entry_set_value ENTRY_WALK_SPEED": "EntryValue, ENTRY_LEADER, ARG_FRACTION*|+",
         "entry_set_value ENTRY_SPRITE_MODE": "EntryValue, -, ObjMode",
         "entry_set_value ENTRY_TRIGGER": "EntryValue, -, ObjTrigger",
         "set_palette_slot": "ENTRY_OWN",
-        "flip_object": "ENTRY_OWN",
+        "flip_object": "ENTRY_OWN, Bool",
         "swing_to_point": "-, SwingAxis",
         "swing_to_entry": "-, SwingAxis",
         "turn_object": "TurnObject",
@@ -97,35 +114,72 @@ MEANINGS = {
         "control_tweens": "TweenControl",
         "set_state": "ObjState",
         "entry_set_state": "-, ObjState",
-        "set_leader": "NO_LEADER",
-        "set_camera_target": "CAMERA_TARGET_LEAD",
+        "set_leader": "NO_LEADER/PartyBro, Bool",
+        "set_camera_target": "CAMERA_TARGET_LEAD, Bool",
         "control_palette_anim": "PaletteAnimControl",
         "entry_control_palette_anim": "-, PaletteAnimControl",
-        "branch_if_entry": "-, EntryQuestion<<1|+",
+        "branch_if_entry": "-, EntryQuestion<<1|Bool",
         "set_path_point": "-, -, -, -, PATH_KEEP_Z",
         "set_behavior_value": "-, BehaviorValue",
         "set_behavior_values": "-, BehaviorValues",
         "set_move_points": "-, MovePoint*",
-        "change_room": "-, -, Dir8, -, -, -, EnterMusic/Song",
-        "change_room_cells": "-, -, Dir8, -, -, -, EnterMusic/Song",
-        "start_battle": "-, SCRIPT_OWN_OBJECT, BattleStart, -, Song",
+        "change_room": "-, RoomEntrance*, Dir8, -, -, -, EnterMusic/Song",
+        "change_room_cells": "-, RoomEntrance*, Dir8, -, -, -, EnterMusic/Song",
+        "start_battle": "-, SCRIPT_OWN_OBJECT, BattleStart, -, Song, AfterBattle*",
         "start_minigame": "Minigame",
         "open_menu": "SCRIPT_SAVE_MENU",
         "bros_formation": "Formation",
         "branch_if_bros": "BrosQuestion",
         "room_display": "RoomDisplay",
-        "set_enemy_defeated": "ALL_AREAS",
+        "set_enemy_defeated": "ALL_AREAS, -, Bool",
         "control_pair": "PairControl/PairMove",
         "set_pair_move": "PairMove",
         "set_var_room_value": "-, RoomValue",
         "set_var_object_property": "-, ObjectProperty",
+        "move_object": "Bool, MoveKind<<1|FROM_HERE*",
+        "place_at_point": "Bool, -, -, -, -, Bool, Bool",
+        "jump": "JumpCmd",
+        "show_sprite_anim": "-, -, -, Bool",
+        "play_sprite_anim": "-, -, Bool",
+        "play_anim_then_idle": "-, Bool",
+        "play_sprite_anim_then_idle": "-, -, Bool",
+        "entry_play_sprite_anim": "-, -, -, Bool",
+        "entry_play_sprite_anim_then_idle": "-, -, -, Bool",
+        "entry_show_sprite_anim": "-, -, -, -, Bool",
+        "fade_palettes": "FadePalettes*",
+        "fade_palettes_to_color": "Bool",
+        "set_object_or_room_flag": "-, -, Bool",
+        "set_party_sprite": "PartyBro, -, -, -, Bool, Bool",
+        "select_button": "PartyBro",
+        "scroll_camera": "Bool, ScrollMode<<1|FROM_HERE*",
+        "scroll_to_leader": "Bool",
+        "start_motion": "-, MoveKind<<1|IN_TILES*",
+        "branch_if_jumping": "Bool",
+        "branch_if_entry_jumping": "-, Bool",
+        "branch_if_inventory_empty": "Bool",
+        "set_wander_area": "IN_TILES*|WANDER_FROM_HERE*",
+        "set_wander_lengths": "IN_TILES*|+",
+        "set_move_stops": "Bool, Bool",
+        "open_shop": "Bool",
+        "end_game": "GameEnd",
+        "block_keys": "Key*, KeyBlockScope",
+        "allow_switch": "Bool",
+        "allow_second_event": "Bool",
+        "control_spin": "SpinControl",
+        "force_icons": "IconsForce",
+        "end_pair_move": "Bool",
+        "end_pair_move_unstuck": "Bool",
+        "use_up_block": "BlockUse",
+        "set_map_change_flag": "-, Bool",
     },
     "battle": {
-        "show_anim": "ACTION_KEEP",
+        "show_anim": "ACTION_KEEP, -, Bool",
         "control_fade": "BattleFadeControl",
-        "own_set_flag": "SlotFlag<<1|+",
-        "slot_set_flag": "SlotFlag<<1|+",
+        "own_set_flag": "SlotFlag<<1|Bool",
+        "slot_set_flag": "SlotFlag<<1|Bool",
         "own_set_value": "SlotValue",
+        "own_set_value SLOT_WALK_SPEED": "SlotValue, ARG_FRACTION*|+",
+        "own_set_value SLOT_ANIM_SPEED": "SlotValue, ARG_FRACTION*|+",
         "slot_set_value": "-, SlotValue",
         "own_set_position": "SlotPos*",
         "own_hold_sprite": "HoldSprite",
@@ -143,22 +197,44 @@ MEANINGS = {
         "slot_effect_or_join": "-, SlotExtra",
         "slot_scale_stat": "-, ScaleStat",
         "slot_remove": "SlotRemove",
-        "own_attack": "-, -, -, KEEP_VAR, KEEP_VAR, KEEP_VAR",
-        "slot_attack": "-, -, -, -, KEEP_VAR, KEEP_VAR, KEEP_VAR",
+        "own_attack": "TARGET_RANDOM_BRO, -, StartAttack*, KEEP_VAR, KEEP_VAR, KEEP_VAR, Bool",
+        "slot_attack": "-, TARGET_RANDOM_BRO, -, StartAttack*, KEEP_VAR, KEEP_VAR, KEEP_VAR, Bool",
         "own_set_hit_status": "BattleStatus*",
         "slot_set_hit_status": "-, BattleStatus*",
-        "display": "BattleDisplay",
+        "display": "BattleDisplay, Bool",
         "block_all_keys": "Key*",
         "place_part": "PlacePart",
+        "place_part PART_PUT_IN_SLOT": "PlacePart, EnemyId, -, Bool",
+        "place_part PART_DO_NOTHING": "PlacePart, EnemyId",
+        "place_part PART_LOAD_GRAPHICS": "PlacePart, -, EnemyId",
         "load_or_swap_parts": "LoadOrSwap",
-        "scroll_in_direction": "Dir8",
+        "load_or_swap_parts CHANGE_SETUP": "LoadOrSwap, -, EnemyId",
+        "scroll_in_direction": "Dir8, -, -, Bool",
         "turn": "TurnCmd",
+        "own_play_sprite_anim": "-, -, Bool",
+        "own_show_sprite_anim": "-, -, -, Bool",
+        "slot_play_sprite_anim": "-, -, -, Bool",
+        "slot_show_sprite_anim": "-, -, -, -, Bool",
+        "own_move": "Bool, MoveKind<<1|FROM_HERE*",
+        "slot_set_home": "HomeCmd",
+        "slot_set_targetable": "Bool",
+        "branch_if_own_still": "Bool",
+        "branch_if_hit": "-, Bool",
+        "branch_if_thread_busy": "-, -, Bool",
+        "pause_battle": "PauseCmd",
+        "battle_return": "Bool",
+        "open_menu_or_fade": "MenuOrFade",
+        "count_beaten_or_wait": "CountOrWait",
+        "own_wait_attack": "WaitAttack",
     },
     "menu": {
         "own_set_shown": "MenuSpriteShow",
         "own_set_value": "MenuSpriteValue",
         "slot_set_value": "-, MenuSpriteValue",
-        "own_move": "-, MenuTweenMode<<1|+",
+        "own_move": "Bool, MenuTweenMode<<1|FROM_HERE*",
+        "show_anim": "-, -, Bool",
+        "own_show_sprite_anim": "-, -, -, Bool",
+        "show_cursor": "Bool",
     },
 }
 
@@ -196,13 +272,17 @@ class Language:
         first = self.first[command]
         return [(self.widths[i], self.signed[i] == 1) for i in range(first, first + self.count[command])]
 
-    def meanings_of(self, command, first):
-        """What each argument of a command means (None: a plain number) whose first argument is written like this."""
-        name = self.names[command]
+    def meanings_of(self, command, words):
+        """What each argument of a command means (None: a plain number) whose arguments are written like this."""
+        name, first = self.names[command], words[0] if words else ""
         meanings = self.meanings.get(name, [None])
         if meanings[0] and first[0] != "$":
             first = constants.name(constants.value(first, meanings[0]), meanings[0])
             meanings = self.meanings.get(f"{name} {first}", meanings)
+        if "=" in meanings:
+            variables = [self.variable_name(self.variable_number(w))[1:] if w[0] == "$" else None for w in words]
+            meanings = [VARIABLE_MEANINGS.get(variables[i - 1]) if meaning == "=" else meaning
+                        for i, meaning in enumerate(meanings[:len(words)])]
         return itertools.chain(meanings, itertools.repeat(None))
 
     def variable_name(self, number):
@@ -276,7 +356,7 @@ def write(language, command, name_of):
     """The line of a command; name_of(address) gives the name of an address."""
     plain = {"number": str, "variable": language.variable_name, "address": name_of}
     words = [plain[kind](value) for kind, value in command.arguments]
-    meanings = language.meanings_of(command.number, words[0] if words else "")
+    meanings = language.meanings_of(command.number, words)
     words = [constants.name(value, meaning) if kind == "number" else word
              for (kind, value), word, meaning in zip(command.arguments, words, meanings)]
     unused = [u for u in command.unused if u is not None]
@@ -295,7 +375,7 @@ def encode(language, line):
     extra = language.has_extra[number]
     if len(words) != len(widths) + (1 if extra else 0):
         raise ValueError(f"{len(widths)} arguments expected")
-    meanings = language.meanings_of(number, words[0] if words else "")
+    meanings = language.meanings_of(number, words)
     out, bits = [str(number)], ""
 
     def put(value, width):

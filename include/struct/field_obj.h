@@ -67,9 +67,9 @@ enum ObjMoved
     OBJ_MOVED_UP_DOWN = OBJ_MOVED_Z | OBJ_MOVED_OFFSET
 };
 
-/* FieldObj.depthLayer */
+/* FieldObj.depthLayer: a lower one is in front */
 #define DEPTH_LAYER_USUAL 14
-#define DEPTH_LAYER_FRONT 15
+#define DEPTH_LAYER_BACK  15
 
 /* FieldObj.slopeDir: the slope it stands on */
 enum SlopeDir
@@ -513,7 +513,7 @@ public:
     u32 hasAnim1   : 1;
     u32 flipAnim0  : 1;
     u32 flipAnim1  : 1;
-    u32 depthLayer : 4; /* goes before the y position in the draw order: 0 to DEPTH_LAYER_FRONT */
+    u32 depthLayer : 4; /* goes before the y position in the draw order: 0 to DEPTH_LAYER_BACK */
 
     /* 0x216 */
     u32 hasTileMap         : 1;
@@ -763,7 +763,7 @@ public:
     /* Depth and position */
     void place(s32 x, s32 y, s32 z, u32 forgetPrev, u32 relative);
     s32 compare_depth(FieldObj *b);
-    void set_depth_layer(FieldObj *src, u32 advance);
+    void set_depth_layer(FieldObj *src, u32 behind);
 
     /* Boxes and the map */
     void load_boxes();

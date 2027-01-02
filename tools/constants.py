@@ -29,18 +29,18 @@ SOURCES = ["include/gba/io_reg.h", "include/struct/dir.h", "include/struct/game_
            "src/script/menu_script.cpp", "include/mario_bros/actor.h", "include/mario_bros/effect.h", "include/mario_bros/freezie.h",
            "include/mario_bros/scene.h", "include/mario_bros/song.h"]
 DEFINES = {  # the names of the constants in a group
-    "AttackFlag": r"ATTACK_(?!OPEN)\w+",
+    "AfterBattle": r"BATTLE_(STAYS_AFTER_\w+|MAY_LOSE)", "AttackFlag": r"ATTACK_(?!OPEN)\w+",
     "BattleEvent": r"BATTLE_EVENT_\w+", "BattleVar": r"BATTLE_VAR_\w+",
-    "EnterMusic": r"ENTER_MUSIC_\w+", "FieldVar": r"FIELD_VAR_\w+",
+    "EnterMusic": r"ENTER_MUSIC_\w+", "FadePalettes": r"FADE_PALETTES_\w+", "FieldVar": r"FIELD_VAR_\w+",
     "GameFlag": r"FLAG_(?!LAST$|\w+_BASE$)\w+",
     "GameVar": r"VAR_(?!\w+_LAST$|TEXT_NUMBER$)\w+", "GearStat": r"GEAR_STAT_\w+", "ItemAmount": r"ITEM_AMOUNT_\w+",
     "ItemPlace": r"ITEM_(IN_\w+|ANYWHERE)", "Key": r"\w+_BUTTON|DPAD_\w+|KEYS_ALL", "LoopEnd": r"LOOP_END_IF_\w+",
     "MapAnimFlag": r"MAP_ANIM_ENTRY_\w+", "MapAnimMode": r"MAP_ANIM_MODE_\w+", "MapBlendMode": r"BLEND_ANIM_(LOOP|PINGPONG)",
     "MapPaletteFlag": r"PALETTE_ANIM_(ON_DEMAND|LAST)", "MapWaveMode": r"WAVE_(HORIZONTAL|VERTICAL)", "MenuVar": r"MENU_VAR_\w+",
     "Offset": r"OFFSET_(HIGHER|LOWER)", "PartDownChance": r"PART_DOWN_\d+", "PartPoisonChance": r"PART_POISON_\d+",
-    "PartStatChance": r"PART_STAT_\d+",
-    "Shadow": r"SHADOW_\w+", "SlotPos": r"SLOT_POS_\w+",
-    "Wearer": r"WEARERS?_\w+"}
+    "PartStatChance": r"PART_STAT_\d+", "PartyBro": r"PARTY_(MARIO|LUIGI)",
+    "RoomEntrance": r"ROOM_(WALK_IN|LONE_BRO_STAYS)", "Shadow": r"SHADOW_\w+", "SlotPos": r"SLOT_POS_\w+",
+    "StartAttack": r"START_ATTACK_\w+", "Wearer": r"WEARERS?_\w+"}
 # A thing to get, as party_give takes it
 THING = "/".join(f"GOODS_{kind}<<7|{row}" for kind, row in [
     ("ITEM", "ItemId"), ("BEAN", "BeanId"), ("KEY_ITEM", "KeyItemId"), ("BADGE", "BadgeId"), ("PANTS", "PantsId"),

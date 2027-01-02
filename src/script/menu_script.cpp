@@ -1342,23 +1342,23 @@ u32 MenuScript::cmd_own_show_emote(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* Pauses the script of sprite ARG_SLOT (ARG_RESUME = 0) or lets it go on (1). */
+/* Pauses the script of sprite ARG_SLOT or lets it go on. */
 u32 MenuScript::cmd_menu_pause_slot_script(ScriptThread *thread, s32 *args)
 {
     enum
     {
-        ARG_RESUME,
+        ARG_PAUSE, /* enum PauseCmd */
         ARG_SLOT
     };
 
     ScriptThread *slot = &state->threads[args[ARG_SLOT]];
 
-    switch (args[ARG_RESUME])
+    switch (args[ARG_PAUSE])
     {
-    case 0:
+    case PAUSE_START:
         slot[1].flags |= SCRIPT_PAUSED;
         break;
-    case 1:
+    case PAUSE_END:
         slot[1].flags &= ~SCRIPT_PAUSED;
         break;
     }

@@ -79,7 +79,7 @@ enum ObjectFlag
     OBJECT_FLAG_ACTIVE_AND_VISIBLE,
     OBJECT_FLAG_STOPPED_BY_TILES,
 
-    OBJECT_FLAG_DEPTH,            /* 1, 2: below or above the leading bro, 0: the usual layer */
+    OBJECT_FLAG_DEPTH,            /* enum ObjectDepth */
     OBJECT_FLAG_RECORD_COLLISION, /* the collision flags of its record, or none */
     OBJECT_FLAG_ALL_COLLISION,
     OBJECT_FLAG_INTERACTS,
@@ -99,13 +99,29 @@ enum ObjectFlag
     OBJECT_FLAG_SPIKED /* jumping on it hurts */
 };
 
+enum ObjectDepth
+{
+    OBJECT_DEPTH_USUAL,
+    OBJECT_DEPTH_FRONT,
+    OBJECT_DEPTH_BACK
+};
+
 enum ObjectValue
 {
-    OBJECT_DEPTH,     /* the depth layer below or above (args[1]) that of object args[2] */
+    OBJECT_DEPTH,     /* the depth layer in front of (args[1] = 0) or behind that of object args[2] */
     OBJECT_SPEED,     /* its walking speed (args[1] = 0) or that of its animation */
-    OBJECT_COLLISION, /* the collision flags with a bit in args[2] become args[1] */
+    OBJECT_COLLISION, /* the flags args[2] (enum ObjectCollision) become args[1] */
     OBJECT_TRIGGER,
     OBJECT_BOX_Y /* how far its box is moved along y */
+};
+
+enum ObjectCollision
+{
+    SOLID_TO_OBJS = 1,
+    STOPPED_BY_OBJS = 2,
+    TOUCHABLE = 4,
+    STOPPED_BY_BROS = 8,
+    SOLID_TO_BROS = 0x10
 };
 
 #define PATH_KEEP_Z 0x8000
@@ -134,7 +150,7 @@ enum EntryValue
     ENTRY_SPRITE_MODE,
     ENTRY_TRIGGER,
     ENTRY_BOX_Y,    /* how far its box is moved along y */
-    ENTRY_COLLISION /* the collision flags with a bit in args[2] become bit 15 */
+    ENTRY_COLLISION /* the flags args[2] (enum ObjectCollision) become its bit 15 */
 };
 
 #define CAMERA_TARGET_LEAD 0xFF
@@ -216,7 +232,11 @@ enum ObjectProperty
 
 enum Formation
 {
-    BROS_JOIN_AT_ONCE = 4,
+    BROS_PART,              /* each walks on his own */
+    BROS_PART_SWITCHED,     /* and the other one leads */
+    BROS_PART_SMALL_BUTTON, /* the button of the one behind shrinks */
+    BROS_PART_SWITCHED_SMALL_BUTTON,
+    BROS_JOIN_AT_ONCE,
     BROS_PART_HERE, /* they are apart where they stand */
     BROS_JOIN_ON_TOUCH,
     BROS_JOIN_WALKING
@@ -321,6 +341,56 @@ enum PaletteAnimControl
     PALETTE_ANIM_STOP, /* for a while */
     PALETTE_ANIM_GO_ON
 };
+
+enum JumpCmd
+{
+    JUMP_AT_SPEED,
+    JUMP_TO_HEIGHT,
+    JUMP_SET_GRAVITY,
+    JUMP_END
+};
+
+enum KeyBlockScope
+{
+    BLOCK_FOR_ALL,
+    BLOCK_UNTIL_THREAD_ENDS
+};
+
+enum BlockUse
+{
+    BLOCK_USE_UP,
+    BLOCK_REFILL
+};
+
+enum SpinControl
+{
+    SPIN_ONTO_PEG,
+    SPIN_WAIT_PEG, /* until it is over */
+    SPIN_INTO_WHIRLWIND,
+    SPIN_WAIT_WHIRLWIND
+};
+
+enum GameEnd
+{
+    END_WITH_GAME_OVER,
+    END_WITH_ENDING
+};
+
+/* ScriptTask::cmd_change_room, cmd_change_room_cells */
+#define ROOM_WALK_IN        1 /* the bros come in from the edge */
+#define ROOM_LONE_BRO_STAYS 2 /* a bro who is on his own stays where he is */
+
+/* ScriptTask::cmd_fade_palettes */
+#define FADE_PALETTES_OUT   1
+#define FADE_PALETTES_WHITE 2 /* else black */
+
+/* FIELD_CMD_START_BATTLE: the enemy is still there after it, and the game goes on */
+#define BATTLE_STAYS_AFTER_WIN    1
+#define BATTLE_STAYS_AFTER_FLIGHT 2
+#define BATTLE_MAY_LOSE           4
+
+/* ScriptTask::cmd_set_wander_area, besides IN_TILES */
+#define WANDER_FROM_HERE 2
 
 #define NO_LEADER 0xFF /* ScriptTask::cmd_set_leader: the player loses control */
 #define SAME_ANIM 0xFF
@@ -1202,7 +1272,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
             ARG_START, /* enum BattleStart */
             ARG_BACKGROUND,
             ARG_MUSIC,
-            ARG_FLAGS, /* bit 0: it stays after a win, 1: after a flight, 2: the bros may lose */
+            ARG_FLAGS, /* BATTLE_STAYS_*, BATTLE_MAY_LOSE */
             ARG_BRO
         };
 
@@ -1216,8 +1286,8 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
             index = gFieldScript->vars[FIELD_VAR_START_ARG - 16];
 
         room->set_battle(id, index, 0, args[ARG_START], args[ARG_BACKGROUND], args[ARG_MUSIC],
-                         args[ARG_FLAGS] & 1, (args[ARG_FLAGS] >> 1) & 1, (args[ARG_FLAGS] >> 2) & 1,
-                         args[ARG_BRO]);
+                         args[ARG_FLAGS] & BATTLE_STAYS_AFTER_WIN, (args[ARG_FLAGS] >> 1) & 1,
+                         (args[ARG_FLAGS] >> 2) & 1, args[ARG_BRO]);
         return 0;
     }
 
@@ -1622,13 +1692,13 @@ s8 ScriptTask::cmd_set_object_flag(Enemy *obj, ScriptThread *thread, s32 *args)
     case OBJECT_FLAG_DEPTH:
         switch (*args)
         {
-        case 0:
+        case OBJECT_DEPTH_USUAL:
             obj->depthLayer = DEPTH_LAYER_USUAL;
             break;
-        case 1:
+        case OBJECT_DEPTH_FRONT:
             obj->set_depth_layer(NULL, 0);
             break;
-        case 2:
+        case OBJECT_DEPTH_BACK:
             obj->set_depth_layer(NULL, 1);
             break;
         }
@@ -2068,14 +2138,13 @@ s8 ScriptTask::cmd_set_party_sprite(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* The keys in ARG_KEYS do nothing (0: all work again), for everything (ARG_SCOPE = 0) or until this thread
- * ends (1). */
+/* The keys in ARG_KEYS do nothing (0: all work again), for everything or until this thread ends. */
 s8 ScriptTask::cmd_block_keys(FieldObj *obj, ScriptThread *thread, s32 *args)
 {
     enum
     {
         ARG_KEYS,
-        ARG_SCOPE
+        ARG_SCOPE /* enum KeyBlockScope */
     };
 
     u32 slot = args[ARG_SCOPE];
@@ -2086,7 +2155,7 @@ s8 ScriptTask::cmd_block_keys(FieldObj *obj, ScriptThread *thread, s32 *args)
     {
         ROOM->block_keys(args[ARG_KEYS]);
 
-        if (slot == 1)
+        if (slot == BLOCK_UNTIL_THREAD_ENDS)
         {
             if (obj != NULL)
                 gFieldScript->keysThread = obj->index + FIELD_THREAD_OBJECT;
@@ -2094,7 +2163,7 @@ s8 ScriptTask::cmd_block_keys(FieldObj *obj, ScriptThread *thread, s32 *args)
                 gFieldScript->keysThread = gFieldScript->curThread;
         }
 
-        gFieldScript->keysForAll = slot == 0;
+        gFieldScript->keysForAll = slot == BLOCK_FOR_ALL;
         gFieldScript->keysSet = 1;
     }
     else
@@ -2372,8 +2441,8 @@ s8 ScriptTask::cmd_turn_object(FieldObj *obj, ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* Sets the area the object wanders in: left, top, right and bottom are args[1..4], in cells (bit 0 of
- * args[0]) and from where it is now (bit 1). */
+/* Sets the area the object wanders in: left, top, right and bottom are args[1..4], args[0]: IN_TILES,
+ * WANDER_FROM_HERE. */
 s8 ScriptTask::cmd_set_wander_area(FieldObj *obj, ScriptThread *thread, s32 *args)
 {
     FieldObjWander *wander = &obj->ai.params.wander;
@@ -2759,7 +2828,7 @@ s8 ScriptTask::cmd_scroll_to_entry(ScriptThread *thread, s32 *args)
         args[ARG_Y] <<= 4;
     }
 
-    if (((args[ARG_FLAGS] >> 1) & 3) == 1)
+    if (((args[ARG_FLAGS] >> 1) & 3) == MOVE_BY_SPEED)
     {
         args[ARG_SPEED_OR_TIME] = (args[ARG_SPEED_OR_TIME] & ARG_FRACTION)
                                       ? (args[ARG_SPEED_OR_TIME] & ARG_FRACTION_MASK) << 4
@@ -2777,8 +2846,8 @@ s8 ScriptTask::cmd_scroll_to_entry(ScriptThread *thread, s32 *args)
  * Background motions and the screen shake
  * ========================================================================== */
 
-/* Background motion args[0] starts by (args[2], args[3]), in cells with bit 0 of args[1]. args[4] is its
- * time in frames, or its speed when the bits above are 1. */
+/* Background motion args[0] starts by (args[2], args[3]), args[1]: IN_TILES, enum MoveKind << 1
+ * for args[4], its speed or its time in frames. */
 s8 ScriptTask::cmd_start_motion(FieldObj *obj, ScriptThread *thread, s32 *args)
 {
     MotionSlot *slot = &gFieldScript->motions[*args];
@@ -2799,14 +2868,14 @@ s8 ScriptTask::cmd_start_motion(FieldObj *obj, ScriptThread *thread, s32 *args)
     args[ARG_Y] = -args[ARG_Y];
 
     /* bit 0: the numbers are in cells, which are turned into pixels */
-    if ((args[ARG_FLAGS] & 1) != 0)
+    if ((args[ARG_FLAGS] & IN_TILES) != 0)
     {
         args[ARG_X] <<= 4;
         args[ARG_Y] <<= 4;
     }
 
     /* kind 1: ARG_SPEED_OR_TIME is the speed; otherwise ARG_SPEED_OR_TIME is the number of frames */
-    if ((args[ARG_FLAGS] >> 1 & 3) == 1)
+    if ((args[ARG_FLAGS] >> 1 & 3) == MOVE_BY_SPEED)
     {
         s32 magnitude = gSqrt((args[ARG_X] * args[ARG_X] + args[ARG_Y] * args[ARG_Y]) << 4);
 
@@ -3161,10 +3230,10 @@ s8 ScriptTask::cmd_bros_formation(ScriptThread *thread, s32 *args)
     s32 cmd = args[ARG_FORMATION];
     switch (cmd)
     {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
+    case BROS_PART:
+    case BROS_PART_SWITCHED:
+    case BROS_PART_SMALL_BUTTON:
+    case BROS_PART_SWITCHED_SMALL_BUTTON:
         ROOM->bros_part(cmd & 1, (cmd >> 1) & 1, 0);
         break;
 
@@ -3680,23 +3749,23 @@ bool ScriptTask::obj_move_is_free(FieldObj *obj)
  * Pausing and waiting for the scripts of objects
  * ========================================================================== */
 
-/* Pauses the script of object ARG_ENTRY (ARG_RESUME = 0) or lets it go on (1). */
+/* Pauses the script of object ARG_ENTRY or lets it go on. */
 s8 ScriptTask::cmd_pause_object_script(ScriptThread *unused, s32 *args)
 {
     enum
     {
-        ARG_RESUME,
+        ARG_PAUSE, /* enum PauseCmd */
         ARG_ENTRY
     };
 
     FieldObj *obj = *(ROOM->entries + args[ARG_ENTRY]);
 
-    switch (args[ARG_RESUME])
+    switch (args[ARG_PAUSE])
     {
-    case 0:
+    case PAUSE_START:
         obj->ai.thread.flags |= SCRIPT_PAUSED;
         break;
-    case 1:
+    case PAUSE_END:
         obj->ai.thread.flags &= ~SCRIPT_PAUSED;
         break;
     }
@@ -3888,15 +3957,15 @@ s8 ScriptTask::cmd_flip_object(FieldObj *obj, ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* The block has been hit (0) or can be hit again (1). */
+/* The block has been hit or can be hit again (enum BlockUse). */
 s8 ScriptTask::cmd_use_up_block(FieldObj *obj, ScriptThread *thread, s32 *kind)
 {
     switch (*kind)
     {
-    case 0:
+    case BLOCK_USE_UP:
         ((Block *)obj)->use_up();
         break;
-    case 1:
+    case BLOCK_REFILL:
         ((Block *)obj)->refill();
         break;
     }
@@ -4273,7 +4342,7 @@ s8 ScriptTask::cmd_entry_control_palette_anim(ScriptThread *thread, s32 *args)
  * ========================================================================== */
 
 /* Script command: moves the object to (ARG_X to ARG_Z), in tiles when ARG_IN_TILES is set, and waits for
- * it. ARG_FLAGS bit 0: relative, bits 1-2: how ARG_SPEED_OR_TIME is meant (1: a speed). */
+ * it. ARG_FLAGS: FROM_HERE, enum MoveKind << 1 for ARG_SPEED_OR_TIME. */
 s8 ScriptTask::cmd_move_object(FieldObj *obj, ScriptThread *thread, s32 *args)
 {
     enum
@@ -4297,7 +4366,7 @@ s8 ScriptTask::cmd_move_object(FieldObj *obj, ScriptThread *thread, s32 *args)
     }
 
     /* mode 1: ARG_SPEED_OR_TIME is a speed; with bit 6 set it is a small number, otherwise it is scaled */
-    if (((args[ARG_FLAGS] >> 1) & 3) == 1)
+    if (((args[ARG_FLAGS] >> 1) & 3) == MOVE_BY_SPEED)
     {
         s32 value = args[ARG_SPEED_OR_TIME];
 
@@ -4307,8 +4376,8 @@ s8 ScriptTask::cmd_move_object(FieldObj *obj, ScriptThread *thread, s32 *args)
     }
 
     /* the move starts; when nothing moves, the command is done at once */
-    bool moves = obj->start_straight_move((args[ARG_FLAGS] >> 1) & 3, args[ARG_FLAGS] & 1, args[ARG_X],
-                                          args[ARG_Y], args[ARG_Z], args[ARG_SPEED_OR_TIME]);
+    bool moves = obj->start_straight_move((args[ARG_FLAGS] >> 1) & 3, args[ARG_FLAGS] & FROM_HERE,
+                                          args[ARG_X], args[ARG_Y], args[ARG_Z], args[ARG_SPEED_OR_TIME]);
     if (!moves)
     {
         result = 1;
@@ -4332,7 +4401,7 @@ s8 ScriptTask::cmd_move_in_direction(FieldObj *obj, ScriptThread *thread, s32 *a
 
     args += 3;
     s32 flags = *args++;
-    if ((flags & 3) == 1)
+    if ((flags & 3) == MOVE_BY_SPEED)
     {
         s32 speed = *args;
 
@@ -4456,8 +4525,8 @@ s8 ScriptTask::cmd_move_beside_entry(FieldObj *obj, ScriptThread *thread, s32 *a
     return 1;
 }
 
-/* Script command: starts a jump with launch speed args[0] (0) or that many pixels high (1) and waits for
- * it, sets the gravity of the object's jumps (2), or ends its jump (3). */
+/* Script command: starts a jump with launch speed args[1] or that many pixels high and waits for it, sets the
+ * gravity of the object's jumps, or ends its jump (args[0]: enum JumpCmd). */
 s8 ScriptTask::cmd_jump(FieldObj *obj, ScriptThread *thread, s32 *args)
 {
     u32 mode = *args++;
@@ -4473,7 +4542,7 @@ s8 ScriptTask::cmd_jump(FieldObj *obj, ScriptThread *thread, s32 *args)
         obj->start_jump(mode, args[ARG_VALUE]);
         thread->flags |= SCRIPT_WAIT_MOTION | SCRIPT_WAIT_MOVE;
     }
-    else if (mode == 2)
+    else if (mode == JUMP_SET_GRAVITY)
     {
         obj->set_jump_gravity(args[ARG_VALUE]);
     }
@@ -4725,8 +4794,7 @@ s8 ScriptTask::cmd_change_room(ScriptThread *thread, s32 *args)
     enum
     {
         ARG_ROOM,
-        /* bit 0: the bros walk in from the edge, bit 1: a bro who is on his own stays where he is */
-        ARG_FLAGS,
+        ARG_FLAGS, /* ROOM_* */
         ARG_DIR,
         ARG_X,
         ARG_Y,
@@ -4746,8 +4814,8 @@ s8 ScriptTask::cmd_change_room(ScriptThread *thread, s32 *args)
     return 0;
 }
 
-/* Script command: scrolls the camera to (ARG_X, ARG_Y), in tiles when ARG_IN_TILES is set. ARG_FLAGS bit
- * 0: relative, bits 1-2: how ARG_SPEED_OR_TIME is meant (1: a speed). */
+/* Script command: scrolls the camera to (ARG_X, ARG_Y), in tiles when ARG_IN_TILES is set. ARG_FLAGS:
+ * FROM_HERE, enum ScrollMode << 1 for ARG_SPEED_OR_TIME. */
 s8 ScriptTask::cmd_scroll_camera(ScriptThread *thread, s32 *args)
 {
     enum
@@ -4767,12 +4835,13 @@ s8 ScriptTask::cmd_scroll_camera(ScriptThread *thread, s32 *args)
 
     u32 mode = (args[ARG_FLAGS] >> 1) & 3;
     s32 flags = args[ARG_FLAGS];
-    if (mode == 1)
+    if (mode == SCROLL_BY_SPEED)
         args[ARG_SPEED_OR_TIME] = (args[ARG_SPEED_OR_TIME] & ARG_FRACTION)
                                       ? (args[ARG_SPEED_OR_TIME] & ARG_FRACTION_MASK) << 4
                                       : args[ARG_SPEED_OR_TIME] << 8;
 
-    ROOM->start_scroll((flags >> 1) & 3, flags & 1, args[ARG_X], args[ARG_Y], args[ARG_SPEED_OR_TIME]);
+    ROOM->start_scroll((flags >> 1) & 3, flags & FROM_HERE, args[ARG_X], args[ARG_Y],
+                       args[ARG_SPEED_OR_TIME]);
     thread->flags |= SCRIPT_WAIT_SCROLL;
     return 0;
 }
@@ -5024,22 +5093,21 @@ s8 ScriptTask::cmd_fade_screen(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* Script command: like ScriptTask::cmd_fade_palettes_to_color with black, or white with bit 1 of the
- * flags. */
+/* Script command: like ScriptTask::cmd_fade_palettes_to_color with black or white. */
 s8 ScriptTask::cmd_fade_palettes(ScriptThread *thread, s32 *args)
 {
     enum
     {
-        ARG_FLAGS, /* bit 0: fades out */
+        ARG_FLAGS, /* FADE_PALETTES_* */
         ARG_TIME,
         ARG_BG_MASK,
         ARG_OBJ_MASK
     };
 
     u32 flags = args[ARG_FLAGS];
-    u16 color = flags & 2 ? RGB_WHITE : RGB_BLACK;
+    u16 color = flags & FADE_PALETTES_WHITE ? RGB_WHITE : RGB_BLACK;
 
-    ROOM->start_fade(flags & 1 ? FADE_OUT : FADE_IN, args[ARG_TIME], color, args[ARG_BG_MASK],
+    ROOM->start_fade(flags & FADE_PALETTES_OUT ? FADE_OUT : FADE_IN, args[ARG_TIME], color, args[ARG_BG_MASK],
                      args[ARG_OBJ_MASK]);
     return 1;
 }
@@ -5111,15 +5179,15 @@ s8 ScriptTask::cmd_open_menu(ScriptThread *thread, s32 *args)
     return 0;
 }
 
-/* Script command: 0 asks for the Game Over screen, 1 for the ending. */
+/* Script command: asks for the Game Over screen or for the ending (enum GameEnd). */
 s8 ScriptTask::cmd_end_game(ScriptThread *thread, s32 *args)
 {
     switch (*args)
     {
-    case 0:
+    case END_WITH_GAME_OVER:
         ROOM->request_game_over();
         break;
-    case 1:
+    case END_WITH_ENDING:
         ROOM->request_ending();
         break;
     }
@@ -5173,8 +5241,8 @@ s8 ScriptTask::cmd_wait_bros_together(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* Script command: lets the spinning bros turn on the peg they touch (0), or be carried up by the whirlwind
- * (2). 1 and 3 wait until that is over. */
+/* Script command: lets the spinning bros turn on the peg they touch, or be carried up by the whirlwind, or
+ * waits until that is over (enum SpinControl). */
 s8 ScriptTask::cmd_control_spin(ScriptThread *thread, s32 *args)
 {
     s32 mode = (*args >> 1) & 0xF;

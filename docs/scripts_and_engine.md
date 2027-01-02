@@ -119,7 +119,7 @@ A script looks like this (made up, not from the game):
 
 ```text
 gExampleScript:
-	branch_if CMP_EQ, $FIELD_VAR_LEAD_HERO, 0, 1, gExampleScript_2
+	branch_if CMP_EQ, $FIELD_VAR_LEAD_HERO, PARTY_MARIO, true, gExampleScript_2
 	set_var $12, BINOP_NONE, 1, 0
 	wait 30
 
