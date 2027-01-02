@@ -6,9 +6,15 @@
 A line `@NAME` starts a text, `@NAME 23 5` a message, which begins with the size of its box. A new line is a new line in
 the game, {...} a control code (include/struct/text_obj.h and text_printer.h). {page} ends a page, the new line behind it
 is only for reading. Hexadecimal digits in {} are bytes that are no letter of the font, {1:0A} is one of another set of the
-font, {00} is the end of the first of two texts in one. A message ends with {end}."""
+font, {00} is the end of the first of two texts in one. A message ends with {end}.
+
+A long file is a list of shorter ones, `include field_messages/en/stardust_fields.txt` (tools/parts.py)."""
+import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import parts  # noqa: E402
 
 COMMAND = 0xFF
 LAST_GLYPH_SET = 5
@@ -100,22 +106,30 @@ def encode(text):
 
 
 def assemble(section, source, out):
-    with open(source, encoding="utf-8") as f:
-        texts = re.split(r"(?m)^@", f.read())[1:]
     with open(out, "w") as f:
         f.write(f"\t.section {section}\n")
-        for text in texts:
-            head, _, body = text.partition("\n")
-            *names, width, height = head.split() if re.search(r"\d+ \d+$", head) else (*head.split(), None, None)
-            try:
-                data = encode(body.removesuffix("\n"))
-            except (KeyError, ValueError) as e:
-                sys.exit(f"{source}: {head}: {e}")
-            if width:
-                data = bytes([int(width), int(height)]) + data
-            f.write("\t.align 2, 0\n" + "".join(f"\t.global {n}\n{n}:\n" for n in names))
-            f.write("\t.byte " + ",".join(map(str, data + b"\0")) + "\n")
+        for part in parts.included(source):
+            f.writelines(assembly(part))
         f.write("\t.align 2, 0\n")
+
+
+def assembly(source):
+    """The lines for each text of a file."""
+    with open(source, encoding="utf-8") as f:
+        found = re.split(r"(?m)^@", f.read())
+    line = 1 + found[0].count("\n")
+    for text in found[1:]:
+        head, _, body = text.partition("\n")
+        *names, width, height = head.split() if re.search(r"\d+ \d+$", head) else (*head.split(), None, None)
+        try:
+            data = encode(body.removesuffix("\n"))
+        except (KeyError, ValueError) as e:
+            sys.exit(f"{source}:{line}: {head}: {e}")
+        if width:
+            data = bytes([int(width), int(height)]) + data
+        yield "\t.align 2, 0\n" + "".join(f"\t.global {n}\n{n}:\n" for n in names)
+        yield "\t.byte " + ",".join(map(str, data + b"\0")) + "\n"
+        line += text.count("\n")
 
 
 if __name__ == "__main__":

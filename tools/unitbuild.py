@@ -13,6 +13,7 @@ import constants  # noqa: E402
 import gfx  # noqa: E402
 import pack  # noqa: E402
 import palettes  # noqa: E402
+import parts  # noqa: E402
 import samples  # noqa: E402
 import songs  # noqa: E402
 import sprites  # noqa: E402
@@ -25,8 +26,9 @@ CONFIG = [f"config/{folder}{name}.txt" for folder in ("", "mario_bros/", "mario_
           for name in ("symbols", "units")] + ["config/rom.sha1"]
 ASM_INPUTS = [*CONFIG, "config/pool_numbers.txt", "tools/disasm.py", "tools/symbols.py"]
 DATA_INPUTS = [*CONFIG, "tools/constants.py", "tools/datatypes.py", "tools/extract.py", "tools/gfx.py", "tools/initializers.py",
-               "tools/lz77.py", "tools/m4a_songs.py", "tools/pack.py", "tools/palettes.py", "tools/samples.py", "tools/scripts.py",
-               "tools/songs.py", "tools/sprites.py", "tools/stabs.py", "tools/symbols.py", "tools/texts.py", "tools/tile_colors.py"]
+               "tools/lz77.py", "tools/m4a_songs.py", "tools/pack.py", "tools/palettes.py", "tools/parts.py", "tools/samples.py",
+               "tools/scripts.py", "tools/songs.py", "tools/sprites.py", "tools/stabs.py", "tools/symbols.py",
+               "tools/texts.py", "tools/tile_colors.py"]
 
 
 STRUCTURE = re.compile(r"(?ms)^(?:struct|union|enum|class) \w*[^;{}()]*\{.*?^\}[^;]*;")
@@ -135,6 +137,13 @@ def data_tool(source):
     return {".txt": "texts", ".script": "scripts"}.get(os.path.splitext(source)[1])
 
 
+def text_parts(source):
+    """The files that a list of scripts or texts takes in (tools/parts.py), none for another source."""
+    path = os.path.join(ROOT, source)
+    found = parts.included(path) if data_tool(source) else [path]
+    return [os.path.relpath(p, ROOT) for p in found] if found != [path] else []
+
+
 def assets(source):
     """The files that an assembly file in data/ includes from build/assets/: (file, what it is made from, tool)."""
     if not (source.startswith("data/") and source.endswith(".s")):
@@ -142,8 +151,8 @@ def assets(source):
     with open(os.path.join(ROOT, source), encoding="latin-1") as f:
         found = dict.fromkeys(ASSET.findall(f.read()))
     plain = {file: os.path.splitext(file)[0] if os.path.splitext(file)[1] in pack.FORMATS else file for file in found}
-    parts = [(file, *os.path.splitext(name)) for file, name in plain.items()]
-    return [(file, stem.replace("build/assets", "data", 1) + ASSETS[kind][0], ASSETS[kind][1]) for file, stem, kind in parts]
+    pieces = [(file, *os.path.splitext(name)) for file, name in plain.items()]
+    return [(file, stem.replace("build/assets", "data", 1) + ASSETS[kind][0], ASSETS[kind][1]) for file, stem, kind in pieces]
 
 
 def expected_source(program, name):

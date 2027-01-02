@@ -34,7 +34,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from constants import SOURCES as CONSTANT_SOURCES  # noqa: E402
 from symbols import binutil, load_programs  # noqa: E402
-from unitbuild import ASM_INPUTS, DATA_INPUTS, assets, expected_source, generate_asm, generate_data, data_tool, unit_source  # noqa: E402
+from unitbuild import ASM_INPUTS, DATA_INPUTS, assets, expected_source, generate_asm, generate_data, data_tool, text_parts, unit_source  # noqa: E402
 
 # Code that lies packed inside a unit and runs in IWRAM: src/FILE.s, and the unit that includes build/packed/FILE.lz
 PACKED_CODE = {"sound/mixer_iwram": "sound/mixer"}
@@ -205,7 +205,8 @@ def main():
           "  description = objdiff report", ""]
     units_of = lambda p: [u[2] for u in p.units if p.owns(u[2])] + p.data_units
     asset_files = {source: found for p in programs for name in units_of(p) for source in [unit_source(name, p)] if (found := assets(source))}
-    config_files = sorted({*ASM_INPUTS, *DATA_INPUTS, *asset_files} | {"configure.py", "tools/unitbuild.py"})
+    lists = {source: found for p in programs for name in units_of(p) for source in [unit_source(name, p)] if (found := text_parts(source))}
+    config_files = sorted({*ASM_INPUTS, *DATA_INPUTS, *asset_files, *lists} | {"configure.py", "tools/unitbuild.py"})
     src_dirs = sorted({os.path.dirname(os.path.join("src", u[2])) for u in units})
     n += [f"build build.ninja: configure | {' '.join(config_files)} " + " ".join(d for d in src_dirs if os.path.isdir(os.path.join(ROOT, d))), ""]
 
@@ -220,14 +221,15 @@ def main():
     asset_inputs = {"tools/gfx.py": packers, "tools/palettes.py": packers, "tools/pack.py": packers[1:]}
     for (source, asset_tool), files in made.items():
         n += [f"build {' '.join(files)}: asset {source} | {' '.join([asset_tool, *asset_inputs.get(asset_tool, [])])}", f"  tool = {asset_tool}"]
-    tool_inputs = {"texts": ["tools/texts.py"], "scripts": ["tools/scripts.py", "tools/constants.py", *CONSTANT_SOURCES]}
+    tool_inputs = {"texts": ["tools/texts.py", "tools/parts.py"],
+                   "scripts": ["tools/scripts.py", "tools/parts.py", "tools/constants.py", *CONSTANT_SOURCES]}
     section_of = {d[2]: d[3] for p in programs for d in p.unit_data}
     for p, name in [(p, name) for p in programs for name in units_of(p)]:
         n.append(f"build build/expected/{name}.o: as build/expected/{name}.s")
         src = unit_source(name, p)
         tool_for = data_tool(src)
         if tool_for:
-            n.append(f"build build/src/{name}.s: {tool_for} {src} | {' '.join(tool_inputs[tool_for])}")
+            n.append(f"build build/src/{name}.s: {tool_for} {src} | {' '.join([*lists.get(src, []), *tool_inputs[tool_for]])}")
             n.append(f"  section = {section_of[name]}")
             n += [f"  language = {src.split('.')[1]}"] if tool_for == "scripts" else []
             src = f"build/src/{name}.s"

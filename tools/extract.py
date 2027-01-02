@@ -36,6 +36,7 @@ import gfx  # noqa: E402
 import m4a_songs  # noqa: E402
 import pack  # noqa: E402
 import palettes  # noqa: E402
+import parts  # noqa: E402
 import samples  # noqa: E402
 import scripts  # noqa: E402
 import songs  # noqa: E402
@@ -67,6 +68,13 @@ ROOM_LISTS = {
 # What the numbers in these lists mean (tools/constants.py)
 ROOM_MEANINGS = {"cellZ": "DEF_HAS_TILE_MAP*|+", "spriteKind": "NO_DEF_SPRITE_KIND", "spriteExtra": "NO_DEF_SPRITE_EXTRA",
                  "flags": "FieldObjType<<19|Shadow<<16|ObjTrigger<<1|ObjDefFlag*", "trigger": "ZoneTrigger", "kind": "BlockKind*"}
+# The long files that become lists of short ones: their folder, and what the list begins with
+SPLIT = {
+    "data/scripts/field_scripts": ("field", ["The scripts of the field in ROM order, a file for what belongs to one place and follows one another."]),
+    "data/scripts/battle_scripts": ("battle", ["The scripts of the battles in ROM order, a file for each enemy and the battles between them."]),
+    "data/text/field_message_texts": ("field_messages", ["The messages of the field in ROM order. A file has those that belong to one place, in one language;",
+                                                         "the numbers are their rows in gFieldMessages (data/text/field_messages.s)."]),
+}
 KINDS = {*BINARY, *TEXTS, *ROOM_LISTS, "offsets", "song.m4a", *(f"script.{name}" for name in scripts.LANGUAGES)}
 DIRECTIVES = {1: ".byte", 2: ".2byte", 4: ".4byte"}
 NO_ADDRESS = 0, 0xFFFFFFFF
@@ -341,15 +349,15 @@ class Extractor:
         for unit in self.sources:
             self.write_unit(unit)
         for name in dict.fromkeys(d[2] for d in self.files if d[2] not in self.sources):
-            parts = [(section, [b for b in self.blocks if start <= b.start < end]) for start, end, _, section in self.program.data_of(name)]
-            kinds = {b.kind for _, blocks in parts for b in blocks}
+            sections = [(section, [b for b in self.blocks if start <= b.start < end]) for start, end, _, section in self.program.data_of(name)]
+            kinds = {b.kind for _, blocks in sections for b in blocks}
             if kinds <= set(TEXTS):
-                self.save(name + ".txt", "".join(self.text_lines(parts[0][1])))
+                self.save_text(name, ".txt", self.text_lines(sections[0][1]))
             elif all(k and k.startswith("script.") for k in kinds):
-                self.save(f"{name}.{kinds.pop().split('.')[1]}.script", "".join(self.script_lines(parts[0][1])))
+                self.save_text(name, f".{kinds.pop().split('.')[1]}.script", self.script_lines(sections[0][1]))
             else:
                 lines = []
-                for section, blocks in parts:
+                for section, blocks in sections:
                     lines.append(f"\t.section {section}\n")
                     # a section that follows the strings of a unit at an odd address cannot be aligned
                     self.alignment = blocks[0].start & -blocks[0].start
@@ -373,6 +381,53 @@ class Extractor:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as f:
             f.write(data)
+
+    def save_text(self, name, ending, lines):
+        """Scripts or texts, lines being (address, text). A long file becomes a list of short ones (tools/parts.py)."""
+        if name not in SPLIT:
+            self.save(name + ending, "".join(text for _, text in lines))
+            return
+        folder, head = SPLIT[name]
+        files = self.message_files() if ending == ".txt" else self.script_files(name, parts.fighter_of if ".battle" in ending else parts.place_of)
+        starts, pieces = [start for start, _, _ in files], [[] for _ in files]
+        for address, text in lines:
+            pieces[bisect.bisect_right(starts, address) - 1].append(text)
+        listed = [f"# {line}\n" for line in head]
+        for (_, file, what), piece in zip(files, pieces):
+            self.save(f"{os.path.dirname(name)}/{folder}/{file}{ending}", "".join(piece).lstrip("\n"))
+            listed.append(f"\n# {what}\n{parts.INCLUDE}{folder}/{file}{ending}\n")
+        self.save(name + ending, "".join(listed))
+
+    def script_files(self, name, file_of):
+        """(address, file, what is in it) for the scripts of a unit."""
+        addresses = {self.names[a]: a for start, end, _, _ in self.program.data_of(name) for a in self.symbols if start <= a < end}
+        return [(addresses[own[0]], file, ", ".join(own[:4]) + (f" ... {own[-1]}" if len(own) > 4 else ""))
+                for file, own in parts.divide(addresses, file_of)]
+
+    def message_files(self):
+        """The same for the messages of the field. They lie in a few groups, each in one language after the other. A message
+        belongs to the place whose script is the first one to show it."""
+        table = next(b for b in self.blocks if self.names.get(b.start) == "gFieldMessages")
+        languages = [v.name for v in self.values(table.type)]
+        end_of_table = table.start + self.symbols[table.start].size  # names in its middle make it several blocks
+        size, place, places = table.type.size, None, {}
+        for block in self.blocks:
+            if block.kind == "script.field" and self.file_of(block.start)[2] in SPLIT:
+                for command in block.commands:
+                    if command.start in self.symbols:
+                        place = parts.place_of(self.names[command.start])
+                    for kind, n in command.arguments:
+                        if kind == "address" and table.start <= n < end_of_table:
+                            places.setdefault((n - table.start) // size, place)
+        rows_ = [[self.word(a) for a in range(row, row + size, 4)] for row in range(table.start, end_of_table, size)]
+        lies_behind = lambda row: all(a < b for a, b in zip(rows_[row - 1], rows_[row])) and rows_[row - 1][1] > rows_[row][0]
+        groups = [row for row in range(1, len(rows_)) if not lies_behind(row)]
+        runs = []
+        for first, end in zip([0, *groups], [*groups, len(rows_)]):
+            runs += [(place or "system", first + a, first + b) for place, a, b in parts.smooth([places.get(row) for row in range(first, end)])]
+        files = zip(parts.numbered(place for place, _, _ in runs), runs)
+        return sorted((rows_[first][i], f"{language}/{file}", f"{self.names[table.start]} {first} to {end - 1}")
+                      for file, (_, first, end) in files for i, language in enumerate(languages))
 
     def write_unit(self, unit):
         """The data that the source of a unit defines: for each table NAME the file NAME.inc with its values, and, if the
@@ -498,15 +553,15 @@ class Extractor:
         for block in blocks:
             for address, text in self.strings(block):
                 head, _, body = text.partition("\n")
-                yield f"@{self.names.get(address, '')} {head}".rstrip() + f"\n{body}\n"
+                yield address, f"@{self.names.get(address, '')} {head}".rstrip() + f"\n{body}\n"
 
     def script_lines(self, blocks):
         for block in blocks:
             language = self.languages[block.kind.split(".")[1]]
             for command in block.commands:
                 if command.start in self.names:
-                    yield f"\n{self.names[command.start]}:\n" if command.start in self.symbols else f"{self.names[command.start]}:\n"
-                yield scripts.write(language, command, self.reference) + "\n"
+                    yield command.start, "\n" * (command.start in self.symbols) + f"{self.names[command.start]}:\n"
+                yield command.start, scripts.write(language, command, self.reference) + "\n"
 
     def block_lines(self, block, file):
         if block.kind in BINARY:

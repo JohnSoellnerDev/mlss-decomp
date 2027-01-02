@@ -109,6 +109,7 @@ have a name in the C get it, addresses are labels, scripts and texts are text.
 | `tools/initializers.py` | writes the rows of a table for the C++ source (`data/UNIT/TABLE.inc`) |
 | `tools/scripts.py` | turns scripts into commands (`data/scripts/*.script`) and back into bytes when the game is built |
 | `tools/texts.py` | the same for texts (`data/**/*.txt`) |
+| `tools/parts.py` | divides the longest files of both into one for each place, enemy or battle, and reads the lists of these |
 | `tools/samples.py` | turns samples into sound files (`data/**/*.wav`) and back |
 | `tools/songs.py` | the same for the songs of the main game (`data/sound/songs/*.song.txt`), and exports them as MIDI or sound |
 | `tools/m4a_songs.py` | writes the songs of *Mario Bros.* as assembly with the names of Nintendo's SDK |
@@ -121,6 +122,18 @@ have a name in the C get it, addresses are labels, scripts and texts are text.
 Everything can be turned back into exactly the same bytes. The build does it every time, and the check of the ROM
 would fail otherwise. Where the original has something in bits that nobody reads, the files keep it; in a script it
 stands behind a `!`.
+
+Most scripts and messages are of the field, and of these `data/` has a file for each place and, with the messages, for each
+language: `data/scripts/field/stardust_fields.field.script`, `data/text/field_messages/en/stardust_fields.txt`. In
+`data/scripts/battle/` there is one for each enemy. In the ROM they follow one another without a border, so a list keeps their
+order, `data/scripts/field_scripts.field.script` for example:
+
+```text
+# gStardustFieldsScript
+include field/stardust_fields.field.script
+```
+
+A place whose scripts lie apart has several files, `stardust_fields_2` and so on. In the lists you can add files of your own.
 
 A script looks like this (made up, not from the game):
 
