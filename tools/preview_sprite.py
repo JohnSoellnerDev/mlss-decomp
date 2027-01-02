@@ -215,9 +215,11 @@ def draw(sprite, anim, scale, sheet_path, gif_path):
     """Writes the files that are asked for and says what they are, or why there are none."""
     if anim is not None and not 0 <= anim < len(sprite.animations):
         return f"{sprite.name} has the animations 0 to {len(sprite.animations) - 1}"
-    found = frames_of(sprite, range(len(sprite.animations)) if anim is None else [anim])
+    numbers = range(len(sprite.animations)) if anim is None else [anim]
+    found = frames_of(sprite, numbers)
     if not found:
-        return f"{sprite.name}: nothing to draw, it has no parts"
+        has_parts = any(sprite.cells[cell]["parts"] for number in numbers for cell, _, _, _ in sprite.frames(number))
+        return f"{sprite.name}: nothing to draw, it has no {'visible pixels' if has_parts else 'parts'}"
     animations, width, height = found
     animations = [[(enlarged(rows, scale), duration) for rows, duration in animation] for animation in animations]
     frames = [frame for animation in animations for frame in animation]

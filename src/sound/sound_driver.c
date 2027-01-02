@@ -136,7 +136,7 @@ struct Voice
     u16 sample;
     u32 pos;
 
-    u8 volLeft, volRight;
+    u8 volRight, volLeft;
     u16 pitch;
 
     u8 attack;
@@ -397,21 +397,21 @@ void track_note_on(struct SndTrack *track)
    and the pan: the side the pan leans to keeps the full volume. */
 void voice_set_volume(struct SndTrack *track)
 {
-    u8 panL;
-    s32 panR;
+    u8 panR;
+    s32 panL;
     s32 vol;
     s32 scale;
-    s32 left, right;
+    s32 right, left;
 
     if ((s8)track->pan >= 0)
     {
-        panL = 0x7F;
-        panR = track->pan;
+        panR = 0x7F;
+        panL = track->pan;
     }
     else
     {
-        panL = 0xFF - track->pan;
-        panR = 0x7F;
+        panR = 0xFF - track->pan;
+        panL = 0x7F;
     }
 
     /* the volume of the track, plus its volume LFO, kept between 0 and 255 */
@@ -429,10 +429,10 @@ void voice_set_volume(struct SndTrack *track)
     /* the volume of the player comes on top */
     vol = (vol * ((SOUND_INFO->volTable[track->player] >> 8) + 1)) >> 8;
     scale = vol + 1;
-    left = (panL * scale) >> 8;
     right = (panR * scale) >> 8;
-    gSndVoiceSlots[track->voice].volLeft = left;
+    left = (panL * scale) >> 8;
     gSndVoiceSlots[track->voice].volRight = right;
+    gSndVoiceSlots[track->voice].volLeft = left;
 }
 
 /* Releases the track's voice. */
