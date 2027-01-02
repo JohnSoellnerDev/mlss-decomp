@@ -86,7 +86,7 @@ struct ActorPart
     PartSetup *setup;
     ScriptAddr turnScript; /* enemies: PartTemplate.turnScript */
 
-    s16 id;             /* PART_ID_MARIO, PART_ID_LUIGI or an index in gPartTemplates */
+    s16 id;             /* PART_ID_MARIO, PART_ID_LUIGI or enum EnemyId */
     PartTemplate *tmpl; /* enemies: their copy of it (BattleWork.templates) */
     u8 slot;            /* its index in gWorld->slots */
     s8 level;

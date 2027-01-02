@@ -470,15 +470,15 @@ void BarrelBoard::set_color(MiniObj *piece, u32 value)
     }
 }
 
-/* The difficulty that goes with the lines cleared so far, 0 to 2. */
+/* The difficulty that goes with the lines cleared so far (enum BarrelLevel) */
 s32 BarrelBoard::level()
 {
     if (linesCleared <= 7)
-        return 0;
+        return BARREL_LEVEL_EASY;
     if (linesCleared < 16)
-        return 1;
+        return BARREL_LEVEL_MEDIUM;
 
-    return 2;
+    return BARREL_LEVEL_HARD;
 }
 
 /*
@@ -497,15 +497,15 @@ void BarrelBoard::refill_row(s32 row)
 
         switch (level())
         {
-        case 0:
+        case BARREL_LEVEL_EASY:
             cells[i].value = gBarrelRefillEasy[i];
             break;
 
-        case 1:
+        case BARREL_LEVEL_MEDIUM:
             cells[i].value = gBarrelRefillMedium[i];
             break;
 
-        case 2:
+        case BARREL_LEVEL_HARD:
             j = (linesDealt + i) & 7;
             cells[i].value = gBarrelRefillHard[j];
             break;
@@ -540,15 +540,15 @@ void BarrelBoard::refill_column(s32 col)
 
         switch (level())
         {
-        case 0:
+        case BARREL_LEVEL_EASY:
             cells[i].value = gBarrelRefillEasy[i];
             break;
 
-        case 1:
+        case BARREL_LEVEL_MEDIUM:
             cells[i].value = gBarrelRefillMedium[i];
             break;
 
-        case 2:
+        case BARREL_LEVEL_HARD:
             j = (linesDealt + i) & 7;
             cells[i].value = gBarrelRefillHard[j];
             break;

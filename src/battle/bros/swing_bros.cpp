@@ -127,9 +127,9 @@ bool swing_bros_start(Actor *self)
     luigi->savedState = NULL;
     mario->savedState = NULL;
 
-    target->motionSpeed = 0x100;
-    luigi->motionSpeed = 0x100;
-    mario->motionSpeed = 0x100;
+    target->motionSpeed = Q8(1.0);
+    luigi->motionSpeed = Q8(1.0);
+    mario->motionSpeed = Q8(1.0);
     self->state = swing_bros_line_up;
 
     luigi->pos.count = 0;
@@ -158,7 +158,7 @@ static void swing_bros_line_up(Actor *self)
     if (IN_PLAY(luigi))
     {
         luigi->set_end_on_screen(80, 110, 0);
-        path_set_speed(luigi, 0x200);
+        path_set_speed(luigi, Q8(2.0));
     }
 
     HERO_WALK(luigi);
@@ -168,7 +168,7 @@ static void swing_bros_line_up(Actor *self)
     if (IN_PLAY(mario))
     {
         mario->set_end_on_screen(40, 110, 0);
-        path_set_speed(mario, 0x200);
+        path_set_speed(mario, Q8(2.0));
     }
 
     HERO_WALK(mario);
@@ -222,7 +222,7 @@ static void swing_bros_luigi_run(Actor *self)
 
     if (luigi->sprite->animDone)
     {
-        HERO_GO_TO(luigi, mario->aim_x() + 12, mario->aim_y(), mario->baseZ / ONE_PIXEL, 0x200);
+        HERO_GO_TO(luigi, mario->aim_x() + 12, mario->aim_y(), mario->baseZ / ONE_PIXEL, Q8(2.0));
         luigi->timing &= 0xFFF;
         self->state = swing_bros_grab;
     }
@@ -340,7 +340,7 @@ static void swing_bros_missed_fall(Actor *self)
 
             luigi->set_end_on_screen(-24, spriteOfsY, 0);
             luigi->set_peak(40);
-            path_set_jump_speed(luigi, 0x600);
+            path_set_jump_speed(luigi, Q8(6.0));
         }
 
         self->state = swing_bros_missed_fly;
@@ -375,12 +375,12 @@ static void swing_bros_missed_aim(Actor *self)
 
     if ((target->pos.x - luigi->pos.x) / 16 < -720)
     {
-        HERO_JUMP_TO(luigi, luigi->aim_x() - 30, luigi->aim_y(), 0, 40, 0x600);
+        HERO_JUMP_TO(luigi, luigi->aim_x() - 30, luigi->aim_y(), 0, 40, Q8(6.0));
         luigi->work[MISS_HOPS_ON] = 1;
     }
     else
     {
-        HERO_JUMP_TO(luigi, target->aim_x(), target->aim_y(), target->aim_z(), 40, 0x600);
+        HERO_JUMP_TO(luigi, target->aim_x(), target->aim_y(), target->aim_z(), 40, Q8(6.0));
         luigi->work[MISS_HOPS_ON] = 0;
     }
 
@@ -481,11 +481,11 @@ static void swing_bros_missed_return(Actor *self)
     {
         luigi->pos.z = 0;
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
 
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -598,7 +598,7 @@ static void swing_bros_spin_slow(Actor *self)
     }
 
     /* the marker's timer runs down; the slow setting makes it run a bit slower */
-    luigi->work[QUEUE_FRAMES] -= gWorld->slowPress ? 0xCC : 0x100;
+    luigi->work[QUEUE_FRAMES] -= gWorld->slowPress ? Q8(0.8) : Q8(1.0);
     if (luigi->work[QUEUE_FRAMES] > 0)
         return;
 
@@ -673,7 +673,7 @@ static void swing_bros_spin_medium(Actor *self)
     }
 
     /* the marker's timer runs down */
-    luigi->work[QUEUE_FRAMES] -= gWorld->slowPress ? 0xCC : 0x100;
+    luigi->work[QUEUE_FRAMES] -= gWorld->slowPress ? Q8(0.8) : Q8(1.0);
     if (luigi->work[QUEUE_FRAMES] > 0)
         return;
 
@@ -751,7 +751,7 @@ static void swing_bros_spin_fast(Actor *self)
     }
 
     /* the marker's timer runs down */
-    luigi->work[QUEUE_FRAMES] -= gWorld->slowPress ? 0xCC : 0x100;
+    luigi->work[QUEUE_FRAMES] -= gWorld->slowPress ? Q8(0.8) : Q8(1.0);
     if (luigi->work[QUEUE_FRAMES] > 0)
         return;
 
@@ -860,13 +860,13 @@ static void swing_bros_slip_aim(Actor *self)
 
             path_set_end(luigi, luigi->aim_x() + stepX, luigi->aim_y() + stepY, 0, -1);
             luigi->set_peak(40);
-            path_set_jump_speed(luigi, 0x600);
+            path_set_jump_speed(luigi, Q8(6.0));
         }
     }
     else
     {
         /* near: Luigi jumps straight onto the target */
-        HERO_JUMP_TO(luigi, target->aim_x(), target->aim_y(), 0, 40, 0x600);
+        HERO_JUMP_TO(luigi, target->aim_x(), target->aim_y(), 0, 40, Q8(6.0));
         if (IN_PLAY(self))
             self->state = swing_bros_slip_hit;
 
@@ -960,11 +960,11 @@ static void swing_bros_slip_hit(Actor *self)
 
     /* both bros walk home */
     play_sound(SE_BRO_HURRY, -1);
-    HERO_GO_HOME(luigi, 0x400);
+    HERO_GO_HOME(luigi, Q8(4.0));
     HERO_WALK(luigi);
     luigi->walk_to_end();
 
-    HERO_GO_HOME(mario, 0x400);
+    HERO_GO_HOME(mario, Q8(4.0));
     HERO_WALK(mario);
     mario->walk_to_end();
 }
@@ -989,7 +989,7 @@ static void swing_bros_throw_slow(Actor *self)
         luigi->baseY = luigi->pos.y = mario->baseY;
         luigi->baseZ = luigi->pos.z = mario->baseZ + 6 * ONE_PIXEL;
 
-        HERO_GO_TO(luigi, target->aim_x() - 24, target->aim_y(), target->aim_z() - 12, 0x380);
+        HERO_GO_TO(luigi, target->aim_x() - 24, target->aim_y(), target->aim_z() - 12, Q8(3.5));
         luigi->timing &= 0xFFF;
         self->state = swing_bros_fly_slow;
     }
@@ -1169,7 +1169,7 @@ static void swing_bros_throw_medium(Actor *self)
         luigi->baseY = luigi->pos.y = mario->baseY;
         luigi->baseZ = luigi->pos.z = mario->baseZ + 6 * ONE_PIXEL;
 
-        HERO_GO_TO(luigi, target->aim_x() - 24, target->aim_y(), target->aim_z() - 12, 0x480);
+        HERO_GO_TO(luigi, target->aim_x() - 24, target->aim_y(), target->aim_z() - 12, Q8(4.5));
         luigi->timing &= 0xFFF;
         self->state = swing_bros_fly_medium;
     }
@@ -1336,7 +1336,7 @@ static void swing_bros_throw_fast(Actor *self)
         luigi->baseY = luigi->pos.y = mario->baseY;
         luigi->baseZ = luigi->pos.z = mario->baseZ + 6 * ONE_PIXEL;
 
-        HERO_GO_TO(luigi, target->aim_x() - 24, target->aim_y(), target->aim_z() - 12, 0x600);
+        HERO_GO_TO(luigi, target->aim_x() - 24, target->aim_y(), target->aim_z() - 12, Q8(6.0));
         luigi->timing &= 0xFFF;
         self->state = swing_bros_fly_fast;
     }
@@ -1489,7 +1489,7 @@ static void swing_bros_weak_bounce(Actor *self)
     if (luigi->sprite->animDone)
     {
         play_sound(SE_BRO_JUMP, -1);
-        HERO_JUMP_TO(luigi, luigi->aim_x() - 60, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 16, 0x600);
+        HERO_JUMP_TO(luigi, luigi->aim_x() - 60, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 16, Q8(6.0));
         HERO_ACT(luigi, HERO_JUMP);
         self->state = swing_bros_weak_land;
     }
@@ -1529,11 +1529,11 @@ static void swing_bros_weak_return(Actor *self)
     if (luigi->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
 
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -1551,8 +1551,8 @@ static void swing_adv_jump(Actor *self)
     if (luigi->sprite->animDone)
     {
         play_sound(SE_BRO_JUMP, -1);
-        HERO_JUMP_TO(luigi, mario->aim_x() + 32, mario->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 32, 0x399);
-        HERO_JUMP_TO(mario, luigi->aim_x(), luigi->aim_y(), luigi->baseZ / ONE_PIXEL + 24, 32, 0x600);
+        HERO_JUMP_TO(luigi, mario->aim_x() + 32, mario->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 32, Q8(3.6));
+        HERO_JUMP_TO(mario, luigi->aim_x(), luigi->aim_y(), luigi->baseZ / ONE_PIXEL + 24, 32, Q8(6.0));
 
         HERO_PLAY(luigi, LUIGI_SWING_FLY, SPRITE_LUIGI_SWING, ANIM_HOLD_LAST);
         luigi->timing &= 0xFFF;
@@ -1682,11 +1682,11 @@ static void swing_adv_grab(Actor *self)
             enemy_defeat(target);
 
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
 
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -1793,7 +1793,7 @@ static void swing_adv_drop(Actor *self)
         mario->work[MASH_LANDED] = 0;
     }
 
-    mario->dh = (mario->dh * 0xD9 - (s32)(0.3 * 0x10000)) / 256;
+    mario->dh = (mario->dh * Q8(0.85) - (s32)(0.3 * 0x10000)) / 256;
     mario->pos.z += mario->dh;
     luigi->pos.z = mario->pos.z;
 
@@ -1827,7 +1827,7 @@ static void swing_adv_squash(Actor *self)
     s32 vel = mario->dh;
 
     /* Mario's speed drops each frame, by half once the target is squashed */
-    if (target->sprite->scaleY < 0xA0)
+    if (target->sprite->scaleY < Q8(0.625))
         newVel = vel / 2;
     else
         newVel = vel * 243 / 256;
@@ -1943,7 +1943,7 @@ static void swing_adv_weak_hit(Actor *self)
         HERO_ACT(mario, HERO_JUMP);
         HERO_ACT(luigi, HERO_JUMP);
         luigi->sprite->flipX = 1;
-        HERO_JUMP_TO(luigi, luigi->aim_x() + 40, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 40, 0x600);
+        HERO_JUMP_TO(luigi, luigi->aim_x() + 40, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 40, Q8(6.0));
         mario->targetX = mario->pos.x;
         self->state = swing_adv_weak_bounce;
     }
@@ -1961,11 +1961,11 @@ static void swing_adv_weak_bounce(Actor *self)
     path_step(luigi);
 
     /* the target stands up again, step by step */
-    if (target->sprite->scaleY < 0x100)
+    if (target->sprite->scaleY < Q8(1.0))
     {
         target->sprite->scaleY += 8;
-        if (target->sprite->scaleY > 0x100)
-            target->sprite->scaleY = 0x100;
+        if (target->sprite->scaleY > Q8(1.0))
+            target->sprite->scaleY = Q8(1.0);
     }
 
     mario->pos.x = mario->targetX * 2 - luigi->pos.x;
@@ -1983,7 +1983,7 @@ static void swing_adv_weak_bounce(Actor *self)
     {
         /* both land: a sound, and the target is back to full height */
         play_sound(SE_FALL_FLAT, -1);
-        target->sprite->scaleY = 0x100;
+        target->sprite->scaleY = Q8(1.0);
         effect_spawn_at(EFFECT_LANDING, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
                         luigi->pos.z / ONE_PIXEL, luigi);
         effect_spawn_at(EFFECT_LANDING, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
@@ -2003,11 +2003,11 @@ static void swing_adv_weak_return(Actor *self)
     if (luigi->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
 
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -2137,7 +2137,7 @@ static void swing_adv_shake(Actor *self)
         HERO_ACT(mario, HERO_JUMP);
         HERO_ACT(luigi, HERO_JUMP);
         luigi->sprite->flipX = 1;
-        HERO_JUMP_TO(luigi, luigi->aim_x() + 40, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 40, 0x600);
+        HERO_JUMP_TO(luigi, luigi->aim_x() + 40, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 40, Q8(6.0));
         mario->targetX = mario->pos.x;
         self->state = swing_adv_good_bounce;
     }
@@ -2154,11 +2154,11 @@ static void swing_adv_good_bounce(Actor *self)
     path_step(luigi);
 
     /* the target stands up again */
-    if (target->sprite->scaleY < 0x100)
+    if (target->sprite->scaleY < Q8(1.0))
     {
         target->sprite->scaleY += 8;
-        if (target->sprite->scaleY > 0x100)
-            target->sprite->scaleY = 0x100;
+        if (target->sprite->scaleY > Q8(1.0))
+            target->sprite->scaleY = Q8(1.0);
     }
 
     mario->pos.x = mario->targetX * 2 - luigi->pos.x;
@@ -2176,7 +2176,7 @@ static void swing_adv_good_bounce(Actor *self)
     {
         /* both land: a sound, and the target is back to full height */
         play_sound(SE_FALL_FLAT, -1);
-        target->sprite->scaleY = 0x100;
+        target->sprite->scaleY = Q8(1.0);
         effect_spawn_at(EFFECT_LANDING, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
                         luigi->pos.z / ONE_PIXEL, luigi);
         effect_spawn_at(EFFECT_LANDING, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
@@ -2196,11 +2196,11 @@ static void swing_adv_good_return(Actor *self)
     if (luigi->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
 
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -2208,7 +2208,7 @@ static void swing_adv_good_return(Actor *self)
 
 static void swing_item_jump(Actor *self)
 {
-    HERO_JUMP_TO(self, self->aim_x() - 30, self->aim_y(), 0, self->baseZ / ONE_PIXEL + 40, 0x600);
+    HERO_JUMP_TO(self, self->aim_x() - 30, self->aim_y(), 0, self->baseZ / ONE_PIXEL + 40, Q8(6.0));
     self->state = swing_item_fly;
 }
 

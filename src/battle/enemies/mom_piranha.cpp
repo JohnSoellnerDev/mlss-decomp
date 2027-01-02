@@ -129,7 +129,7 @@ static void mom_piranha_fireball_spit(Actor *obj)
         child->targetZ = obj->target->part->homeZ + 128 * ONE_PIXEL;
 
         child->arrived = 1;
-        child->motionSpeed = 0x400;
+        child->motionSpeed = Q8(4.0);
         child->motionStart = 0;
         start_motion(child);
         child->drawGroup = obj->drawGroup;
@@ -189,7 +189,7 @@ static void mom_piranha_lash_approach(Actor *obj)
     obj->targetY = obj->baseY;
     obj->targetZ = obj->baseZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x180;
+    obj->motionSpeed = Q8(1.5);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -224,7 +224,7 @@ static void mom_fireball_fall(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x166;
+        obj->motionSpeed = Q8(1.4);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = mom_fireball_gone;
@@ -542,7 +542,7 @@ static void mom_piranha_lash_go_home(Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x180;
+        obj->motionSpeed = Q8(1.5);
         obj->motionStart = 0;
         start_motion(obj);
         obj->timer = 10;

@@ -68,7 +68,7 @@ enum CastPhase
 };
 
 /* Below this scale the spell stops shrinking and ends */
-#define SPELL_LAST_SCALE 0xA0
+#define SPELL_LAST_SCALE Q8(0.625)
 
 static void gunner_guy_run(Room *room, Enemy *enemy);
 static void gunner_guy_watch(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -421,7 +421,7 @@ static void gunner_shot_drop(Room *room, Enemy *shot, EnemySteps *steps)
     }
     else
     {
-        shot->gravity += 0x20;
+        shot->gravity += Q8(0.125);
     }
 }
 
@@ -826,7 +826,7 @@ static void boo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
     if (!BOO_SCALING(ai))
     {
         enemy->set_visible(1);
-        enemy->tween_scale_x(TWEEN_TIMED, 0, 0x100, *(wander->wait + rand_below(4, mt19937_next())));
+        enemy->tween_scale_x(TWEEN_TIMED, 0, Q8(1.0), *(wander->wait + rand_below(4, mt19937_next())));
         enemy->step_tweens();
         BOO_SCALING(ai) = 1;
     }
@@ -1311,8 +1311,8 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
         if (rand_below(100, mt19937_next()) < 60)
         {
             magikoopa_place_spell(enemy, 0);
-            enemy->body->tween_scale_x(TWEEN_TIMED, 0, 0x100, 1);
-            enemy->body->tween_scale_y(TWEEN_TIMED, 0, 0x100, 1);
+            enemy->body->tween_scale_x(TWEEN_TIMED, 0, Q8(1.0), 1);
+            enemy->body->tween_scale_y(TWEEN_TIMED, 0, Q8(1.0), 1);
             enemy->body->step_tweens();
             enemy->body->stop_scale_x_tween();
             enemy->body->stop_scale_y_tween();

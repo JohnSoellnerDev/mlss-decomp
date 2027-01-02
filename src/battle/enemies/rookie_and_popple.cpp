@@ -180,7 +180,7 @@ static void rookie_throw_run(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
 
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = Q8(1.0);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -284,7 +284,7 @@ static void rookie_throw_watch(Actor *obj)
             obj->targetX = obj->part->homeX;
             obj->targetY = obj->part->homeY;
             obj->targetZ = obj->baseZ;
-            obj->motionSpeed = 0x200;
+            obj->motionSpeed = Q8(2.0);
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
@@ -327,7 +327,7 @@ static void popple_thrown_bounce(Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->baseZ;
 
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -366,8 +366,8 @@ static s32 popple_thrown_touch(Actor *obj, Actor *partner, s32 face)
     effect_spawn_at(EFFECT_POPPLE_HITS_HERO, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
 
-    obj->work[HOP_SPEED] = 0x300;
-    obj->work[HOP_GRAVITY] = 0x33;
+    obj->work[HOP_SPEED] = Q8(3.0);
+    obj->work[HOP_GRAVITY] = Q8(0.2);
     obj->work[POPPLE_PHASE] = POPPLE_HAS_HIT;
     obj->state = popple_thrown_bounce;
     return 0;
@@ -381,7 +381,7 @@ static void popple_thrown_drop(Actor *obj)
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->pos.z;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
 
     obj->arrived = 1;
     obj->motionStart = 0;
@@ -430,7 +430,7 @@ static void rookie_slam_leap(Actor *obj)
         obj->targetX = 160 * ONE_PIXEL;
         obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = 160 * ONE_PIXEL;
-        obj->motionSpeed = 0x500;
+        obj->motionSpeed = Q8(5.0);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -446,8 +446,8 @@ static void rookie_slam_turn_over(Actor *obj)
     {
         sprite_set_action(obj, ROOKIE_SLAM_FALLS, SPRITE_ROOKIE_SLAM, 0);
         sprite_set_action(obj->child, ROOKIE_SLAM_FALLS, SAME_SPRITE, 0);
-        obj->work[FALL_SPEED] = 0x66;
-        obj->work[FALL_GRAVITY] = 0x33;
+        obj->work[FALL_SPEED] = Q8(0.4);
+        obj->work[FALL_GRAVITY] = Q8(0.2);
 
         Actor *rider = actor_spawn(obj->part, SPRITE_ROOKIE_SLAM_FALL, obj->baseX / ONE_PIXEL,
                                    obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -527,8 +527,8 @@ static void rookie_slam_fall(Actor *obj)
         leftB->drawGroup = obj->drawGroup;
         leftB->drawDepth = 127;
         leftB->work[ROLL_SIDE] = 0;
-        leftB->work[ROLL_SPEED] = 0x33;
-        leftB->sprite->scaleX = 0x80;
+        leftB->work[ROLL_SPEED] = Q8(0.2);
+        leftB->sprite->scaleX = Q8(0.5);
         leftB->noShadow = 1;
         leftB->state = quake_ripple_run;
         leftB->hitOnce = 0;
@@ -549,9 +549,9 @@ static void rookie_slam_fall(Actor *obj)
         rightB->drawGroup = obj->drawGroup;
         rightB->drawDepth = 127;
         rightB->work[ROLL_SIDE] = 1;
-        rightB->work[ROLL_SPEED] = 0x33;
+        rightB->work[ROLL_SPEED] = Q8(0.2);
         rightB->state = quake_ripple_run;
-        rightB->sprite->scaleX = 0x80;
+        rightB->sprite->scaleX = Q8(0.5);
         obj->state = rookie_slam_part;
     }
 }
@@ -594,7 +594,7 @@ static void rookie_slam_part(Actor *obj)
         partner->dx = partner->pos.x / ONE_PIXEL;
         partner->dy = partner->pos.y / ONE_PIXEL;
         partner->dh = partner->pos.z / ONE_PIXEL;
-        slam_arc_start(partner, 0x66);
+        slam_arc_start(partner, Q8(0.4));
         partner->timer = 0;
 
         /* Rookie jumps home too */
@@ -605,7 +605,7 @@ static void rookie_slam_part(Actor *obj)
         obj->dx = obj->pos.x / ONE_PIXEL;
         obj->dy = obj->pos.y / ONE_PIXEL;
         obj->dh = obj->pos.z / ONE_PIXEL;
-        slam_arc_start(obj, 0x180);
+        slam_arc_start(obj, Q8(1.5));
         obj->timer = 0;
         obj->state = rookie_slam_jump_home;
     }
@@ -673,7 +673,7 @@ static void rookie_throw_approach(Actor *obj)
         obj->targetX = popple->pos.x + 64 * ONE_PIXEL;
         obj->targetY = popple->pos.y;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = Q8(1.0);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -742,7 +742,7 @@ static void rookie_slam_approach(Actor *obj)
         obj->targetX = popple->pos.x + 64 * ONE_PIXEL;
         obj->targetY = popple->pos.y;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = Q8(1.0);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -778,7 +778,7 @@ static void rookie_throw_cheer(Actor *obj)
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);

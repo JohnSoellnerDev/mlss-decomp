@@ -76,9 +76,9 @@ u32 item_use_start(Actor *self)
     luigi->savedState = NULL;
     mario->savedState = NULL;
 
-    target->motionSpeed = 0x100;
-    luigi->motionSpeed = 0x100;
-    mario->motionSpeed = 0x100;
+    target->motionSpeed = Q8(1.0);
+    luigi->motionSpeed = Q8(1.0);
+    mario->motionSpeed = Q8(1.0);
     self->state = item_use_bros_go_home;
 
     luigi->pos.count = 0;
@@ -94,14 +94,14 @@ static void item_use_bros_go_home(Actor *self)
 
     if (mario->side == SIDE_HERO)
     {
-        HERO_GO_HOME(mario, 0x200);
+        HERO_GO_HOME(mario, Q8(2.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
 
     if (luigi->side == SIDE_HERO)
     {
-        HERO_GO_HOME(luigi, 0x200);
+        HERO_GO_HOME(luigi, Q8(2.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -288,14 +288,14 @@ static void item_throw_food_fly(Actor *self)
                 {
                     path_set_end(food, self->aim_x() + 4, self->aim_y(), self->aim_z() - 8, -1);
                     food->jump_over(eater, 40);
-                    path_set_jump_speed(food, 0x480);
+                    path_set_jump_speed(food, Q8(4.5));
                 }
             }
             else if (IN_PLAY(food))
             {
                 path_set_end(food, eater->aim_x() + 4, eater->aim_y(), eater->aim_z() - 8, -1);
                 food->jump_over(eater, 40);
-                path_set_jump_speed(food, 0x480);
+                path_set_jump_speed(food, Q8(4.5));
             }
 
             /* the helpings have slightly different speeds, so they do not land together */
@@ -474,14 +474,14 @@ static void item_take_effect(Actor *self)
         case ITEM_KIND_BATTLE_POW:
             effect_spawn_at(EFFECT_PEPPER, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
                             target->pos.z / ONE_PIXEL - 2, target);
-            status_change_pow(target->part, gWorld->usedItem->amount + 0x100, 200);
+            status_change_pow(target->part, gWorld->usedItem->amount + Q8(1.0), 200);
             status_try_heavy(target->part, 200);
             break;
 
         case ITEM_KIND_BATTLE_DEF:
             effect_spawn_at(EFFECT_PEPPER, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
                             target->pos.z / ONE_PIXEL - 2, target);
-            status_change_def(target->part, gWorld->usedItem->amount + 0x100, 200);
+            status_change_def(target->part, gWorld->usedItem->amount + Q8(1.0), 200);
             status_try_light(target->part, 200);
             break;
 
@@ -521,7 +521,7 @@ static void revive_jump_to_bro(Actor *self)
     }
 
     self->sprite->endMode = ANIM_HOLD_LAST;
-    path_set_end(self, target == mario ? 54 : 40, target == mario ? 92 : 124, 0, 0x100);
+    path_set_end(self, target == mario ? 54 : 40, target == mario ? 92 : 124, 0, Q8(1.0));
     path_set_jump(self, 4 * ONE_PIXEL, 40);
     play_sound(SE_BRO_JUMP, -1);
     self->state = revive_land;
@@ -618,7 +618,7 @@ static void revive_jump_home(Actor *self)
         self->baseX = self->pos.x;
         self->pos.y = (self == mario) ? 124 * ONE_PIXEL : 92 * ONE_PIXEL;
         self->baseY = self->pos.y;
-        path_set_end(self, self == mario ? 54 : 40, self == mario ? 92 : 124, 0, 0x100);
+        path_set_end(self, self == mario ? 54 : 40, self == mario ? 92 : 124, 0, Q8(1.0));
         path_set_jump(self, 4 * ONE_PIXEL, 40);
         self->state = revive_jump_home_wait;
     }
@@ -698,7 +698,7 @@ static void revive_stand_up(Actor *self)
     play_sound(SE_BRO_JUMP, -1);
     sprite_set_action(self, HERO_JUMP, OWN_SPRITE, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-    path_set_end(self, self == mario ? 54 : 40, self == mario ? 92 : 124, 0, 0x100);
+    path_set_end(self, self == mario ? 54 : 40, self == mario ? 92 : 124, 0, Q8(1.0));
     path_set_jump(self, 3 * ONE_PIXEL, 32);
     self->state = revive_bro_jump;
 }
@@ -909,14 +909,14 @@ static void item_throw_drink(Actor *self)
                 {
                     path_set_end(food, self->aim_x() + 4, self->aim_y(), self->aim_z() - 8, -1);
                     food->jump_over(eater, 40);
-                    path_set_jump_speed(food, 0x480);
+                    path_set_jump_speed(food, Q8(4.5));
                 }
             }
             else if (IN_PLAY(food))
             {
                 path_set_end(food, eater->aim_x() + 4, eater->aim_y(), eater->aim_z() - 8, -1);
                 food->jump_over(eater, 40);
-                path_set_jump_speed(food, 0x480);
+                path_set_jump_speed(food, Q8(4.5));
             }
 
             food->state = item_drink_arrive;

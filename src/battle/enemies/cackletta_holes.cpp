@@ -367,7 +367,7 @@ static void hero_drop_from_hole(Actor *obj)
         if (obj->part->hp != 0)
         {
             path_set_end(obj, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, 0, -1);
-            path_set_accel(obj, 0, 0x66);
+            path_set_accel(obj, 0, Q8(0.4));
         }
 
         obj->state = hero_land_from_hole;
@@ -378,7 +378,7 @@ bool cackletta_holes(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_holes_start;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = Q8(1.0);
     return true;
 }
 

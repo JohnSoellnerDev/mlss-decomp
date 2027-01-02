@@ -23,7 +23,7 @@ struct TitleZoom
 {
     s16 t; /* speed, then the row of the table */
     s32 y;
-    s32 scaleX; /* 0x100: normal */
+    s32 scaleX; /* Q8(1.0): normal */
     s32 scaleY;
 };
 

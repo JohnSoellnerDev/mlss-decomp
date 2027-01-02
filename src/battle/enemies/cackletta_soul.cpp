@@ -824,7 +824,7 @@ static void soul_dark_ball_throw(Actor *obj)
 
         /* the orb moves to a place above the hero */
         child->arrived = 1;
-        child->motionSpeed = 0x200;
+        child->motionSpeed = Q8(2.0);
         child->motionStart = 0;
         start_motion(child);
 
@@ -986,7 +986,7 @@ static void dark_ball_above_hero(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->work[FALL_SPEED] = 0x100;
+        obj->work[FALL_SPEED] = Q8(1.0);
         obj->targetZ = 16;
         obj->timer = 1;
         obj->dh = 0;
@@ -1008,9 +1008,9 @@ static void dark_ball_sink(Actor *shot)
     }
 
     /* the ball falls faster each frame, up to a limit */
-    shot->work[FALL_SPEED] += 0x4C;
-    if (shot->work[FALL_SPEED] > 0x200)
-        shot->work[FALL_SPEED] = 0x200;
+    shot->work[FALL_SPEED] += Q8(0.3);
+    if (shot->work[FALL_SPEED] > Q8(2.0))
+        shot->work[FALL_SPEED] = Q8(2.0);
 
     shot->pos.z -= shot->work[FALL_SPEED];
 
@@ -1022,13 +1022,13 @@ static void dark_ball_sink(Actor *shot)
         s32 cut = shot->dh * 3;
         cut += cut << 4;
         if (cut <= 0x100)
-            shot->part->onceScale = 0x100 - cut;
+            shot->part->onceScale = Q8(1.0) - cut;
         else
             shot->part->onceScale = 0;
 
         enemy_attack_hit(shot, shot->target, FACE_UNKNOWN);
         play_sound(SE_GLASS_CHIME, -1);
-        shot->part->onceScale = 0x100;
+        shot->part->onceScale = Q8(1.0);
         effect_spawn_at(EFFECT_DARK_BALL_HITS_HERO, shot->baseX / ONE_PIXEL, shot->baseY / ONE_PIXEL,
                         shot->baseZ / ONE_PIXEL, shot);
         shot->state = dark_ball_remove;
@@ -1093,7 +1093,7 @@ static s32 dark_ball_hit_by_hammer(Actor *shot, Actor *hero, s32 face)
     }
 
     /* the orb sinks from here */
-    shot->work[FALL_SPEED] = -0x700;
+    shot->work[FALL_SPEED] = Q8(-7.0);
     shot->state = dark_ball_sink;
     return CONTACT_IGNORED;
 }
@@ -1306,7 +1306,7 @@ static void phantom_dash_start(Actor *obj)
 
 static void phantom_dash(Actor *obj)
 {
-    obj->pos.x -= 0x280;
+    obj->pos.x -= Q8(2.5);
     if (obj->pos.x / ONE_PIXEL <= -32)
         actor_release(obj);
 }
@@ -1360,7 +1360,7 @@ static s32 phantom_hit_by_hammer(Actor *obj, Actor *other, s32 face)
 
     /* the phantom flies to the part it picked */
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
     start_motion(obj);
     obj->timer = 8;
@@ -1503,7 +1503,7 @@ static void soul_helper_call_send(Actor *obj)
 
         /* the helper flies to its spot */
         child->arrived = 1;
-        child->motionSpeed = 0x300;
+        child->motionSpeed = Q8(3.0);
         child->motionStart = 0;
         start_motion(child);
         obj->state = soul_helper_call_end;
@@ -1682,7 +1682,7 @@ static void helper_shoot_change_spot(Actor *obj)
 
             /* the helper flies to the new spot */
             obj->arrived = 1;
-            obj->motionSpeed = 0x300;
+            obj->motionSpeed = Q8(3.0);
             obj->motionStart = 0;
             start_motion(obj);
             obj->state = helper_shoot_arrive;
@@ -1732,7 +1732,7 @@ static void helper_shoot_add_shot(Actor *obj)
 
     /* the shot flies straight to its place */
     child->arrived = 1;
-    child->motionSpeed = 0x400;
+    child->motionSpeed = Q8(4.0);
     child->motionStart = 0;
     start_motion(child);
 
@@ -1783,7 +1783,7 @@ static void soul_helper_strike_order(Actor *obj)
             child->targetY = obj->target->part->homeY;
             child->targetZ = 0;
             child->arrived = 1;
-            child->motionSpeed = 0x300;
+            child->motionSpeed = Q8(3.0);
             child->motionStart = 0;
             start_motion(child);
 
@@ -1848,7 +1848,7 @@ static void helper_strike_go_back(Actor *obj)
         }
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x300;
+        obj->motionSpeed = Q8(3.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = helper_strike_end;

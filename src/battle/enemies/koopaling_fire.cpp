@@ -212,7 +212,7 @@ bool koopaling_fireball(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = koopaling_fireball_get_ready;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = Q8(1.0);
     return true;
 }
 
@@ -261,7 +261,7 @@ static void koopaling_fire_turn_back(Actor *obj)
         path_set_end(obj, koopaling->baseX / ONE_PIXEL, koopaling->baseY / ONE_PIXEL, 16, -1);
         u16 height = 16;
         obj->set_peak(height);
-        path_set_jump_speed(obj, 0x600);
+        path_set_jump_speed(obj, Q8(6.0));
     }
 
     obj->state = koopaling_fire_fly_back;

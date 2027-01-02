@@ -73,7 +73,10 @@ And:
   - Saved flags and variables are `FLAG_*` and `VAR_*` in `include/struct/game_vars.h`. The first of a row that a number is
     added to ends in `_BASE` (`FLAG_BLOCK_HIT_BASE + blockId`).
 - **Truth values** are `bool` with `true` and `false`.
-- **Fixed-point numbers**: positions and speeds are 24.8 (0x100 is one pixel). `pos / ONE_PIXEL` are the whole pixels, `16 * ONE_PIXEL` is a distance on the map; speeds and scales are plain numbers.
+- **Fixed-point numbers**: positions are 24.8 (0x100 is one pixel). `pos / ONE_PIXEL` are the whole pixels, `16 * ONE_PIXEL`
+  is a distance on the map. Scales, factors and speeds in pixels per frame have 8 bits of fraction, too, and are written
+  `Q8(1.5)` (`include/global.h`). `Q8` cuts off as the original did: `Q8(0.99)` is 0xFD. Angles, masks, registers and numbers
+  nobody is sure about stay as they are.
 - **Control flow** with `if`, `switch`, loops and early `return`. No `goto`, apart from the handful that are
   left: [docs/matching.md](docs/matching.md) says why for each of them, except for those in `src/sound/sound_driver.c`.
 - **Repetition**: steps with a body of their own that stand several times in a file go into a plain `static` function, if

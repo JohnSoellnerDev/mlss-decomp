@@ -160,7 +160,7 @@ static void magikoopa_cast_release(Actor *obj)
             head->work[RING_FALL_DIRECTION] = arc_tan2((64 * ONE_PIXEL - head->targetX) / ONE_PIXEL,
                                                        (64 * ONE_PIXEL - head->targetY) / ONE_PIXEL) >>
                                               8;
-            head->work[RING_FALL_SPEED] = 0x200;
+            head->work[RING_FALL_SPEED] = Q8(2.0);
 
             head->state = ring_fall_rise;
             break;
@@ -177,7 +177,7 @@ static void magikoopa_cast_release(Actor *obj)
             head->work[RING_SWEEP_Y] = obj->target->part->homeY;
 
             head->work[RING_SWEEP_TILT] = 12;
-            head->work[RING_SWEEP_SPEED] = 0x180;
+            head->work[RING_SWEEP_SPEED] = Q8(1.5);
             head->timer = 0;
             head->state = ring_sweep_approach;
             break;
@@ -318,7 +318,7 @@ static void ring_fall_aim(Actor *obj)
         obj->state = ring_fall_wind_up;
         obj->work[RING_FALL_DIRECTION] =
             arc_tan2((-obj->targetX) / ONE_PIXEL, (240 * ONE_PIXEL - obj->targetY) / ONE_PIXEL) >> 8;
-        obj->work[RING_FALL_SPEED] = 0x180;
+        obj->work[RING_FALL_SPEED] = Q8(1.5);
         obj->timer = 0;
     }
 }
@@ -430,7 +430,7 @@ static void ring_sweep_wind_up(Actor *obj)
 /* Over the hero to the other side. */
 static void ring_sweep_pass(Actor *obj)
 {
-    obj->work[RING_SWEEP_SPEED] = obj->work[RING_SWEEP_SPEED] * 0x100 / 256;
+    obj->work[RING_SWEEP_SPEED] = obj->work[RING_SWEEP_SPEED] * Q8(1.0) / 256;
     obj->targetX -= obj->work[RING_SWEEP_SPEED];
 
     /* The ring flies on a straight line from its start (u.dx, dy) to its goal: the y that belongs to its x */
@@ -469,7 +469,7 @@ static void ring_sweep_wind_up_behind(Actor *obj)
     {
         obj->state = ring_sweep_return;
         obj->dh = FIRE_RING_RADIUS;
-        obj->work[RING_SWEEP_SPEED] = 0x180;
+        obj->work[RING_SWEEP_SPEED] = Q8(1.5);
         play_sound(SE_WHIRR, -1);
     }
 }
@@ -477,7 +477,7 @@ static void ring_sweep_wind_up_behind(Actor *obj)
 /* Back over the hero to the Magikoopa, where it shrinks away; dh is the radius now. */
 static void ring_sweep_return(Actor *obj)
 {
-    obj->work[RING_SWEEP_SPEED] = obj->work[RING_SWEEP_SPEED] * 0x100 / 256;
+    obj->work[RING_SWEEP_SPEED] = obj->work[RING_SWEEP_SPEED] * Q8(1.0) / 256;
     obj->targetX += obj->work[RING_SWEEP_SPEED];
 
     /* The ring flies on a straight line from its start (u.dx, dy) to its goal: the y that belongs to its x */
@@ -572,7 +572,7 @@ static void ring_loop_wind_up(Actor *obj)
 
 static void ring_loop_pass(Actor *obj)
 {
-    obj->dx = obj->dx * 0x100 / 256;
+    obj->dx = obj->dx * Q8(1.0) / 256;
     obj->targetX -= obj->dx;
     ring_place(obj, obj->targetX, obj->targetY, obj->targetZ, FIRE_RING_RADIUS, obj->timer,
                obj->work[RING_LOOP_TILT] / 256);
@@ -612,7 +612,7 @@ static void ring_loop_turn(Actor *obj)
 /* Back over the other hero to the Magikoopa, where it shrinks away. */
 static void ring_loop_return(Actor *obj)
 {
-    obj->dx = obj->dx * 0x100 / 256;
+    obj->dx = obj->dx * Q8(1.0) / 256;
     obj->targetX += obj->dx;
     ring_place(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dy, obj->timer,
                obj->work[RING_LOOP_TILT] / 256);

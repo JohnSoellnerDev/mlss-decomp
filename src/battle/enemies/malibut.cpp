@@ -96,8 +96,8 @@ static void malibut_bubble_blow(Actor *obj)
             shot =
                 actor_spawn(obj->part, SPRITE_MALIBUT_BUBBLE, obj->baseX / ONE_PIXEL - 16,
                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 10, obj->sprite->flipX, 1);
-            shot->sprite->scaleX = 0x80;
-            shot->sprite->scaleY = 0x80;
+            shot->sprite->scaleX = Q8(0.5);
+            shot->sprite->scaleY = Q8(0.5);
             obj->child = shot;
 
             shot->shadow = 1;
@@ -115,8 +115,8 @@ static void malibut_bubble_blow(Actor *obj)
             shot =
                 actor_spawn(obj->part, SPRITE_MALIBUT_BUBBLE, obj->baseX / ONE_PIXEL - 16,
                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
-            shot->sprite->scaleX = 0x100;
-            shot->sprite->scaleY = 0x100;
+            shot->sprite->scaleX = Q8(1.0);
+            shot->sprite->scaleY = Q8(1.0);
             obj->child = shot;
 
             shot->shadow = 1;
@@ -154,9 +154,9 @@ static void malibut_bubble_fly(Actor *obj)
     }
 
     if (obj->work[BUBBLE_BIG] == 0)
-        obj->pos.x -= 0x219;
+        obj->pos.x -= Q8(2.1);
     else
-        obj->pos.x -= 0x133;
+        obj->pos.x -= Q8(1.2);
 
     s32 offsetX = obj->baseX - obj->work[BUBBLE_X];
     obj->pos.y = obj->work[BUBBLE_Y] + offsetX * obj->targetY / obj->targetX;
@@ -343,7 +343,7 @@ static s32 malibut_bubble_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 
 static void malibut_bubble_sink(Actor *obj)
 {
-    obj->pos.x -= 0x219;
+    obj->pos.x -= Q8(2.1);
     obj->pos.z -= ONE_PIXEL;
     if (obj->pos.x / ONE_PIXEL <= -0x20 || obj->pos.z / ONE_PIXEL <= 0)
         actor_release(obj);
@@ -400,7 +400,7 @@ static s32 malibut_pillow_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 static void malibut_pillow_knocked_away(Actor *obj)
 {
     obj->pos.x += 2 * ONE_PIXEL;
-    obj->pos.z -= 0x380;
+    obj->pos.z -= Q8(3.5);
     if (obj->pos.z <= 0)
         actor_release(obj);
 }

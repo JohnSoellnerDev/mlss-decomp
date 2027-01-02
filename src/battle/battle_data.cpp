@@ -83,6 +83,7 @@
 #include "battle/enemies/yo_bro.h"
 #include "struct/battle_params.h"
 #include "struct/bros_attack.h"
+#include "struct/enemy_id.h"
 #include "struct/items.h"
 #include "struct/part_template.h"
 

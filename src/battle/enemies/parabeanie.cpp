@@ -52,7 +52,7 @@ static void parabeanie_swoop_dive(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ + 8 * ONE_PIXEL;
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -70,7 +70,7 @@ static void parabeanie_swoop_pull_up(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, PARABEANIE_FLIES, SAME_SPRITE, 0);
@@ -86,7 +86,7 @@ static void parabeanie_dash_run(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -106,7 +106,7 @@ static void parabeanie_dash_back_off(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -147,7 +147,7 @@ static void parabeanie_swoop_approach(Actor *obj)
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->part->homeZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
     start_motion(obj);
     sprite_set_action(obj, PARABEANIE_FLIES, SAME_SPRITE, 0);
@@ -180,7 +180,7 @@ static void parabeanie_swoop_go_home(Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x600;
+        obj->motionSpeed = Q8(6.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -210,7 +210,7 @@ static void parabeanie_dash_approach(Actor *obj)
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->part->homeZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x500;
+    obj->motionSpeed = Q8(5.0);
     obj->motionStart = 0;
     start_motion(obj);
     sprite_set_action(obj, PARABEANIE_FLIES, SAME_SPRITE, 0);
@@ -226,7 +226,7 @@ static void parabeanie_dash_descend(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x500;
+        obj->motionSpeed = Q8(5.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -277,7 +277,7 @@ static void parabeanie_dash_go_home(Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x600;
+        obj->motionSpeed = Q8(6.0);
         obj->motionStart = 0;
         start_motion(obj);
 

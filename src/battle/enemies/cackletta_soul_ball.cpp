@@ -347,7 +347,7 @@ static void soul_ball_circle(Actor *obj)
 
     if (obj->ground < FULL_SPIN / 4 || obj->ground > FULL_SPIN * 3 / 4)
     {
-        path_set_end(obj, BALL_LEFT_EDGE, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, 0x100);
+        path_set_end(obj, BALL_LEFT_EDGE, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, Q8(1.0));
         path_set_speed(obj, gSoulBallSpeeds[obj->dx]);
         obj->state = soul_ball_fly;
     }
@@ -391,7 +391,7 @@ s32 soul_ball_on_hammer(Actor *obj, Actor *bro, s32 face)
     if (obj->baseX < obj->pos.x)
         return CONTACT_IGNORED;
 
-    path_set_end(obj, BALL_CIRCLE_X, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, 0x100);
+    path_set_end(obj, BALL_CIRCLE_X, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, Q8(1.0));
     path_set_speed(obj, gSoulBallSpeeds[obj->dx]);
     obj->part->enemyState ^= 1;
     obj->state = soul_ball_fly_back;

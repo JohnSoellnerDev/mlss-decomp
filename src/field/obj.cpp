@@ -4935,9 +4935,9 @@ void FieldObj::save_anim(s32 slot)
     }
 }
 
-/* Puts the object one step in front of `src` in the draw order, or one behind it. Without `src` it goes to
- * the very front or back. */
-void FieldObj::set_depth_layer(FieldObj *src, u32 advance)
+/* Puts the object one step in front of `src` in the draw order, or one behind it (`behind`). Without `src` it
+ * goes to the very front or back. */
+void FieldObj::set_depth_layer(FieldObj *src, u32 behind)
 {
     FieldObjDepthWord *depth = (FieldObjDepthWord *)this;
 
@@ -4945,9 +4945,9 @@ void FieldObj::set_depth_layer(FieldObj *src, u32 advance)
     {
         depth->layer = src->depthLayer;
 
-        if (advance)
+        if (behind)
         {
-            if (depth->layer < DEPTH_LAYER_FRONT)
+            if (depth->layer < DEPTH_LAYER_BACK)
                 depth->layer++;
         }
         else if (depthLayer != 0)
@@ -4955,9 +4955,9 @@ void FieldObj::set_depth_layer(FieldObj *src, u32 advance)
             depth->layer--;
         }
     }
-    else if (advance)
+    else if (behind)
     {
-        depth->layer = DEPTH_LAYER_FRONT;
+        depth->layer = DEPTH_LAYER_BACK;
     }
     else
     {

@@ -408,6 +408,10 @@ enum FireBallAction
 {
     FIRE_BALL_BURN = 0, /* a flame on the one it has hit */
     FIRE_BALL_FLY = 1,  /* the first of six sizes, each with an action to grow (even) and one to stay */
+    FIRE_BALL_FLY_2 = 3,
+    FIRE_BALL_FLY_3 = 5,
+    FIRE_BALL_FLY_4 = 7,
+    FIRE_BALL_FLY_5 = 9,
     FIRE_BALL_BIGGEST = 11
 };
 

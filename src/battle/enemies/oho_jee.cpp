@@ -77,7 +77,7 @@ static void oho_jee_circle_hop_down(Actor *obj)
             obj->targetX = 120 * ONE_PIXEL;
             obj->targetY = 108 * ONE_PIXEL;
             obj->targetZ = obj->baseZ;
-            obj->motionSpeed = 0x200;
+            obj->motionSpeed = Q8(2.0);
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
@@ -88,7 +88,7 @@ static void oho_jee_circle_hop_down(Actor *obj)
             obj->targetX = 88 * ONE_PIXEL;
             obj->targetY = 108 * ONE_PIXEL;
             obj->targetZ = obj->baseZ;
-            obj->motionSpeed = 0x200;
+            obj->motionSpeed = Q8(2.0);
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
@@ -219,7 +219,7 @@ static void oho_jee_round_hop_down(Actor *obj)
             obj->targetX = 128 * ONE_PIXEL;
             obj->targetY = 108 * ONE_PIXEL;
             obj->targetZ = obj->baseZ;
-            obj->motionSpeed = 0x200;
+            obj->motionSpeed = Q8(2.0);
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
@@ -230,7 +230,7 @@ static void oho_jee_round_hop_down(Actor *obj)
             obj->targetX = 104 * ONE_PIXEL;
             obj->targetY = 108 * ONE_PIXEL;
             obj->targetZ = obj->baseZ;
-            obj->motionSpeed = 0x200;
+            obj->motionSpeed = Q8(2.0);
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
@@ -374,7 +374,7 @@ bool oho_jee_round(Actor *obj)
     {
         obj->work[SWAY_SIDE] = mt19937_next() & 1;
         obj->work[SWAY_COUNT] = 2;
-        obj->work[SWAY_SPEED] = 0x280;
+        obj->work[SWAY_SPEED] = Q8(2.5);
     }
 
     obj->state = oho_jee_round_hop_up;

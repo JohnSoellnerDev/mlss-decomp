@@ -1051,7 +1051,7 @@ void Room::run()
             start_scroll(1, 0, front->posX / ONE_PIXEL - SCREEN_WIDTH / 2,
                          (front->posY - top) / ONE_PIXEL -
                              (front->jumpFrame != -1 ? followBottom : jumpFollowBottom),
-                         0xC00);
+                         Q8(12.0));
             battleScrolling = 1;
         }
 
@@ -2493,9 +2493,9 @@ void Room::build_entries(u32 def)
 
             /* under water the bros have slower speeds */
             if (underwater)
-                bro->set_speeds(0x100, 0x100, 210, 13);
+                bro->set_speeds(Q8(1.0), Q8(1.0), 210, 13);
             else
-                bro->set_speeds(0x200, 0x200, 0x52C, DEFAULT_GRAVITY);
+                bro->set_speeds(Q8(2.0), Q8(2.0), 0x52C, DEFAULT_GRAVITY);
 
             bro->button = &buttons[index];
             bros[index] = bro;

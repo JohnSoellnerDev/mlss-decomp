@@ -157,7 +157,7 @@ static void bat_mario_start(Actor *obj)
     if (obj->part->hp != 0)
     {
         obj->set_end_on_screen(224, 92, 60);
-        path_set_speed(obj, 0x140);
+        path_set_speed(obj, Q8(1.25));
     }
 
     play_sound(SE_WIND_UP, -1);
@@ -180,7 +180,7 @@ static void bat_mario_dive(Actor *obj)
         if (obj->part->hp != 0)
         {
             obj->set_end_on_screen(54, 92, 10);
-            path_set_speed(obj, 0x2C0);
+            path_set_speed(obj, Q8(2.75));
         }
 
         obj->state = bat_mario_leave;
@@ -197,7 +197,7 @@ static void bat_luigi_start(Actor *obj)
     if (obj->part->hp != 0)
     {
         obj->set_end_on_screen(210, 124, 60);
-        path_set_speed(obj, 0x140);
+        path_set_speed(obj, Q8(1.25));
     }
 
     play_sound(SE_WIND_UP, -1);
@@ -220,7 +220,7 @@ static void bat_luigi_dive(Actor *obj)
         if (obj->part->hp != 0)
         {
             obj->set_end_on_screen(40, 124, 10);
-            path_set_speed(obj, 0x2C0);
+            path_set_speed(obj, Q8(2.75));
         }
 
         obj->state = bat_luigi_leave;
@@ -237,7 +237,7 @@ static void bat_middle_start(Actor *obj)
     if (obj->part->hp != 0)
     {
         obj->set_end_on_screen(217, 108, 60);
-        path_set_speed(obj, 0xC0);
+        path_set_speed(obj, Q8(0.75));
     }
 
     play_sound(SE_WIND_UP, -1);
@@ -249,7 +249,7 @@ bool cackletta_bats(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_bats_start;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = Q8(1.0);
     return true;
 }
 
@@ -294,7 +294,7 @@ static void bat_mario_hover(Actor *obj)
         if (obj->part->hp != 0)
         {
             obj->set_end_on_screen(184, 92, 24);
-            path_set_speed(obj, 0x180);
+            path_set_speed(obj, Q8(1.5));
         }
 
         obj->state = bat_mario_near;
@@ -312,7 +312,7 @@ static void bat_mario_near(Actor *obj)
         if (obj->part->hp != 0)
         {
             obj->set_end_on_screen(144, 92, 10);
-            path_set_speed(obj, 0x200);
+            path_set_speed(obj, Q8(2.0));
         }
 
         obj->state = bat_mario_dive;
@@ -337,7 +337,7 @@ static void bat_luigi_hover(Actor *obj)
         if (obj->part->hp != 0)
         {
             obj->set_end_on_screen(170, 124, 24);
-            path_set_speed(obj, 0x180);
+            path_set_speed(obj, Q8(1.5));
         }
 
         obj->state = bat_luigi_near;
@@ -355,7 +355,7 @@ static void bat_luigi_near(Actor *obj)
         if (obj->part->hp != 0)
         {
             obj->set_end_on_screen(130, 124, 10);
-            path_set_speed(obj, 0x200);
+            path_set_speed(obj, Q8(2.0));
         }
 
         obj->state = bat_luigi_dive;
@@ -381,7 +381,7 @@ static void bat_middle_hover(Actor *obj)
         if (obj->part->hp != 0)
         {
             obj->set_end_on_screen(177, 108, 24);
-            path_set_speed(obj, 0x100);
+            path_set_speed(obj, Q8(1.0));
         }
 
         obj->state = bat_middle_near;
@@ -400,7 +400,7 @@ static void bat_middle_near(Actor *obj)
         if (obj->part->hp != 0)
         {
             obj->set_end_on_screen(137, 108, 10);
-            path_set_speed(obj, 0x140);
+            path_set_speed(obj, Q8(1.25));
         }
 
         obj->state = bat_middle_dive;
@@ -419,7 +419,7 @@ static void bat_middle_dive(Actor *obj)
         if (obj->part->hp != 0)
         {
             obj->set_end_on_screen(47, 108, 10);
-            path_set_speed(obj, 0x14C);
+            path_set_speed(obj, Q8(1.3));
         }
 
         obj->state = bat_middle_leave;

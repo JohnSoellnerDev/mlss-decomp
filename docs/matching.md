@@ -99,6 +99,9 @@ Where several forms of the function were possible (`bool` or `u32`, pointers or 
 - `DIV`, `MOD`, `MEM_COPY`, `TILE_ROUTINE` and `CANVAS_ROUTINE` call a routine in the copy of its block in fast RAM:
   `((s32 (*)(s32, s32))((u32)gSqrt + (iwram_div - math_routines)))(num, den)`. The ROM works out this address at each call. The
   first routine of a block has no such sum: `gSqrt` and `gMemFill` are pointers to functions, called as such.
+- `FRAME_ROUTINE` (`src/minigame/dialog_window.cpp`) and `ROPE_ROUTINE` (`src/minigame/border_jump.cpp`) are `CANVAS_ROUTINE` for the
+  blocks of the text window and the rope. Each has only two uses and was not tested as a function; they are macros so that the
+  three look the same.
 - `MUSHROOM_BONUS` has few uses, but it is a sum of four products that stands in full in both branches of a `?:`, in two files. In
   one of the two functions it can be an inline function, in the other it cannot. The macro fits both.
 - `ROOM` and `MENU` are the least certain. `parent` is a `Task *`, and the scripts want the room or the menu that it is. A local for

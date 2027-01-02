@@ -45,7 +45,7 @@ static void blooper_dive_return(Actor *obj);
 static void blooper_stroke(Actor *obj)
 {
     obj->arrived = 1;
-    obj->motionSpeed = 0x380;
+    obj->motionSpeed = Q8(3.5);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -95,7 +95,7 @@ static void blooper_dive_sink_2(Actor *obj)
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ - 48 * ONE_PIXEL;
         obj->arrived = 1;
-        obj->motionSpeed = 0x280;
+        obj->motionSpeed = Q8(2.5);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -145,7 +145,7 @@ static void blooper_dive_drop(Actor *obj)
             obj->targetZ = obj->baseZ - 96 * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x280;
+        obj->motionSpeed = Q8(2.5);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, BLOOPER_SINKS, SAME_SPRITE, 0);
@@ -191,7 +191,7 @@ static void blooper_dive_sink_1(Actor *obj)
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ - 48 * ONE_PIXEL;
         obj->arrived = 1;
-        obj->motionSpeed = 0x280;
+        obj->motionSpeed = Q8(2.5);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, BLOOPER_SINKS, SAME_SPRITE, 0);
@@ -259,7 +259,7 @@ static void blooper_dive_return(Actor *obj)
         obj->targetY = obj->work[PLACE_Y] * ONE_PIXEL;
         obj->targetZ = obj->work[PLACE_Z] * ONE_PIXEL;
         obj->arrived = 1;
-        obj->motionSpeed = 0x300;
+        obj->motionSpeed = Q8(3.0);
         obj->motionStart = 0;
         start_motion(obj);
 

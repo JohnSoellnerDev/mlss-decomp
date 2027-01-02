@@ -123,7 +123,7 @@ u8 gTitlePaletteGbPlayer[] = {
 #define HERO_FLOOR_Y 140
 #define HERO_MENU_X  64
 #define WOBBLE_STEPS 17
-#define ZOOM_SMALL   0x33
+#define ZOOM_SMALL   Q8(0.2)
 
 u8 gTitleEntryAnims[] = {
 #include "data/menu/title_screen/gTitleEntryAnims.inc"
@@ -597,8 +597,8 @@ void TitleScreen::end_intro()
     sprite_set_anim(sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
     sprites[TITLE_ZOOM1]->x = TITLE_X;
     sprites[TITLE_ZOOM1]->y = TITLE_Y;
-    sprites[TITLE_ZOOM1]->scaleX = 0x100;
-    sprites[TITLE_ZOOM1]->scaleY = 0x100;
+    sprites[TITLE_ZOOM1]->scaleX = Q8(1.0);
+    sprites[TITLE_ZOOM1]->scaleY = Q8(1.0);
     sprites[TITLE_ZOOM1]->prio0 = 0;
     sprites[TITLE_ZOOM1]->prio1 = 0;
     sprites[TITLE_ZOOM1]->depth = 2;
@@ -635,8 +635,8 @@ void TitleScreen::end_intro()
     REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
 
     zooms[0].y = 0;
-    zooms[0].scaleX = 0x100;
-    zooms[0].scaleY = 0x100;
+    zooms[0].scaleX = Q8(1.0);
+    zooms[0].scaleY = Q8(1.0);
     parts[TITLE_PART_HERO] = TITLE_PART_RESTS;
 }
 
@@ -666,8 +666,8 @@ void TitleScreen::show_menu(u32 entry)
     sprites[TITLE_ZOOM1]->y = TITLE_Y;
 
     /* the title is shown at full size */
-    sprites[TITLE_ZOOM1]->scaleX = 0x100;
-    sprites[TITLE_ZOOM1]->scaleY = 0x100;
+    sprites[TITLE_ZOOM1]->scaleX = Q8(1.0);
+    sprites[TITLE_ZOOM1]->scaleY = Q8(1.0);
     sprites[TITLE_ZOOM1]->prio0 = 0;
     sprites[TITLE_ZOOM1]->prio1 = 0;
     sprites[TITLE_ZOOM1]->depth = 2;
@@ -723,8 +723,8 @@ void TitleScreen::show_menu(u32 entry)
 
     /* the logo's zoom state starts at full size */
     zooms[0].y = 0;
-    zooms[0].scaleX = 0x100;
-    zooms[0].scaleY = 0x100;
+    zooms[0].scaleX = Q8(1.0);
+    zooms[0].scaleY = Q8(1.0);
     sio_start_multi();
 }
 
@@ -971,11 +971,11 @@ void TitleScreen::run()
                     zooms[0].scaleX += 5;
                     zooms[0].scaleY = zooms[0].scaleX;
 
-                    if (zooms[0].scaleX >= 0x100)
+                    if (zooms[0].scaleX >= Q8(1.0))
                     {
                         REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_256COLOR |
                                          BGCNT_SCREENBASE(25) | BGCNT_TXT512x256;
-                        zooms[0].scaleX = 0x100;
+                        zooms[0].scaleX = Q8(1.0);
                         parts[TITLE_PART_LOGO] = 1;
                         zooms[0].t = 0;
                     }
@@ -993,8 +993,8 @@ void TitleScreen::run()
                 }
 
                 /* the logo is turned on the screen with the zoom */
-                affSrc.sx = DIV(0x100 * 256, zooms[0].scaleX);
-                affSrc.sy = DIV(0x100 * 256, zooms[0].scaleY);
+                affSrc.sx = DIV(Q8(1.0) * 256, zooms[0].scaleX);
+                affSrc.sy = DIV(Q8(1.0) * 256, zooms[0].scaleY);
                 affSrc.scrY = zooms[0].y / ONE_PIXEL;
                 bg_affine_set(&affSrc, &affDst, 1);
 
@@ -1016,9 +1016,9 @@ void TitleScreen::run()
                     zooms[1].scaleX += 5;
                     zooms[1].scaleY = zooms[1].scaleX;
 
-                    if (zooms[1].scaleX >= 0x100)
+                    if (zooms[1].scaleX >= Q8(1.0))
                     {
-                        zooms[1].scaleX = 0x100;
+                        zooms[1].scaleX = Q8(1.0);
                         parts[TITLE_PART_ZOOM1] = 1;
                         zooms[1].t = 0;
                     }
@@ -1059,9 +1059,9 @@ void TitleScreen::run()
                     zooms[2].scaleX += 5;
                     zooms[2].scaleY = zooms[2].scaleX;
 
-                    if (zooms[2].scaleX >= 0x100)
+                    if (zooms[2].scaleX >= Q8(1.0))
                     {
-                        zooms[2].scaleX = 0x100;
+                        zooms[2].scaleX = Q8(1.0);
                         parts[TITLE_PART_ZOOM2] = 1;
                         zooms[2].t = 0;
                     }

@@ -61,7 +61,7 @@ static void pestnut_roll_approach(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, PESTNUT_ROLLS, SAME_SPRITE, 0);
@@ -97,7 +97,7 @@ static void pestnut_roll_go_home(Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x600;
+        obj->motionSpeed = Q8(6.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -108,8 +108,8 @@ static void pestnut_roll_go_home(Actor *obj)
 
 static void pestnut_sneak_hopping(Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 256;
-    obj->dy = obj->dy * 0xFD / 256;
+    obj->dx = obj->dx * Q8(0.99) / 256;
+    obj->dy = obj->dy * Q8(0.99) / 256;
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
@@ -230,7 +230,7 @@ static void pestnut_sneak_hop(Actor *obj)
 
     obj->ground = ground = obj->part->homeZ;
     obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, ground - obj->baseZ, 20 * ONE_PIXEL,
-                                0x4CC, 0xFD, NULL);
+                                Q8(4.8), Q8(0.99), NULL);
     play_sound(SE_HOP, -1);
     obj->state = pestnut_sneak_hopping;
 }
@@ -284,7 +284,7 @@ static void pestnut_sneak_go_home(Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
 

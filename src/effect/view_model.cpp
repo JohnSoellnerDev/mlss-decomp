@@ -84,8 +84,8 @@ ViewModel *view_model_build(ViewModel *model, ModelFace *tris, s32 count, u32 ti
     model->angleX = 0;
     model->angleY = 0;
     model->angleZ = 0;
-    model->scale = 0x100;
-    model->scaleZ = 0x100;
+    model->scale = Q8(1.0);
+    model->scaleZ = Q8(1.0);
 
     /* the model starts in the middle of the screen */
     model->x = 120 * ONE_PIXEL;

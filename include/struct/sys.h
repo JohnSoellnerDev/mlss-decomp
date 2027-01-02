@@ -37,6 +37,8 @@ enum Language
     LANG_NONE = 7 /* not chosen yet */
 };
 
+#define LANGUAGES (LANG_SPANISH + 1)
+
 /* One entry of the shadow OAM. */
 struct OamSlot
 {

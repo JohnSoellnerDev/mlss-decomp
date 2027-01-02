@@ -222,8 +222,8 @@ static void fx_star_toss_shrink(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     age++;
-    sprite->scaleX = 0x180 - age;
-    sprite->scaleY = 0x180 - age;
+    sprite->scaleX = Q8(1.5) - age;
+    sprite->scaleY = Q8(1.5) - age;
 
     data = obj->data;
     *data++ = unused;
@@ -259,8 +259,8 @@ static void fx_star_toss_shrink_flip(PointModel *obj)
 
     /* one step smaller each frame */
     age++;
-    sprite->scaleX = 0x180 - age;
-    sprite->scaleY = 0x180 - age;
+    sprite->scaleX = Q8(1.5) - age;
+    sprite->scaleY = Q8(1.5) - age;
 
     data = obj->data;
     *data++ = unused;
@@ -303,8 +303,8 @@ static void fx_star_circle4_spread(PointModel *obj)
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     age++;
-    sprite->scaleX = 0x180 - age;
-    sprite->scaleY = 0x180 - age;
+    sprite->scaleX = Q8(1.5) - age;
+    sprite->scaleY = Q8(1.5) - age;
 
     data = obj->data;
     *data++ = zoom;
@@ -552,8 +552,8 @@ static void fx_star_hoop5_spin_100(PointModel *obj)
 
     /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x100 - shrink;
-    sprite->scaleY = 0x100 - shrink;
+    sprite->scaleX = Q8(1.0) - shrink;
+    sprite->scaleY = Q8(1.0) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -608,8 +608,8 @@ static void fx_star_hoop5_spin_150(PointModel *obj)
 
     /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x180 - shrink;
-    sprite->scaleY = 0x180 - shrink;
+    sprite->scaleX = Q8(1.5) - shrink;
+    sprite->scaleY = Q8(1.5) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -664,8 +664,8 @@ static void fx_star_hoop6_spin_200(PointModel *obj)
 
     /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x200 - shrink;
-    sprite->scaleY = 0x200 - shrink;
+    sprite->scaleX = Q8(2.0) - shrink;
+    sprite->scaleY = Q8(2.0) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -707,8 +707,8 @@ static void fx_star_slide_100(PointModel *obj)
 
     /* one step smaller each frame */
     age++;
-    sprite->scaleX = 0x100 - age;
-    sprite->scaleY = 0x100 - age;
+    sprite->scaleX = Q8(1.0) - age;
+    sprite->scaleY = Q8(1.0) - age;
 
     data = obj->data;
     *data = age;
@@ -742,8 +742,8 @@ static void fx_star_slide_100_flip(PointModel *obj)
 
     /* the same shrink as the star without the flip */
     age++;
-    sprite->scaleX = 0x100 - age;
-    sprite->scaleY = 0x100 - age;
+    sprite->scaleX = Q8(1.0) - age;
+    sprite->scaleY = Q8(1.0) - age;
 
     data = obj->data;
     *data = age;
@@ -777,8 +777,8 @@ static void fx_star_slide_150(PointModel *obj)
 
     /* one step smaller each frame */
     age++;
-    sprite->scaleX = 0x180 - age;
-    sprite->scaleY = 0x180 - age;
+    sprite->scaleX = Q8(1.5) - age;
+    sprite->scaleY = Q8(1.5) - age;
 
     data = obj->data;
     *data = age;
@@ -812,8 +812,8 @@ static void fx_star_slide_150_flip(PointModel *obj)
 
     /* the same shrink as the star without the flip */
     age++;
-    sprite->scaleX = 0x180 - age;
-    sprite->scaleY = 0x180 - age;
+    sprite->scaleX = Q8(1.5) - age;
+    sprite->scaleY = Q8(1.5) - age;
 
     data = obj->data;
     *data = age;
@@ -847,8 +847,8 @@ static void fx_star_slide_200(PointModel *obj)
 
     /* one step smaller each frame */
     age++;
-    sprite->scaleX = 0x200 - age;
-    sprite->scaleY = 0x200 - age;
+    sprite->scaleX = Q8(2.0) - age;
+    sprite->scaleY = Q8(2.0) - age;
 
     data = obj->data;
     *data = age;
@@ -882,8 +882,8 @@ static void fx_star_slide_200_flip(PointModel *obj)
 
     /* the same shrink as the star without the flip */
     age++;
-    sprite->scaleX = 0x200 - age;
-    sprite->scaleY = 0x200 - age;
+    sprite->scaleX = Q8(2.0) - age;
+    sprite->scaleY = Q8(2.0) - age;
 
     data = obj->data;
     *data = age;
@@ -945,8 +945,8 @@ static void fx_star_rise_shrink(PointModel *obj)
 
     /* the width and the height drop by the same step each frame */
     age++;
-    sprite->scaleX = 0x180 - age;
-    sprite->scaleY = 0x100 - age;
+    sprite->scaleX = Q8(1.5) - age;
+    sprite->scaleY = Q8(1.0) - age;
 
     data = obj->data;
     *data = age;
@@ -997,8 +997,8 @@ static void fx_puff_ring4_spin_125(PointModel *obj)
 
     /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x140 - shrink;
-    sprite->scaleY = 0x140 - shrink;
+    sprite->scaleX = Q8(1.25) - shrink;
+    sprite->scaleY = Q8(1.25) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -1082,8 +1082,8 @@ static void fx_puff_shrink_100(PointModel *obj)
 
     /* one step smaller each frame */
     age++;
-    sprite->scaleX = 0x100 - age;
-    sprite->scaleY = 0x100 - age;
+    sprite->scaleX = Q8(1.0) - age;
+    sprite->scaleY = Q8(1.0) - age;
 
     data = obj->data;
     *data = age;
@@ -1117,8 +1117,8 @@ static void fx_puff_shrink_125(PointModel *obj)
 
     /* one step smaller each frame */
     age++;
-    sprite->scaleX = 0x140 - age;
-    sprite->scaleY = 0x140 - age;
+    sprite->scaleX = Q8(1.25) - age;
+    sprite->scaleY = Q8(1.25) - age;
 
     data = obj->data;
     *data = age;
@@ -1152,8 +1152,8 @@ static void fx_puff_shrink_150(PointModel *obj)
 
     /* one step smaller each frame */
     age++;
-    sprite->scaleX = 0x180 - age;
-    sprite->scaleY = 0x180 - age;
+    sprite->scaleX = Q8(1.5) - age;
+    sprite->scaleY = Q8(1.5) - age;
 
     data = obj->data;
     *data = age;
@@ -1187,8 +1187,8 @@ static void fx_puff_shrink_175(PointModel *obj)
 
     /* one step smaller each frame */
     age++;
-    sprite->scaleX = 0x1C0 - age;
-    sprite->scaleY = 0x1C0 - age;
+    sprite->scaleX = Q8(1.75) - age;
+    sprite->scaleY = Q8(1.75) - age;
 
     data = obj->data;
     *data = age;
@@ -1243,8 +1243,8 @@ static void fx_star_ring5_spin_100(PointModel *obj)
 
     /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x100 - shrink;
-    sprite->scaleY = 0x100 - shrink;
+    sprite->scaleX = Q8(1.0) - shrink;
+    sprite->scaleY = Q8(1.0) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -1299,8 +1299,8 @@ static void fx_star_ring5_spin_175(PointModel *obj)
 
     /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x1C0 - shrink;
-    sprite->scaleY = 0x1C0 - shrink;
+    sprite->scaleX = Q8(1.75) - shrink;
+    sprite->scaleY = Q8(1.75) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -1355,8 +1355,8 @@ static void fx_star_ring5_spin_200(PointModel *obj)
 
     /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x200 - shrink;
-    sprite->scaleY = 0x200 - shrink;
+    sprite->scaleX = Q8(2.0) - shrink;
+    sprite->scaleY = Q8(2.0) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -1411,8 +1411,8 @@ static void fx_puff_ring5_spin_125(PointModel *obj)
 
     /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x140 - shrink;
-    sprite->scaleY = 0x140 - shrink;
+    sprite->scaleX = Q8(1.25) - shrink;
+    sprite->scaleY = Q8(1.25) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -1467,8 +1467,8 @@ static void fx_puff_ring4_spin_150(PointModel *obj)
 
     /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x180 - shrink;
-    sprite->scaleY = 0x180 - shrink;
+    sprite->scaleX = Q8(1.5) - shrink;
+    sprite->scaleY = Q8(1.5) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -1523,8 +1523,8 @@ static void fx_puff_ring5_spin_175(PointModel *obj)
 
     /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x1C0 - shrink;
-    sprite->scaleY = 0x1C0 - shrink;
+    sprite->scaleX = Q8(1.75) - shrink;
+    sprite->scaleY = Q8(1.75) - shrink;
 
     data = obj->data;
     *data++ = zoom;

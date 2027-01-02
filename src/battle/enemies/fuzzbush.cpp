@@ -222,7 +222,7 @@ static void fuzzbush_throw_walk(Actor *obj)
         obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x180;
+        obj->motionSpeed = Q8(1.5);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, FUZZBUSH_WALKS, SAME_SPRITE, 0);

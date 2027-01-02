@@ -102,7 +102,7 @@ static void eeker_lob_approach(Actor *obj)
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -186,7 +186,7 @@ static void eeker_lob_step_back(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = eeker_lob_ready;
@@ -335,7 +335,7 @@ static void eeker_lunge_approach(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x180;
+        obj->motionSpeed = Q8(1.5);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -544,7 +544,7 @@ static void eeker_lunge_strike(Actor *obj)
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
     start_motion(obj);
     obj->state = eeker_lunge_hit;

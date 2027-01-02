@@ -106,7 +106,7 @@ static void spiny_charge_run(Actor *obj)
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -128,7 +128,7 @@ static void spiny_charge_back_off(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x600;
+        obj->motionSpeed = Q8(6.0);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, SPINY_WALKS, SAME_SPRITE, 0);
@@ -164,7 +164,7 @@ static void spiny_roll_approach(Actor *obj)
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x400;
+    obj->motionSpeed = Q8(4.0);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -216,7 +216,7 @@ static void spiny_roll_go_home(Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x600;
+        obj->motionSpeed = Q8(6.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -243,7 +243,7 @@ static void spiny_charge_approach(Actor *obj)
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x400;
+    obj->motionSpeed = Q8(4.0);
     obj->motionStart = 0;
     start_motion(obj);
     obj->state = spiny_charge_aim;

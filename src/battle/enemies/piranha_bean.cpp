@@ -195,7 +195,7 @@ static void bean_ball_fly(Actor *shot)
         play_sound(SE_SHOT_BURST, -1);
         shot->dhStep = jump_velocity(&shot->dx, &shot->dy, &shot->dh, -200 * ONE_PIXEL,
                                      -(shot->targetY * (200 * ONE_PIXEL)) / shot->targetX, 0, 48 * ONE_PIXEL,
-                                     0x400, 0x100, NULL);
+                                     Q8(4.0), Q8(1.0), NULL);
         shot->state = bean_ball_bounce;
     }
 }
@@ -203,7 +203,7 @@ static void bean_ball_fly(Actor *shot)
 static void bean_boomerang_fly(Actor *shot)
 {
     shot->sprite->rotation += 0x1000;
-    shot->pos.x -= 0x280;
+    shot->pos.x -= Q8(2.5);
     shot->pos.y =
         ((shot->pos.x - shot->dx * ONE_PIXEL) * shot->targetY) / shot->targetX + shot->dy * ONE_PIXEL;
     shot->pos.z =
@@ -213,7 +213,7 @@ static void bean_boomerang_fly(Actor *shot)
     {
         shot->dhStep = jump_velocity(&shot->dx, &shot->dy, &shot->dh, -160 * ONE_PIXEL,
                                      -(shot->targetY * (160 * ONE_PIXEL)) / shot->targetX, 0, 56 * ONE_PIXEL,
-                                     0x280, 0x100, NULL);
+                                     Q8(2.5), Q8(1.0), NULL);
         shot->state = bean_boomerang_bounce;
     }
 }
@@ -235,7 +235,7 @@ static void bean_boomerang_bounce(Actor *shot)
         shot->pos.z = shot->part->body.baseZ;
         shot->dhStep =
             jump_velocity(&shot->dx, &shot->dy, &shot->dh, shot->part->body.baseX - 233 * ONE_PIXEL,
-                          5 * ONE_PIXEL, 35 * ONE_PIXEL, 64 * ONE_PIXEL, 0x280, 0x100, NULL);
+                          5 * ONE_PIXEL, 35 * ONE_PIXEL, 64 * ONE_PIXEL, Q8(2.5), Q8(1.0), NULL);
         contact_list_remove(shot);
         shot->state = bean_boomerang_return;
     }

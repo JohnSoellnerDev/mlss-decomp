@@ -9,7 +9,7 @@
  *
  * The words of the state:
  *   zoom, zoomSpeed       how far the points are from the middle, and how fast they spread
- *   size, growth          the size of the sprite, 0x100 is its own, and how fast it grows
+ *   size, growth          the size of the sprite, Q8(1.0) is its own, and how fast it grows
  *   shrink, shrinkSpeed   taken off the size of the sprite
  *   spin, spinSpeed       the angle by which the model has turned
  *   offsetX, speedX       how far the whole model has moved to the right
@@ -111,8 +111,8 @@ static void fx_big_star_ring5_spread(PointModel *obj)
 
     shrinkSpeed++;
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x100 - shrink;
-    sprite->scaleY = 0x100 - shrink;
+    sprite->scaleX = Q8(1.0) - shrink;
+    sprite->scaleY = Q8(1.0) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -163,8 +163,8 @@ static void fx_small_star_ring5_spin(PointModel *obj)
     spin += 6;
 
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x200 - shrink;
-    sprite->scaleY = 0x200 - shrink;
+    sprite->scaleX = Q8(2.0) - shrink;
+    sprite->scaleY = Q8(2.0) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -220,7 +220,7 @@ static void fx_small_star_ring6_spin_near(PointModel *obj)
     /* after ten frames: the sprite gets smaller each frame */
     if (age > 10)
     {
-        size -= 0x20;
+        size -= Q8(0.125);
     }
 
     data = obj->data;
@@ -277,7 +277,7 @@ static void fx_small_star_ring6_spin_mid(PointModel *obj)
     /* after ten frames: the sprite gets smaller each frame */
     if (age > 10)
     {
-        size -= 0x20;
+        size -= Q8(0.125);
     }
 
     data = obj->data;
@@ -334,7 +334,7 @@ static void fx_small_star_ring6_spin_far(PointModel *obj)
     /* after ten frames: the sprite gets smaller each frame */
     if (age > 10)
     {
-        size -= 0x20;
+        size -= Q8(0.125);
     }
 
     data = obj->data;
@@ -391,7 +391,7 @@ static void fx_small_star_ring6_spin_farthest(PointModel *obj)
     /* after twenty frames: the sprite gets smaller each frame */
     if (age > 20)
     {
-        size -= 0x20;
+        size -= Q8(0.125);
     }
 
     data = obj->data;
@@ -446,7 +446,7 @@ static void fx_purple_rock_spray6(PointModel *obj)
 
     /* the rocks fall, each frame faster */
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += Q8(0.375);
     shrink += shrinkSpeed;
 
     shrinkSpeed++;
@@ -500,12 +500,12 @@ static void fx_purple_rock_spray10(PointModel *obj)
 
     /* the rocks fall, each frame faster */
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += Q8(0.375);
     shrink += shrinkSpeed;
 
     shrinkSpeed++;
-    sprite->scaleX = 0x140 - shrink;
-    sprite->scaleY = 0x140 - shrink;
+    sprite->scaleX = Q8(1.25) - shrink;
+    sprite->scaleY = Q8(1.25) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -554,7 +554,7 @@ static void fx_rock_ring4_bounce_high(PointModel *obj)
 
     zoom += zoomSpeed;
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += Q8(0.375);
 
     if (offsetY > 0)
     {
@@ -626,7 +626,7 @@ static void fx_rock_ring4_bounce_low(PointModel *obj)
 
     zoom += zoomSpeed;
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += Q8(0.375);
 
     /* on the ground: it bounces, each time lower */
     if (offsetY > 0)
@@ -935,8 +935,8 @@ static void fx_smoke_hoop8_drift_medium(PointModel *obj)
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
     offsetX -= 128;
-    sprite->scaleX = 0x140;
-    sprite->scaleY = 0x140;
+    sprite->scaleX = Q8(1.25);
+    sprite->scaleY = Q8(1.25);
 
     data = obj->data;
     *data++ = zoom;
@@ -1141,7 +1141,7 @@ static void fx_speck_spray5(PointModel *obj)
 
     /* the specks fall, each frame faster */
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += Q8(0.375);
 
     data = obj->data;
     *data++ = zoom;
@@ -1190,7 +1190,7 @@ static void fx_hot_rock_spray5(PointModel *obj)
 
     /* the rocks fall, each frame faster */
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += Q8(0.375);
     shrink += shrinkSpeed;
 
     shrinkSpeed++;
@@ -1393,8 +1393,8 @@ static void fx_smoke_pair_spread_small(PointModel *obj)
     /* the puffs spread apart, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
-    sprite->scaleX = 0xC0;
-    sprite->scaleY = 0xC0;
+    sprite->scaleX = Q8(0.75);
+    sprite->scaleY = Q8(0.75);
 
     data = obj->data;
     *data++ = zoom;
@@ -1516,8 +1516,8 @@ static void fx_smoke_circle8_high_fast(PointModel *obj)
     /* the circle spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -1559,8 +1559,8 @@ static void fx_dark_smoke_circle8_high(PointModel *obj)
     /* the circle spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -1602,8 +1602,8 @@ static void fx_smoke_circle8_high(PointModel *obj)
     /* the circle spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -1688,8 +1688,8 @@ static void fx_smoke_circle8_high_slow(PointModel *obj)
     /* the circle spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->scaleX = 0x180;
-    sprite->scaleY = 0x180;
+    sprite->scaleX = Q8(1.5);
+    sprite->scaleY = Q8(1.5);
 
     data = obj->data;
     *data++ = zoom;
@@ -1723,8 +1723,8 @@ static void fx_white_disc_flash(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
-    sprite->scaleX = 0x180;
-    sprite->scaleY = 0x180;
+    sprite->scaleX = Q8(1.5);
+    sprite->scaleY = Q8(1.5);
 }
 
 /* ==========================================================================
@@ -1760,7 +1760,7 @@ static void fx_sunburst_shrink(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     /* the burst shrinks a little more each frame */
-    size -= 0x20;
+    size -= Q8(0.125);
     sprite->scaleX = size;
     sprite->scaleY = size;
 
@@ -2129,7 +2129,7 @@ static void fx_hot_rock_spray5_high(PointModel *obj)
 
     /* the rocks fall, each frame faster */
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += Q8(0.375);
     shrink += shrinkSpeed;
 
     shrinkSpeed++;
@@ -2185,7 +2185,7 @@ static void fx_hot_rock_spray5_low(PointModel *obj)
 
     /* the rocks fall, each frame faster */
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += Q8(0.375);
     shrink += shrinkSpeed;
 
     shrinkSpeed++;
@@ -2286,8 +2286,8 @@ static void fx_dust_ring8_spread_large(PointModel *obj)
     /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -2320,8 +2320,8 @@ static void fx_smoke_hold_high(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
-    sprite->scaleX = 0x1C0;
-    sprite->scaleY = 0x1C0;
+    sprite->scaleX = Q8(1.75);
+    sprite->scaleY = Q8(1.75);
 }
 
 static void fx_dust_hold_high(PointModel *obj)
@@ -2349,8 +2349,8 @@ static void fx_dust_hold_high(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 }
 
 /* Eight specks in a circle turn and gather toward the middle, slowing down. */
@@ -2435,12 +2435,12 @@ static void fx_green_splinter_spray9(PointModel *obj)
 
     zoom += 0x400;
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += Q8(0.375);
     shrink += shrinkSpeed;
 
     shrinkSpeed++;
-    sprite->scaleX = 0x140 - shrink;
-    sprite->scaleY = 0x140 - shrink;
+    sprite->scaleX = Q8(1.25) - shrink;
+    sprite->scaleY = Q8(1.25) - shrink;
     turn += 6;
     sprite->rotation = (obj->mirrored ? -turn : turn) << 8;
 
@@ -2492,12 +2492,12 @@ static void fx_purple_splinter_spray9(PointModel *obj)
 
     /* the splinters fall, each frame faster */
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += Q8(0.375);
     shrink += shrinkSpeed;
 
     shrinkSpeed++;
-    sprite->scaleX = 0x140 - shrink;
-    sprite->scaleY = 0x140 - shrink;
+    sprite->scaleX = Q8(1.25) - shrink;
+    sprite->scaleY = Q8(1.25) - shrink;
     turn += 6;
     sprite->rotation = (obj->mirrored ? -turn : turn) << 8;
 
@@ -2550,8 +2550,8 @@ static void fx_dust_ring4_spread(PointModel *obj)
     /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -2595,8 +2595,8 @@ static void fx_smoke_ring4_spread(PointModel *obj)
     /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -2639,8 +2639,8 @@ static void fx_dust_ring8_spread(PointModel *obj)
     /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->scaleX = 0x100;
-    sprite->scaleY = 0x100;
+    sprite->scaleX = Q8(1.0);
+    sprite->scaleY = Q8(1.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -2682,8 +2682,8 @@ static void fx_dust_ring12_spread(PointModel *obj)
     /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 9) / 10;
-    sprite->scaleX = 0x140;
-    sprite->scaleY = 0x140;
+    sprite->scaleX = Q8(1.25);
+    sprite->scaleY = Q8(1.25);
 
     data = obj->data;
     *data++ = zoom;
@@ -2723,8 +2723,8 @@ static void fx_dust_ring12_burst(PointModel *obj)
     /* the burst slows down faster than a spread does */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 7 / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -2864,7 +2864,7 @@ static void fx_small_star_spray5(PointModel *obj)
 
     /* the stars fall, each frame faster */
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += Q8(0.375);
     shrink += shrinkSpeed;
 
     shrinkSpeed++;
@@ -2916,8 +2916,8 @@ static void fx_pink_smoke_ring4_spread(PointModel *obj)
     /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -3063,7 +3063,7 @@ static void fx_sandoon_jump(PointModel *obj)
 
     /* gravity pulls it down: its speed grows each frame */
     offsetY += speedY;
-    speedY += 0x80;
+    speedY += Q8(0.5);
 
     data = obj->data;
     *data++ = offsetY;
@@ -3099,7 +3099,7 @@ static void fx_sandoon_land_turned(PointModel *obj)
 
     /* gravity pulls it down: its speed grows each frame */
     offsetY += speedY;
-    speedY += 0x80;
+    speedY += Q8(0.5);
 
     data = obj->data;
     *data++ = offsetY;
@@ -3171,7 +3171,7 @@ static void fx_sandoon_jump_turned(PointModel *obj)
 
     /* gravity pulls it down: its speed grows each frame */
     offsetY += speedY;
-    speedY += 0x80;
+    speedY += Q8(0.5);
 
     data = obj->data;
     *data++ = offsetY;
@@ -3207,7 +3207,7 @@ static void fx_sandoon_land(PointModel *obj)
 
     /* gravity pulls it down: its speed grows each frame */
     offsetY += speedY;
-    speedY += 0x80;
+    speedY += Q8(0.5);
 
     data = obj->data;
     *data++ = offsetY;
@@ -3336,8 +3336,8 @@ static void fx_smoke_ring8_swirl_medium(PointModel *obj)
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     spin += 18;
-    sprite->scaleX = 0x180;
-    sprite->scaleY = 0x180;
+    sprite->scaleX = Q8(1.5);
+    sprite->scaleY = Q8(1.5);
 
     data = obj->data;
     *data++ = zoom;
@@ -3382,8 +3382,8 @@ static void fx_smoke_ring8_swirl_large(PointModel *obj)
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     spin += 18;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -3429,7 +3429,7 @@ static void fx_small_star_ring6_hop(PointModel *obj)
     zoomSpeed -= 0x14;
     spin += 1;
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += Q8(0.375);
 
     data = obj->data;
     *data++ = zoom;
@@ -3775,7 +3775,7 @@ static void fx_small_star_ring8_hop(PointModel *obj)
 
     /* gravity: each frame the fall gets faster */
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += Q8(0.375);
 
     data = obj->data;
     *data++ = zoom;
@@ -3937,8 +3937,8 @@ static void fx_flame_ball8_tumble_large(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     spin += 2;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data = spin;
@@ -4272,9 +4272,9 @@ static void fx_flame_hop_grow(PointModel *obj)
     /* the flame also moves 2 pixels to the side each frame */
     offsetX += 2 * ONE_PIXEL;
     offsetY += speedY;
-    speedY += 0x80;
+    speedY += Q8(0.5);
     if (offsetY > 0)
-        speedY = -0x600;
+        speedY = Q8(-6.0);
 
     size += 4;
     sprite->scaleX = size;
@@ -4409,7 +4409,7 @@ static void fx_coin_drop_bounce(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     if (offsetY > 0)
     {
@@ -4455,7 +4455,7 @@ static void fx_coin_toss_bounce(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     /* on the ground: it bounces, each time lower */
     if (offsetY > 0)
@@ -4508,7 +4508,7 @@ static void fx_blue_coin_bounce_away(PointModel *obj)
 
     zoom += zoomSpeed;
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     if (offsetY > 0)
     {
@@ -4563,7 +4563,7 @@ static void fx_coin_bounce_away(PointModel *obj)
 
     zoom += zoomSpeed;
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     /* on the ground: it bounces, and the size changes more slowly each time */
     if (offsetY > 0)
@@ -4619,7 +4619,7 @@ static void fx_coin_spray10_bounce(PointModel *obj)
 
     zoom += zoomSpeed;
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     /* on the ground: it bounces, and the spreading slows down each time */
     if (offsetY > 0)
@@ -4669,7 +4669,7 @@ static void fx_coin_toss_bounce_short(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     /* on the ground: it bounces, each time lower */
     if (offsetY > 0)
@@ -4944,10 +4944,10 @@ static void fx_pink_orb_charge(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     size += growth;
-    if (size > 0x180)
+    if (size > Q8(1.5))
         growth--;
     if (growth < 0 && size < 256)
-        size = 0x100;
+        size = Q8(1.0);
 
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -5173,7 +5173,7 @@ static void fx_bubble_drop_large(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
     sprite->scaleX = 96;
     sprite->scaleY = 192;
 
@@ -5211,7 +5211,7 @@ static void fx_bubble_drop_medium(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
     sprite->scaleX = 48;
     sprite->scaleY = 96;
 
@@ -5249,7 +5249,7 @@ static void fx_bubble_drop_small(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
     sprite->scaleX = 24;
     sprite->scaleY = 48;
 
@@ -5290,8 +5290,8 @@ static void fx_smoke_circle8_spread(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 7 / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -5331,8 +5331,8 @@ static void fx_smoke_circle4_spread(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -5371,8 +5371,8 @@ static void fx_dust_circle8_spread(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 7 / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -5412,8 +5412,8 @@ static void fx_dust_circle4_spread(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -5457,9 +5457,9 @@ static void fx_leaf_flutter(PointModel *obj)
     offsetX += speedX;
 
     speedY -= 24;
-    if (speedY < -0x100)
+    if (speedY < Q8(-1.0))
     {
-        speedY = 0x100;
+        speedY = Q8(1.0);
         speedX = -speedX;
     }
 
@@ -5558,8 +5558,8 @@ static void fx_small_star_ring5_spin_side(PointModel *obj)
     spin += 6;
 
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x200 - shrink;
-    sprite->scaleY = 0x200 - shrink;
+    sprite->scaleX = Q8(2.0) - shrink;
+    sprite->scaleY = Q8(2.0) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -5612,8 +5612,8 @@ static void fx_small_star_ring5_spin_slanted(PointModel *obj)
     spin += 6;
 
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x200 - shrink;
-    sprite->scaleY = 0x200 - shrink;
+    sprite->scaleX = Q8(2.0) - shrink;
+    sprite->scaleY = Q8(2.0) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -5666,8 +5666,8 @@ static void fx_small_star_ring5_spin_upright(PointModel *obj)
     spin += 6;
 
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x200 - shrink;
-    sprite->scaleY = 0x200 - shrink;
+    sprite->scaleX = Q8(2.0) - shrink;
+    sprite->scaleY = Q8(2.0) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -5720,8 +5720,8 @@ static void fx_small_star_hoop5_spin(PointModel *obj)
     spin += 6;
 
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x200 - shrink;
-    sprite->scaleY = 0x200 - shrink;
+    sprite->scaleX = Q8(2.0) - shrink;
+    sprite->scaleY = Q8(2.0) - shrink;
 
     data = obj->data;
     *data++ = zoom;
@@ -5770,7 +5770,7 @@ static void fx_wand_bounce_away(PointModel *obj)
 
     offsetX += speedX;
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     /* on the ground: it bounces, each time lower, and moves sideways more slowly */
     if (offsetY > 0)
@@ -6076,7 +6076,7 @@ static void fx_popple_bag_bounce_away(PointModel *obj)
 
     offsetX += speedX;
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     /* on the ground: it bounces, each time lower, and moves sideways more slowly */
     if (offsetY > 0)
@@ -6136,7 +6136,7 @@ static void fx_hammer_bounce_away(PointModel *obj)
 
     offsetX += speedX;
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     /* on the ground: it bounces, each time lower, and moves sideways more slowly */
     if (offsetY > 0)
@@ -6196,7 +6196,7 @@ static void fx_gold_hammer_bounce_away(PointModel *obj)
 
     offsetX += speedX;
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     /* on the ground: it bounces, each time lower, and moves sideways more slowly */
     if (offsetY > 0)
@@ -6352,7 +6352,7 @@ static void fx_fireball_fly_up_1(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     offsetY -= 4 * ONE_PIXEL;
-    size -= 0x20;
+    size -= Q8(0.125);
     sprite->scaleX = size;
     sprite->scaleY = size;
 
@@ -6390,7 +6390,7 @@ static void fx_fireball_fly_up_2(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     offsetY -= 4 * ONE_PIXEL;
-    size -= 0x20;
+    size -= Q8(0.125);
     sprite->scaleX = size;
     sprite->scaleY = size;
 
@@ -6428,7 +6428,7 @@ static void fx_purple_fireball_fly_up(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     offsetY -= 4 * ONE_PIXEL;
-    size -= 0x20;
+    size -= Q8(0.125);
     sprite->scaleX = size;
     sprite->scaleY = size;
 
@@ -6475,7 +6475,7 @@ static void fx_red_oho_jee_bounce(PointModel *obj)
 
     offsetX += speedX;
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     if (offsetY > 0)
     {
@@ -6530,7 +6530,7 @@ static void fx_blue_oho_jee_bounce(PointModel *obj)
 
     offsetX += speedX;
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     /* on the ground: it bounces, each time lower, and moves sideways more slowly */
     if (offsetY > 0)
@@ -6636,7 +6636,7 @@ static void fx_flame_drift_shrink(PointModel *obj)
 
     offsetX += speedX;
     offsetY += speedY;
-    size -= 0x10;
+    size -= Q8(0.0625);
     sprite->scaleX = size;
     sprite->scaleY = size;
 
@@ -6796,7 +6796,7 @@ static void fx_flame_sink_grow(PointModel *obj)
 
     offsetX += speedX;
     offsetY += speedY;
-    size += 0x10;
+    size += Q8(0.0625);
     sprite->scaleX = size;
     sprite->scaleY = size;
 
@@ -6853,7 +6853,7 @@ static void fx_small_star_drift_spin(PointModel *obj)
 
     age++;
     if (age > 10)
-        size -= 0x10;
+        size -= Q8(0.0625);
     sprite->scaleX = size;
     sprite->scaleY = size;
 
@@ -6897,8 +6897,8 @@ static void fx_star_cluster_spin(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     size += growth;
-    if (size > 0x100)
-        size = 0x100;
+    if (size > Q8(1.0))
+        size = Q8(1.0);
 
     turn += 3;
     sprite->scaleX = size;
@@ -6998,9 +6998,9 @@ static void fx_big_star_circle6_spin_slow(PointModel *obj)
     spin -= 3;
 
     size += 8;
-    if (size > 0x200)
+    if (size > Q8(2.0))
     {
-        size = 0x200;
+        size = Q8(2.0);
     }
 
     sprite->scaleX = size;
@@ -7087,9 +7087,9 @@ static void fx_fire_burst_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
-    size += 0x10;
-    if (size > 0x100)
-        size = 0x100;
+    size += Q8(0.0625);
+    if (size > Q8(1.0))
+        size = Q8(1.0);
 
     turn += 16;
     sprite->scaleX = size;
@@ -7183,9 +7183,9 @@ static void fx_goomba_knocked_off(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
     offsetX += speedX;
-    sprite->scaleY = -0x100;
+    sprite->scaleY = Q8(-1.0);
 
     data = obj->data;
     *data++ = offsetY;
@@ -7226,9 +7226,9 @@ static void fx_spiny_knocked_off(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
     offsetX += speedX;
-    sprite->scaleY = -0x100;
+    sprite->scaleY = Q8(-1.0);
 
     data = obj->data;
     *data++ = offsetY;
@@ -7272,7 +7272,7 @@ static void fx_mace_bounce_away(PointModel *obj)
 
     offsetX += speedX;
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     /* on the ground: it bounces, each time lower, and moves sideways more slowly */
     if (offsetY > 0)
@@ -7323,7 +7323,7 @@ static void fx_sunburst_flat_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
-    size += 0x20;
+    size += Q8(0.125);
     sprite->scaleX = size;
     sprite->scaleY = size - 192;
 
@@ -7496,7 +7496,7 @@ static void fx_crown_drop(PointModel *obj)
     if (offsetY > 0)
         offsetY = 0;
 
-    speedY += 0x40;
+    speedY += Q8(0.25);
 
     data = obj->data;
     *data++ = offsetY;
@@ -7538,7 +7538,7 @@ static void fx_crown_bounce_away(PointModel *obj)
 
     offsetX += speedX;
     offsetY += speedY;
-    speedY += 0x20;
+    speedY += Q8(0.125);
 
     /* on the floor: it bounces, each time lower */
     if (offsetY > -8 * ONE_PIXEL)
@@ -7598,8 +7598,8 @@ static void fx_smoke_circle6_spread(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 7 / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -7643,9 +7643,9 @@ static void fx_big_star_circle6_spin(PointModel *obj)
     spin -= 3;
 
     size += 8;
-    if (size > 0x200)
+    if (size > Q8(2.0))
     {
-        size = 0x200;
+        size = Q8(2.0);
     }
 
     sprite->scaleX = size;
@@ -7688,12 +7688,12 @@ static void fx_blue_orb_charge(PointModel *obj)
     size += growth;
 
     /* too big: the growth is reduced until the orb shrinks */
-    if (size > 0x180)
+    if (size > Q8(1.5))
         growth--;
 
     /* back at normal size: it stays there */
     if (growth < 0 && size < 256)
-        size = 0x100;
+        size = Q8(1.0);
 
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -7775,8 +7775,8 @@ static void fx_lilac_smoke_circle8_spread(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 7 / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -7816,8 +7816,8 @@ static void fx_lilac_smoke_circle4_spread(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
@@ -7856,8 +7856,8 @@ static void fx_lilac_smoke_circle6_spread(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 7 / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    sprite->scaleX = Q8(2.0);
+    sprite->scaleY = Q8(2.0);
 
     data = obj->data;
     *data++ = zoom;
