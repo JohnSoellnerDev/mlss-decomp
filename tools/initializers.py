@@ -118,6 +118,8 @@ class Initializer:
         if u.kind == "enum":
             return u.names.get(n) or f"({u.name}){n}"
         if u.name == "bool":
+            if n not in (0, 1):
+                raise ValueError(f"invalid bool value: {n}")
             return ["false", "true"][n]
         if constants.name(n, meaning) != str(n):
             return constants.name(n, meaning)

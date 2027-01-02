@@ -4474,10 +4474,10 @@ static void level_number_shrink(TaskNode *obj)
         s32 affineIndex = gWorld->affineNext--;
         OamAffineParams *affine = &gSys.affine[gSys.oamBank][affineIndex];
 
-        affine->pa = 0x100 - obj->timer;
+        affine->pa = Q8(1.0) - obj->timer;
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = 0x100 - obj->timer;
+        affine->pd = Q8(1.0) - obj->timer;
         s32 x = obj->x;
 
         /* the number moves to its place: x 104 or 120, depending on the number */
@@ -5094,7 +5094,7 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
     /* the scale grows with the level */
     quotient = (level << 8) / 5;
     if (quotient < 256)
-        quotient = 0x100;
+        quotient = Q8(1.0);
     scale = (scale * quotient) / 256;
 
     /* the further ahead the stat is, the smaller the scale */

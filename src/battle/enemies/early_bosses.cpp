@@ -1194,7 +1194,7 @@ static void hoohooros_beam_shoot(Actor *obj)
 
         /* (14, -32) is the way from Luigi's place to Mario's */
         s32 dx = 14, dy = -32;
-        set_velocity_3d(&offsetX, &offsetY, &offsetH, dx, dy, 0, Q8(32.0));
+        set_velocity_3d(&offsetX, &offsetY, &offsetH, dx, dy, 0, 32 * ONE_PIXEL);
 
         /* aimed at Luigi: the offset is turned around */
         if (obj->target->part == luigi)

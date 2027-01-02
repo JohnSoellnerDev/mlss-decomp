@@ -1065,7 +1065,7 @@ static void wendy_ring_start_front(Actor *obj)
 {
     path_set_end(obj, obj->target->part->homeX / ONE_PIXEL, obj->target->part->homeY / ONE_PIXEL,
                  obj->baseZ / ONE_PIXEL, Q8(1.0));
-    wendy_ring_set_curve(obj, 896, 164);
+    wendy_ring_set_curve(obj, Q8(3.5), 164);
     obj->state = wendy_ring_fly;
 }
 
