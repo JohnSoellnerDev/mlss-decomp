@@ -891,10 +891,10 @@
 02021B98 gMPlayTable data size=180
 02021D18 gSongTable data size=238
 02021F50 gMbcSongNone data size=4 as=x8[4]
-02021F54 gMbcSample00Voice92 data size=708 as=sample
-02022660 gMbcSample06Voice113 data size=7C4 as=sample
-02022E28 gMbcSample08Voice124 data size=6FC as=sample
-02023528 gMbcSample09Voice128 data size=2F8 as=sample
+02021F54 gMbcSample00Voice92Can data size=708 as=sample
+02022660 gMbcSample06Voice113Snare data size=7C4 as=sample
+02022E28 gMbcSample08Voice124Star data size=6FC as=sample
+02023528 gMbcSample09Voice128Kick data size=2F8 as=sample
 02023820 gMbcSong000 data size=1C as=song.m4a
 0202383C gMbcSong001 data size=74 as=song.m4a
 020238B0 gMbcSong002 data size=4C as=song.m4a
