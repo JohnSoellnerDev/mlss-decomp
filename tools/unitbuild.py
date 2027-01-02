@@ -10,6 +10,13 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import constants  # noqa: E402
+import gfx  # noqa: E402
+import pack  # noqa: E402
+import palettes  # noqa: E402
+import parts  # noqa: E402
+import samples  # noqa: E402
+import songs  # noqa: E402
+import sprites  # noqa: E402
 from datatypes import included_tables  # noqa: E402
 from scripts import LANGUAGES  # noqa: E402
 from symbols import binutil, data_label, load_programs  # noqa: E402
@@ -18,11 +25,18 @@ from symbols import binutil, data_label, load_programs  # noqa: E402
 CONFIG = [f"config/{folder}{name}.txt" for folder in ("", "mario_bros/", "mario_bros_boot/", "mario_bros_battle/")
           for name in ("symbols", "units")] + ["config/rom.sha1"]
 ASM_INPUTS = [*CONFIG, "config/pool_numbers.txt", "tools/disasm.py", "tools/symbols.py"]
-DATA_INPUTS = [*CONFIG, "tools/constants.py", "tools/datatypes.py", "tools/extract.py", "tools/initializers.py",
-               "tools/scripts.py", "tools/stabs.py", "tools/symbols.py", "tools/texts.py"]
+DATA_INPUTS = [*CONFIG, "tools/constants.py", "tools/datatypes.py", "tools/extract.py", "tools/gfx.py", "tools/initializers.py",
+               "tools/lz77.py", "tools/m4a_songs.py", "tools/pack.py", "tools/palettes.py", "tools/parts.py", "tools/samples.py",
+               "tools/scripts.py", "tools/sensor_records.py", "tools/songs.py", "tools/sprites.py", "tools/stabs.py", "tools/symbols.py",
+               "tools/texts.py", "tools/tile_colors.py"]
 
 
 STRUCTURE = re.compile(r"(?ms)^(?:struct|union|enum|class) \w*[^;{}()]*\{.*?^\}[^;]*;")
+# What sounds, pictures, colors and sprites are in the ROM -> in data/, and the tool that turns them back. Behind it can stand
+# how it is packed (pack.FORMATS).
+ASSETS = {".sample": (".wav", samples), ".song": (".song.txt", songs), ".palette": (".pal", palettes), ".4bpp": (".png", gfx),
+          ".8bpp": (".png", gfx), ".tilemap": (".tilemap", pack), ".cells": (".sprite.json", sprites), ".anims": (".sprite.json", sprites)}
+ASSET = re.compile(r'"(build/assets/[^"]+)"')
 DATA_KINDS = (".s", ".txt", *(f".{name}.script" for name in LANGUAGES))
 
 
@@ -123,6 +137,24 @@ def data_tool(source):
     return {".txt": "texts", ".script": "scripts"}.get(os.path.splitext(source)[1])
 
 
+def text_parts(source):
+    """The files that a list of scripts or texts takes in (tools/parts.py), none for another source."""
+    path = os.path.join(ROOT, source)
+    found = parts.included(path) if data_tool(source) else [path]
+    return [os.path.relpath(p, ROOT) for p in found] if found != [path] else []
+
+
+def assets(source):
+    """The files that an assembly file in data/ includes from build/assets/: (file, what it is made from, tool)."""
+    if not (source.startswith("data/") and source.endswith(".s")):
+        return []
+    with open(os.path.join(ROOT, source), encoding="latin-1") as f:
+        found = dict.fromkeys(ASSET.findall(f.read()))
+    plain = {file: os.path.splitext(file)[0] if os.path.splitext(file)[1] in pack.FORMATS else file for file in found}
+    pieces = [(file, *os.path.splitext(name)) for file, name in plain.items()]
+    return [(file, stem.replace("build/assets", "data", 1) + ASSETS[kind][0], ASSETS[kind][1]) for file, stem, kind in pieces]
+
+
 def expected_source(program, name):
     """Assembly source of a unit's original code: every function from asm/UNIT/FUNC.s, and its data (Program.data_of)."""
     funcs, data = [s for unit in program.units if unit[2] == name for s in program.funcs(unit)], program.data_of(name)
@@ -185,11 +217,26 @@ class Project:
             section = program.data_of(unit[2])[0][3]
             run([sys.executable, f"tools/{tool}.py", *src.split(".")[1:-1], section, src, obj[:-2] + ".s"])
             src = obj[:-2] + ".s"
+        src = private_assets(src, obj[:-2] + ".s", tmp)
         if src.endswith(".s"):
             run([binutil("as"), "-mcpu=arm7tdmi", "-I", ".", *(["--defsym", program.define + "=1"] if program.define else []), "-o", obj, src])
         else:
             run([sys.executable, os.path.join(ROOT, "tools/agbcc.py"), *(["-D" + program.define] if program.define else []), "-o", obj, src])
         return obj
+
+
+def private_assets(src, copy, tmp):
+    """Makes what the source includes from build/assets/ in tmp, and a copy of the source that takes it from there."""
+    needed = assets(src)
+    if not needed:
+        return src
+    for file, source, tool in needed:
+        out = file.replace("build/assets", os.path.join(tmp, "assets"), 1)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        tool.encode_file(source, out)
+    with open(os.path.join(ROOT, src), encoding="latin-1") as f, open(copy, "w", encoding="latin-1") as o:
+        o.write(f.read().replace('"build/assets/', f'"{tmp}/assets/'))
+    return copy
 
 
 def run(cmd):

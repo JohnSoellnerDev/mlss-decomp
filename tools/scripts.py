@@ -15,7 +15,9 @@ the variables. All of them can be written as numbers, too. `$447` is a flag or v
 447 - 61 (include/struct/game_vars.h), `$8191` no variable at all: the result is thrown away.
 
 In the ROM the arguments have as many bits as the tables of the command set say (gScriptArgWidths ...), and what is left of
-the last byte is skipped: where the original has something in these bits, `!` and their value follow."""
+the last byte is skipped: where the original has something in these bits, `!` and their value follow.
+
+A long file is a list of shorter ones, `include field/stardust_fields.field.script` (tools/parts.py)."""
 import functools
 import itertools
 import os
@@ -26,6 +28,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import constants  # noqa: E402
+import parts  # noqa: E402
 
 ROM_START = 0x08000000
 LANGUAGES = {"field": ("FieldScriptCommand", "FIELD_CMD_"), "battle": ("BattleScriptCommand", "BATTLE_CMD_"),
@@ -413,17 +416,19 @@ def assemble(name, section, source, out):
     from symbols import load_symbols
     with open(os.path.join(ROOT, "baserom.gba"), "rb") as f:
         language = Language(name, f.read(), load_symbols(os.path.join(ROOT, "config/symbols.txt")))
-    with open(source) as f, open(out, "w") as o:
+    with open(out, "w") as o:
         o.write(f"\t.section {section}\n")
-        for number, line in enumerate(f, 1):
-            line = line.split("#")[0].rstrip()
-            try:
-                if line.endswith(":"):
-                    o.write(f"\t.global {line[:-1]}\n{line}\n")
-                elif line:
-                    o.write(encode(language, line))
-            except (KeyError, ValueError) as e:
-                sys.exit(f"{source}:{number}: {line.strip()}: {e}")
+        for part in parts.included(source):
+            with open(part) as f:
+                for number, line in enumerate(f, 1):
+                    line = line.split("#")[0].rstrip()
+                    try:
+                        if line.endswith(":"):
+                            o.write(f"\t.global {line[:-1]}\n{line}\n")
+                        elif line:
+                            o.write(encode(language, line))
+                    except (KeyError, ValueError) as e:
+                        sys.exit(f"{part}:{number}: {line.strip()}: {e}")
 
 
 if __name__ == "__main__":
