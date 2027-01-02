@@ -21,7 +21,7 @@ ROM: `configure.py` writes it to `data/`, the tables as rows of numbers and name
 as WAV files, pictures as PNG files, palettes as JASC-PAL and sprites as JSON, and every layer of a map as a file of its own.
 `tools/songs.py` exports the songs as MIDI or sound, `tools/preview_sprite.py` shows the sprites in motion,
 `tools/render_map.py` draws a room, and `tools/tiled_map.py` opens it in [Tiled](https://www.mapeditor.org) and reads it
-back. All addresses in the data are names, and no piece of the ROM is copied that would hide one. So **code and data can
+back. `tools/preview_all.py previews/` exports all songs, sprites and maps at once. All addresses in the data are names, and no piece of the ROM is copied that would hide one. So **code and data can
 move**: a ROM with nearly 12,000 gaps between its functions and tables plays the same as the original.
 
 The cartridge holds two programs, and both are here. *Mario Bros.*, the arcade game that comes with the main game, lies
@@ -86,7 +86,7 @@ OK), `tools/bin/ninja report` writes the progress report `build/report.json`,
 | `configure.py` | Writes `build.ninja`, the linker script and `objdiff.json`, and `asm/` and `data/` when `config/` changed. |
 | `asm/UNIT/FUNC.s` | The original assembly of every function: what the source is compared against. Generated from `baserom.gba` by `configure.py` and not part of the repository. |
 | `data/` | The data of the game: `data/UNIT/TABLE.inc` has the rows of a table that `src/UNIT.cpp` defines, the other files are scripts, texts, pictures, palettes, sprites, maps and sounds ([docs/data_formats.md](docs/data_formats.md)). Generated like `asm/` and not part of the repository. |
-| `tools/` | Toolchain setup, compiler wrapper, ROM check, `asmdiff.py`, `rename.py`, `disasm.py` and `extract.py`, which generate `asm/` and `data/`, and tools to see, hear and edit the data: `songs.py`, `preview_sprite.py`, `render_map.py`, `tiled_map.py`. |
+| `tools/` | Toolchain setup, compiler wrapper, ROM check, `asmdiff.py`, `rename.py`, `disasm.py` and `extract.py`, which generate `asm/` and `data/`, and tools to see, hear and edit the data: `songs.py`, `preview_sprite.py`, `render_map.py`, `tiled_map.py`, and `preview_all.py` for everything at once. |
 
 The original names of files, functions and variables are not known. The borders of the files are: the compiler
 puts the small functions of a file at its end, in the reverse order of the source, and so every such run in the

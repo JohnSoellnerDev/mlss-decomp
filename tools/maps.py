@@ -31,6 +31,7 @@ MAIN = 2                  # of them
 METATILES = 1024          # of a map, without those for its changes
 CHANGE_METATILES = 256
 NO_METATILES = 0xFFFF     # MetatilePair: this half has none
+NO_NAME = "no name"       # Room.title of a room without one
 BEAN_SPOTS = 0x80         # BlockKind: a place where the Bros. can dig, not a block
 LAYOUT_LIMIT = 1024       # a layout has 10 bits for a number
 # AreaEntry.flags & 0x60 (include/struct/area_entry.h): the layers from the front to the back
@@ -207,7 +208,7 @@ class Room:
         for _ in range(3):
             address = tables.u32(address)
             if not address:
-                return "no name"
+                return NO_NAME
         text, _ = texts.decode(tables.rom, address - self.maps.program.base, address - self.maps.program.base + 64, False)
         return " ".join(re.sub(r"\{.*?\}", "", text).split())
 

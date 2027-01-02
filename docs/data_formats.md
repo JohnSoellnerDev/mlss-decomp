@@ -3,6 +3,7 @@
 What `tools/extract.py` writes to `data/` from your ROM, and how to look at it, hear it and change it. Everything in `data/`
 belongs to the game: it is generated on your computer and never committed. `data/README.md` is a short version of this page.
 
+- [Everything at once](#everything-at-once)
 - [From the ROM and back](#from-the-rom-and-back)
 - [What is where](#what-is-where)
 - [File types](#file-types)
@@ -17,6 +18,32 @@ belongs to the game: it is generated on your computer and never committed. `data
 
 All commands run from the root of the repository. The tools need nothing but Python 3, and every one of them explains itself
 at the top of its file; those with options also have `--help`.
+
+## Everything at once
+
+```sh
+python3 tools/preview_all.py previews/
+```
+
+writes every song, sprite and map as files that any program opens, 5,058 in all with about 270 MB. Half a minute is enough with 16
+threads. Your changes in `data/` are in them.
+
+| Folder | Contents | Left out with |
+|---|---|---|
+| `songs/music/`, `songs/sfx/` | 50 pieces of music and 354 sound effects, each as `NAME.wav` and `NAME.mid` | `--no-wav`, `--no-midi` |
+| `sprites/BANK/` | 1,596 sprites, as `NUMBER_NAME.png` with all frames and `NUMBER_NAME.gif` in motion. The 11 banks of `gSpriteTables` have names: `00_field_bros/`, `03_battle_enemies/` … | `--no-sheets`, `--no-gif` |
+| `maps/` | The 529 rooms, `room_040_beanbean_castle_town.png`; those without a name are `unnamed` | |
+| `maps_overlays/` | The same with the collision, objects, zones and blocks | `--no-overlays` |
+| `README.txt` | What is there, with the meaning of the colors, and what was left out | |
+
+- `--only songs,sprites,maps` takes one or two of the three.
+- `--sprite-scale N` (2) and `--map-scale N` (1) make each pixel N times as large.
+- `--jobs N` is the number of processes, otherwise `PC_CPUS` or one for each core.
+
+Nine entries have nothing to show and are listed as skipped: `gMusic00None` and `gSfx000None`, which have no tracks, and
+[seven sprites](#sprites). If a file in `data/` has a mistake, the tool names it, goes on with the rest and ends with an error.
+
+The sections below have the tools for a single song, sprite or room. `previews/` belongs to the game like `data/`: git ignores it.
 
 ## From the ROM and back
 
@@ -106,6 +133,11 @@ sample plays only once. An own chunk, `mlss`, keeps the exact pitch and the byte
 without it that one could hear. The samples of *Mario Bros.* have signed numbers in the ROM and unsigned ones in the file like the
 others: the build turns them around.
 
+A name says which program (`Prog003`) or which key of a drum kit (`DrumKey36`) plays the sample, and then what it is, if its sound
+and its use prove that (`Bass`, `Kick`), or else the song or the sound effect it is heard in. `gToneBank` is the game's own bank and
+does not follow General MIDI: programs 0 and 7 are drum kits, the bass is in 3, 26 and 39, and the voices fill most programs from
+106 on. In *Mario Bros.*, `Voice` and a number stand for the row of `gToneList`. `Unused` samples are played by nothing.
+
 ### Songs
 
 ```sh
@@ -146,6 +178,16 @@ last command.
 - Color 255 marks the places behind the last tile.
 - For 17 pictures the tools do not know a palette, and they are in grays: seven in `battle_pictures/`, two in
   `menu_obj_tiles/`, seven in `anim_tiles/` and `gFieldAnimTiles.png` of *Mario Bros.*
+
+> **The pictures in `data/graphics/*_obj_tiles/` look cut up and jumbled. That is how the ROM has them, not a mistake of the tool.**
+> The hardware draws a character from several rectangles of 8×8 to 64×64 pixels (OAM parts), so the developers' sprite compiler cut each
+> finished frame into such pieces. A piece that several frames share is stored only once: the 99,147 parts of all cells use 19,016
+> pieces. The tiles of each piece follow one another in the order in which the hardware counts them (1D mapping), so one of 32×32
+> pixels is 16 tiles in a line. `tools/gfx.py` shows this long line of tiles, 16 to a row. Which piece belongs where is in the cells of the
+> `.sprite.json`.
+>
+> To see whole characters, use `tools/preview_sprite.py` for one sprite ([Sprites](#sprites)) or `tools/preview_all.py` for all
+> ([Everything at once](#everything-at-once)).
 
 All tiles are pictures. There is no `.4bpp` or `.4bpp.packed` left in `data/`; these are only in `build/assets/`.
 

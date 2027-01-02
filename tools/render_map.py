@@ -18,6 +18,7 @@ The files are those in data/, with your changes; which ones a room has, baserom.
 where the game shows them: what is higher is further up in the picture, except for walls, which no one can stand on. The map is as it is at first: changes by scripts and animations
 are left out, and layers that move at another speed than the camera are where they are with the camera at the upper left."""
 import argparse
+import functools
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -38,6 +39,12 @@ HIGHEST_FLOOR = 15
 ENDLESS = 0x7F            # RoomZone.height
 
 
+@functools.lru_cache(None)
+def mixed(part, strength):
+    """What each value of a channel becomes with so much of this one over it."""
+    return bytes(int(old + (part - old) * strength) for old in range(256))
+
+
 class Canvas:
     """A picture with three bytes for each pixel."""
 
@@ -50,11 +57,11 @@ class Canvas:
         x0, x1 = max(left, 0), min(left + width, self.width)
         if x0 >= x1:
             return
-        mixed = [bytes(int(old + (part - old) * strength) for old in range(256)) for part in color]
+        tables = [mixed(part, strength) for part in color]
         for row in self.rows[max(top, 0):max(min(top + height, self.height), 0)]:
             for channel in range(3):
                 place = slice(3 * x0 + channel, 3 * x1, 3)
-                row[place] = row[place].translate(mixed[channel])
+                row[place] = row[place].translate(tables[channel])
 
     def frame(self, left, top, width, height, color):
         for box in (left, top, width, 1), (left, top + height - 1, width, 1), (left, top, 1, height), (left + width - 1, top, 1, height):
@@ -188,8 +195,11 @@ OVERLAYS = {"collision": draw_collision, "zones": draw_zones, "blocks": draw_blo
 def render(room, layer=None, overlays=(), scale=1):
     """The PNG of a room, or None if it has no such layer."""
     rows = draw_layers(room) if layer is None else draw_layer(room, layer)
-    if rows is None:
-        return None
+    return rows and paint(room, rows, overlays, scale)
+
+
+def paint(room, rows, overlays, scale):
+    """The PNG of these rows of a room, with what lies in it."""
     canvas = Canvas(rows)
     for name in overlays:
         if name != "collision" or room.grid:
