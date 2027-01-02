@@ -112,6 +112,10 @@ have a name in the C get it, addresses are labels, scripts and texts are text.
 | `tools/samples.py` | turns samples into sound files (`data/**/*.wav`) and back |
 | `tools/songs.py` | the same for the songs of the main game (`data/sound/songs/*.song.txt`), and exports them as MIDI or sound |
 | `tools/m4a_songs.py` | writes the songs of *Mario Bros.* as assembly with the names of Nintendo's SDK |
+| `tools/gfx.py` | turns tiles into pictures (`data/**/*.png`) and back; `tools/tile_colors.py` finds the palettes they are drawn with |
+| `tools/palettes.py` | the same for palettes (`data/**/*.pal`) |
+| `tools/sprites.py` | the same for the cells and animations of sprites (`data/**/*.sprite.json`); `tools/preview_sprite.py` draws them |
+| `tools/pack.py` | unpacks what is compressed in the ROM, and packs it exactly like the original |
 | `tools/constants.py` | reads the enums and `#define`s of the C, so that the others can use their names |
 
 Everything can be turned back into exactly the same bytes. The build does it every time, and the check of the ROM
@@ -187,7 +191,7 @@ An animation set is one block of bytes:
 
 - a **header** (`enum AnimSetPart`) with the places of the parts,
 - **animations**: how many frames, then a pair of cell and duration for each. 0 frames means: another animation,
-  mirrored.
+  mirrored. No sprite of the game makes use of that.
 - **cells**: the picture of a frame, as a list of hardware sprites ("parts") with their place,
 - a **tile map** that says which tiles a cell needs, so that only those of the present frame are in VRAM.
 
@@ -201,6 +205,38 @@ The parts come in six formats to save space:
 | 3 | 4 | as 2, with a priority and a higher tile number instead of the palette |
 | 4 | 3 | small offsets, mirrored only left to right |
 | 5 | 3 | as 4, with more tiles instead of the mirror |
+
+### Sprites, pictures and palettes as files
+
+Each kind has a format that common programs open, and the build turns it back into the bytes of the ROM, in `build/assets/`:
+
+- **Tiles** are an indexed PNG, 16 tiles in a row. Only the numbers of the colors count, so keep it indexed and the colors in
+  their order. The PNG shows the palettes of the game, but to change these, edit the palette. Tiles that are drawn with
+  several palettes have them one after the other in the PNG (`tools/gfx.py`).
+- **Palettes** are JASC-PAL files. The ROM has 5 bits for each of red, green and blue, so the nearest darker of 32 steps counts.
+- **Animation sets** are JSON, here with made-up numbers:
+
+```text
+"animations": [
+  {"frames": [{"cell": 0, "duration": 8}, {"cell": 1, "duration": 8}]}
+],
+"cells": [
+  {"format": 3, "parts": [
+    {"x": -8, "y": -32, "size": "16x32", "tile": 0},
+    {"x": 8, "y": -16, "size": "8x16", "tile": 8, "flipX": true}
+  ]},
+```
+
+The top of `tools/sprites.py` explains all fields. Places and counts are not in the file: the build works them out, and the
+tile map too. So a cell can get more parts and an animation more frames. To see a sprite without the game:
+
+```sh
+python3 tools/preview_sprite.py --sprite gMarioAnims --sheet mario.png --gif mario.gif --scale 4
+python3 tools/preview_sprite.py --bank 8 --out sprites/       # all of a bank of gSpriteTables
+```
+
+Much of it is compressed in the ROM. The game has its own format for that, made of repeats, runs and pairs
+(`tools/pack.py`), and uses those of the BIOS, LZ77 and Huffman, in a few places. In `data/` nothing is compressed.
 
 ### From a sprite to the screen
 
