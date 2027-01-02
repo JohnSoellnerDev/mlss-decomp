@@ -181,7 +181,7 @@ last command.
 
 > **The pictures in `data/graphics/*_obj_tiles/` look cut up and jumbled. That is how the ROM has them, not a mistake of the tool.**
 > The hardware draws a character from several rectangles of 8×8 to 64×64 pixels (OAM parts), so the developers' sprite compiler cut each
-> finished frame into such pieces. A piece that several frames share is stored only once: the 100,104 parts of all cells use 21,171
+> finished frame into such pieces. A piece that several frames share is stored only once: the 99,147 parts of all cells use 19,016
 > pieces. The tiles of each piece follow one another in the order in which the hardware counts them (1D mapping), so one of 32×32
 > pixels is 16 tiles in a line. `tools/gfx.py` shows this long line of tiles, 16 to a row. Which piece belongs where is in the cells of the
 > `.sprite.json`.
