@@ -31,8 +31,13 @@ NO_TILE_PART = 0xFF
 PART_TILES = 256                    # of a tileset
 ANIM_LAST, FRAME_LAST = 0x80, 0x8000
 
+NO_LAYOUT = 0xFFFF                  # MapLayoutSet: the map has no such layer or no grid
+AREA = struct.Struct("<12B6H")      # AreaEntry (include/struct/area_entry.h), music and blocks being bit fields
+
 # A sprite of gSpriteTables: where its parts are, and how many palettes it has. `tiles` and `cells` are 0 if nothing is there
 Entry = namedtuple("Entry", "palette bright palettes tiles cells header unpacked")
+Area = namedtuple("Area", "area layout flags tileset metatileSet palette collisionTiles tileAnims paletteAnims blendAnim changeSet lineScroll "
+                  "layerMode zones objList layerOffset music blocks")
 Colors = namedtuple("Colors", "palette banks")  # the address of the palettes, and tile -> which of them
 
 
@@ -68,6 +73,21 @@ class Tables:
         """What entry `number` of a table of distances leads to."""
         start = self.addresses[name]
         return start + self.u32(start + 4 * number)
+
+    # ---- maps
+
+    def areas(self):
+        """gAreaEntryTable: the maps of the rooms, and behind them the pictures of maps."""
+        start = self.addresses["gAreaEntryTable"]
+        for address in range(start, start + self.size_of("gAreaEntryTable") - AREA.size + 1, AREA.size):
+            area = Area(*AREA.unpack_from(self.rom, address - self.program.base))
+            if area.layout == 0xFF and area.area == 0xFF:
+                return
+            yield area
+
+    def layouts_of(self, room):
+        """gMapLayoutSets: the numbers of the main layer, BG2 and BG1 in gMapLayouts and of the grid in gCollisionGrids."""
+        return struct.unpack_from("<4H", self.rom, self.addresses["gMapLayoutSets"] + 8 * room - self.program.base)
 
     # ---- sprites
 

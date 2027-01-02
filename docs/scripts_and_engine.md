@@ -110,6 +110,7 @@ have a name in the C get it, addresses are labels, scripts and texts are text.
 | `tools/scripts.py` | turns scripts into commands (`data/scripts/*.script`) and back into bytes when the game is built |
 | `tools/texts.py` | the same for texts (`data/**/*.txt`) |
 | `tools/parts.py` | divides the longest files of both into one for each place, enemy or battle, and reads the lists of these |
+| `tools/sensor_records.py` | names the fields in the records of the enemies (`data/scripts/sensor_boxes.s`, [field.md](field.md#parameters-and-sensor)) |
 | `tools/samples.py` | turns samples into sound files (`data/**/*.wav`) and back |
 | `tools/songs.py` | the same for the songs of the main game (`data/sound/songs/*.song.txt`), and exports them as MIDI or sound |
 | `tools/m4a_songs.py` | writes the songs of *Mario Bros.* as assembly with the names of Nintendo's SDK |

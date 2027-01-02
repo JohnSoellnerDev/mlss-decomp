@@ -99,6 +99,23 @@ def declared_types(program, names):
             return {name: t for types in pool.map(compile_types, jobs) for name, t in types.items()}, words
 
 
+def structures_in(headers, names):
+    """name -> Type of structures that headers in include/ declare."""
+    with tempfile.TemporaryDirectory() as tmp:
+        source, out = os.path.join(tmp, "types.cpp"), os.path.join(tmp, "types")
+        with open(source, "w") as f:
+            f.write("".join(f'#include "{h}"\n' for h in headers) + "".join(f"{name} *type_of_{name};\n" for name in names))
+        for step in (agbcc.preprocess(source, out + ".ii", overlay=tmp, cxx=True), [agbcc.AGBCP, *agbcc.CXXFLAGS, "-gstabs+", out + ".ii", "-o", out + ".s"]):
+            r = subprocess.run(step, cwd=ROOT, capture_output=True, text=True)
+            if r.returncode:
+                sys.exit(r.stderr)
+            if "gstabs" not in " ".join(step):
+                agbcc.plain_names(out + ".ii")
+        with open(out + ".s") as f:
+            variables = Stabs(f.read()).variables
+    return {name: variables["type_of_" + name].target.to for name in names}
+
+
 def parse_type(text):
     """`u16`, `ptr` or `name:type,name:type[3]`. Returns the type of one element of the table."""
     def simple(word):
