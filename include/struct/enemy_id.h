@@ -1,0 +1,208 @@
+#ifndef GUARD_STRUCT_ENEMY_ID_H
+#define GUARD_STRUCT_ENEMY_ID_H
+
+/* The enemies: the rows of gPartTemplates (ActorPart.id, BattleEnemy.id), called what the game calls them in
+ * English. An enemy of several parts has a row for each. Numbers tell rows with the same name apart: most of
+ * them are another look or state of the same enemy, which its turn script puts in its place (place_part).
+ *
+ * Row 0 is a Goomba that only the test battle 186 has. It has no name here as 0 also fills the slots of a
+ * battle that have no enemy. */
+enum EnemyId
+{
+    ENEMY_UNUSED_GOOMBA = 1,
+    ENEMY_GETME = 2,
+    ENEMY_DUMMONSTER = 3,
+    ENEMY_MOSSY_GOOMBA = 4,
+    ENEMY_POP_GOOMBA = 5,
+    ENEMY_PARAGOOMBA = 6,
+    ENEMY_STARSHADE_FIGHTER_FLY = 7, /* with Sgt. Starshade */
+    ENEMY_SGT_STARSHADE = 8,
+    ENEMY_NICE_GUY = 9,
+    ENEMY_SLEDGE = 10,
+    ENEMY_MALLET = 11,
+
+    ENEMY_GOOMBA = 12,
+    ENEMY_FIGHTER_FLY = 13,
+    ENEMY_BILL_BLASTER = 14,
+    ENEMY_BEANIE = 15,
+    ENEMY_DRY_BONES = 16,
+    ENEMY_REX = 17,
+    ENEMY_REX_2 = 18, /* flatter after every jump on it */
+    ENEMY_REX_3 = 19,
+    ENEMY_PARABEANIE = 20,
+    ENEMY_SWORM = 21,
+    ENEMY_SHARPEA = 22,
+    ENEMY_LAKIPEA = 23,
+    ENEMY_TANOOMBA = 24,
+    ENEMY_BOB_OMB = 25,
+    ENEMY_BOB_OMB_2 = 26,
+    ENEMY_TROOPEA = 27,
+    ENEMY_TROOPEA_2 = 28, /* a stronger one that comes later in its battles */
+    ENEMY_PARATROOPEA = 29,
+    ENEMY_SPINY = 30,
+    ENEMY_SUPER_FLY = 31,
+    ENEMY_PESTNUT = 32,
+    ENEMY_GOLD_BEANIE = 33,
+    ENEMY_FUZZBUSH = 34,
+    ENEMY_CHUCK_GUY = 35,
+    ENEMY_LASER_SNIFIT = 36,
+    ENEMY_MECHA_CHOMP = 37,
+    ENEMY_MECHA_CHOMP_2 = 38,
+    ENEMY_BLUE_VIRUS = 39,
+    ENEMY_RED_VIRUS = 40,
+    ENEMY_YELLOW_VIRUS = 41,
+    ENEMY_EEKER = 42,
+    ENEMY_EEKER_2 = 43,
+    ENEMY_YO_BRO = 44,
+    ENEMY_OHO_JEE = 45, /* battle 171 */
+    ENEMY_OHO_JEE_2 = 46,
+    ENEMY_OHO_JEE_3 = 47, /* battle 172 */
+    ENEMY_OHO_JEE_4 = 48,
+    ENEMY_GOOMDIVER = 49,
+    ENEMY_GOOMDIVER_2 = 50,
+    ENEMY_BLOOPER = 51,
+    ENEMY_PESTNUT_2 = 52, /* under water */
+    ENEMY_PIRANHA_PLANT = 53,
+    ENEMY_PIRANHA_PLANT_2 = 54,
+    ENEMY_GRITTY_GOOMBA = 55,
+    ENEMY_SPIKY_SNIFIT = 56,
+    ENEMY_ANUBOO = 57,
+    ENEMY_OUCHER_GLASS = 58,
+    ENEMY_OUCHER_GLASS_2 = 59,
+    ENEMY_LIMBO_BRO = 60,
+    ENEMY_CHUCK_GUY_2 = 61, /* stronger */
+    ENEMY_MECHA_BLOOPER = 62,
+    ENEMY_MALIBUT = 63,
+    ENEMY_CHEEP_CHEEP = 64,
+    ENEMY_PUFFER_CHEEP = 65,
+    ENEMY_STARKISS = 66,
+    ENEMY_BOOMERANG_BRO = 67,
+    ENEMY_SAND_CHEEP = 68, /* the game calls both ???? */
+    ENEMY_SAND_CHEEP_2 = 69,
+    ENEMY_GRITTY_GOOMBA_2 = 70, /* stronger */
+    ENEMY_ELITE_TROOPEA = 71,
+    ENEMY_PIRANHA_BEAN = 72,
+    ENEMY_ICE_SNIFIT = 73,
+    ENEMY_CLUMPH = 74,
+    ENEMY_GLURP = 75,
+    ENEMY_SCARATROOPEA = 76,
+    ENEMY_DRY_BONES_2 = 77, /* stronger */
+    ENEMY_LIMBO_BRO_2 = 78, /* stronger */
+    ENEMY_GUNNER_GUY = 79,
+    ENEMY_MAGIKOOPA = 80,
+    ENEMY_SNIPER_BILL = 81,
+    ENEMY_CHOMP_BRO = 82,
+    ENEMY_BOO = 83,
+    ENEMY_HAMMER_BRO = 84,
+
+    ENEMY_BOWSER = 85,
+    ENEMY_FAWFUL = 86, /* battle 4 has him three times */
+    ENEMY_FAWFUL_2 = 87,
+    ENEMY_FAWFUL_3 = 88,
+    ENEMY_TOLSTAR = 89,
+    ENEMY_HOOHOOROS = 90,
+    ENEMY_PILLAR = 91,
+    ENEMY_PILLAR_2 = 92,
+    ENEMY_DRAGOHOHO = 93,
+    ENEMY_DRAGOHOHO_2 = 94, /* its second part */
+    ENEMY_HOHO_STONE = 95,
+    ENEMY_HOHO_STONE_2 = 96,
+
+    ENEMY_QUEEN_BEAN = 97,
+    ENEMY_QUEEN_BEAN_RIGHT_ARM = 98,
+    ENEMY_QUEEN_BEAN_LEFT_ARM = 99,
+    ENEMY_QUEEN_BEAN_2 = 100,
+    ENEMY_QUEEN_BEAN_RIGHT_ARM_2 = 101,
+    ENEMY_QUEEN_BEAN_LEFT_ARM_2 = 102,
+    ENEMY_QUEEN_BEAN_3 = 103,
+    ENEMY_QUEEN_BEAN_RIGHT_ARM_3 = 104,
+    ENEMY_QUEEN_BEAN_LEFT_ARM_3 = 105,
+    ENEMY_QUEEN_BEAN_4 = 106,
+    ENEMY_QUEEN_BEAN_RIGHT_ARM_4 = 107,
+    ENEMY_QUEEN_BEAN_LEFT_ARM_4 = 108,
+
+    ENEMY_ROOKIE = 109,
+    ENEMY_POPPLE = 110,
+    ENEMY_LONE_WIGGLER = 111, /* battle 42 */
+    ENEMY_WIGGLER = 112,
+    ENEMY_WIGGLER_BODY = 113, /* its other parts */
+    ENEMY_WIGGLER_BODY_2 = 114,
+    ENEMY_WIGGLER_BODY_3 = 115,
+    ENEMY_WIGGLER_BODY_4 = 116,
+    ENEMY_CHUCKOLATOR = 117,
+    ENEMY_CHUCKOLATOR_PART = 118, /* what can be hit besides it */
+    ENEMY_CHUCKOLATOR_2 = 119,
+    ENEMY_CHUCKOLATOR_PART_2 = 120,
+    ENEMY_CHUCKOLATOR_3 = 121,
+    ENEMY_CHUCKOLATOR_PART_3 = 122,
+    ENEMY_CHUCKOLATOR_4 = 123,
+    ENEMY_CACKLETTA = 124,
+    ENEMY_CACKLETTA_2 = 125,
+    ENEMY_CACKLETTA_COPY = 126,
+    ENEMY_ROOKIE_2 = 127, /* stronger */
+    ENEMY_POPPLE_2 = 128, /* stronger */
+    ENEMY_MOM_PIRANHA = 129,
+    ENEMY_MOM_PIRANHA_2 = 130,
+    ENEMY_TRUNKLE = 131,
+    ENEMY_TRUNKLE_PART = 132, /* what can be hit besides it */
+    ENEMY_TRUNKLE_SMALL = 133,
+    ENEMY_HERMIE = 134,
+    ENEMY_HERMIE_RIGHT_CLAW = 135,
+    ENEMY_HERMIE_RIGHT_CLAW_2 = 136,
+    ENEMY_HERMIE_LEFT_CLAW = 137,
+    ENEMY_HERMIE_LEFT_CLAW_2 = 138,
+    ENEMY_HERMIE_2 = 139,
+    ENEMY_JOJORA = 140,
+    ENEMY_CHUCKLISSA = 141,
+    ENEMY_CHUCKLISSA_2 = 142,
+    ENEMY_OHOLINA = 143,
+    ENEMY_OHOLINA_2 = 144,
+    ENEMY_HOOHOOLIA = 145,
+    ENEMY_HOOHOOLIA_2 = 146,
+    ENEMY_TEEHEENA = 147,
+    ENEMY_TEEHEENA_2 = 148,
+    ENEMY_POPPLE_3 = 149, /* stronger */
+    ENEMY_BIRDO = 150,
+    ENEMY_BIRDO_2 = 151,
+    ENEMY_BIRDO_EGG = 152,
+    ENEMY_POPPLE_4 = 153, /* with Birdo */
+
+    ENEMY_IGGY = 154,
+    ENEMY_MORTON = 155,
+    ENEMY_LEMMY = 156,
+    ENEMY_LUDWIG = 157,
+    ENEMY_ROY = 158,
+    ENEMY_WENDY = 159,
+    ENEMY_LARRY = 160,
+    ENEMY_TIME_BOB_OMB_1 = 161, /* the last look before it goes off */
+    ENEMY_TIME_BOB_OMB_2 = 162,
+    ENEMY_TIME_BOB_OMB_3 = 163,
+    ENEMY_TIME_BOB_OMB_4 = 164,
+    ENEMY_TIME_BOB_OMB_5 = 165,
+    ENEMY_TIME_BOB_OMB_6 = 166,
+    ENEMY_TIME_BOB_OMB_7 = 167,
+    ENEMY_TIME_BOB_OMB_8 = 168,
+    ENEMY_TIME_BOB_OMB_9 = 169,
+    ENEMY_FINAL_FAWFUL = 170,   /* hidden in his headgear */
+    ENEMY_FINAL_FAWFUL_2 = 171, /* outside of it */
+    ENEMY_FINAL_FAWFUL_HEADGEAR = 172,
+    ENEMY_FINAL_FAWFUL_HEADGEAR_2 = 173,
+    ENEMY_BOWLETTA = 174,
+    ENEMY_BOWLETTA_2 = 175,
+    ENEMY_FLARET = 176,
+    ENEMY_CACKLETTA_SOUL = 177,
+    ENEMY_CACKLETTA_SOUL_HEART = 178,
+    ENEMY_CACKLETTA_SOUL_RIGHT_ARM = 179,
+    ENEMY_CACKLETTA_SOUL_LEFT_ARM = 180,
+
+    ENEMY_LEMMY_COPY = 181,
+    ENEMY_WENDY_COPY = 182,
+    ENEMY_TRUNKLE_SMALL_2 = 183,
+    ENEMY_CHOMP_BRO_2 = 184,
+    ENEMY_CACKLETTA_SOUL_2 = 185,
+    ENEMY_CACKLETTA_SOUL_HEART_2 = 186,
+    ENEMY_CACKLETTA_SOUL_RIGHT_ARM_2 = 187,
+    ENEMY_CACKLETTA_SOUL_LEFT_ARM_2 = 188
+};
+
+#endif /* GUARD_STRUCT_ENEMY_ID_H */

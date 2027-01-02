@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_ITEMS_H
 
 #include "global.h"
+#include "struct/goods.h"
 
 enum ItemKind
 {
@@ -40,7 +41,7 @@ struct ItemEntry
     u8 icon;     /* its icon among the bag's tiles */
     u8 rateClass;
     u8 flags;              /* ITEM_IN_FIELD, ITEM_IN_BATTLE */
-    u8 forBoth;            /* both bros get it */
+    bool forBoth;          /* both bros get it */
     u8 filler6[0x8 - 0x6]; /* unknown */
 
     u16 amount; /* how much it restores or raises, or ITEM_AMOUNT_QUARTER, ... */
@@ -63,14 +64,6 @@ enum Goods
 };
 
 #define GOODS_ROW_MASK 0x7F /* the id below the kind */
-
-/* Rows of gItemTable (Party.items) */
-#define ITEM_MUSHROOM       0
-#define ITEM_SUPER_MUSHROOM 1
-#define ITEM_ULTRA_MUSHROOM 2
-#define ITEM_MAX_MUSHROOM   3
-#define ITEM_NUTS           4 /* the nuts heal both bros */
-#define ITEM_MAX_NUTS       7
 
 /* The counts of Party (items, beans, gear): the bros have none, and have not had one yet */
 #define ITEM_NEVER_HAD 0xFF

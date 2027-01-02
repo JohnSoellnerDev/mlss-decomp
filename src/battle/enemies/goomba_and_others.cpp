@@ -12,6 +12,7 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/enemy_id.h"
 #include "struct/map_units.h"
 #include "struct/sound_ids.h"
 #include "struct/sprite.h"
@@ -69,7 +70,6 @@ enum GoombaAndOthersSprite
     SPRITE_FIRST_DRY_BONES_HEAD_AT_LUIGI = 0x4060
 };
 
-#define FIRST_DRY_BONES           16    /* ActorPart.id of the first of the two kinds */
 #define EFFECT_BILL_BLASTER_FIRES 0xBDA /* smoke, and the map shakes */
 
 /* Has this frame's step brought obj closer to the home of goal? */
@@ -736,7 +736,7 @@ static void dry_bones_throw_release(Actor *obj)
         u32 spriteId;
 
         /* each kind of Dry Bones has a sprite of the thrown head for either hero */
-        if (obj->part->id == FIRST_DRY_BONES)
+        if (obj->part->id == ENEMY_DRY_BONES)
             spriteId = obj->target->part->id == PART_ID_MARIO ? SPRITE_FIRST_DRY_BONES_HEAD_AT_MARIO
                                                               : SPRITE_FIRST_DRY_BONES_HEAD_AT_LUIGI;
         else

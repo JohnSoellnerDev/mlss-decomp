@@ -1531,7 +1531,8 @@ static void cyclone_adv_good_hit(Actor *self)
                            HIT_DOWNS | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
-        /* the great-hit effect shows if the target is still there; its kind depends on the enemy */
+        /* the great-hit effect shows if the target is still there; it is the last one for
+         * every enemy that has anything in the upper half of PartTemplate.status */
         if (target->part->hp > 0 || target->part->staysUp)
         {
             s32 x = target->aim_x();

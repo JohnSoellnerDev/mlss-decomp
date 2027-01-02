@@ -14,6 +14,7 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/enemy_id.h"
 #include "struct/map_units.h"
 #include "struct/sound_ids.h"
 #include "struct/sprite.h"
@@ -43,7 +44,6 @@ enum LakipeaAction
 #define SPRITE_SHARPEA_EGG        0x4070 /* a Sharpea that has curled up */
 #define SHARPEA_EGG_SPINS         2
 #define EFFECT_SHARPEA_EGG_BREAKS 0xC6E /* dust */
-#define ENEMY_SHARPEA             0x16  /* ActorPart.id */
 
 static void hatching_egg_first_hop(Actor *obj);
 static void hatching_egg_second_hop(Actor *obj);

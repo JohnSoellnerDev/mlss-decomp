@@ -52,12 +52,15 @@ struct BattleParams
     u16 fadeColor;
 };
 
+/* BattleEnemy.gfx: nothing is loaded for it */
+#define NO_PART_GFX 3
+
 /* An enemy of a battle; its place comes from gBattleLayouts */
 struct BattleEnemy
 {
-    u16 id;       /* index in gPartTemplates */
+    u16 id;       /* enum EnemyId; 0 where there is no enemy (and gfx is NO_PART_GFX) */
     u8 later : 1; /* not there at the start */
-    s8 gfx   : 3; /* which of World.partGfx has its graphics (negative: none) */
+    s8 gfx   : 3; /* which of World.partGfx has its graphics or NO_PART_GFX */
     u8 ring  : 2; /* not 0: belongs together with the others that have the same number (ActorPart.link) */
     u8       : 2;
 };
@@ -66,13 +69,16 @@ struct BattleEnemy
 #define BATTLE_CHANCE  0x7F /* in percent; else it is one of the next entries */
 #define BATTLE_NO_FLEE 0x80
 
+/* BattleEntry.background */
+#define ROOM_BACKGROUND 0
+
 /* An entry of gBattles: a battle */
 struct BattleEntry
 {
     u8 flags;      /* BATTLE_CHANCE, BATTLE_NO_FLEE */
     u8 layout;     /* row of gBattleLayouts */
     u8 gfxSizes;   /* entry of gBattleGfxSizes */
-    s8 background; /* <= 0: the one of the room (gRoomBattleBackgrounds) */
+    s8 background; /* ROOM_BACKGROUND (or less): the one of the room (gRoomBattleBackgrounds) */
     ScriptAddr script;
     BattleEnemy enemies[6];
 };

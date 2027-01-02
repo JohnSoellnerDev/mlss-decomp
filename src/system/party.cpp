@@ -30,73 +30,131 @@ LevelExp gLevelExpTable[2][99] = {
 #include "data/system/party/gLevelExpTable.inc"
 };
 
-#include "data/system/party/gItemTextPtrs_refs.inc"
+/* How many of each have texts */
+enum
+{
+    ITEMS = 25,
+    KEY_ITEMS = 47,
+    BEANS = 4,
+    BADGES = 44,
+    PANTS = 46,
+    ACCESSORIES = 7,
+    GEAR_EFFECTS = 32,
+    PLACES = 99
+};
 
-u8 *gItemTextPtrs[] = {
-#include "data/system/party/gItemTextPtrs.inc"
+/* The texts of everything the bros can carry lie in two tables in front of its own: *Texts has the name and
+ * the description per language, *Names has for each thing where its two texts are in every language. */
+#include "data/system/party/gItemTexts_refs.inc"
+
+u8 *gItemTexts[LANGUAGES][ITEMS][2] = {
+#include "data/system/party/gItemTexts.inc"
+};
+
+u8 **gItemNames[ITEMS][LANGUAGES] = {
+#include "data/system/party/gItemNames.inc"
 };
 
 ItemEntry gItemTable[] = {
 #include "data/system/party/gItemTable.inc"
 };
 
-#include "data/system/party/gKeyItemTextPtrs_refs.inc"
+#include "data/system/party/gKeyItemTexts_refs.inc"
 
-u8 *gKeyItemTextPtrs[] = {
-#include "data/system/party/gKeyItemTextPtrs.inc"
+u8 *gKeyItemTexts[LANGUAGES][KEY_ITEMS][2] = {
+#include "data/system/party/gKeyItemTexts.inc"
 };
 
-#include "data/system/party/gKeyItemTable_refs.inc"
+u8 **gKeyItemNames[KEY_ITEMS][LANGUAGES] = {
+#include "data/system/party/gKeyItemNames.inc"
+};
 
 KeyItemEntry gKeyItemTable[] = {
 #include "data/system/party/gKeyItemTable.inc"
 };
 
-#include "data/system/party/gBeanTable_refs.inc"
+#include "data/system/party/gBeanTexts_refs.inc"
+
+u8 *gBeanTexts[LANGUAGES][BEANS][2] = {
+#include "data/system/party/gBeanTexts.inc"
+};
+
+u8 **gBeanNames[BEANS][LANGUAGES] = {
+#include "data/system/party/gBeanNames.inc"
+};
 
 KeyItemEntry gBeanTable[] = {
 #include "data/system/party/gBeanTable.inc"
+};
+
+#include "data/system/party/gBadgeTexts_refs.inc"
+
+u8 *gBadgeTexts[LANGUAGES][BADGES][2] = {
+#include "data/system/party/gBadgeTexts.inc"
+};
+
+u8 **gBadgeNames[BADGES][LANGUAGES] = {
+#include "data/system/party/gBadgeNames.inc"
 };
 
 GearRow gBadgeTable[] = {
 #include "data/system/party/gBadgeTable.inc"
 };
 
-#include "data/system/party/gGearTextPtrs_refs.inc"
+#include "data/system/party/gPantsTexts_refs.inc"
 
-u8 *gGearTextPtrs[] = {
-#include "data/system/party/gGearTextPtrs.inc"
+u8 *gPantsTexts[LANGUAGES][PANTS][2] = {
+#include "data/system/party/gPantsTexts.inc"
+};
+
+u8 **gPantsNames[PANTS][LANGUAGES] = {
+#include "data/system/party/gPantsNames.inc"
 };
 
 GearRow gPantsTable[] = {
 #include "data/system/party/gPantsTable.inc"
 };
 
-#include "data/system/party/gBadgeTextPtrs_refs.inc"
+#include "data/system/party/gAccessoryTexts_refs.inc"
 
-u8 *gBadgeTextPtrs[] = {
-#include "data/system/party/gBadgeTextPtrs.inc"
+u8 *gAccessoryTexts[LANGUAGES][ACCESSORIES][2] = {
+#include "data/system/party/gAccessoryTexts.inc"
 };
 
-#include "data/system/party/gAccessoryTable_refs.inc"
+u8 **gAccessoryNames[ACCESSORIES][LANGUAGES] = {
+#include "data/system/party/gAccessoryNames.inc"
+};
 
 AccessoryRow gAccessoryTable[] = {
 #include "data/system/party/gAccessoryTable.inc"
 };
 
-#include "data/system/party/gGearEffectTexts_refs.inc"
+#include "data/system/party/gGearEffectLines_refs.inc"
+
+u8 *gGearEffectLines[LANGUAGES][GEAR_EFFECTS][2] = {
+#include "data/system/party/gGearEffectLines.inc"
+};
+
+u8 **gGearEffectNames[GEAR_EFFECTS][LANGUAGES] = {
+#include "data/system/party/gGearEffectNames.inc"
+};
 
 GearEffectText gGearEffectTexts[] = {
 #include "data/system/party/gGearEffectTexts.inc"
 };
 
-#include "data/system/party/gPlaceTextPtrs_refs.inc"
+/* places only have a name */
+#include "data/system/party/gPlaceTexts_refs.inc"
 
-u8 *gPlaceTextPtrs[] = {
-#include "data/system/party/gPlaceTextPtrs.inc"
+u8 *gPlaceTexts[LANGUAGES][PLACES] = {
+#include "data/system/party/gPlaceTexts.inc"
 };
 
-/* per area and language */
+u8 **gPlaceNames[PLACES][LANGUAGES] = {
+#include "data/system/party/gPlaceNames.inc"
+};
+
+/* per area, and there per language */
 u8 **const *gAreaNames[] = {
 #include "data/system/party/gAreaNames.inc"
 };

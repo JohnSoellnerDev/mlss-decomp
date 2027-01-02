@@ -7,6 +7,7 @@ What a number means is said by a string that names an enum or a group of #define
     Goods<<7|+          parts of one number, `GOODS_ITEM << 7 | 3`; + is what has no name
     GearEffect-1        names of other numbers, `GEAR_EFFECT_COUNTER - 1`
     EnterMusic/Song     the first of several that has a name for it; a single constant works as well
+    Bool                false and true
 
 A number without a name stays a number. A name is only known where its group is expected."""
 import functools
@@ -16,8 +17,9 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Where the enums and the #defines are. What one of them refers to has to come before it.
 SOURCES = ["include/gba/io_reg.h", "include/struct/dir.h", "include/struct/game_vars.h", "include/struct/sound_ids.h",
-           "include/struct/songs.h", "include/struct/items.h", "include/struct/sprite.h", "include/struct/emote.h",
-           "include/struct/field_obj.h", "include/struct/room.h", "include/struct/actor_part.h", "include/struct/part_template.h",
+           "include/struct/songs.h", "include/struct/goods.h", "include/struct/items.h", "include/struct/enemy_id.h",
+           "include/struct/sprite.h", "include/struct/emote.h", "include/struct/field_obj.h", "include/struct/room.h",
+           "include/struct/party.h", "include/struct/actor_part.h", "include/struct/part_template.h",
            "include/struct/battle_params.h",
            "include/struct/field_map.h", "include/struct/pause_menu.h", "include/struct/rope_jump.h",
            "include/struct/script.h", "include/field/hit_block.h", "include/field/map_data.h", "include/field/obj_defs.h",
@@ -27,19 +29,28 @@ SOURCES = ["include/gba/io_reg.h", "include/struct/dir.h", "include/struct/game_
            "src/script/menu_script.cpp", "include/mario_bros/actor.h", "include/mario_bros/effect.h", "include/mario_bros/freezie.h",
            "include/mario_bros/scene.h", "include/mario_bros/song.h"]
 DEFINES = {  # the names of the constants in a group
-    "AttackFlag": r"ATTACK_(?!OPEN)\w+", "BattleEvent": r"BATTLE_EVENT_\w+", "BattleVar": r"BATTLE_VAR_\w+",
-    "EnterMusic": r"ENTER_MUSIC_\w+", "FieldVar": r"FIELD_VAR_\w+", "GameFlag": r"FLAG_(?!LAST$|\w+_BASE$)\w+",
+    "AttackFlag": r"ATTACK_(?!OPEN)\w+",
+    "BattleEvent": r"BATTLE_EVENT_\w+", "BattleVar": r"BATTLE_VAR_\w+",
+    "EnterMusic": r"ENTER_MUSIC_\w+", "FieldVar": r"FIELD_VAR_\w+",
+    "GameFlag": r"FLAG_(?!LAST$|\w+_BASE$)\w+",
     "GameVar": r"VAR_(?!\w+_LAST$|TEXT_NUMBER$)\w+", "GearStat": r"GEAR_STAT_\w+", "ItemAmount": r"ITEM_AMOUNT_\w+",
     "ItemPlace": r"ITEM_(IN_\w+|ANYWHERE)", "Key": r"\w+_BUTTON|DPAD_\w+|KEYS_ALL", "LoopEnd": r"LOOP_END_IF_\w+",
     "MapAnimFlag": r"MAP_ANIM_ENTRY_\w+", "MapAnimMode": r"MAP_ANIM_MODE_\w+", "MapBlendMode": r"BLEND_ANIM_(LOOP|PINGPONG)",
     "MapPaletteFlag": r"PALETTE_ANIM_(ON_DEMAND|LAST)", "MapWaveMode": r"WAVE_(HORIZONTAL|VERTICAL)", "MenuVar": r"MENU_VAR_\w+",
-    "Offset": r"OFFSET_(HIGHER|LOWER)", "Shadow": r"SHADOW_\w+", "SlotPos": r"SLOT_POS_\w+", "Wearer": r"WEARERS?_\w+"}
+    "Offset": r"OFFSET_(HIGHER|LOWER)", "PartDownChance": r"PART_DOWN_\d+", "PartPoisonChance": r"PART_POISON_\d+",
+    "PartStatChance": r"PART_STAT_\d+",
+    "Shadow": r"SHADOW_\w+", "SlotPos": r"SLOT_POS_\w+",
+    "Wearer": r"WEARERS?_\w+"}
+# A thing to get, as party_give takes it
+THING = "/".join(f"GOODS_{kind}<<7|{row}" for kind, row in [
+    ("ITEM", "ItemId"), ("BEAN", "BeanId"), ("KEY_ITEM", "KeyItemId"), ("BADGE", "BadgeId"), ("PANTS", "PantsId"),
+    ("ACCESSORY", "AccessoryId")]) + "/Goods<<7|+"
 
 
 @functools.lru_cache(None)
 def constants():
-    """{enum: {name: number}} and {#define: number}"""
-    numbers, enums, defines = {}, {}, {}
+    """{enum: {name: number}}, {#define: number} and {any of these names: number}"""
+    numbers, enums, defines = {}, {"Bool": {"false": 0, "true": 1}}, {}
 
     def number(text):
         text = re.sub(r"\b(0x[\dA-Fa-f]+|\d+)[uUlL]+\b", r"\1", text)
@@ -58,14 +69,15 @@ def constants():
                     numbers[define] = defines[define] = number(value)
                 except (NameError, SyntaxError, TypeError):
                     pass  # not a number
-    return enums, defines
+    return enums, defines, numbers
 
 
 @functools.lru_cache(None)
 def group(name):
     """{number: name} of an enum, a group of #defines or a single constant."""
-    enums, defines = constants()
-    names = enums.get(name) or {n: number for n, number in defines.items() if re.fullmatch(DEFINES.get(name, name), n)}
+    enums, defines, numbers = constants()
+    names = enums.get(name) or {n: number for n, number in (defines if name in DEFINES else numbers).items()
+                                if re.fullmatch(DEFINES.get(name, name), n)}
     if not names:
         raise KeyError(f"tools/constants.py: {name} is in none of the sources")
     found = {}
@@ -104,7 +116,7 @@ def combine(number, alternative):
             if sum(found) != mine:
                 return None
             words += [names[n] for n in found]
-        elif mine:
+        elif mine or len(names) == 1:  # a single constant has to be there
             return None
         number &= ~mask
     if not words or number and None not in alternative:

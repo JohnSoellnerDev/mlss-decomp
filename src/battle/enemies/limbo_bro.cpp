@@ -11,6 +11,7 @@
 #include "effect/point_model.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/enemy_id.h"
 #include "struct/map_units.h"
 #include "struct/sound_ids.h"
 #include "struct/sprite.h"
@@ -57,7 +58,6 @@ enum LimboBroEffect
 };
 
 #define HITBOX_LIMBO_BRO_FLIES 0x1830 /* row for actor_spawn_hitbox */
-#define ENEMY_LIMBO_BRO        0x3C /* ActorPart.id of the first kind; the fire of the other one is purple */
 
 static void limbo_bro_light_prepare(Actor *obj);
 static void limbo_bro_light_approach(Actor *obj);

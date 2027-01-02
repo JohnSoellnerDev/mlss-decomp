@@ -631,7 +631,7 @@ bool status_try_poison_short(ActorPart *battler, s32 chance)
     else
     {
         /* an enemy resists poison by its class */
-        s32 resist = 100 - gPoisonChancePct[(battler->tmpl->status >> 2) & 3];
+        s32 resist = 100 - gPoisonChancePct[PART_POISON_CLASS(battler->tmpl->status)];
 
         if (resist == 100)
             return 0;
@@ -686,7 +686,7 @@ static bool status_try_poison(ActorPart *battler, s32 chance)
     }
     else
     {
-        s32 resist = 100 - gPoisonChancePct[(battler->tmpl->status >> 2) & 3];
+        s32 resist = 100 - gPoisonChancePct[PART_POISON_CLASS(battler->tmpl->status)];
 
         if (resist == 100)
             return 0;
@@ -798,7 +798,7 @@ bool status_try_down(ActorPart *battler, s32 value)
     else
     {
         /* an enemy: its class decides the chances */
-        s32 limit = 100 - gDownChancePct[(battler->tmpl->status >> 4) & 3];
+        s32 limit = 100 - gDownChancePct[PART_DOWN_CLASS(battler->tmpl->status)];
 
         if (limit == 100)
         {
@@ -1017,7 +1017,7 @@ bool status_change_pow(ActorPart *battler, u16 factor, s32 chance)
         }
         else
         {
-            s32 resist = 100 - gStatChancePct[battler->tmpl->status & 3];
+            s32 resist = 100 - gStatChancePct[PART_STAT_CLASS(battler->tmpl->status)];
 
             if (resist == 100)
                 return 0;
@@ -1069,7 +1069,7 @@ bool status_change_def(ActorPart *battler, u16 factor, s32 chance)
         else
         {
             /* an enemy's resistance comes from its class */
-            s32 resist = 100 - gStatChancePct[battler->tmpl->status & 3];
+            s32 resist = 100 - gStatChancePct[PART_STAT_CLASS(battler->tmpl->status)];
 
             if (resist == 100)
                 return 0;
@@ -1121,7 +1121,7 @@ bool status_change_speed(ActorPart *battler, u16 factor, s32 chance)
         }
         else
         {
-            s32 resist = 100 - gStatChancePct[battler->tmpl->status & 3];
+            s32 resist = 100 - gStatChancePct[PART_STAT_CLASS(battler->tmpl->status)];
 
             if (resist == 100)
                 return 0;
