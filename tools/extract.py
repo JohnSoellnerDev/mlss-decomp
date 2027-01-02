@@ -28,6 +28,7 @@ import os
 import re
 import struct
 import sys
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -77,6 +78,44 @@ SPLIT = {
     "data/text/field_message_texts": ("field_messages", ["The messages of the field in ROM order. A file has those that belong to one place, in one language;",
                                                          "the numbers are their rows in gFieldMessages (data/text/field_messages.s)."]),
 }
+# data/README.md: ending -> what such a file is, and the tool that knows it. The first ending that fits a file counts
+ENDINGS = {
+    ".wav": ("a sample, 8-bit mono", "samples.py"),
+    ".song.txt": ("a song of the main game as a score", "songs.py"),
+    ".png": ("tiles as an indexed picture", "gfx.py"),
+    ".pal": ("a palette, JASC-PAL", "palettes.py"),
+    ".sprite.json": ("the cells and animations of a sprite", "sprites.py"),
+    ".script": ("scripts, one command per line", "scripts.py"),
+    ".txt": ("texts and messages", "texts.py"),
+    ".inc": ("the rows of the tables in the source files", "initializers.py"),
+    ".s": ("tables, lists and the songs of Mario Bros. as assembly", "extract.py"),
+    ".map": ("a layer of a room, binary", "tiled_map.py"),
+    ".metatiles": ("blocks of 2x2 tiles, binary", "maps.py"),
+    ".tilemap": ("a screen made of tiles, binary", "pack.py"),
+    ".ld": ("names for the linker", "extract.py"),
+}
+README = """# The data of the game
+
+`tools/extract.py` wrote this folder from your `baserom.gba`. It is the game's, so it is never committed. Except for
+this file and the `.ld` files, you can change everything here: `tools/bin/ninja` builds it into `mlss.gba`.
+
+| Ending | Files | Contents | Tool |
+|---|---|---|---|
+{rows}
+
+Some commands to start with, from the root of the repository:
+
+```sh
+python3 tools/songs.py to-midi data/sound/songs/gMusic10Battle.song.txt battle.mid     # or to-wav ... battle.wav
+python3 tools/preview_sprite.py --sprite gMarioAnims --sheet mario.png --gif mario.gif --scale 4
+python3 tools/render_map.py --list                                                     # the numbers of the rooms
+python3 tools/render_map.py 40 town.png --objects --zones --blocks
+python3 tools/tiled_map.py export 40 town/                                             # town/room_040.tmx, for Tiled
+python3 tools/tiled_map.py import town/room_040.tmx changed/                           # and back into files for data/
+```
+
+[docs/data_formats.md](../docs/data_formats.md) explains the formats and how to edit them.
+"""
 KINDS = {*BINARY, *TEXTS, *ROOM_LISTS, "offsets", "sensors", "song.m4a", *(f"script.{name}" for name in scripts.LANGUAGES)}
 DIRECTIVES = {1: ".byte", 2: ".2byte", 4: ".4byte"}
 NO_ADDRESS = 0, 0xFFFFFFFF
@@ -372,17 +411,8 @@ class Extractor:
         return self.written
 
     def save(self, name, data):
-        """Writes the file if it changes, so that only what needs it is built again."""
-        data = data.encode() if isinstance(data, str) else data
         self.written.add(name)
-        path = os.path.join(ROOT, name)
-        if os.path.exists(path):
-            with open(path, "rb") as f:
-                if f.read() == data:
-                    return
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "wb") as f:
-            f.write(data)
+        write_file(name, data)
 
     def save_text(self, name, ending, lines):
         """Scripts or texts, lines being (address, text). A long file becomes a list of short ones (tools/parts.py)."""
@@ -863,6 +893,25 @@ def escape(data):
     return "".join(chr(c) if 0x20 <= c < 0x7F and c not in b'"\\' else f"\\{c:03o}" for c in data)
 
 
+def write_file(name, data):
+    """Writes the file if it changes, so that only what needs it is built again."""
+    data = data.encode() if isinstance(data, str) else data
+    path = os.path.join(ROOT, name)
+    if os.path.exists(path):
+        with open(path, "rb") as f:
+            if f.read() == data:
+                return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
+
+
+def readme(names):
+    """data/README.md: how many of these files there are of each kind, and what to do with them."""
+    counts = Counter(next(ending for ending in ENDINGS if name.endswith(ending)) for name in names)
+    return README.format(rows="\n".join(f"| `{ending}` | {counts[ending]:,} | {what} | `tools/{tool}` |" for ending, (what, tool) in ENDINGS.items()))
+
+
 def write_program(number):
     return Extractor(load_programs()[number]).write()
 
@@ -872,6 +921,8 @@ def main():
         os.remove(os.path.join(ROOT, "data/.stamp"))  # data/ is not complete until this is through
     with ProcessPoolExecutor() as pool:
         written = set().union(*pool.map(write_program, range(len(load_programs()))))
+    write_file("data/README.md", readme(written))
+    written.add("data/README.md")
     for folder, _, files in os.walk(os.path.join(ROOT, "data")):  # of names that are gone
         for file in files:
             path = os.path.relpath(os.path.join(folder, file), ROOT)

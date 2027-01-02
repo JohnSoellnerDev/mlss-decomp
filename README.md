@@ -17,10 +17,12 @@ the map is one source file, its area the size of its code.
 
 The data is there as well, as far as it is ours to give. Variables and tables are defined in the source file that owns them,
 with their types: `Attack gMarioSoloAttacks[] = { … }`. What stands between the braces is the game's, and comes from your
-ROM: `configure.py` writes it to `data/`, the tables as rows of numbers and names, scripts, texts and songs as text, samples as
-WAV files, pictures as PNG files, palettes and sprites as text, and every map as a file of its own. `tools/render_map.py` draws
-a room, and `tools/tiled_map.py` opens it in [Tiled](https://www.mapeditor.org) and reads it back. All addresses in the data are
-names, and no piece of the ROM is copied that would hide one. So **code and data can move**: a ROM with nearly 12,000 gaps between its functions and tables plays the same as the original.
+ROM: `configure.py` writes it to `data/`, the tables as rows of numbers and names, scripts, texts and songs as text, samples
+as WAV files, pictures as PNG files, palettes as JASC-PAL and sprites as JSON, and every layer of a map as a file of its own.
+`tools/songs.py` exports the songs as MIDI or sound, `tools/preview_sprite.py` shows the sprites in motion,
+`tools/render_map.py` draws a room, and `tools/tiled_map.py` opens it in [Tiled](https://www.mapeditor.org) and reads it
+back. All addresses in the data are names, and no piece of the ROM is copied that would hide one. So **code and data can
+move**: a ROM with nearly 12,000 gaps between its functions and tables plays the same as the original.
 
 The cartridge holds two programs, and both are here. *Mario Bros.*, the arcade game that comes with the main game, lies
 at the end of the ROM (08F50000 to 08FDF73C) and has its own start code, heap, sound driver and link library. It is
@@ -83,8 +85,8 @@ OK), `tools/bin/ninja report` writes the progress report `build/report.json`,
 | `config/mario_bros/`, `config/mario_bros_battle/`, `config/mario_bros_boot/` | The same two files for *Mario Bros.* and its two small programs, whose variables lie at the same addresses in RAM. |
 | `configure.py` | Writes `build.ninja`, the linker script and `objdiff.json`, and `asm/` and `data/` when `config/` changed. |
 | `asm/UNIT/FUNC.s` | The original assembly of every function: what the source is compared against. Generated from `baserom.gba` by `configure.py` and not part of the repository. |
-| `data/` | The data of the game: `data/UNIT/TABLE.inc` has the rows of a table that `src/UNIT.cpp` defines, the other files are scripts, texts, pictures, palettes, sprites, maps and sounds. Generated like `asm/` and not part of the repository. |
-| `tools/` | Toolchain setup, compiler wrapper, ROM check, `asmdiff.py`, `rename.py`, `disasm.py` and `extract.py`, which generate `asm/` and `data/`. |
+| `data/` | The data of the game: `data/UNIT/TABLE.inc` has the rows of a table that `src/UNIT.cpp` defines, the other files are scripts, texts, pictures, palettes, sprites, maps and sounds ([docs/data_formats.md](docs/data_formats.md)). Generated like `asm/` and not part of the repository. |
+| `tools/` | Toolchain setup, compiler wrapper, ROM check, `asmdiff.py`, `rename.py`, `disasm.py` and `extract.py`, which generate `asm/` and `data/`, and tools to see, hear and edit the data: `songs.py`, `preview_sprite.py`, `render_map.py`, `tiled_map.py`. |
 
 The original names of files, functions and variables are not known. The borders of the files are: the compiler
 puts the small functions of a file at its end, in the reverse order of the source, and so every such run in the
@@ -98,6 +100,7 @@ ROM closes one original file.
 | [docs/field.md](docs/field.md) | Rooms, objects, the ground they stand on, and the enemies on the map |
 | [docs/battle.md](docs/battle.md) | The objects of a battle, motion, attacks, damage and statuses |
 | [docs/scripts_and_engine.md](docs/scripts_and_engine.md) | Scripts and flags, texts, sprites, effects, sound, and the programs of *Mario Bros.* |
+| [docs/data_formats.md](docs/data_formats.md) | The files in `data/`: what they are, and how to see, hear and edit them |
 | [docs/curiosities.md](docs/curiosities.md) | The bugs of the original, and what its developers left unused |
 | [docs/matching.md](docs/matching.md) | The habits of the compiler, for writing code that matches |
 

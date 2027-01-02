@@ -207,6 +207,7 @@ python3 tools/tiled_map.py import town/room_040.tmx changed/            # back i
 `import` says for each part whether it has changed and where it belongs. Copy a `.map` file to its place, and put the rows of a
 grid or a list where the old ones are. Some rooms share a layer, a grid or a list, and then change together. `tools/tiled_map.py
 check` exports and imports every room and compares the result with `data/`; all of them come back the same.
+[data_formats.md](data_formats.md#maps) has more about editing rooms, and what to watch out for.
 
 ## What is in a room
 
