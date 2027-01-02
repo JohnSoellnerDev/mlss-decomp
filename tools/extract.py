@@ -43,7 +43,7 @@ ROOM_LISTS = {
     "room.objs": ("gRoomObjLists", "counts:x16,sprites:u16,palettes:u16,objs:u16", {
         "sprites": "u16", "palettes": "u16",
         "objs": "cellX:u8,cellY:u8,cellZ:u8,offsetX:u8,offsetY:u8,spriteKind:u8,spriteExtra:u8,defaultRecord:u8,"
-                "script:ptr,meetScript:ptr,flags:x32"}),
+                "startScript:ptr,meetScript:ptr,flags:x32"}),
     "room.zones": ("gRoomZoneTables", "enterScript:ptr,count:u8,zones:u16", {
         "zones": "cellX:u8,cellY:u8,width:u8,depth:u8,z:u8,height:u8,trigger:u8,script:ptr"}),
     "room.blocks": ("gRoomBlockTables", "count:u8,first:u16,blocks:u16", {

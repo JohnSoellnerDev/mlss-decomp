@@ -237,7 +237,7 @@ void sprites_free(void)
     gActiveObjList = NULL;
 }
 
-/* Steps the animations of all sprites. One that has ended can hide or free its sprite (Sprite.mode). */
+/* Steps the animations of all sprites. One that has ended can hide or free its sprite (Sprite.endMode). */
 void sprites_step_anims(void)
 {
     Sprite *obj = gObjLists.first;

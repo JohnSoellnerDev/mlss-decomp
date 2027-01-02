@@ -82,7 +82,7 @@ enum ChuckolaAnim
 #define CHUCKOLA_BRO_NO_HITS 2
 #define CHUCKOLA_BRO_HIT     8 /* was hit: the clock runs faster for a while */
 
-/* ChuckolaBro.base.anim while he blinks after a hit; otherwise whether he moves */
+/* ChuckolaBro.anim while he blinks after a hit; otherwise whether he moves */
 #define CHUCKOLA_BRO_ANIM_HIT 4
 
 #define PAIR_HALF_LENGTH 18

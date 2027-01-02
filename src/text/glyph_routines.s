@@ -1,4 +1,4 @@
-@ Draws the glyphs of the text printer (text/text_printer.c) into a picture made of tiles, 4 bits per pixel. There
+@ Draws the glyphs of the text printer (text/text_printer.cpp) into a picture made of tiles, 4 bits per pixel. There
 @ is a routine for each width of a glyph, 8, 12 and 16 pixels, and each size: plain, twice as high, twice as
 @ wide, and both. Texts choose it with gTextRoutines. text_printer_init copies the whole block to RAM,
 @ glyph_routines up to glyph_routines_end.

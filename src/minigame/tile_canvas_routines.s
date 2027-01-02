@@ -1,7 +1,8 @@
 @ Draws on a canvas of 16x16 tiles (128x128 pixels, 4 bits each), one tile row after the other: rectangles,
-@ dots, lines and filled polygons. tile_canvas_init copies the block to RAM (tile_canvas_routines up to
-@ tile_canvas_routines_end), and minigame/tile_canvas.c calls it there. It has to run in RAM: the
-@ polygon routines keep two variables between their code (first_row, last_row).
+@ dots, lines and filled polygons. The constructor of TileCanvas copies the block to RAM
+@ (tile_canvas_routines up to tile_canvas_routines_end), and its methods call it there
+@ (minigame/dialog_window.cpp). It has to run in RAM: the polygon routines keep two
+@ variables between their code (first_row, last_row).
 @
 @ The routines that C calls take (tiles, ..., color). Those that only the others call have the tiles
 @ in r0, the color in r2, the point in r4 and r5 and the mask of the color in r12.

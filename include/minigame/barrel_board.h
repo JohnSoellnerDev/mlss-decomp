@@ -81,7 +81,7 @@ public:
     void wind_up();
 };
 
-/* BarrelMarks.base.anim: whether A is held */
+/* BarrelMarks.anim: whether A is held */
 #define MARKS_IDLE    0
 #define MARKS_PRESSED 5
 

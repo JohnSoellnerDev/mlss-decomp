@@ -276,7 +276,7 @@ enum BroActionSet
     ACTIONS_SURF
 };
 
-/* What a bro is doing, as the scripts get to know it (FieldObj.doing) */
+/* What a bro is doing, as the scripts get to know it (Bro.doing) */
 enum BroDoing
 {
     DOING_NOTHING,

@@ -40,7 +40,7 @@ public:
     virtual void run();
 };
 
-/* GameOver.task.state */
+/* GameOver.state */
 enum GameOverState
 {
     GAME_OVER_START,

@@ -89,7 +89,7 @@ void mb_battle_load(void)
     layout = gBattleLayouts[gMb.game->sceneNumber];
     powPlaced = false;
 
-    /* the layout is a list of cells, each with a count; NEXT_BLOCK starts a new block */
+    /* the layout is a list of cells, each with a count; LAYOUT_NEXT_BLOCK starts a new block */
     while (*layout != LAYOUT_END)
     {
         /* a new block is 32 tiles to the right; after every second block the map goes 32 rows down */

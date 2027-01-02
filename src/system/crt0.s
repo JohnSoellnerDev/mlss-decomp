@@ -44,7 +44,7 @@
 	msr CPSR_fc, r0
 	ldr sp, main_stack
 	ldr r1, =INTR_VECTOR
-	adr r0, irq_handler              @ until its RAM copy is there (system/main.c)
+	adr r0, irq_handler              @ until its RAM copy is there (system/main.cpp)
 	str r0, [r1]
 	ldr r1, =agb_main
 	mov lr, pc
@@ -94,7 +94,7 @@ irq_stack:
 	msr CPSR_fc, r3
 	.endm
 
-@ The interrupt handler. The start-up in system/main.c copies it to gIrqHandlerCode (0x300 bytes
+@ The interrupt handler. The start-up in system/main.cpp copies it to gIrqHandlerCode (0x300 bytes
 @ from here on) and lets the vector point there; it runs anywhere. The BIOS calls it in IRQ mode
 @ and has pushed r0-r3, r12 and lr, the address of the interrupted instruction + 4, to which it
 @ returns at the end.

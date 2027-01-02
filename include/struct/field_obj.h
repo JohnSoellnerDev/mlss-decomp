@@ -479,7 +479,7 @@ public:
     /* 0x210 */
     u32 climbsInAir       : 1; /* treated as if on the ground while airborne */
     u32 passesHardFloor   : 1; /* floors that cannot be dug through do not stop it */
-    u32 passesLedges      : 1;
+    u32 stoppedByLedges   : 1; /* not set for Luigi while he is buried: he passes below them */
     u32 blockedByOpenTop  : 1;
     u32 savedSolidToBros  : 1; /* solidToBros as defined */
     u32 stopsBuried       : 1;

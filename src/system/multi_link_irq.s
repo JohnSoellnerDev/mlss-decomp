@@ -1,5 +1,5 @@
 @ The two routines of the link cable that need the exact moment: they run in a heap copy, which
-@ multi_link_open makes (system/multi_link.c). Between them they fill and hand over the receive
+@ multi_link_open makes (system/multi_link.cpp). Between them they fill and hand over the receive
 @ buffers of struct LinkState (gMultiLink).
 
 	.include "asm/macros.inc"

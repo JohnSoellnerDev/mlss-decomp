@@ -34,7 +34,7 @@ struct Actor;
 #define HIT_GRADE_OF(hit) (((hit) >> 8) & 0xF)
 #define HIT_SOLO_GRADES   HIT_GRADE(3) /* mask of an enum SoloGrade */
 
-/* ... what it is to the target (PartTemplate.reaction, neither: a hand; PartTemplate.element) ... */
+/* ... what it is to the target (PartTemplate.reaction, neither: a hand; PartTemplate.fire and thunder) ... */
 #define HIT_AS_JUMP   0x1000
 #define HIT_AS_HAMMER 0x2000
 #define HIT_FIRE      0x4000

@@ -9,8 +9,8 @@
 #define MOVE_ABSOLUTE false
 #define MOVE_RELATIVE true
 
-/* The parameters of the field enemies' behaviors in the ROM (FieldObjAi.rec): one struct per species.
- * The four entries of an array belong to the four moods in FieldObjAi.index. */
+/* The parameters of the field enemies' behaviors in the ROM (FieldObjAi.tables[AI_PARAMS]): one struct per
+ * species. The four entries of an array belong to the four moods in FieldObjAi.index. */
 
 /* Which groups of values follow at the start of WanderParams */
 enum WanderGroup

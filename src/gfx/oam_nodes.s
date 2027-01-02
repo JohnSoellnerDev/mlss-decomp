@@ -1,6 +1,6 @@
 @ The work on the list of OAM entries that the sprites of a frame are collected in. The three
-@ routines run in a heap copy (sprite_routines_init in gfx/sprite.c); gfx/sprite_draw.c has the
-@ first two and the last one in C as well, without using them.
+@ routines run in a heap copy (sprite_routines_init in gfx/sprite.cpp); the same file has all
+@ three in C++ as well, without using them.
 
 	.include "asm/macros.inc"
 	.syntax unified

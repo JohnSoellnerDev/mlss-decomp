@@ -105,7 +105,7 @@ enum PageFade
     PAGE_FADE_BACK
 };
 
-/* PauseMenu.task.state */
+/* PauseMenu.state */
 enum PauseMenuState
 {
     PAUSE_SETUP,

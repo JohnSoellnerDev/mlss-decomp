@@ -1,4 +1,4 @@
-@ Reads the packed arguments of script commands. script_vars.c copies the routine to RAM
+@ Reads the packed arguments of script commands. script_vars.cpp copies the routine to RAM
 @ (gScriptReadBits).
 
 	.include "asm/macros.inc"

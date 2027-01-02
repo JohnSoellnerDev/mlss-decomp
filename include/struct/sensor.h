@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-/* What the field enemies watch, in the ROM (FieldObjAi.sensor): one struct per kind of behavior. Nearly all
- * of them start with the enemy's home.
+/* What the field enemies watch, in the ROM (FieldObjAi.tables[AI_SENSOR]): one struct per kind of
+ * behavior. Nearly all of them start with the enemy's home.
  *
  * The records are in gSensorBoxes (data/scripts/sensor_boxes.s), mixed with the parameters of the behaviors
  * (struct/enemy_params.h). A record does not say what it is: only the script command that uses it does,

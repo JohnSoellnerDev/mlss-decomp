@@ -49,7 +49,7 @@ public:
     virtual void run();
 };
 
-/* FileSelect.task.state */
+/* FileSelect.state */
 enum FileSelectState
 {
     FILE_SELECT_INIT,

@@ -2242,7 +2242,7 @@ void enemy_mode_wander_rush(Room *room, Enemy *enemy)
     enemy->ai.steps.afterWait = enemy_start_wander_rush;
 }
 
-/* Behavior 46, unused: does nothing. */
+/* Behavior 46: does nothing. One script starts it. */
 void enemy_mode_none(Room *room, Enemy *enemy) {}
 
 /* ==========================================================================

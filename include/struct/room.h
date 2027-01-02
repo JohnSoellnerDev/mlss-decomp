@@ -126,7 +126,7 @@ enum RoomPhase
     ROOM_SWITCH_ROOM /* the other bro takes the lead in the room he was left in */
 };
 
-/* How far the room is loaded (Room.task.state). A new room starts with the first step, the way back from a
+/* How far the room is loaded (Room.state). A new room starts with the first step, the way back from a
  * minigame with ROOM_LOAD_TEXT and from other screens with ROOM_LOAD_FADER. */
 enum RoomStep
 {

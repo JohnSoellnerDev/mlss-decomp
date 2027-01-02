@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-/* The game's flags and variables (gGameVars), as the scripts number them. All but the first words, the
- * room flags and the command tables is saved. */
+/* The game's flags and variables (gGameVars), as the scripts number them. All of it is saved except for
+ * words, roomFlags, roomVars8 and the command tables. */
 struct GameVars
 {
     s32 words[8];           /* script variables 53-60 */

@@ -71,7 +71,7 @@ enum CreditsBlend
     CREDITS_BLEND_SPRITE_OUT
 };
 
-/* Credits.task.state */
+/* Credits.state */
 enum CreditsState
 {
     CREDITS_LOADING, /* the first picture */

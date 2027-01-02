@@ -14,7 +14,8 @@ style the code follows.
    If you changed anything in `config/`, `tools/bin/ninja expected` has to be OK as well.
 3. **No tricks to force a match.** No inline assembly, no `register` variables, no `asm("")`, no macro or helper
    function that is only there for the compiler. `volatile` is for registers, DMA sources and what an interrupt
-   changes (the two locals in `blooper_sand_cheep.cpp` are the one exception that was in the original). If something matches only in an odd form, a type or a call nearby is wrong:
+   changes (the four locals in two functions of `src/field/enemies/blooper_sand_cheep.cpp` are the one exception that was in
+   the original). If something matches only in an odd form, a type or a call nearby is wrong:
    [docs/matching.md](docs/matching.md) says what to look for.
 
 ## Changing a function
@@ -73,7 +74,8 @@ And:
     added to ends in `_BASE` (`FLAG_BLOCK_HIT_BASE + blockId`).
 - **Truth values** are `bool` with `true` and `false`.
 - **Fixed-point numbers**: positions and speeds are 24.8 (0x100 is one pixel). `pos / ONE_PIXEL` are the whole pixels, `16 * ONE_PIXEL` is a distance on the map; speeds and scales are plain numbers.
-- **Control flow** with `if`, `switch`, loops and early `return`. No `goto`.
+- **Control flow** with `if`, `switch`, loops and early `return`. No `goto`, apart from the handful that are
+  left: [docs/matching.md](docs/matching.md) says why for each of them, except for those in `src/sound/sound_driver.c`.
 - **Repetition**: steps with a body of their own that stand several times in a file go into a plain `static` function, if
   every place still matches with it. The compiler copies small functions into their callers by itself, so `inline` is not
   needed. If they do not match, the original had them written out or in a macro. We have a macro only for what

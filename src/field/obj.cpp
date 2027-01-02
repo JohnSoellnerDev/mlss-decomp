@@ -111,7 +111,7 @@ FieldObj::FieldObj(s32 def, u32 index)
 
     climbsInAir = 0;
     passesHardFloor = 1;
-    passesLedges = 1;
+    stoppedByLedges = 1;
     blockedByOpenTop = 1;
     usesUpperFloor = 1;
 
@@ -1726,8 +1726,9 @@ u8 FieldObj::stop_at_tiles()
                                                 tileSides |= OBJ_SIDE_UP;
                                             }
                                         }
-                                        else if (passesLedges || (tile->kind != TILE_KIND_LEDGE &&
-                                                                  tile->kind != TILE_KIND_LEDGE_SHOTS_PASS))
+                                        else if (stoppedByLedges ||
+                                                 (tile->kind != TILE_KIND_LEDGE &&
+                                                  tile->kind != TILE_KIND_LEDGE_SHOTS_PASS))
                                         {
                                             /* half blocks are always solid; the other blocks only in the
                                              * second pass */
@@ -2009,8 +2010,9 @@ u8 FieldObj::stop_at_tiles()
                                                 tileSides |= OBJ_SIDE_DOWN;
                                             }
                                         }
-                                        else if (passesLedges || (tile->kind != TILE_KIND_LEDGE &&
-                                                                  tile->kind != TILE_KIND_LEDGE_SHOTS_PASS))
+                                        else if (stoppedByLedges ||
+                                                 (tile->kind != TILE_KIND_LEDGE &&
+                                                  tile->kind != TILE_KIND_LEDGE_SHOTS_PASS))
                                         {
                                             solid = pass;
 
@@ -2284,8 +2286,9 @@ u8 FieldObj::stop_at_tiles()
                                                 tileSides |= OBJ_SIDE_LEFT;
                                             }
                                         }
-                                        else if (passesLedges || (tile->kind != TILE_KIND_LEDGE &&
-                                                                  tile->kind != TILE_KIND_LEDGE_SHOTS_PASS))
+                                        else if (stoppedByLedges ||
+                                                 (tile->kind != TILE_KIND_LEDGE &&
+                                                  tile->kind != TILE_KIND_LEDGE_SHOTS_PASS))
                                         {
                                             solid = pass;
 
@@ -2558,8 +2561,9 @@ u8 FieldObj::stop_at_tiles()
                                                 tileSides |= OBJ_SIDE_RIGHT;
                                             }
                                         }
-                                        else if (passesLedges || (tile->kind != TILE_KIND_LEDGE &&
-                                                                  tile->kind != TILE_KIND_LEDGE_SHOTS_PASS))
+                                        else if (stoppedByLedges ||
+                                                 (tile->kind != TILE_KIND_LEDGE &&
+                                                  tile->kind != TILE_KIND_LEDGE_SHOTS_PASS))
                                         {
                                             solid = pass;
 

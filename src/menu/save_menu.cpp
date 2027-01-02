@@ -37,7 +37,7 @@
 #include "text/get_font.h"
 #include "text/text_printer.h"
 
-/* SaveMenu.task.state */
+/* SaveMenu.state */
 enum SaveMenuState
 {
     SAVE_MENU_INIT,

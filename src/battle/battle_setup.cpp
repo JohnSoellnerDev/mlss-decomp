@@ -813,7 +813,7 @@ static void battle_setup_make_sprites(TaskNode *task)
     }
 }
 
-/* Puts SPRITE_WEIGHT_MARKS in the place of the one that held World.screen. */
+/* Puts a sprite of SPRITE_WEIGHT_MARKS in the place of World.screenSprite. */
 void battle_setup_swap_sprite(TaskNode *task)
 {
     if (!is_unpacking())

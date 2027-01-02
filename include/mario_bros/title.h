@@ -39,7 +39,7 @@ struct MbTitleLetter
 {
     /* 0 */ u16 x;
     /* 2 */ u16 y;
-    /* 4 */ u8 frame; /* of its turn after it was hit: 0 to TITLE_LETTER_LAST_FRAME */
+    /* 4 */ u8 frame; /* of its turn after it was hit: 0 to LETTER_LAST_FRAME */
     /* 5 */ u8 frameTimer;
 };
 

@@ -79,7 +79,7 @@ public:
     u8 *areaTiles; /* tiles of the slot's area name, in VRAM */
     TileHeap *tileHeap;
 
-    TextPrinter boxPrinter;   /* writes into boxTiles (FileSelect::draw_text) */
+    TextPrinter boxPrinter;   /* writes into boxTiles (FileSelect::draw_texts) */
     u8 filler78[0xB4 - 0x78]; /* unknown */
     TextPrinter areaPrinter;  /* writes into areaTiles */
     const void *packed;       /* the graphics being unpacked */
@@ -98,7 +98,7 @@ public:
     u16 noFreeSlotTimer; /* runs while the text shows that there is no slot to copy to */
     u16 timer;           /* TIMER_WRITES as long as the save file is written */
 
-    u8 redraw; /* SAVE_REDRAW_TEXT, SAVE_FREE_TEXT or SAVE_ALLOC_TEXT: what FileSelect::draw_text has to do */
+    u8 redraw; /* SAVE_REDRAW_TEXT, SAVE_FREE_TEXT or SAVE_ALLOC_TEXT: what FileSelect::draw_texts has to do */
     u8 fading;
     u8 action;       /* enum FileSelectAction */
     u8 slotsUsed;    /* bit per slot */

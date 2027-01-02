@@ -1,5 +1,5 @@
 @ Shapes in a picture made of tiles: 4 bits per pixel, `stride` tiles side by side, one tile row after
-@ the other. battle/battle_screen.c copies the whole block to RAM (tile_shape_routines up to
+@ the other. battle/battle_screen.cpp copies the whole block to RAM (tile_shape_routines up to
 @ tile_shape_routines_end) and uses tile_run_copy and tile_rect_fill; nothing calls the other three.
 @
 @ In a word of a tile the leftmost pixel is in the lowest bits. A `pattern` is a word of eight pixels, for

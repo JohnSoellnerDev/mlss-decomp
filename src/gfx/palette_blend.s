@@ -1,4 +1,4 @@
-@ Blends and moves the colors of palettes. gfx/palette_fader.c copies the first three routines to RAM
+@ Blends and moves the colors of palettes. gfx/palette_fader.cpp copies the first three routines to RAM
 @ (palette_routines, 0x258 bytes) and calls them there; nothing calls the other three, which were made
 @ to do such a copy themselves and to upload palettes.
 @

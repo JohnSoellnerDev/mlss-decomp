@@ -90,7 +90,7 @@ enum TitleSprite
     TITLE_ZOOM1
 };
 
-/* TitleScreen.task.state */
+/* TitleScreen.state */
 enum TitleState
 {
     TITLE_FADE_IN,

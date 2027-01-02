@@ -847,7 +847,7 @@ void Room::bro_dig_out_for_battle(Bro *bro)
     bros_stop(1, 1);
     bro->underground = 0;
     bro->passesHardFloor = 1;
-    bro->passesLedges = 1;
+    bro->stoppedByLedges = 1;
     bro->action = BRO_DIG_OUT;
     bro->busy = 1;
     bro->spriteOfsY = 0;

@@ -22,7 +22,8 @@
 #include "system/sound.h"
 #include "battle/battle_draw.h"
 
-/* Mario's kicks, for PICK_NEXT_WINDOW */
+/* When A has to be pressed for Mario's kicks (from, to): in the first rounds, and the bounds of the random
+ * times after them */
 s8 gKnockbackKickFirst[] = {
 #include "data/battle/bros/knockback_bros/gKnockbackKickFirst.inc"
 };
@@ -31,7 +32,7 @@ s8 gKnockbackKickRange[] = {
 #include "data/battle/bros/knockback_bros/gKnockbackKickRange.inc"
 };
 
-/* Luigi's blows, for PICK_NEXT_WINDOW */
+/* The same for B and Luigi's blows */
 s8 gKnockbackBatFirst[] = {
 #include "data/battle/bros/knockback_bros/gKnockbackBatFirst.inc"
 };

@@ -243,7 +243,7 @@ void hero_crouch_and_jump(Actor *obj);
 struct Actor
 {
     /* Its place in the lists and its sprite */
-    Actor *next;    /* next entry when listed in World.nodes */
+    Actor *next;    /* next entry when listed in World.layers */
     DrawNode *node; /* its entry in the draw list */
     Sprite *sprite;
 

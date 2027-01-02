@@ -162,7 +162,7 @@ Of the 52 behaviors in `gFieldBehaviors` no script starts these:
 
 | Behaviors | What they do |
 |---|---|
-| 1–4, 6, 7 | simple ones: paths, hopping, wandering around an object (`src/field/enemies/enemy_modes.cpp`). The other two of this family, 0 and 5, are marked as unused in the source, but scripts name them with `set_behavior`. |
+| 1–4, 6, 7 | simple ones: paths, hopping, wandering around an object (`src/field/enemies/enemy_modes.cpp`). The other two of this family, 0 and 5, are in use: scripts start them with `set_behavior`. |
 | 35 | `drifter_start`, a relative of the Blooper that goes for a bro who jumps |
 | 40 | `ice_snifit_start_standing` |
 | 42 | nothing |

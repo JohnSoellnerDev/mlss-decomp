@@ -56,7 +56,7 @@ enum ShopMap
     SHOP_MAPS
 };
 
-/* ShopMenu.task.state */
+/* ShopMenu.state */
 enum ShopState
 {
     SHOP_BUILD_LISTS,

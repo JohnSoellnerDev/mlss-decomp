@@ -1,6 +1,6 @@
 @ The movement of the rope in "Border Jump": a chain of points that all fall, held together by
-@ segments of a fixed length. rope_init copies the block to RAM (rope_routines up to
-@ rope_routines_end; minigame/border_jump.c).
+@ segments of a fixed length. The constructor of Rope copies the block to RAM
+@ (rope_routines up to rope_routines_end; minigame/border_jump.cpp).
 
 	.include "asm/macros.inc"
 	.syntax unified

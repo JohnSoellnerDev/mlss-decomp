@@ -146,7 +146,7 @@ static void enemy_path_start_move_reversing(Room *room, Enemy *enemy, EnemySteps
 }
 
 /* ==========================================================================
- * Unused behaviors 0 to 7: wander, path, hop, circle
+ * Behaviors 0 to 7: wander, path, hop, circle. Scripts start only 0 and 5
  * ========================================================================== */
 
 /* Wandering in hops. Once the move is over the enemy waits one of its four times and goes on with
@@ -181,7 +181,7 @@ static void enemy_wander_hop(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
-/* Behavior 0, unused: wanders. */
+/* Behavior 0: wanders. */
 void enemy_mode_wander(Room *room, Enemy *enemy)
 {
     enemy->ai.state = enemy_run_bobbing;
@@ -228,7 +228,7 @@ void enemy_mode_turn_hop(Room *room, Enemy *enemy)
     enemy->ai.state(room, enemy);
 }
 
-/* Behavior 5, unused: circles round a point. */
+/* Behavior 5: circles round a point. */
 void enemy_mode_circle(Room *room, Enemy *enemy)
 {
     enemy->ai.state = enemy_circle;

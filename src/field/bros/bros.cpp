@@ -396,7 +396,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         front->joined = 0;
         front->busy = 0;
         front->passesHardFloor = 1;
-        front->passesLedges = 1;
+        front->stoppedByLedges = 1;
         front->airborne = 0;
         front->followsFloor = 1;
 
@@ -558,7 +558,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         luigi->inBarrel = 0;
         luigi->airborne = 1;
         luigi->passesHardFloor = 0;
-        luigi->passesLedges = 0;
+        luigi->stoppedByLedges = 0;
         luigi->drawnBelowAll = 1;
         luigi->onlyMeetsBoards = 0;
 
@@ -5525,7 +5525,7 @@ void Room::bros_start_bury()
     front->underground = 1;
     front->airborne = 1;
     front->passesHardFloor = 0;
-    front->passesLedges = 0;
+    front->stoppedByLedges = 0;
 
     back->shadowOnGround = 1;
     back->airborne = 1;
@@ -5560,7 +5560,7 @@ void Room::bro_dig_out(Bro *bro)
     bros_stop(1, 1);
     bro->underground = 0;
     bro->passesHardFloor = 1;
-    bro->passesLedges = 1;
+    bro->stoppedByLedges = 1;
     bro->action = BRO_DIG_OUT;
     bro->busy = 1;
 
@@ -5884,12 +5884,13 @@ void Room::bro_enter_barrel(Bro *bro)
         bro->partner->busy = 1;
     }
 
-    /* he is above ground, passes hard floors and ledges, and meets only boards */
+    /* he is above ground: ledges stop him, hard floors do not (only buried Luigi has both flags cleared), and
+     * he meets only boards */
     bro->underground = 0;
     bro->inBarrel = 1;
     bro->airborne = 0;
     bro->passesHardFloor = 1;
-    bro->passesLedges = 1;
+    bro->stoppedByLedges = 1;
     bro->onlyMeetsBoards = 1;
     inAction = 1;
 

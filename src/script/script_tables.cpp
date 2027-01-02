@@ -1,4 +1,5 @@
-/* What the commands of the three script languages have for arguments; script_run reads each command by it. */
+/* What the commands of the three script languages have for arguments; script_fetch_command reads each
+ * command by it. */
 
 #include "global.h"
 #include "struct/script.h"

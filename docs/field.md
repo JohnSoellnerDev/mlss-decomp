@@ -166,9 +166,8 @@ object is on. This is what makes bridges, roofs and tunnels possible without a s
   these.
 - **Kinds.** `enum TileKind` has the exceptions: passages only mini Mario fits through, ledges, tiles that hammers or
   shots pass.
-- **Ledges.** The block of a `TILE_KIND_LEDGE` cell stops everyone but Luigi while he is buried, who passes below.
-  Mind the flag: objects with `passesLedges` set, the usual case, are the ones that are stopped; he has it cleared
-  then.
+- **Ledges.** The block of a `TILE_KIND_LEDGE` cell stops everyone but Luigi while he is buried, who passes below:
+  only then his `stoppedByLedges` is cleared.
 - **Layers.** `layers` tells objects on different levels apart, where a cell alone is not enough.
 
 ### Stopping and landing
@@ -185,9 +184,9 @@ An object that stands on another one (`standingOn`) is moved along with it by `F
 
 ## What is in a room
 
-The data of the rooms is in `data/`, which `tools/extract.py` writes from the ROM: a line for each object, zone or
-block, with a comment that names the columns and with labels for the scripts. In `config/symbols.txt` the three tables
-have the kinds `room.objs`, `room.zones` and `room.blocks`.
+The data of the rooms is in `data/`, which `tools/extract.py` writes from the ROM: a line for each zone or
+block and mostly two for an object, as its flags stand on a line of their own. A comment names the columns, and the
+scripts have labels. In `config/symbols.txt` the three tables have the kinds `room.objs`, `room.zones` and `room.blocks`.
 
 ### `room.objs`: the objects
 
@@ -195,8 +194,9 @@ have the kinds `room.objs`, `room.zones` and `room.blocks`.
 palettes the room needs, and then an `ObjDef` of 20 bytes for each object (`include/field/obj_defs.h`).
 
 - **`startScript`** runs when the room is loaded: it dresses the object, hides it, or starts its behavior.
-- **`onMeet`** is what happens when a bro meets it. For a person it is a script. For an enemy it is the number of a
-  battle (bits 0–9) and for a rock the hammer that breaks it. From bit 10 on these two have a flag number.
+- **`meetScript`** (`FieldObj.onMeet`) is what happens when a bro meets it. For a person it is a script. For an
+  enemy it is the number of a battle (bits 0–9) and for a rock the hammer that breaks it. From bit 10 on these two
+  have a flag number.
 - **The flags**, `enum ObjDefFlag`: whether it is there from the start, what stops it and what it stops, whether it
   falls, which shadow it has, its `FieldObjType`, and in bits 1–3 what starts its script (`enum ObjTrigger`).
 

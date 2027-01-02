@@ -42,7 +42,7 @@
 #define BRO_SPRITE_LUIGI_POSE 0x100E
 #define SPRITE_DEVELOPER_LOGO 0x814F
 
-/* Logos.task.state */
+/* Logos.state */
 enum LogoState
 {
     LOGO_FALL,
