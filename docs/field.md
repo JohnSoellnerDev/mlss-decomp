@@ -182,6 +182,33 @@ object is on. This is what makes bridges, roofs and tunnels possible without a s
 
 An object that stands on another one (`standingOn`) is moved along with it by `FieldObj::ride_platform`.
 
+### The map
+
+A room has up to three layers of metatiles, pictures of 16×16 pixels, and a grid with a number for each cell. All are in `data/`:
+
+| | |
+|---|---|
+| `data/maps/layouts/gRoomNNNLayer0.map`, `…1`, `…2` | the metatiles of BG1, of BG2 and of the main layer |
+| `data/maps/collision.s` | the grids, a line for each row of cells: numbers in one of the 14 tables `gMapGridTiles_N` |
+| `data/maps/tile_anims.s` | these tables, a `MapTile` in each line, and the parts of maps that change, as rectangles of cells |
+| `data/maps/tilesets/`, `data/maps/palettes/` | the tiles as pictures, the metatiles made of them, and the colors |
+| `data/maps/change_metatiles/`, `data/maps/anim_tiles/` | metatiles that only the changes use, and the tiles of animations |
+
+Which of these a room has is in two tables of `src/field/map_tables.cpp`: `gMapLayoutSets` by its number, and
+`gAreaEntryTable` the rest. A layer consists of whole screens of 15×10 cells. The layers of 15 rooms are not of the same size. In
+three rooms (30, 450 and 451) the grid is larger than the main layer, though the game counts the columns of the main layer.
+
+```sh
+python3 tools/render_map.py 40 town.png --objects --zones --blocks      # as a picture, see --help
+python3 tools/tiled_map.py export 40 town/                              # as a map for Tiled: town/room_040.tmx
+python3 tools/tiled_map.py import town/room_040.tmx changed/            # back into the files for data/
+```
+
+`import` says for each part whether it has changed and where it belongs. Copy a `.map` file to its place, and put the rows of a
+grid or a list where the old ones are. Some rooms share a layer, a grid or a list, and then change together. `tools/tiled_map.py
+check` exports and imports every room and compares the result with `data/`; all of them come back the same.
+[data_formats.md](data_formats.md#maps) has more about editing rooms, and what to watch out for.
+
 ## What is in a room
 
 The data of the rooms is in `data/`, which `tools/extract.py` writes from the ROM: a line for each zone or
@@ -258,9 +285,10 @@ has its number. The other two are addresses of records in `gSensorBoxes`. They e
 `AI_PARAMS` has speeds, waits and chances (`include/struct/enemy_params.h`), `AI_SENSOR` the places the enemy watches,
 usually its home and the box in which it notices a bro (`include/struct/sensor.h`).
 
-`gSensorBoxes` stays plain bytes on purpose. A record does not say what it is, only the command that uses it does, and
-many end early: where a count is 0, the rest of the struct is missing. `include/struct/sensor.h` has a struct for each
-layout.
+A record does not say what it is, only the command that uses it does. So `tools/sensor_records.py` goes by the scripts: 38 of
+the 377 records are parameters, 339 are sensors, and none is both. In `data/scripts/sensor_boxes.s` each one has the behaviors
+that use it and the structs they read above it, and the names of the fields behind the numbers. Many end early: where a count
+is 0, the rest of the struct is missing. What a behavior does not read is marked as `not read`.
 
 ### Bits with a meaning of their own
 

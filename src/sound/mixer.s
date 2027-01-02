@@ -6,7 +6,7 @@
 @   +0x00 envelope state (0 off, 0x80 start, 0x81 attack, 0x82 decay, 0x83 sustain, else release)
 @   +0x01 envelope level      +0x02 tone (index into gToneTable; bit 15: key 60, no tuning)
 @   +0x04 position in the sample, 22.10 fixed point
-@   +0x08/+0x09 volumes of the two channels   +0x0A fine tuning   +0x0B key
+@   +0x08/+0x09 volumes right and left        +0x0A fine tuning   +0x0B key
 @   +0x0C attack step   +0x0D decay step   +0x0E sustain level   +0x0F release step
 @ Sample (gToneTable holds offsets to them from the table's start):
 @   +0x03 flags (0x40: loops)   +0x04 rate   +0x08 loop start   +0x0C length   +0x10 8-bit data

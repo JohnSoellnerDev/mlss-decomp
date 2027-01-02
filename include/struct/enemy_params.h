@@ -48,6 +48,19 @@ struct PackedWanderParams
     s8 stepChance[2];
 } __attribute__((packed, aligned(2)));
 
+/* WanderParams with all of the groups: for the enemies that hop */
+struct JumpWanderParams
+{
+    u16 groups;
+    u16 wait[4];
+    u16 speed[4];
+    s8 animSpeed[4];
+    u16 jumpSpeed[4];
+    u16 jumpGravity[4];
+    s8 length[2];
+    s8 stepChance[2];
+} __attribute__((packed, aligned(2)));
+
 /* A box around the enemy, turned with it, in cells. The enemies that load it with enemy_load_box_oriented
  * have another order: left, behind, below, right, ahead, above. */
 struct EnemyBox
@@ -76,6 +89,31 @@ struct HoverParams
     u16 height; /* above the ground, in 16 px units */
     u16 speed;  /* how fast the height is reached */
 } __attribute__((packed, aligned(2)));
+
+/* Hops around; the Super Fly after a bro as well */
+struct FlyParams
+{
+    JumpWanderParams wander;
+    u16 chaseGroups; /* as WanderParams.groups, for the next five */
+    u16 chaseWait[4];
+    u16 chaseSpeed[4];
+    s8 chaseAnimSpeed[4];
+    u16 chaseJumpSpeed[4];
+    u16 chaseJumpGravity[4];
+    s8 chaseArea[4]; /* left, top, right, bottom (enemy_load_area_bytes) */
+};
+
+/* Comes up around a bro (sworm_load_orbit) */
+struct SwormParams
+{
+    u16 groups; /* as WanderParams.groups, for the next three */
+    u16 wait[4];
+    s8 speed[4];
+    s8 animSpeed[4];
+    u16 holdTimes[4];
+    s8 radii[4];
+    s8 sectorWeights[8]; /* how likely it is to come up in each eighth of the circle */
+};
 
 /* Hovers over its home and dives at a bro */
 struct ParabeanieParams
@@ -217,10 +255,7 @@ enum GoomdiverDive
 /* Its shadow (the body) appears ahead of a bro, then it dives there */
 struct GoomdiverParams
 {
-    WanderParams wander;
-    u16 lookInterval;
-    EnemyBox sight;
-    u8 filler22[8]; /* unknown */
+    JumpWanderParams wander;
     u8 noticeTime[4];
 
     u16 dive[4]; /* enum GoomdiverDive */
@@ -266,6 +301,7 @@ struct GrittyGoombaParams
     u16 leapSpeed[4];
     u16 homeSpeed[4];
     u8 homeWait;
+    u8 unused3F[3]; /* those of the other moods, it seems */
 };
 
 /* Hovers, rises over a bro and drops on them */
@@ -320,7 +356,10 @@ struct LakipeaParams
 /* Hops from place to place and at the bros */
 struct BlooperParams
 {
-    u8 filler0[0x26]; /* starts with what enemy_load_wander_raw copies out */
+    WanderParams wander;
+    u16 lookInterval; /* not read, and neither is its sight */
+    EnemyBox sight;
+    u8 filler22[4]; /* unknown */
     u16 hopSpeed[4];
     u8 hopLength[4];
     u16 fallSpeed[4];
@@ -391,7 +430,8 @@ struct DiveParams
 /* Throws ice at a bro */
 struct IceSnifitParams
 {
-    u8 filler0[0x22]; /* unknown */
+    WanderParams wander;
+    u8 filler1A[8]; /* unknown */
     u16 walkSpeed[2];
     u8 filler26[2]; /* unknown */
     EnemyBox sight;

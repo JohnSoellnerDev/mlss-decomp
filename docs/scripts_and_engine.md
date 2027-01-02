@@ -101,19 +101,41 @@ ends in `_BASE`, and a number is added to it:
 ## From the ROM to readable files
 
 `configure.py` writes `data/` from your ROM. Nothing in there is a raw dump if the tools know what it is: numbers that
-have a name in the C get it, addresses are labels, scripts and texts are text.
+have a name in the C get it, addresses are labels, scripts and texts are text. [data_formats.md](data_formats.md) has all kinds of
+files and shows how to edit them.
 
 | Tool | |
 |---|---|
 | `tools/extract.py` | walks through `config/`, cuts the data into its tables and files and gives names to what only a pointer leads to |
 | `tools/initializers.py` | writes the rows of a table for the C++ source (`data/UNIT/TABLE.inc`) |
-| `tools/scripts.py` | turns scripts into commands (`data/scripts/*.script`) and back into bytes when the game is built |
+| `tools/scripts.py` | turns scripts into commands (`data/scripts/**/*.script`) and back into bytes when the game is built |
 | `tools/texts.py` | the same for texts (`data/**/*.txt`) |
+| `tools/parts.py` | divides the longest files of both into one for each place, enemy or battle, and reads the lists of these |
+| `tools/sensor_records.py` | names the fields in the records of the enemies (`data/scripts/sensor_boxes.s`, [field.md](field.md#parameters-and-sensor)) |
+| `tools/samples.py` | turns samples into sound files (`data/**/*.wav`) and back |
+| `tools/songs.py` | the same for the songs of the main game (`data/sound/songs/*.song.txt`), and exports them as MIDI or sound |
+| `tools/m4a_songs.py` | writes the songs of *Mario Bros.* as assembly with the names of Nintendo's SDK |
+| `tools/gfx.py` | turns tiles into pictures (`data/**/*.png`) and back; `tools/tile_colors.py` finds the palettes they are drawn with |
+| `tools/palettes.py` | the same for palettes (`data/**/*.pal`) |
+| `tools/sprites.py` | the same for the cells and animations of sprites (`data/**/*.sprite.json`); `tools/preview_sprite.py` draws them |
+| `tools/pack.py` | unpacks what is compressed in the ROM, and packs it exactly like the original |
 | `tools/constants.py` | reads the enums and `#define`s of the C, so that the others can use their names |
 
 Everything can be turned back into exactly the same bytes. The build does it every time, and the check of the ROM
 would fail otherwise. Where the original has something in bits that nobody reads, the files keep it; in a script it
 stands behind a `!`.
+
+Most scripts and messages are of the field, and of these `data/` has a file for each place and, with the messages, for each
+language: `data/scripts/field/stardust_fields.field.script`, `data/text/field_messages/en/stardust_fields.txt`. In
+`data/scripts/battle/` there is one for each enemy. In the ROM they follow one another without a border, so a list keeps their
+order, `data/scripts/field_scripts.field.script` for example:
+
+```text
+# gStardustFieldsScript
+include field/stardust_fields.field.script
+```
+
+A place whose scripts lie apart has several files, `stardust_fields_2` and so on. In the lists you can add files of your own.
 
 A script looks like this (made up, not from the game):
 
@@ -184,7 +206,7 @@ An animation set is one block of bytes:
 
 - a **header** (`enum AnimSetPart`) with the places of the parts,
 - **animations**: how many frames, then a pair of cell and duration for each. 0 frames means: another animation,
-  mirrored.
+  mirrored. No sprite of the game makes use of that.
 - **cells**: the picture of a frame, as a list of hardware sprites ("parts") with their place,
 - a **tile map** that says which tiles a cell needs, so that only those of the present frame are in VRAM.
 
@@ -198,6 +220,38 @@ The parts come in six formats to save space:
 | 3 | 4 | as 2, with a priority and a higher tile number instead of the palette |
 | 4 | 3 | small offsets, mirrored only left to right |
 | 5 | 3 | as 4, with more tiles instead of the mirror |
+
+### Sprites, pictures and palettes as files
+
+Each kind has a format that common programs open, and the build turns it back into the bytes of the ROM, in `build/assets/`:
+
+- **Tiles** are an indexed PNG, 16 tiles in a row. Only the numbers of the colors count, so keep it indexed and the colors in
+  their order. The PNG shows the palettes of the game, but to change these, edit the palette. Tiles that are drawn with
+  several palettes have them one after the other in the PNG (`tools/gfx.py`).
+- **Palettes** are JASC-PAL files. The ROM has 5 bits for each of red, green and blue, so the nearest darker of 32 steps counts.
+- **Animation sets** are JSON, here with made-up numbers:
+
+```text
+"animations": [
+  {"frames": [{"cell": 0, "duration": 8}, {"cell": 1, "duration": 8}]}
+],
+"cells": [
+  {"format": 3, "parts": [
+    {"x": -8, "y": -32, "size": "16x32", "tile": 0},
+    {"x": 8, "y": -16, "size": "8x16", "tile": 8, "flipX": true}
+  ]},
+```
+
+The top of `tools/sprites.py` explains all fields. Places and counts are not in the file: the build works them out, and the
+tile map too. So a cell can get more parts and an animation more frames. To see a sprite without the game:
+
+```sh
+python3 tools/preview_sprite.py --sprite gMarioAnims --sheet mario.png --gif mario.gif --scale 4
+python3 tools/preview_sprite.py --bank 8 --out sprites/       # all of a bank of gSpriteTables
+```
+
+Much of it is compressed in the ROM. The game has its own format for that, made of repeats, runs and pairs
+(`tools/pack.py`), and uses those of the BIOS, LZ77 and Huffman, in a few places. In `data/` nothing is compressed.
 
 ### From a sprite to the screen
 
@@ -260,6 +314,39 @@ The main game has a sound driver of its own, and *Mario Bros.* uses Nintendo's. 
 
 The game does not call the driver directly but `src/system/sound.cpp`.
 
+### Songs and samples as files
+
+A song is in `data/sound/songs/` as a score (made up, not from the game):
+
+```text
+tracks 0, 8
+
+track0:                 @ sample
+	tempo 120
+	program 12
+track0_loop:
+	note C4, 24
+	hold F#4, 12
+	note G4, 12
+	jump track0_loop
+
+track8:                 @ square wave 1
+	pan left 30
+	note C3, 48
+	end
+```
+
+A quarter note has 48 ticks. `hold` sounds until the next note, which only changes its pitch. The top of `tools/songs.py`
+has all commands. To hear a song without the game, or to open it in a music program:
+
+```sh
+python3 tools/songs.py to-wav data/sound/songs/gMusic10Battle.song.txt battle.wav
+python3 tools/songs.py to-midi data/sound/songs/gMusic10Battle.song.txt battle.mid
+```
+
+A sample is an ordinary WAV file. If you change one, save it as unsigned 8-bit PCM, mono. The build turns both kinds back
+into the bytes of the ROM, in `build/assets/`.
+
 ### Two tables with the same numbers
 
 | | Sound effects | Music |
@@ -280,7 +367,8 @@ both take the full volume. A song that is playing already is not started again.
 
 `src/mario_bros/m4a.c` and `src/mario_bros/m4a_1.s` are the driver of Nintendo's SDK, known from many games. Its songs
 have a format of their own (`song.m4a` in `config/mario_bros/symbols.txt`), and `src/mario_bros/song_table.c` lists
-them.
+them. `data/mario_bros/songs.s` has them with the SDK's names for the commands (`VOICE`, `N24, Cn3, v100`, `PATT`), which
+`songs.inc` explains.
 
 ## Mario Bros. and its multiboot programs
 
