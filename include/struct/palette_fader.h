@@ -17,6 +17,25 @@ enum PaletteSlotMode
 
 #define PAL_SLOT_HAS_ALTERNATES 6 /* the bits that only the modes from PAL_SLOT_SWAP on have */
 
+/* What the row shows in the swap modes: timer / frames */
+enum PaletteSwapStep
+{
+    PAL_SWAP_COLORS,
+    PAL_SWAP_ALT,
+    PAL_SWAP_ALT2, /* colors, if there is no altColors2 */
+    PAL_SWAP_OVER  /* colors, and it starts again */
+};
+
+/* What is blended in the blend modes (PaletteSlot.step). Without altColors2 it goes from colors to altColors and
+ * back, else through all three. */
+enum PaletteBlendStep
+{
+    PAL_BLEND_TO_ALT,
+    PAL_BLEND_ALT_TO_ALT2,
+    PAL_BLEND_FROM_ALT2, /* back to colors */
+    PAL_BLEND_FROM_ALT
+};
+
 /* One moving palette of a PaletteFader (slots); filled by PaletteFader::anim_start,
  * cleared by PaletteFader::anim_stop. */
 enum FaderSlotState
@@ -56,7 +75,7 @@ struct PaletteSlot
     u16 *altColors2; /* may be NULL */
     s8 direction;    /* of the cycle: 1 or -1; 0 = the slot stands still */
 
-    /* the palettes being blended */
+    /* the palettes being blended (enum PaletteBlendStep) */
     u8 step      : 4;
     u8 extraStep : 4;
 };

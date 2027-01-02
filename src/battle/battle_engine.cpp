@@ -538,7 +538,7 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
     part->homeX = part->body.baseX = part->body.pos.x = x * ONE_PIXEL;
     part->homeY = part->body.baseY = part->body.pos.y = y * ONE_PIXEL;
     part->homeZ = part->body.baseZ = part->body.pos.z = z * ONE_PIXEL;
-    part->body.baseSpeed = 0x100;
+    part->body.baseSpeed = Q8(1.0);
 
     /* a bro: Mario (-1) or Luigi (-2), with his stats from the party */
     if (id < 0)
@@ -585,8 +585,8 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         }
 
         sprite->flipX = part->flip;
-        sprite->scaleY = 0x100;
-        sprite->scaleX = 0x100;
+        sprite->scaleY = Q8(1.0);
+        sprite->scaleX = Q8(1.0);
 
         /* his stats from the party: level, HP, BP and the rest */
         part->level = stats->level;
@@ -664,8 +664,8 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
             sprite->prio1 = 2;
             sprite->prio2 = 2;
             sprite->flipX = part->flip;
-            sprite->scaleY = 0x100;
-            sprite->scaleX = 0x100;
+            sprite->scaleY = Q8(1.0);
+            sprite->scaleX = Q8(1.0);
             part->body.sprite = sprite;
         }
 
@@ -679,9 +679,9 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
     }
 
     /* scales of power, defense and speed start at 1.0 (0x100) */
-    part->powScale = 0x100;
-    part->defScale = 0x100;
-    part->speedScale = 0x100;
+    part->powScale = Q8(1.0);
+    part->defScale = Q8(1.0);
+    part->speedScale = Q8(1.0);
     part->body.ofsX = part->setup->ofsX;
     part->body.ofsY = part->setup->ofsY;
     part->body.ofsZ = part->setup->ofsZ;
@@ -1399,7 +1399,7 @@ Actor *actor_spawn(ActorPart *parent, u16 spriteId, s32 x, s32 y, s32 z, u32 fli
     actor->baseY = y * ONE_PIXEL;
     actor->pos.z = z * ONE_PIXEL;
     actor->baseZ = z * ONE_PIXEL;
-    actor->baseSpeed = 0x100;
+    actor->baseSpeed = Q8(1.0);
 
     /* an actor of a part takes the status of its part */
     if (parent != NULL)
@@ -1468,7 +1468,7 @@ Actor *fixed_actor_init(s32 slot, u32 height)
     /* the actor joins the layers and is marked as taken */
     gWorld->layers = actor;
     actor->side = SIDE_OUT;
-    actor->baseSpeed = 0x100;
+    actor->baseSpeed = Q8(1.0);
 
     /* the sprite gets the usual animation speed and priority 2 */
     sprite->animSpeed = 16;
@@ -1556,10 +1556,10 @@ void actor_release(Actor *actor)
         /* the sprite is set back to its plain state */
         Sprite *sprite = actor->sprite;
         sprite->animSpeed = 16;
-        sprite->scaleX = 0x100;
-        sprite->scaleY = 0x100;
-        sprite->stretchX = 0x100;
-        sprite->stretchY = 0x100;
+        sprite->scaleX = Q8(1.0);
+        sprite->scaleY = Q8(1.0);
+        sprite->stretchX = Q8(1.0);
+        sprite->stretchY = Q8(1.0);
 
         sprite->rotation = 0;
         sprite->objMode = 0;
@@ -1863,9 +1863,9 @@ u16 *shadows_draw(u16 *oam)
         }
 
         /* a higher battler gets a larger factor, which makes its shadow smaller */
-        s32 scale = obj->baseZ / 128 + 0x100;
-        if (scale > 0x200)
-            scale = 0x200;
+        s32 scale = obj->baseZ / 128 + Q8(1.0);
+        if (scale > Q8(2.0))
+            scale = Q8(2.0);
 
         OamAffineParams *affine = &gSys.affine[gSys.oamBank][level];
         affine->pa = scale;
@@ -2058,9 +2058,9 @@ TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *o
 
     node->z = (s32)out;
     node->x = (x + 8) * ONE_PIXEL;
-    node->vx = 0x100;
+    node->vx = Q8(1.0);
     node->y = (y - 16) * ONE_PIXEL;
-    node->vy = -0x266;
+    node->vy = Q8(-2.4);
     node->count = kind;
     node->life = 14;
 
@@ -2077,7 +2077,7 @@ static void number_popup_fly_right(TaskNode *task)
 
     /* Moves and draws a flying number: it slows down sideways and falls ever faster. */
     node->vx = (node->vx * 250) / 256;
-    node->vy += 0x3D;
+    node->vy += Q8(0.24);
     node->x += node->vx;
     node->y += node->vy;
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
@@ -2121,9 +2121,9 @@ static TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind)
     /* world point to screen */
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
     node->x = (x - 12) * ONE_PIXEL;
-    node->vx = -0xCC;
+    node->vx = Q8(-0.8);
     node->y = (y - 24) * ONE_PIXEL;
-    node->vy = -0x166;
+    node->vy = Q8(-1.4);
     node->count = kind;
     node->life = 14;
 
@@ -2139,7 +2139,7 @@ static void number_popup_fly_left(TaskNode *task)
 
     /* Moves and draws a flying number: it slows down sideways and falls ever faster. */
     node->vx = (node->vx * 250) / 256;
-    node->vy += 0x3D;
+    node->vy += Q8(0.24);
     node->x += node->vx;
     node->y += node->vy;
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
@@ -2192,7 +2192,7 @@ TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
 
     node->x *= ONE_PIXEL;
     node->y = y * ONE_PIXEL;
-    node->vy = -0x100;
+    node->vy = Q8(-1.0);
     node->life = 10;
 
     task->number = to_bcd(digit);
@@ -2296,7 +2296,7 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centered
         return;
 
     /* full size or more: the plain number is drawn */
-    if (scale >= 0x100)
+    if (scale >= Q8(1.0))
     {
         draw_number(digits, x, y, 14, 0);
         return;
@@ -2304,7 +2304,7 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centered
 
     u16 *oam = gSys.oamCur;
     s32 affineSlot = gWorld->affineNext--;
-    s32 invScale = DIV(0x100 * 256, scale);
+    s32 invScale = DIV(Q8(1.0) * 256, scale);
     OamAffineParams *params = &gSys.affine[gSys.oamBank][affineSlot];
     params->pa = invScale;
     params->pb = 0;
@@ -2812,8 +2812,8 @@ void hero_ko_start(TaskNode *task)
     }
 
     obj->sprite->endMode = ANIM_LOOP;
-    path_set_end(obj, obj->baseX / ONE_PIXEL - 22, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, 0x100);
-    path_set_speed(obj, 0x80);
+    path_set_end(obj, obj->baseX / ONE_PIXEL - 22, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, Q8(1.0));
+    path_set_speed(obj, Q8(0.5));
     task->fn = hero_ko_move;
 }
 
@@ -2905,7 +2905,7 @@ static void hero_dropped_start(Actor *obj)
 {
     sprite_set_action(obj, KO_DROP, obj->part->id == PART_ID_MARIO ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-    path_set_end(obj, obj->baseX / ONE_PIXEL - 24, obj->baseY / ONE_PIXEL + 6, 0, 0x100);
+    path_set_end(obj, obj->baseX / ONE_PIXEL - 24, obj->baseY / ONE_PIXEL + 6, 0, Q8(1.0));
     path_set_jump(obj, 4 * ONE_PIXEL, 16);
     obj->state = hero_dropped_fall;
 }

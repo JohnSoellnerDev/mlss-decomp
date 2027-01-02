@@ -97,7 +97,7 @@ static void virus_infect_approach(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -118,7 +118,7 @@ static void virus_infect_arrive(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -170,7 +170,7 @@ static void virus_infect_step(Actor *obj)
             obj->targetY = obj->target->part->homeY;
             obj->targetZ = obj->baseZ;
             obj->arrived = 1;
-            obj->motionSpeed = 0x200;
+            obj->motionSpeed = Q8(2.0);
             obj->motionStart = 0;
             start_motion(obj);
             obj->state = virus_infect_step_back;
@@ -455,7 +455,7 @@ static void virus_infect_step_back(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = virus_infect_step;

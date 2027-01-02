@@ -95,9 +95,9 @@ bool cyclone_bros_start(Actor *self)
     luigi->savedState = NULL;
     mario->savedState = NULL;
 
-    target->motionSpeed = 0x100;
-    luigi->motionSpeed = 0x100;
-    mario->motionSpeed = 0x100;
+    target->motionSpeed = Q8(1.0);
+    luigi->motionSpeed = Q8(1.0);
+    mario->motionSpeed = Q8(1.0);
     self->state = cyclone_bros_line_up;
 
     luigi->pos.count = 0;
@@ -118,7 +118,7 @@ static void cyclone_bros_line_up(Actor *self)
     play_sound(SE_BRO_HURRY, -1);
 
     HERO_GO_TO(mario, mario->part->homeX / ONE_PIXEL + 8, mario->part->homeY / ONE_PIXEL + 16,
-               mario->part->homeZ / ONE_PIXEL, 0x200);
+               mario->part->homeZ / ONE_PIXEL, Q8(2.0));
     HERO_PLAY(mario, KNOCKBACK_SPIN_OVER, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
 
     if (IN_PLAY(mario))
@@ -128,7 +128,7 @@ static void cyclone_bros_line_up(Actor *self)
     }
 
     HERO_GO_TO(luigi, luigi->part->homeX / ONE_PIXEL - 10, luigi->part->homeY / ONE_PIXEL - 16,
-               luigi->part->homeZ / ONE_PIXEL, 0x200);
+               luigi->part->homeZ / ONE_PIXEL, Q8(2.0));
     HERO_PLAY(luigi, KNOCKBACK_SPIN_OVER, SPRITE_LUIGI_KNOCKBACK, ANIM_LOOP);
     self->state = cyclone_bros_luigi_arrive;
 }
@@ -331,7 +331,7 @@ static void cyclone_bros_missed_push(Actor *self)
         play_sound(SE_HAMMER_WEAK_HIT, -1);
         effect_spawn_at(EFFECT_NONE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
                         mario->pos.z / ONE_PIXEL, mario);
-        HERO_GO_TO(mario, target->aim_x() - 10, target->aim_y(), target->baseZ / ONE_PIXEL, 0x400);
+        HERO_GO_TO(mario, target->aim_x() - 10, target->aim_y(), target->baseZ / ONE_PIXEL, Q8(4.0));
 
         HERO_PLAY(mario, MARIO_KNOCKBACK_STAGGER, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
         self->state = cyclone_bros_missed_hit;
@@ -378,7 +378,8 @@ static void cyclone_bros_missed_recoil(Actor *self)
         }
         else
         {
-            HERO_JUMP_TO(mario, mario->aim_x() - 58, mario->aim_y(), 0, mario->baseZ / ONE_PIXEL + 8, 0x500);
+            HERO_JUMP_TO(mario, mario->aim_x() - 58, mario->aim_y(), 0, mario->baseZ / ONE_PIXEL + 8,
+                         Q8(5.0));
             mario->timing &= 0xFFF;
             self->state = cyclone_bros_missed_fall;
         }
@@ -430,11 +431,11 @@ static void cyclone_bros_missed_return(Actor *self)
     if (mario->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
 
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -473,15 +474,14 @@ static void cyclone_bros_flatten(Actor *self)
 
     path_advance_flagged(mario);
 
-    /* 0x100 is normal size */
-    mario->sprite->scaleY = 0x110 - mario->progress / 64;
+    mario->sprite->scaleY = Q8(1.0625) - mario->progress / 64;
 
     if (mario->arrived)
     {
         play_sound(SE_BRO_JUMP, -1);
-        HERO_JUMP_TO(luigi, mario->aim_x(), mario->aim_y(), 6, 60, 0x399);
+        HERO_JUMP_TO(luigi, mario->aim_x(), mario->aim_y(), 6, 60, Q8(3.6));
         HERO_PLAY(luigi, HAMMER_WAIT, SPRITE_LUIGI_HAMMER, ANIM_LOOP);
-        mario->sprite->scaleY = 0x100;
+        mario->sprite->scaleY = Q8(1.0);
         HERO_PLAY(mario, CYCLONE_SPIN, SPRITE_MARIO_CYCLONE, ANIM_LOOP);
 
         effect_spawn_at(EFFECT_BOUNCE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
@@ -641,7 +641,7 @@ static void cyclone_bros_wind_up(Actor *self)
         bros_undim_background();
         hero_hide_button(mario);
 
-        luigi->pos.z = mario->pos.z - ((0x100 - mario->sprite->scaleY) << 4);
+        luigi->pos.z = mario->pos.z - ((Q8(1.0) - mario->sprite->scaleY) << 4);
         sprite_set_action(luigi, mario->sprite->anim, SPRITE_LUIGI_CYCLONE, mario->sprite->frame);
         luigi->sprite->endMode = ANIM_LOOP;
         self->state = cyclone_bros_unroll;
@@ -656,14 +656,14 @@ static void cyclone_bros_unroll(Actor *self)
     Actor *target = self->target;
 
     /* Mario rises a step at a time, and Luigi rises with him */
-    if (mario->sprite->scaleY < 0x100)
+    if (mario->sprite->scaleY < Q8(1.0))
     {
-        mario->sprite->scaleY += 0x10;
+        mario->sprite->scaleY += Q8(0.0625);
         luigi->pos.z += ONE_PIXEL; /* 1 pixel */
 
-        if (mario->sprite->scaleY > 0x100)
+        if (mario->sprite->scaleY > Q8(1.0))
         {
-            mario->sprite->scaleY = 0x100;
+            mario->sprite->scaleY = Q8(1.0);
             luigi->pos.z = 0;
         }
     }
@@ -673,7 +673,7 @@ static void cyclone_bros_unroll(Actor *self)
         if (IN_PLAY(mario))
         {
             path_set_end(mario, target->aim_x(), target->aim_y(), 0, -1);
-            path_set_accel(mario, 0, 0x33);
+            path_set_accel(mario, 0, Q8(0.2));
         }
 
         /* the quake sound as the spin begins */
@@ -1005,7 +1005,7 @@ static void cyclone_bros_dizzy(Actor *self)
             mario->state = cyclone_bros_mario_drop;
 
         play_sound(SE_BRO_JUMP, -1);
-        HERO_JUMP_TO(luigi, luigi->aim_x() - 50, luigi->aim_y() + 20, 0, 40, 0x500);
+        HERO_JUMP_TO(luigi, luigi->aim_x() - 50, luigi->aim_y() + 20, 0, 40, Q8(5.0));
         HERO_ACT(luigi, HERO_FALL);
         self->state = cyclone_bros_luigi_fall;
     }
@@ -1044,7 +1044,7 @@ static void cyclone_bros_luigi_return(Actor *self)
     if (luigi->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -1059,7 +1059,7 @@ static void cyclone_bros_mario_drop(Actor *self)
     if (mario->arrived)
     {
         play_sound(SE_BRO_JUMP, -1);
-        HERO_JUMP_TO(mario, mario->aim_x() - 30, mario->aim_y() - 10, 0, 36, 0x480);
+        HERO_JUMP_TO(mario, mario->aim_x() - 30, mario->aim_y() - 10, 0, 36, Q8(4.5));
         HERO_PLAY(mario, CYCLONE_SPIN, SPRITE_MARIO_CYCLONE, ANIM_LOOP);
         self->state = cyclone_bros_mario_land;
     }
@@ -1086,7 +1086,7 @@ static void cyclone_bros_mario_return(Actor *self)
     if (mario->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -1489,11 +1489,11 @@ static void cyclone_adv_weak_return(Actor *self)
     if (luigi->arrived)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
 
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -1560,11 +1560,11 @@ static void cyclone_adv_good_return(Actor *self)
     if (luigi->arrived)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
 
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }

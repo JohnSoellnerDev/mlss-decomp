@@ -714,11 +714,11 @@ static bool status_try_poison(ActorPart *battler, s32 chance)
 void status_end_stats(ActorPart *battler, u32 mask)
 {
     if (mask & STATUS_POW)
-        battler->powScale = 0x100;
+        battler->powScale = Q8(1.0);
     if (mask & STATUS_DEF)
-        battler->defScale = 0x100;
+        battler->defScale = Q8(1.0);
     if (mask & STATUS_SPEED)
-        battler->speedScale = 0x100;
+        battler->speedScale = Q8(1.0);
 
     battler->status &= ~mask;
 }
@@ -1248,7 +1248,7 @@ void status_end_pow_down(ActorPart *battler)
     if (battler->status & STATUS_POW_DOWN)
     {
         battler->status &= ~STATUS_POW_DOWN;
-        battler->powScale = 0x100;
+        battler->powScale = Q8(1.0);
     }
 }
 
@@ -1257,7 +1257,7 @@ void status_end_def_down(ActorPart *battler)
     if (battler->status & STATUS_DEF_DOWN)
     {
         battler->status &= ~STATUS_DEF_DOWN;
-        battler->defScale = 0x100;
+        battler->defScale = Q8(1.0);
     }
 }
 
@@ -1266,7 +1266,7 @@ void status_end_speed_down(ActorPart *battler)
     if (battler->status & STATUS_SPEED_DOWN)
     {
         battler->status &= ~STATUS_SPEED_DOWN;
-        battler->speedScale = 0x100;
+        battler->speedScale = Q8(1.0);
     }
 }
 

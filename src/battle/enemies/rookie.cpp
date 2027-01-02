@@ -67,7 +67,7 @@ static void hammer_launch(Actor *obj, s32 yOfs, s32 hOfs)
     ActorPart *target = obj->target->part;
     obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
                                 target->homeY - (obj->baseY + yOfs), obj->ground - (obj->baseZ + hOfs),
-                                72 * ONE_PIXEL, obj->work[HAMMER_GRAVITY], 0x100, NULL);
+                                72 * ONE_PIXEL, obj->work[HAMMER_GRAVITY], Q8(1.0), NULL);
 }
 
 static void rookie_jump_fire_fall(Actor *obj);
@@ -134,8 +134,8 @@ void unused_shot_fly(Actor *obj)
 /* At the top of the jump. */
 static void rookie_jump_fire_breathe(Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 256;
-    obj->dy = obj->dy * 0xFD / 256;
+    obj->dx = obj->dx * Q8(0.99) / 256;
+    obj->dy = obj->dy * Q8(0.99) / 256;
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
@@ -153,8 +153,8 @@ static void rookie_jump_fire_breathe(Actor *obj)
 
 static void rookie_jump_fire_fall(Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 256;
-    obj->dy = obj->dy * 0xFD / 256;
+    obj->dx = obj->dx * Q8(0.99) / 256;
+    obj->dy = obj->dy * Q8(0.99) / 256;
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
@@ -344,7 +344,8 @@ static void rookie_jump_fire_jump(Actor *obj)
     if (obj->sprite->animDone)
     {
         obj->ground = obj->part->homeZ;
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, 0x4CC, 0xFD, NULL);
+        obj->dhStep =
+            jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, Q8(4.8), Q8(0.99), NULL);
         sprite_set_action(obj, ROOKIE_BENDS_FORWARD, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
         obj->state = rookie_jump_fire_breathe;
@@ -407,7 +408,8 @@ static void rookie_jump_hammer_jump(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, 0x4CC, 0xFD, NULL);
+        obj->dhStep =
+            jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, Q8(4.8), Q8(0.99), NULL);
         play_sound(SE_JUMP, -1);
         sprite_set_action(obj, ROOKIE_SWINGS_HAMMER, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -474,8 +476,8 @@ static void trail_hammer_launch(Actor *obj)
 static void trail_hammer_spawn_next(Actor *obj)
 {
     /* it moves on, and its height changes by dhStep each frame */
-    obj->dx = obj->dx * 0x100 / 256;
-    obj->dy = obj->dy * 0x100 / 256;
+    obj->dx = obj->dx * Q8(1.0) / 256;
+    obj->dy = obj->dy * Q8(1.0) / 256;
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
@@ -527,8 +529,8 @@ static void trail_hammer_spawn_next(Actor *obj)
 /* The timer runs only after the hammer in front was hit back; then this one follows. */
 static void trail_hammer_fly(Actor *obj)
 {
-    obj->dx = obj->dx * 0x100 / 256;
-    obj->dy = obj->dy * 0x100 / 256;
+    obj->dx = obj->dx * Q8(1.0) / 256;
+    obj->dy = obj->dy * Q8(1.0) / 256;
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
@@ -572,8 +574,8 @@ static void trail_hammer_fly(Actor *obj)
  * from the hand. */
 static void rookie_jump_hammer_throw(Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 256;
-    obj->dy = obj->dy * 0xFD / 256;
+    obj->dx = obj->dx * Q8(0.99) / 256;
+    obj->dy = obj->dy * Q8(0.99) / 256;
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
@@ -620,8 +622,8 @@ static void rookie_jump_hammer_throw(Actor *obj)
 
 static void rookie_jump_hammer_fall(Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 256;
-    obj->dy = obj->dy * 0xFD / 256;
+    obj->dx = obj->dx * Q8(0.99) / 256;
+    obj->dy = obj->dy * Q8(0.99) / 256;
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
@@ -651,8 +653,8 @@ static void ghost_hammer_launch(Actor *obj)
 /* A ghost hammer flies on its arc, leaving an afterimage behind it; it is gone when it reaches the ground. */
 static void ghost_hammer_fly(Actor *obj)
 {
-    obj->dx = obj->dx * 0x100 / 256;
-    obj->dy = obj->dy * 0x100 / 256;
+    obj->dx = obj->dx * Q8(1.0) / 256;
+    obj->dy = obj->dy * Q8(1.0) / 256;
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;

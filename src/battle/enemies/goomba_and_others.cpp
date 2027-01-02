@@ -164,7 +164,7 @@ static void attack_ram_fly(Actor *obj)
         ActorPart *part = obj->part;
 
         set_velocity_3d(&obj->dx, &obj->dy, &obj->dh, part->homeX - obj->baseX, part->homeY - obj->baseY,
-                        part->homeZ - obj->baseZ, 0x500);
+                        part->homeZ - obj->baseZ, Q8(5.0));
         obj->state = attack_ram_return;
     }
 }
@@ -237,7 +237,7 @@ static void attack_ram_start(Actor *obj)
 
     obj->pos.z = part->homeZ;
     set_velocity_3d(&obj->dx, &obj->dy, &obj->dh, target->pos.x - obj->baseX, target->pos.y - obj->baseY,
-                    target->pos.z - obj->baseZ, 0x300);
+                    target->pos.z - obj->baseZ, Q8(3.0));
     sprite_set_action(obj, ENEMY_WALKS, SAME_SPRITE, 0);
     contact_list_add_enemy(obj);
     obj->state = attack_ram_fly;
@@ -255,7 +255,7 @@ static void goomba_charge_run(Actor *obj)
     obj->targetY = target->part->homeY;
     obj->targetZ = obj->baseZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -279,7 +279,7 @@ static void goomba_charge_back_off(Actor *obj)
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -304,7 +304,7 @@ static void goomba_charge_approach(Actor *obj)
     obj->targetY = target->part->homeY;
     obj->targetZ = target->part->homeZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -481,7 +481,7 @@ static void beanie_rush_back_off(Actor *obj)
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -506,7 +506,7 @@ static void beanie_rush_approach(Actor *obj)
     obj->targetY = target->part->homeY;
     obj->targetZ = target->part->homeZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x400;
+    obj->motionSpeed = Q8(4.0);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -579,7 +579,7 @@ static void beanie_feint_back_off(Actor *obj)
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -604,7 +604,7 @@ static void beanie_feint_approach(Actor *obj)
     obj->targetY = target->part->homeY;
     obj->targetZ = target->part->homeZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x400;
+    obj->motionSpeed = Q8(4.0);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -721,7 +721,7 @@ static void dry_bones_throw_approach(Actor *obj)
 
     obj->targetZ = hero->part->homeZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x600;
+    obj->motionSpeed = Q8(6.0);
     obj->motionStart = 0;
     start_motion(obj);
     sprite_set_action(obj, DRY_BONES_WALKS, SAME_SPRITE, 0);
@@ -867,7 +867,7 @@ static void dry_bones_head_fly_back(Actor *obj)
         obj->targetY = part->body.baseY;
         obj->targetZ = part->body.baseZ + 13 * ONE_PIXEL;
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -965,7 +965,7 @@ static void rex_charge_run(Actor *obj)
     obj->targetY = target->part->homeY;
     obj->targetZ = obj->baseZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -989,7 +989,7 @@ static void rex_charge_back_off(Actor *obj)
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -1014,7 +1014,7 @@ static void rex_charge_approach(Actor *obj)
     obj->targetY = target->part->homeY;
     obj->targetZ = target->part->homeZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x600;
+    obj->motionSpeed = Q8(6.0);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -1097,7 +1097,7 @@ static void fighter_fly_hop_halfway(Actor *obj)
             obj->targetZ = (target->part->homeZ + obj->baseZ) / 2;
             obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 4 * ONE_PIXEL,
-                                        0x200, 0x100, NULL);
+                                        Q8(2.0), Q8(1.0), NULL);
 
             play_sound(SE_ENEMY_FLAP, -1);
             obj->state = fighter_fly_hop_halfway_fly;
@@ -1135,7 +1135,7 @@ static void fighter_fly_hop_at_hero(Actor *obj)
         obj->targetZ = target->part->homeZ;
         obj->dhStep =
             jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                          obj->targetZ - obj->baseZ, 4 * ONE_PIXEL, 0x200, 0x100, NULL);
+                          obj->targetZ - obj->baseZ, 4 * ONE_PIXEL, Q8(2.0), Q8(1.0), NULL);
 
         play_sound(SE_ENEMY_FLAP, -1);
         obj->state = fighter_fly_hop_at_hero_fly;
@@ -1176,7 +1176,7 @@ static void fighter_fly_hop_approach(Actor *obj)
     obj->targetZ = obj->part->homeZ;
     obj->dhStep =
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      obj->targetZ - obj->baseZ, 4 * ONE_PIXEL, 0x400, 0x100, NULL);
+                      obj->targetZ - obj->baseZ, 4 * ONE_PIXEL, Q8(4.0), Q8(1.0), NULL);
     play_sound(SE_ENEMY_FLAP, -1);
 
     obj->state = fighter_fly_hop_approach_fly;

@@ -601,7 +601,7 @@ static void trunkle_inhale_add_item(Actor *obj)
     /* the kind stays with the item; it decides what touching it does */
     child->work[SPIN_KIND] = kind;
     child->sprite->rotation = child->work[SPIN_ROTATION] = 0;
-    child->sprite->scaleX = child->sprite->scaleY = child->work[SPIN_SCALE] = 0x100;
+    child->sprite->scaleX = child->sprite->scaleY = child->work[SPIN_SCALE] = Q8(1.0);
 }
 
 /* The item flies from the left edge in on a curve. A Sharpea spins as it goes. Past the mouth it flies to
@@ -642,7 +642,7 @@ static void inhaled_item_hop(Actor *obj)
         obj->targetY = obj->part->homeY + ONE_PIXEL;
         obj->targetZ = obj->part->homeZ + 32 * ONE_PIXEL;
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = inhaled_item_vanish;
@@ -737,7 +737,7 @@ static void trunkle_punch_set_off(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x180;
+        obj->motionSpeed = Q8(1.5);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -794,7 +794,7 @@ static void trunkle_punch_leave(Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x300;
+        obj->motionSpeed = Q8(3.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = trunkle_punch_run_home;
@@ -854,7 +854,7 @@ static void trunkle_punch_next(Actor *obj)
             obj->targetZ = target->part->homeZ;
 
             obj->arrived = 1;
-            obj->motionSpeed = 0x180;
+            obj->motionSpeed = Q8(1.5);
             obj->motionStart = 0;
             start_motion(obj);
             obj->timer = 8;
@@ -875,7 +875,7 @@ static void trunkle_roll_start(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ + 12 * ONE_PIXEL;
         obj->arrived = 1;
-        obj->motionSpeed = 0x380;
+        obj->motionSpeed = Q8(3.5);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -916,7 +916,7 @@ static void trunkle_roll_turn(Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ + 12 * ONE_PIXEL;
         obj->arrived = 1;
-        obj->motionSpeed = 0x280;
+        obj->motionSpeed = Q8(2.5);
         obj->motionStart = 0;
         start_motion(obj);
         obj->timer = 10;
@@ -955,7 +955,7 @@ static void trunkle_roll_get_up(Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x300;
+        obj->motionSpeed = Q8(3.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = trunkle_roll_walk_home;
@@ -987,7 +987,7 @@ bool trunkle_shoot_both(Actor *obj)
 static void trunkle_shoot(Actor *obj)
 {
     if (obj->work[SHOOT_SPEED] == 0)
-        obj->work[SHOOT_SPEED] = 0x100;
+        obj->work[SHOOT_SPEED] = Q8(1.0);
 
     switch (obj->dx)
     {

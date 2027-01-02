@@ -42,6 +42,14 @@ enum BarrelObjKind
     BARREL_OBJ_CLOCK
 };
 
+/* Which barrels come in for a cleared line (BarrelBoard::level) */
+enum BarrelLevel
+{
+    BARREL_LEVEL_EASY,
+    BARREL_LEVEL_MEDIUM, /* from 8 lines on */
+    BARREL_LEVEL_HARD    /* from 16 lines on */
+};
+
 /* The animations of SPRITE_BARREL_GAME; the first ones are the barrels by their color. */
 enum BarrelAnim
 {

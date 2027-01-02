@@ -84,7 +84,7 @@ static void mecha_chomp_launch_approach(Actor *obj)
         obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x14C;
+        obj->motionSpeed = Q8(1.3);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = mecha_chomp_launch_arrive;
@@ -200,7 +200,7 @@ static void chomp_head_fly(Actor *obj)
     obj->targetZ = obj->target->part->homeZ + 16 * ONE_PIXEL;
 
     obj->arrived = 1;
-    obj->motionSpeed = 0x600;
+    obj->motionSpeed = Q8(6.0);
     obj->motionStart = 0;
     start_motion(obj);
     chomp_chain_set_end(obj->child, obj->pos.x, obj->pos.y, obj->pos.z);
@@ -237,7 +237,7 @@ static void chomp_head_wait(Actor *obj)
             obj->targetY = obj->dy * ONE_PIXEL;
             obj->targetZ = obj->dh * ONE_PIXEL;
             obj->arrived = 1;
-            obj->motionSpeed = 0x600;
+            obj->motionSpeed = Q8(6.0);
             obj->motionStart = 0;
             start_motion(obj);
             obj->state = chomp_head_return;
@@ -408,7 +408,7 @@ static void mecha_chomp_launch_go_home(Actor *obj)
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x14C;
+        obj->motionSpeed = Q8(1.3);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = mecha_chomp_launch_end;

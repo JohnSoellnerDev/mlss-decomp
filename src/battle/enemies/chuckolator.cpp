@@ -107,7 +107,7 @@ void chuckolator_wave_walk_home(Actor *obj)
 bool chuckolator_wave(Actor *obj)
 {
     if (obj->work[VELOCITY_X] == 0)
-        obj->work[VELOCITY_X] = 0x180;
+        obj->work[VELOCITY_X] = Q8(1.5);
 
     obj->state = chuckolator_wave_start;
     return true;
@@ -178,7 +178,7 @@ static void chuckolator_shoot_fire(Actor *obj)
         child->targetY = obj->target->part->homeY;
         child->targetZ = obj->baseZ;
         child->arrived = 1;
-        child->motionSpeed = 0x300;
+        child->motionSpeed = Q8(3.0);
         child->motionStart = 0;
         start_motion(child);
 
@@ -226,7 +226,7 @@ static void chuckolator_charge_approach(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = Q8(1.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -262,7 +262,7 @@ static void chuckolator_charge_strike(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -301,7 +301,7 @@ static void chuckolator_charge_go_home(Actor *obj)
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->timer = 10;
@@ -446,7 +446,7 @@ static void chuckolator_shot_pass(Actor *obj)
         obj->targetY = obj->dy * ONE_PIXEL;
         obj->targetZ = obj->dh * ONE_PIXEL;
         obj->arrived = 1;
-        obj->motionSpeed = 0x300;
+        obj->motionSpeed = Q8(3.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -509,7 +509,7 @@ static s32 chuckolator_charge_touch(Actor *obj, Actor *partner, s32 face)
     obj->targetZ = obj->baseZ;
     obj->arrived = 1;
 
-    obj->motionSpeed = 0x400;
+    obj->motionSpeed = Q8(4.0);
     obj->motionStart = 0;
     start_motion(obj);
     obj->timer = 10;

@@ -224,23 +224,23 @@ static void snifit_throw_start_hop(Actor *obj)
     switch (obj->ground & (THROW_STRAIGHT | THROW_AT_LUIGI))
     {
     case 0:
-        gravity = 0x500;
+        gravity = Q8(5.0);
         break;
     case THROW_AT_LUIGI:
-        gravity = 0x500;
+        gravity = Q8(5.0);
         break;
     case THROW_STRAIGHT:
-        gravity = 0x400;
+        gravity = Q8(4.0);
         break;
     case THROW_STRAIGHT | THROW_AT_LUIGI:
-        gravity = 0x400;
+        gravity = Q8(4.0);
         break;
     }
 
     /* the jump's speeds, set so the item reaches the landing spot */
     obj->dhStep =
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      obj->targetZ - obj->baseZ, riseHeight, gravity, 0x100, NULL);
+                      obj->targetZ - obj->baseZ, riseHeight, gravity, Q8(1.0), NULL);
     obj->state = snifit_throw_fly;
 }
 

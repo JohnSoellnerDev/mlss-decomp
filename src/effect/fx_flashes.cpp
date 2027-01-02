@@ -7,7 +7,7 @@
  * (8.8 pixels, y down), the angles (256 is a full turn) and the order of the steps.
  *
  * The words of the state:
- *   growth, size      the size of the sprite, 0x100 is its own, and how fast it grows
+ *   growth, size      the size of the sprite, Q8(1.0) is its own, and how fast it grows
  *   size, shrink      the same for one that gets smaller
  *   zoom, zoomSpeed   how far the points are from the middle, and how fast they spread
  *   spin              the angle by which the model has turned
@@ -1715,8 +1715,8 @@ static void fx_star_twins_shrink_125(PointModel *obj)
 
     /* one step smaller each frame */
     age++;
-    sprite->scaleX = 0x140 - age;
-    sprite->scaleY = 0x140 - age;
+    sprite->scaleX = Q8(1.25) - age;
+    sprite->scaleY = Q8(1.25) - age;
 
     data = obj->data;
     *data++ = unused;
@@ -1752,8 +1752,8 @@ static void fx_star_twins_shrink_125_flip(PointModel *obj)
 
     /* the same shrink as the star without the flip */
     age++;
-    sprite->scaleX = 0x140 - age;
-    sprite->scaleY = 0x140 - age;
+    sprite->scaleX = Q8(1.25) - age;
+    sprite->scaleY = Q8(1.25) - age;
 
     data = obj->data;
     *data++ = unused;
@@ -1789,8 +1789,8 @@ static void fx_star_twins_shrink_140(PointModel *obj)
 
     /* one step smaller each frame */
     age++;
-    sprite->scaleX = 0x168 - age;
-    sprite->scaleY = 0x168 - age;
+    sprite->scaleX = Q8(1.41) - age;
+    sprite->scaleY = Q8(1.41) - age;
 
     data = obj->data;
     *data++ = unused;
@@ -1826,8 +1826,8 @@ static void fx_star_twins_shrink_140_flip(PointModel *obj)
 
     /* the same shrink as the star without the flip */
     age++;
-    sprite->scaleX = 0x168 - age;
-    sprite->scaleY = 0x168 - age;
+    sprite->scaleX = Q8(1.41) - age;
+    sprite->scaleY = Q8(1.41) - age;
 
     data = obj->data;
     *data++ = unused;
@@ -1863,8 +1863,8 @@ static void fx_star_twins_shrink_156(PointModel *obj)
 
     /* one step smaller each frame */
     age++;
-    sprite->scaleX = 0x190 - age;
-    sprite->scaleY = 0x190 - age;
+    sprite->scaleX = Q8(1.5625) - age;
+    sprite->scaleY = Q8(1.5625) - age;
 
     data = obj->data;
     *data++ = unused;
@@ -1900,8 +1900,8 @@ static void fx_star_twins_shrink_156_flip(PointModel *obj)
 
     /* the same shrink as the star without the flip */
     age++;
-    sprite->scaleX = 0x190 - age;
-    sprite->scaleY = 0x190 - age;
+    sprite->scaleX = Q8(1.5625) - age;
+    sprite->scaleY = Q8(1.5625) - age;
 
     data = obj->data;
     *data++ = unused;
@@ -2095,8 +2095,8 @@ static void fx_star_circle6_spread_125(PointModel *obj)
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     age++;
-    sprite->scaleX = 0x140 - age;
-    sprite->scaleY = 0x140 - age;
+    sprite->scaleX = Q8(1.25) - age;
+    sprite->scaleY = Q8(1.25) - age;
 
     data = obj->data;
     *data++ = zoom;

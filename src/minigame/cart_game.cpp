@@ -1953,9 +1953,9 @@ u32 CartGroundBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             if (--timer < 0)
             {
                 if (pos.x > gCartGame->mario->pos.x)
-                    speedX = 0x200;
+                    speedX = Q8(2.0);
                 else
-                    speedX = -0x200;
+                    speedX = Q8(-2.0);
 
                 speedY = 0;
                 state = GROUND_BAT_KNOCKED;
@@ -2000,9 +2000,9 @@ u32 CartGroundBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
                 if (pos.y >= ground->ground_y(pos.x) * ONE_PIXEL - 16 * ONE_PIXEL)
                 {
                     if (pos.x > gCartGame->mario->pos.x)
-                        speedX = -0x190;
+                        speedX = Q8(-1.5625);
                     else
-                        speedX = 0x190;
+                        speedX = Q8(1.5625);
 
                     speedY = 0;
                     state = GROUND_BAT_GLIDE;
@@ -2162,9 +2162,9 @@ u32 CartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             {
                 /* 2 px a frame away from Mario */
                 if (pos.x > gCartGame->mario->pos.x)
-                    speedX = 0x200;
+                    speedX = Q8(2.0);
                 else
-                    speedX = -0x200;
+                    speedX = Q8(-2.0);
 
                 accelX = 0;
                 speedY = 0;
@@ -2527,7 +2527,7 @@ u32 CartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             sprite->scaleX -= 4;
             sprite->scaleY -= 4;
 
-            if (sprite->scaleX <= 0x20)
+            if (sprite->scaleX <= Q8(0.125))
             {
                 puff->x = sprite->x;
                 puff->y = sprite->y;
@@ -2558,11 +2558,11 @@ u32 CartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
         if (cart_obj_overlap(this, gCartGame->mario))
             gCartGame->mario->update(ground, gravity, scroll, CART_MSG_HURT);
 
-        if (sprite->scaleX >= 0x100)
+        if (sprite->scaleX >= Q8(1.0))
         {
             /* full size: move half a pixel a frame toward Mario */
-            sprite->scaleX = 0x100;
-            sprite->scaleY = 0x100;
+            sprite->scaleX = Q8(1.0);
+            sprite->scaleY = Q8(1.0);
 
             s32 dx = gCartGame->mario->pos.x - pos.x;
             s32 dy = gCartGame->mario->pos.y - (pos.y + heightOffset);
@@ -3187,8 +3187,8 @@ void CartTitle::start()
 void CartLuigiDropper::create_sprite()
 {
     CartObj::create_sprite(0);
-    get_sprite()->scaleX = 0xC0;
-    get_sprite()->scaleY = 0xC0;
+    get_sprite()->scaleX = Q8(0.75);
+    get_sprite()->scaleY = Q8(0.75);
 }
 
 /* Places the sprite and the dust at it. */
@@ -3333,8 +3333,8 @@ void CartPole::create_sprite()
 
     if (variant == 1)
     {
-        get_sprite()->scaleX = 0x140;
-        get_sprite()->scaleY = 0x140;
+        get_sprite()->scaleX = Q8(1.25);
+        get_sprite()->scaleY = Q8(1.25);
     }
 
     pos.y = 160 * ONE_PIXEL;

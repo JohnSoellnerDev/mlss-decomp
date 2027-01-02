@@ -30,8 +30,8 @@ u32 unused_dash(Actor *obj)
 
 static void unused_dash_approach(Actor *obj)
 {
-    path_set_end(obj, obj->target->baseX / ONE_PIXEL + 40, obj->target->baseY / ONE_PIXEL, 0, 0x100);
-    path_set_speed(obj, 0x280);
+    path_set_end(obj, obj->target->baseX / ONE_PIXEL + 40, obj->target->baseY / ONE_PIXEL, 0, Q8(1.0));
+    path_set_speed(obj, Q8(2.5));
     obj->state = unused_dash_arrive;
 }
 
@@ -48,8 +48,8 @@ static void unused_dash_run(Actor *obj)
 {
     if (!path_advance(obj))
     {
-        path_set_end(obj, obj->target->baseX / ONE_PIXEL, obj->target->baseY / ONE_PIXEL, 0, 0x100);
-        path_set_speed(obj, 0x300);
+        path_set_end(obj, obj->target->baseX / ONE_PIXEL, obj->target->baseY / ONE_PIXEL, 0, Q8(1.0));
+        path_set_speed(obj, Q8(3.0));
         contact_list_add_enemy(obj);
         obj->state = unused_dash_go_home;
     }
@@ -60,8 +60,8 @@ static void unused_dash_go_home(Actor *obj)
     if (path_step(obj) == 0)
     {
         path_set_end(obj, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
-                     obj->part->homeZ / ONE_PIXEL, 0x100);
-        path_set_speed(obj, 0x380);
+                     obj->part->homeZ / ONE_PIXEL, Q8(1.0));
+        path_set_speed(obj, Q8(3.5));
         contact_list_remove(obj);
         obj->state = unused_dash_end;
     }

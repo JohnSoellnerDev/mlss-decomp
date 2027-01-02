@@ -260,8 +260,8 @@ static void fawful_laser_shoot(Actor *obj)
 static void laser_block_start(Actor *obj)
 {
     path_set_end(obj, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
-                 (obj->target->part->id == PART_ID_MARIO) ? 34 : 38, 0x100);
-    path_set_speed(obj, 0x300);
+                 (obj->target->part->id == PART_ID_MARIO) ? 34 : 38, Q8(1.0));
+    path_set_speed(obj, Q8(3.0));
     play_sound(SE_COMES_DOWN, -1);
 
     contact_list_add_enemy(obj);
@@ -336,8 +336,8 @@ static void laser_block_hover(Actor *obj)
     if (obj->part->enemyState == LASER_IS_OVER)
     {
         contact_list_remove(obj);
-        path_set_end(obj, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, 160, 0x100);
-        path_set_speed(obj, 0x400);
+        path_set_end(obj, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, 160, Q8(1.0));
+        path_set_speed(obj, Q8(4.0));
         sprite_set_action(obj, LASER_BLOCK_FLIES, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
 

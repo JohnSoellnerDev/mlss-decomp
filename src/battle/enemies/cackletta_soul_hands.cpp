@@ -47,7 +47,7 @@ void soul_hand_partner_falls(Actor *bro)
     sprite_set_action(bro, HERO_FLIP, bro->part->id == PART_ID_MARIO ? SPRITE_MARIO : SPRITE_LUIGI, 0);
     bro->sprite->animSpeed = -16;
     path_set_end(bro, bro->part->homeX / ONE_PIXEL - 12, bro->part->homeY / ONE_PIXEL,
-                 bro->part->homeZ / ONE_PIXEL, 0x100);
+                 bro->part->homeZ / ONE_PIXEL, Q8(1.0));
     path_set_jump(bro, 8 * ONE_PIXEL, 80);
     bro->state = soul_hand_partner_lands;
 }
@@ -59,7 +59,7 @@ void soul_hand_bro_falls(Actor *bro)
     sprite_set_action(bro, HERO_FLIP, bro->part->id == PART_ID_MARIO ? SPRITE_MARIO : SPRITE_LUIGI, 0);
     bro->sprite->animSpeed = -16;
     path_set_end(bro, bro->part->homeX / ONE_PIXEL, bro->part->homeY / ONE_PIXEL,
-                 bro->part->homeZ / ONE_PIXEL, 0x100);
+                 bro->part->homeZ / ONE_PIXEL, Q8(1.0));
     path_set_jump(bro, 8 * ONE_PIXEL, 80);
     bro->state = soul_hand_bro_lands;
 }
@@ -109,7 +109,7 @@ void soul_ball_launch(Actor *obj)
 {
     if (--obj->timer == 0)
     {
-        path_set_end(obj, BALL_LEFT_EDGE, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, 0x100);
+        path_set_end(obj, BALL_LEFT_EDGE, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, Q8(1.0));
         path_set_speed(obj, gSoulBallSpeeds[obj->dx]);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = soul_ball_on_touch;
@@ -269,8 +269,8 @@ void soul_hand_fly_to_bro(Actor *obj)
     obj->handlers[CONTACT_BODY] = soul_hand_on_touch;
     obj->handlers[CONTACT_HAMMER] = soul_hand_on_hammer;
     path_set_end(obj, bro->homeX / ONE_PIXEL + 28, bro->homeY / ONE_PIXEL + 1, bro->homeZ / ONE_PIXEL + 24,
-                 0x100);
-    path_set_speed(obj, 0x400);
+                 Q8(1.0));
+    path_set_speed(obj, Q8(4.0));
     play_sound(SE_APPARITION, -1);
 }
 
@@ -289,8 +289,8 @@ static void soul_hand_change_bro(Actor *obj)
 
     ActorPart *part = obj->target->part;
     path_set_end(obj, part->homeX / ONE_PIXEL + 28, part->homeY / ONE_PIXEL + 1, part->homeZ / ONE_PIXEL + 24,
-                 0x100);
-    path_set_speed(obj, 0x200);
+                 Q8(1.0));
+    path_set_speed(obj, Q8(2.0));
 }
 
 static void soul_hand_arrive_at_other(Actor *obj)
@@ -350,8 +350,8 @@ void soul_hand_go_home(Actor *obj)
 {
     Actor *hand = obj->child->child;
 
-    path_set_end(hand, hand->pos.vx, hand->pos.vy, hand->pos.vz, 0x100);
-    path_set_speed(hand, 0x400);
+    path_set_end(hand, hand->pos.vx, hand->pos.vy, hand->pos.vz, Q8(1.0));
+    path_set_speed(hand, Q8(4.0));
     sprite_set_action(hand, SOUL_HAND_FLIES_HOME, SAME_SPRITE, 0);
     contact_list_remove(hand);
     obj->state = soul_hand_come_home;

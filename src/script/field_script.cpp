@@ -350,6 +350,14 @@ enum JumpCmd
     JUMP_END
 };
 
+enum ObjectOrRoomFlag
+{
+    OBJECT_ONLY_MEETS_BOARDS,
+    ROOM_NO_COMBOS,
+    ROOM_UNUSED_SETTING,
+    ROOM_SYNC_STAYS
+};
+
 enum KeyBlockScope
 {
     BLOCK_FOR_ALL,
@@ -2306,7 +2314,7 @@ s8 ScriptTask::cmd_swing_to_point(FieldObj *obj, ScriptThread *thread, s32 *args
     /* the circle starts; if it did, the thread waits until the move is over */
     u8 started = obj->start_swing_move(
         ((args[ARG_FLAGS] >> 2) & 3) + MOTION_BY_SPEED, (args[ARG_FLAGS] >> 1) & 1, x, y, z,
-        keepX * ONE_PIXEL, keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100, 0x100, args[ARG_ANGLE],
+        keepX * ONE_PIXEL, keepY * ONE_PIXEL, keepZ * ONE_PIXEL, Q8(1.0), Q8(1.0), Q8(1.0), args[ARG_ANGLE],
         args[ARG_SPEED_OR_TIME], (args[ARG_FLAGS] & 1) ? 1 : -1, -1);
 
     if (started != 0)
@@ -2379,10 +2387,10 @@ s8 ScriptTask::cmd_swing_to_entry(FieldObj *obj, ScriptThread *thread, s32 *args
             obj->set_move_speed(args[ARG_ENTRY]);
     }
 
-    u8 started =
-        obj->start_swing_move(((args[ARG_FLAGS] >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, keepX * ONE_PIXEL,
-                              keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100, 0x100, args[ARG_ANGLE],
-                              args[ARG_SPEED_OR_TIME], (args[ARG_FLAGS] & 1) ? 1 : -1, args[ARG_ENTRY]);
+    u8 started = obj->start_swing_move(((args[ARG_FLAGS] >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z,
+                                       keepX * ONE_PIXEL, keepY * ONE_PIXEL, keepZ * ONE_PIXEL, Q8(1.0),
+                                       Q8(1.0), Q8(1.0), args[ARG_ANGLE], args[ARG_SPEED_OR_TIME],
+                                       (args[ARG_FLAGS] & 1) ? 1 : -1, args[ARG_ENTRY]);
 
     if (started != 0)
     {
@@ -3396,7 +3404,7 @@ s8 ScriptTask::cmd_set_enemy_defeated(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* Script command: sets one flag of object args[0] or, for kinds 1 to 3, one of the room. */
+/* Script command: sets one flag of object args[0] or one of the room (args[1]: enum ObjectOrRoomFlag). */
 s8 ScriptTask::cmd_set_object_or_room_flag(ScriptThread *thread, s32 *args)
 {
     Room *room = (Room *)parent;
@@ -3406,16 +3414,16 @@ s8 ScriptTask::cmd_set_object_or_room_flag(ScriptThread *thread, s32 *args)
 
     switch (kind)
     {
-    case 0:
+    case OBJECT_ONLY_MEETS_BOARDS:
         obj->onlyMeetsBoards = *args;
         break;
-    case 1:
+    case ROOM_NO_COMBOS:
         room->noCombos = *args;
         break;
-    case 2:
+    case ROOM_UNUSED_SETTING:
         room->unusedSetting = *args;
         break;
-    case 3:
+    case ROOM_SYNC_STAYS:
         room->syncStays = *args;
         break;
     }
@@ -5247,17 +5255,17 @@ s8 ScriptTask::cmd_control_spin(ScriptThread *thread, s32 *args)
 {
     s32 mode = (*args >> 1) & 0xF;
 
-    /* mode 0 is the peg, mode 1 the whirlwind; bit 0 set means wait until it is over */
+    /* the peg or the whirlwind; bit 0 set means wait until it is over */
     switch (mode)
     {
-    case 0:
+    case SPIN_ONTO_PEG >> 1:
         switch (*args & 1)
         {
-        case 0:
+        case SPIN_ONTO_PEG & 1:
             ROOM->bros_spin_onto_peg();
             break;
 
-        case 1:
+        case SPIN_WAIT_PEG & 1:
             if (ROOM->bros_on_peg())
             {
                 thread->pc = thread->cmdStart;
@@ -5269,14 +5277,14 @@ s8 ScriptTask::cmd_control_spin(ScriptThread *thread, s32 *args)
 
         break;
 
-    case 1:
+    case SPIN_INTO_WHIRLWIND >> 1:
         switch (mode & *args)
         {
-        case 0:
+        case SPIN_INTO_WHIRLWIND & 1:
             ROOM->bros_spin_into_whirl();
             break;
 
-        case 1:
+        case SPIN_WAIT_WHIRLWIND & 1:
             if (ROOM->bros_in_whirl())
             {
                 thread->pc = thread->cmdStart;

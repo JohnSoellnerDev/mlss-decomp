@@ -123,9 +123,9 @@ u32 flee_start(Actor *self)
     luigi->savedState = NULL;
     mario->savedState = NULL;
 
-    target->motionSpeed = 0x100;
-    luigi->motionSpeed = 0x100;
-    mario->motionSpeed = 0x100;
+    target->motionSpeed = Q8(1.0);
+    luigi->motionSpeed = Q8(1.0);
+    mario->motionSpeed = Q8(1.0);
     self->state = flee_init;
 
     luigi->pos.count = 0;
@@ -208,11 +208,11 @@ static void flee_hop_back(Actor *self)
         {
             path_set_end(self, active->aim_x() + 10, active->aim_y(), 0, -1);
             active->set_peak(self->baseZ / ONE_PIXEL + 14);
-            path_set_jump_speed(active, 0x200);
+            path_set_jump_speed(active, Q8(2.0));
         }
     }
     else
-        HERO_JUMP_TO(self, self->aim_x() + 14, self->aim_y(), 0, self->baseZ / ONE_PIXEL + 14, 0x200);
+        HERO_JUMP_TO(self, self->aim_x() + 14, self->aim_y(), 0, self->baseZ / ONE_PIXEL + 14, Q8(2.0));
 
     play_sound(SE_BRO_JUMP, -1);
     self->state = flee_hop_land;
@@ -321,7 +321,7 @@ static void flee_run(Actor *self)
             s32 offsetY = self->sprite->y;
 
             self->set_end_on_screen(-12, offsetY, 0);
-            path_set_speed(self, 0x200);
+            path_set_speed(self, Q8(2.0));
         }
 
         self->state = flee_leave;
@@ -526,7 +526,7 @@ void flee_coins_fall(Actor *self)
         particle->x += particle->vx;
         particle->y += particle->vy;
         particle->z += particle->vz;
-        particle->vz -= 0x66;
+        particle->vz -= Q8(0.4);
 
         /* a coin still in the air stays in the list and is looked at again */
         if (particle->z > 0)
@@ -563,9 +563,9 @@ void flee_drop_coin(Actor *self)
         coin->z = self->baseZ + (self->ofsZ - 22) * ONE_PIXEL;
         coin->vx = rand_below(speedBase, mt19937_next());
         coin->vx += speedBase;
-        coin->vy = 0x4C - rand_below(153, mt19937_next());
+        coin->vy = Q8(0.3) - rand_below(153, mt19937_next());
         coin->vz = rand_below(speedBase, mt19937_next());
-        coin->vz += 0x280;
+        coin->vz += Q8(2.5);
 
         SpriteNode *head = self->child->node->chain;
         coin->next = head->next;

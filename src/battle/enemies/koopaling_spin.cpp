@@ -53,7 +53,7 @@ bool koopaling_spin(Actor *obj)
 {
     if (obj->work[SHELL_SPIN_SPEED] == 0)
     {
-        obj->work[SHELL_SPIN_SPEED] = 0x200;
+        obj->work[SHELL_SPIN_SPEED] = Q8(2.0);
         obj->work[SHELL_SPIN_PATH] = mt19937_next() & 3;
         obj->work[SHELL_SPIN_X] = mt19937_next() & 1;
     }

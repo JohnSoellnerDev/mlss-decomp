@@ -44,8 +44,8 @@ static void jojora_breath_walk(Actor *obj)
     else
         y = (mario->baseY + luigi->baseY) / (2 * ONE_PIXEL);
 
-    path_set_end(obj, obj->target->baseX / ONE_PIXEL + 56, y, 0, 0x100);
-    path_set_speed(obj, 0x180);
+    path_set_end(obj, obj->target->baseX / ONE_PIXEL + 56, y, 0, Q8(1.0));
+    path_set_speed(obj, Q8(1.5));
     play_sound(SE_JOJORA_FLOATS, -1);
     obj->state = jojora_breath_inhale;
 }
@@ -113,7 +113,7 @@ static void jojora_breath_end(Actor *obj)
             if (hero->child != NULL)
             {
                 /* ice at full height breaks and hurts the hero; smaller ice only chips */
-                if (hero->child->sprite->scaleY == 0x100)
+                if (hero->child->sprite->scaleY == Q8(1.0))
                 {
                     effect_spawn_at(EFFECT_ICE_BREAKS, hero->child->baseX / ONE_PIXEL,
                                     hero->child->baseY / ONE_PIXEL, hero->child->baseZ / ONE_PIXEL, hero);
@@ -147,7 +147,7 @@ static void ice_block_grow(Actor *obj)
     u16 scale = obj->sprite->scaleY;
 
     /* at full height the ice is done */
-    if (obj->sprite->scaleY > (fullScale = 0x100))
+    if (obj->sprite->scaleY > (fullScale = Q8(1.0)))
     {
         obj->sprite->scaleY = fullScale;
         obj->state = NULL;

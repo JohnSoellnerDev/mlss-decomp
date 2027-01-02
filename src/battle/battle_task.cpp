@@ -234,7 +234,7 @@ static void battle_frame(void)
         for (s32 i = 0; i < 8; i++)
         {
             if (parts[i] != NULL && parts[i]->body.sprite != NULL)
-                parts[i]->body.sprite->stretchY = 0x100;
+                parts[i]->body.sprite->stretchY = Q8(1.0);
         }
 
         gWorld->stateTask.fn(&gWorld->stateTask);

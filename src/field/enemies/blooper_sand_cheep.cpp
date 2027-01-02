@@ -513,7 +513,7 @@ static void drifter_start_drop_unused(Room *room, Enemy *enemy, EnemySteps *step
 {
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
     enemy->moveDestZ = room->front->posZ + room->front->zOffset;
-    enemy->moveStepZ = 0x300;
+    enemy->moveStepZ = Q8(3.0);
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->ai.ready = 0;
     enemy->ai.busy = 1;
@@ -771,7 +771,7 @@ static void drifter_start_drop(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
     enemy->moveDestZ = room->front->posZ + room->front->zOffset;
-    enemy->moveStepZ = 0x300;
+    enemy->moveStepZ = Q8(3.0);
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->ai.ready = 0;
     enemy->ai.busy = 1;
@@ -1431,8 +1431,8 @@ static void buried_fish_hop_off(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->moveDestZ = enemy->posZ + 10 * ONE_PIXEL;
         enemy->moveStartZ = enemy->posZ + enemy->zOffset;
         enemy->ai.moveLength = enemy->moveDestZ - enemy->moveStartZ;
-        enemy->moveStepZ = 0x200;
-        enemy->moveSpeed = 0x200;
+        enemy->moveStepZ = Q8(2.0);
+        enemy->moveSpeed = Q8(2.0);
         enemy->gravity = -hop_step_len(enemy->ai.moveLength, 0x200, 0x200 * 0x200);
 
         if (enemy->gravity == 0)

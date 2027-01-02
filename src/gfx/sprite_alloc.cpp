@@ -356,10 +356,10 @@ static void sprite_init(Sprite *obj)
     obj->sizeFixed = 1;
     obj->x = SCREEN_WIDTH / 2;
     obj->y = SCREEN_HEIGHT / 2;
-    obj->scaleX = 0x100;
-    obj->scaleY = 0x100;
-    obj->stretchX = 0x100;
-    obj->stretchY = 0x100;
+    obj->scaleX = Q8(1.0);
+    obj->scaleY = Q8(1.0);
+    obj->stretchX = Q8(1.0);
+    obj->stretchY = Q8(1.0);
     obj->hidden = 1;
 }
 

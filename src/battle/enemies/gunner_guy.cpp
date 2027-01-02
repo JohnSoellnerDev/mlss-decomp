@@ -128,7 +128,7 @@ static void gunner_guy_wait_helper(Actor *obj)
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x166;
+        obj->motionSpeed = Q8(1.4);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -252,7 +252,7 @@ bool gunner_guy_fire_bullet(Actor *obj)
     if (obj->work[CHARGE_DELAY] == 0)
     {
         obj->work[CHARGE_DELAY] = 2;
-        obj->work[CHARGE_SPEED] = 0x30;
+        obj->work[CHARGE_SPEED] = Q8(0.1875);
     }
 
     obj->state = gunner_guy_call_helper;
@@ -341,7 +341,7 @@ static void gunner_guy_go_home(Actor *obj)
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x166;
+        obj->motionSpeed = Q8(1.4);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = gunner_guy_end;
@@ -379,7 +379,7 @@ static void gunner_helper_arrive(Actor *obj)
 
 static void cannon_bullet_fly(Actor *obj)
 {
-    obj->pos.x -= 0x233;
+    obj->pos.x -= Q8(2.2);
     if (obj->pos.x / ONE_PIXEL <= -32)
         actor_release(obj);
 }
@@ -387,7 +387,7 @@ static void cannon_bullet_fly(Actor *obj)
 /* Falls to the ground and rolls on. */
 static void cannon_ball_fly(Actor *obj)
 {
-    obj->pos.x -= 0x133;
+    obj->pos.x -= Q8(1.2);
 
     if (obj->pos.z > 8 * ONE_PIXEL)
     {

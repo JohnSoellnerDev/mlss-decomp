@@ -8,7 +8,7 @@
  *   rises above the target           38 px                 42 px
  *   bounces back from a weak hit     46 px                 56 px
  *   rises on the way home            22 px                 26 px
- *   walks home after a weak hit at   0x3CC                 0x399 */
+ *   walks home after a weak hit at   3.8 px a frame        3.6 px a frame */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -30,8 +30,8 @@
 #include "system/sound.h"
 #include "battle/battle_draw.h"
 
-/* Actor.dh when a body starts its fall: -0x1B3 in 8.8 fixed point, eased back toward 0 each frame */
-#define BODY_SPEED_Z_START -0x1B3
+/* Actor.dh when a body starts its fall, eased back toward 0 each frame */
+#define BODY_SPEED_Z_START Q8(-1.7)
 
 static void mario_jump_step_forward(Actor *self);
 static void mario_jump_arrive(Actor *self);
@@ -68,9 +68,9 @@ bool mario_jump_start(Actor *self)
     luigi->savedState = NULL;
     mario->savedState = NULL;
 
-    target->motionSpeed = 0x100;
-    luigi->motionSpeed = 0x100;
-    mario->motionSpeed = 0x100;
+    target->motionSpeed = Q8(1.0);
+    luigi->motionSpeed = Q8(1.0);
+    mario->motionSpeed = Q8(1.0);
     self->state = mario_jump_step_forward;
 
     luigi->pos.count = 0;
@@ -85,20 +85,20 @@ static void mario_jump_step_forward(Actor *self)
 
     if (self->part->status & STATUS_HEAVY)
     {
-        self->motionSpeed = 0xA000 / 100;
+        self->motionSpeed = Q8(1.6);
         self->sprite->animSpeed = 160 * 16 / 100;
     }
 
     if (self->part->status & STATUS_LIGHT)
     {
-        self->motionSpeed = 0x2800 / 100;
+        self->motionSpeed = Q8(0.4);
         self->sprite->animSpeed = 40 * 16 / 100;
     }
 
     effect_spawn_at(EFFECT_JUMP_PUFF, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
                     mario->pos.z / ONE_PIXEL, mario);
     HERO_GO_TO(mario, mario->part->homeX / ONE_PIXEL + 24, mario->part->homeY / ONE_PIXEL,
-               mario->part->homeZ / ONE_PIXEL, 0x300);
+               mario->part->homeZ / ONE_PIXEL, Q8(3.0));
     HERO_WALK(mario);
     self->state = mario_jump_arrive;
 }
@@ -142,7 +142,7 @@ static void mario_jump_leap(Actor *self)
         {
             path_set_end(mario, target->aim_x(), target->aim_y(), target->aim_z(), -1);
             mario->jump_over(target, 38);
-            path_set_jump_speed(mario, 0x680);
+            path_set_jump_speed(mario, Q8(6.5));
         }
 
         HERO_ACT(mario, HERO_JUMP);
@@ -287,7 +287,7 @@ static void mario_jump_weak_bounce(Actor *self)
 
     if (mario->arrived)
     {
-        HERO_JUMP_TO(mario, mario->aim_x() - 46, mario->aim_y(), 0, mario->baseZ / ONE_PIXEL + 16, 0x633);
+        HERO_JUMP_TO(mario, mario->aim_x() - 46, mario->aim_y(), 0, mario->baseZ / ONE_PIXEL + 16, Q8(6.2));
         mario->timing &= 0xFFF;
         self->state = mario_jump_weak_land;
     }
@@ -321,11 +321,11 @@ static void mario_jump_weak_return(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        HERO_GO_HOME(mario, 0x3CC);
+        HERO_GO_HOME(mario, Q8(3.8));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x3CC);
+        HERO_GO_HOME(luigi, Q8(3.8));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -379,7 +379,7 @@ static void mario_jump_good_bounce(Actor *self)
     if (mario->arrived)
     {
         HERO_JUMP_TO(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
-                     mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 22, 0x833);
+                     mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 22, Q8(8.2));
         mario->timing &= 0xFFF;
         self->state = mario_jump_good_land;
     }
@@ -396,7 +396,7 @@ static void mario_jump_good_land(Actor *self)
     if (mario->step_reached_at(parabola_top(mario->dhStep, mario->ground)))
     {
         HERO_ACT(mario, HERO_FALL);
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -436,7 +436,7 @@ static void mario_jump_target_sink(Actor *self)
 {
     Actor *target = self->target;
 
-    self->dh += 0x26;
+    self->dh += Q8(0.15);
 
     if (self->dh < 0)
     {
@@ -447,7 +447,7 @@ static void mario_jump_target_sink(Actor *self)
         return;
     }
 
-    HERO_GO_HOME(self, 0x100);
+    HERO_GO_HOME(self, Q8(1.0));
     self->state = mario_jump_target_return;
 }
 

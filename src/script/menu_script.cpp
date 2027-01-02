@@ -337,7 +337,7 @@ TileHeap *MenuScript::init_text(u8 layer, u8 pal, u32 vramAddr, u32 textSize, u1
         for (count = 12, slot = MENU->tweens; count > 0; count--, slot++)
         {
             slot->sprite = NULL;
-            slot->speed = 0x100;
+            slot->speed = Q8(1.0);
             slot->shown = 1;
         }
     }
@@ -385,7 +385,7 @@ void MenuScript::reset()
             {
                 sprite_delete(tween->sprite);
                 tween->sprite = NULL;
-                tween->speed = 0x100;
+                tween->speed = Q8(1.0);
                 tween->shown = 1;
             }
         }

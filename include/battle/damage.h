@@ -6,9 +6,6 @@
 
 struct Actor;
 
-/* A number in 8.8 fixed point, as all factors of the damage are. It is cut off, not rounded. */
-#define Q8(number) ((s32)((number) * 0x100))
-
 /* The hits of a battle: how much damage an attack does, what else it does to the target (statuses, items, HP
  * for the attacker) and what is shown of it. */
 #define HIT_MARIO 0

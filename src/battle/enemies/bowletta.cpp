@@ -395,7 +395,7 @@ static void bowletta_spit_release(Actor *obj)
 
         /* the ball is thrown with a fixed speed and height */
         child->targetZ = 8 * ONE_PIXEL;
-        child->motionSpeed = 0x400;
+        child->motionSpeed = Q8(4.0);
         child->arrived = 1;
         child->motionStart = 0;
         start_motion(child);
@@ -494,7 +494,7 @@ static u32 bowletta_add_meteor(Actor *obj, s16 lastSpot)
     child->targetX = gMeteorSpotX[spot] * ONE_PIXEL;
     child->targetY = gMeteorSpotY[spot] * ONE_PIXEL;
     child->targetZ = 16 * ONE_PIXEL;
-    child->motionSpeed = 0x2CC;
+    child->motionSpeed = Q8(2.8);
     child->arrived = 1;
     child->motionStart = 0;
     start_motion(child);

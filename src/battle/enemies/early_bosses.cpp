@@ -237,7 +237,7 @@ static void bowser_fire_go_home(Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -263,7 +263,7 @@ static void bowser_fire_approach(Actor *obj)
     obj->targetY = target->baseY;
     obj->targetZ = target->baseZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
 
     start_motion(obj);
@@ -353,7 +353,7 @@ static void shot_attach(Actor *obj, Actor *shot)
 static void shot_fly(Actor *shot, Actor *obj)
 {
     shot->arrived = 1;
-    shot->motionSpeed = 0x300;
+    shot->motionSpeed = Q8(3.0);
     shot->motionStart = 0;
     start_motion(shot);
     shot->attack = obj->attack;
@@ -516,7 +516,7 @@ static void fawful_ram_back_off(Actor *obj)
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x600;
+        obj->motionSpeed = Q8(6.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -541,7 +541,7 @@ static void fawful_ram_approach(Actor *obj)
     obj->targetY = target->baseY;
     obj->targetZ = target->baseZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -571,7 +571,7 @@ static void fawful_ram_run(Actor *obj)
     obj->targetY = target->baseY;
     obj->targetZ = obj->baseZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -619,7 +619,7 @@ static void dragohoho_spit_mario_fire(Actor *obj)
         shot->targetY = target->part->homeY - 4 * ONE_PIXEL;
         shot->targetZ = target->part->homeZ + 16 * ONE_PIXEL;
         shot->arrived = 1;
-        shot->motionSpeed = 0x400;
+        shot->motionSpeed = Q8(4.0);
         shot->motionStart = 0;
         start_motion(shot);
 
@@ -663,7 +663,7 @@ static void dragohoho_spit_luigi_fire(Actor *obj)
         shot->targetY = target->part->homeY + 4 * ONE_PIXEL;
         shot->targetZ = target->part->homeZ + 18 * ONE_PIXEL;
         shot->arrived = 1;
-        shot->motionSpeed = 0x400;
+        shot->motionSpeed = Q8(4.0);
         shot->motionStart = 0;
         start_motion(shot);
 
@@ -1194,7 +1194,7 @@ static void hoohooros_beam_shoot(Actor *obj)
 
         /* (14, -32) is the way from Luigi's place to Mario's */
         s32 dx = 14, dy = -32;
-        set_velocity_3d(&offsetX, &offsetY, &offsetH, dx, dy, 0, 0x2000);
+        set_velocity_3d(&offsetX, &offsetY, &offsetH, dx, dy, 0, Q8(32.0));
 
         /* aimed at Luigi: the offset is turned around */
         if (obj->target->part == luigi)
@@ -1295,7 +1295,7 @@ static void sweep_beam_wait(Actor *obj)
         obj->targetY = part->homeY;
         obj->targetZ = part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = Q8(1.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = sweep_beam_sweep;
@@ -1506,7 +1506,7 @@ static void spike_ball_start(Actor *obj)
     s32 speed = throw_speed(obj) * throw_speed_scale(obj) / 256;
     obj->dhStep =
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      obj->targetZ - obj->baseZ, riseH, speed, 0x100, NULL);
+                      obj->targetZ - obj->baseZ, riseH, speed, Q8(1.0), NULL);
     contact_list_add(obj, NULL);
     obj->state = spike_ball_first_hop;
 }
@@ -1540,7 +1540,7 @@ static void spike_ball_first_hop(Actor *obj)
         s32 speed = throw_speed(obj) * throw_speed_scale(obj) / 256;
         obj->dhStep =
             jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                          obj->targetZ - obj->baseZ, apexH, speed, 0x100, NULL);
+                          obj->targetZ - obj->baseZ, apexH, speed, Q8(1.0), NULL);
         obj->state = spike_ball_second_hop;
     }
 }

@@ -319,7 +319,7 @@ static void anuboo_beam_series_walk(Actor *obj)
         obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = Q8(1.0);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, ANUBOO_GLIDES, SAME_SPRITE, 0);

@@ -78,7 +78,7 @@ static void sworm_ambush_tunnel(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = Q8(1.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -170,7 +170,7 @@ static void sworm_home_go_under(Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = sworm_home_surface;
@@ -217,7 +217,7 @@ static void sworm_bite_go_under(Actor *obj)
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = sworm_bite_surface;
@@ -345,7 +345,7 @@ static void sworm_ambush_go_under(Actor *obj)
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = sworm_ambush_surface;

@@ -53,7 +53,7 @@ static void sharpea_dash_run(Actor *obj)
     obj->targetZ = obj->baseZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -74,7 +74,7 @@ static void sharpea_dash_back_off(Actor *obj)
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, SHARPEA_BACKS_OFF, SAME_SPRITE, 0);
@@ -96,7 +96,7 @@ static void sharpea_dash_approach(Actor *obj)
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -110,7 +110,8 @@ static void sharpea_dash_hop(Actor *obj)
     {
         sound_stop_song(SE_ENEMY_RUN);
         play_sound(SE_HOP, -1);
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, 0x4CC, 260, NULL);
+        obj->dhStep =
+            jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, Q8(4.8), 260, NULL);
         sprite_set_action(obj, SHARPEA_HOPS, SAME_SPRITE, 0);
 
         contact_list_add_enemy(obj);

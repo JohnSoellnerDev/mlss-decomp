@@ -76,7 +76,7 @@ static void dry_bones_toss_head_approach(Actor *obj)
 
     obj->targetZ = hero->part->homeZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x600;
+    obj->motionSpeed = Q8(6.0);
     obj->motionStart = 0;
     start_motion(obj);
     sprite_set_action(obj, DRY_BONES_WALKS, SAME_SPRITE, 0);
@@ -219,7 +219,7 @@ static void thrown_head_wait(Actor *obj)
         obj->targetY = part->body.baseY;
         obj->targetZ = part->body.baseZ + 13 * ONE_PIXEL;
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
 

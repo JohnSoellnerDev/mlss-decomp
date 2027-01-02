@@ -103,9 +103,9 @@ bool thunder_bros_start(Actor *self)
     luigi->savedState = NULL;
     mario->savedState = NULL;
 
-    target->motionSpeed = 0x100;
-    luigi->motionSpeed = 0x100;
-    mario->motionSpeed = 0x100;
+    target->motionSpeed = Q8(1.0);
+    luigi->motionSpeed = Q8(1.0);
+    mario->motionSpeed = Q8(1.0);
     self->state = thunder_bros_line_up;
 
     luigi->pos.count = 0;
@@ -131,7 +131,7 @@ static void thunder_bros_line_up(Actor *self)
     if (IN_PLAY(mario))
     {
         mario->set_end_on_screen(64, 110, 0);
-        path_set_speed(mario, 0x200);
+        path_set_speed(mario, Q8(2.0));
     }
 
     HERO_WALK(mario);
@@ -141,7 +141,7 @@ static void thunder_bros_line_up(Actor *self)
     if (IN_PLAY(luigi))
     {
         luigi->set_end_on_screen(30, 110, 0);
-        path_set_speed(luigi, 0x200);
+        path_set_speed(luigi, Q8(2.0));
     }
 
     HERO_WALK(luigi);
@@ -328,7 +328,7 @@ static void thunder_bros_charge(Actor *self)
     play_sound(SE_THUNDER_BOLT, -1);
 
     HERO_PLAY(luigi, LUIGI_HAND_REACH_OVER, SPRITE_LUIGI_HAND, ANIM_HOLD_LAST);
-    HERO_GO_TO(luigi, mario->aim_x() - 20, mario->aim_y(), 0, 0x200);
+    HERO_GO_TO(luigi, mario->aim_x() - 20, mario->aim_y(), 0, Q8(2.0));
     self->state = thunder_bros_missed_touch;
 }
 
@@ -345,7 +345,7 @@ static void thunder_bros_missed_touch(Actor *self)
     {
         HERO_PLAY(mario, MARIO_THUNDER_SHOCKED, SPRITE_MARIO_THUNDER, ANIM_LOOP);
         HERO_PLAY(luigi, LUIGI_HAND_SHOCK, SPRITE_LUIGI_HAND, ANIM_LOOP);
-        HERO_GO_TO(luigi, target->aim_x() - 10, target->aim_y(), 0, 0x200);
+        HERO_GO_TO(luigi, target->aim_x() - 10, target->aim_y(), 0, Q8(2.0));
         self->state = thunder_bros_missed_hit;
     }
 }
@@ -396,11 +396,11 @@ static void thunder_bros_missed_return(Actor *self)
     if (luigi->arrived)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -452,7 +452,7 @@ static void thunder_bros_jump_on_mario(Actor *self)
         {
             path_set_end(luigi, mario->aim_x(), mario->aim_y(), mario->aim_z() - 12, -1);
             luigi->jump_over(mario, 32);
-            path_set_jump_speed(luigi, 0x400);
+            path_set_jump_speed(luigi, Q8(4.0));
         }
 
         luigi->timing &= 0xFFF;
@@ -683,7 +683,7 @@ static void thunder_bros_mario_bounce(Actor *self)
     /* Luigi comes down on Mario: Mario gets a shock and is pressed down. */
     if (luigi->pos.z < luigi->baseZ && luigi->pos.z < mario->pos.z + mario->ofsZ * ONE_PIXEL)
     {
-        if (mario->sprite->scaleY == 0x100)
+        if (mario->sprite->scaleY == Q8(1.0))
         {
             HERO_PLAY(luigi, LUIGI_THUNDER_STAND, SPRITE_LUIGI_THUNDER, ANIM_HOLD_LAST);
 
@@ -718,7 +718,7 @@ static void thunder_bros_mario_bounce(Actor *self)
         {
             path_set_end(luigi, target->aim_x() - 16, target->aim_y(), target->aim_z(), -1);
             luigi->jump_over(target, 32);
-            path_set_jump_speed(luigi, 0x500);
+            path_set_jump_speed(luigi, Q8(5.0));
         }
 
         self->state = thunder_bros_weak_hit;
@@ -742,13 +742,13 @@ static void thunder_bros_weak_hit(Actor *self)
     luigi->child->pos.z = luigi->pos.z;
 
     /* Mario stands up again, a little each frame */
-    if (mario->sprite->scaleY < 0x100)
+    if (mario->sprite->scaleY < Q8(1.0))
     {
-        mario->sprite->scaleY += 0x10;
+        mario->sprite->scaleY += Q8(0.0625);
 
-        if (mario->sprite->scaleY >= 0x100)
+        if (mario->sprite->scaleY >= Q8(1.0))
         {
-            mario->sprite->scaleY = 0x100;
+            mario->sprite->scaleY = Q8(1.0);
             HERO_STAND_STILL(mario);
         }
     }
@@ -798,7 +798,7 @@ static void thunder_bros_weak_hop(Actor *self)
             luigi->child->sprite->endMode = ANIM_LOOP;
         }
 
-        HERO_JUMP_TO(luigi, luigi->aim_x() - 24, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 12, 0x400);
+        HERO_JUMP_TO(luigi, luigi->aim_x() - 24, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 12, Q8(4.0));
         luigi->motionStart = PATH_END / 22;
         self->state = thunder_bros_weak_return;
     }
@@ -814,11 +814,11 @@ static void thunder_bros_weak_return(Actor *self)
     if (luigi->arrived)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -844,7 +844,7 @@ static void thunder_bros_high_jump(Actor *self)
     {
         luigi->set_end_on_screen(160, 115, 85);
         luigi->set_peak(92);
-        path_set_jump_speed(luigi, 0x433);
+        path_set_jump_speed(luigi, Q8(4.2));
     }
 
     luigi->timing &= 0xFFF;
@@ -865,13 +865,13 @@ static void thunder_bros_high_rise(Actor *self)
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
 
-    if (mario->sprite->scaleY < 0x100)
+    if (mario->sprite->scaleY < Q8(1.0))
     {
-        mario->sprite->scaleY += 0x10;
+        mario->sprite->scaleY += Q8(0.0625);
 
-        if (mario->sprite->scaleY >= 0x100)
+        if (mario->sprite->scaleY >= Q8(1.0))
         {
-            mario->sprite->scaleY = 0x100;
+            mario->sprite->scaleY = Q8(1.0);
             HERO_STAND_STILL(mario);
         }
     }
@@ -987,7 +987,7 @@ static void thunder_bros_high_rise(Actor *self)
         if (IN_PLAY(luigi))
         {
             path_set_end(luigi, luigi->aim_x(), luigi->aim_y(), 0, -1);
-            path_set_accel(luigi, 0, 0x100);
+            path_set_accel(luigi, 0, Q8(1.0));
         }
 
         self->state = thunder_bros_fizzled_hit;
@@ -1056,11 +1056,11 @@ static void thunder_bros_fizzled_return(Actor *self)
     if (luigi->arrived)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -1152,7 +1152,7 @@ static void thunder_bros_strike_fall(Actor *self)
     if (luigi->arrived)
     {
         HERO_ACT(luigi, HERO_JUMP);
-        HERO_JUMP_TO(luigi, luigi->aim_x() - 40, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 2, 0x600);
+        HERO_JUMP_TO(luigi, luigi->aim_x() - 40, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 2, Q8(6.0));
         self->state = thunder_bros_strike_return;
     }
 }
@@ -1168,11 +1168,11 @@ static void thunder_bros_strike_return(Actor *self)
     {
         play_sound(SE_FALL_FLAT, -1);
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -1186,7 +1186,7 @@ static void thunder_adv_start(Actor *self)
 {
     gWorld->advance = ADVANCE_RUNNING;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    HERO_GO_TO(mario, mario->aim_x() - 30, mario->aim_y(), 0, 0x300);
+    HERO_GO_TO(mario, mario->aim_x() - 30, mario->aim_y(), 0, Q8(3.0));
 
     HERO_WALK(mario);
     mario->sprite->flipX = 0;
@@ -1350,7 +1350,7 @@ static void thunder_adv_weak_start(Actor *self)
             luigi->child->sprite->endMode = ANIM_LOOP;
         }
 
-        HERO_GO_TO(luigi, target->aim_x() - 10, target->aim_y(), 0, 0x300);
+        HERO_GO_TO(luigi, target->aim_x() - 10, target->aim_y(), 0, Q8(3.0));
         self->state = thunder_adv_weak_hit;
     }
 }
@@ -1416,11 +1416,11 @@ static void thunder_adv_weak_return(Actor *self)
     if (luigi->arrived)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -1491,7 +1491,7 @@ static void thunder_adv_launch(Actor *self)
             s32 y = target->baseY / ONE_PIXEL;
             y += target->ofsY;
             path_set_end(luigi, x, y, 0, -1);
-            path_set_speed(luigi, 0x300);
+            path_set_speed(luigi, Q8(3.0));
         }
 
         luigi->timing &= 0xFFF;
@@ -1639,7 +1639,7 @@ static void thunder_adv_toss_rise(Actor *self)
 
     if (luigi->arrived)
     {
-        HERO_JUMP_TO(luigi, target->aim_x() - 24, target->aim_y(), 0, 32, 0x600);
+        HERO_JUMP_TO(luigi, target->aim_x() - 24, target->aim_y(), 0, 32, Q8(6.0));
         HERO_PLAY(luigi, LUIGI_THUNDER_RISE_SHOCKED, SPRITE_LUIGI_THUNDER, ANIM_HOLD_LAST);
 
         if (luigi->child != NULL)
@@ -1682,11 +1682,11 @@ static void thunder_adv_toss_return(Actor *self)
     {
         actor_release(luigi->child);
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -1745,7 +1745,7 @@ static void thunder_adv_enemy_tossed(Actor *self)
 
         path_set_end(self, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, -1);
         self->set_peak(self->part->homeZ / ONE_PIXEL + 48);
-        path_set_jump_speed(self, 0x600);
+        path_set_jump_speed(self, Q8(6.0));
     }
 
     self->state = thunder_adv_tossed_land;
@@ -1809,7 +1809,7 @@ static void thunder_adv_blast_hop(Actor *self)
             luigi->child->sprite->endMode = ANIM_LOOP;
         }
 
-        HERO_JUMP_TO(luigi, luigi->aim_x() - 24, luigi->aim_y(), 0, 48, 0x600);
+        HERO_JUMP_TO(luigi, luigi->aim_x() - 24, luigi->aim_y(), 0, 48, Q8(6.0));
         self->state = thunder_adv_blast_land;
     }
 }
@@ -1840,11 +1840,11 @@ static void thunder_adv_blast_return(Actor *self)
     if (luigi->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -1909,7 +1909,7 @@ static void thunder_adv_enemy_blasted(Actor *self)
 
         path_set_end(self, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, -1);
         self->set_peak(self->part->homeZ / ONE_PIXEL + 64);
-        path_set_jump_speed(self, 0x580);
+        path_set_jump_speed(self, Q8(5.5));
     }
 
     self->state = thunder_adv_blasted_land;

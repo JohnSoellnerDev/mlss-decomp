@@ -95,7 +95,7 @@ static void sand_fish_approach(Actor *obj)
         obj->targetY = target->part->homeY + ONE_PIXEL;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = Q8(1.0);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, SAND_FISH_SWIMS_TO_HERO, SAME_SPRITE, 0);

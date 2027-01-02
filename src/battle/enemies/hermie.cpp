@@ -345,7 +345,7 @@ bool hermie_spit(Actor *obj)
     if (given == 0)
     {
         obj->work[SPIT_SHOTS] = mt19937_next() % 5;
-        obj->work[SPIT_SPEED] = 0x100;
+        obj->work[SPIT_SPEED] = Q8(1.0);
         obj->work[SPIT_PAUSE] = given;
     }
 

@@ -175,7 +175,7 @@ static void goomdiver_swim_strike(Actor *obj)
         obj->dh = obj->pos.z / ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x300;
+        obj->motionSpeed = Q8(3.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = goomdiver_swim_pass;
@@ -284,7 +284,7 @@ static void goomdiver_swim_pass(Actor *obj)
         obj->targetZ = obj->dh * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = Q8(1.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = goomdiver_swim_go_home;
@@ -301,7 +301,7 @@ static void goomdiver_swim_go_home(Actor *obj)
         obj->targetZ = obj->dh * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = goomdiver_swim_end;

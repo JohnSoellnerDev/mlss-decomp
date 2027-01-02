@@ -29,6 +29,13 @@
 #include "system/sound.h"
 #include "system/task.h"
 
+/* The routines that move the rope run from its copy of them in the heap (Rope.code). */
+typedef void (*RopeMoveRoutine)(Rope *rope);
+typedef u32 (*RopeTouchRoutine)(Rope *rope, u32 *point, u32 distSq);
+
+/* A routine in the copy, in a method of Rope */
+#define ROPE_ROUTINE(type, routine) ((type)(code + (routine - rope_routines)))
+
 /* The colors of the canvas the rope is drawn on */
 #define ROPE_COLOR_SHADOW 1
 
@@ -411,7 +418,7 @@ Rope::~Rope()
 /* Moves the rope by a frame. */
 void Rope::step()
 {
-    ((void (*)(Rope *))(code + (rope_move - rope_routines)))(this);
+    ROPE_ROUTINE(RopeMoveRoutine, rope_move)(this);
 }
 
 /* Whether the rope comes within dist of the point (x, y, z) */
@@ -423,8 +430,7 @@ bool Rope::touches(u32 x, u32 y, u32 z, u32 dist)
     point[0] = x;
     point[1] = y;
     point[2] = z;
-    hit = ((u32 (*)(Rope *, u32 *, u32))(code + (rope_stop_points_near - rope_routines)))(this, point,
-                                                                                          dist * dist) != 0;
+    hit = ROPE_ROUTINE(RopeTouchRoutine, rope_stop_points_near)(this, point, dist * dist) != 0;
     return hit;
 }
 

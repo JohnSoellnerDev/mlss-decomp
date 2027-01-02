@@ -134,7 +134,7 @@ static void thrown_chomp_fly(Actor *obj)
     s32 spanX = obj->work[LINE_X] - obj->targetX;
     s32 spanY = obj->work[LINE_Y] - obj->targetY;
 
-    obj->dx = obj->dx * 0x100 / 256;
+    obj->dx = obj->dx * Q8(1.0) / 256;
     obj->pos.x -= obj->dx;
     obj->pos.y = (obj->pos.x - obj->work[LINE_X]) * spanY / spanX + obj->work[LINE_Y];
 
@@ -183,7 +183,7 @@ static void chomp_bro_throw_approach(Actor *obj)
         obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x180;
+        obj->motionSpeed = Q8(1.5);
         obj->motionStart = 0;
         start_motion(obj);
 

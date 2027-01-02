@@ -103,7 +103,7 @@ u32 bullet_bill_launch(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = bullet_bill_rise;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = Q8(1.0);
     return 1;
 }
 
@@ -195,7 +195,7 @@ static void bullet_bill_get_ready(Actor *obj)
 
             path_set_end(obj, obj->baseX / ONE_PIXEL + toFocus, obj->baseY / ONE_PIXEL,
                          obj->baseZ / ONE_PIXEL, -1);
-            path_set_accel(obj, 0x100, 0xC);
+            path_set_accel(obj, Q8(1.0), Q8(0.05));
         }
 
         /* the bullet is launched */
@@ -260,7 +260,7 @@ static void bullet_bill_rise(Actor *obj)
     if (obj->part->hp != 0)
     {
         path_set_end(obj, partner->baseX / ONE_PIXEL + 72, partner->baseY / ONE_PIXEL, 20, -1);
-        path_set_speed(obj, 0x200);
+        path_set_speed(obj, Q8(2.0));
     }
 
     obj->work[BULLET_SMOKE_TIMER] = 0;

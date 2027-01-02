@@ -213,7 +213,7 @@ static void fawful_ball_shoot(Actor *obj)
 
         /* the ball rises to a spot above Fawful */
         child->arrived = 1;
-        child->motionSpeed = 0x400;
+        child->motionSpeed = Q8(4.0);
         child->motionStart = 0;
         start_motion(child);
         child->drawGroup = obj->drawGroup;
@@ -233,7 +233,7 @@ static void fawful_ball_drop(Actor *obj)
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x280;
+        obj->motionSpeed = Q8(2.5);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = fawful_ball_missed;
@@ -321,7 +321,7 @@ static void fawful_dive_take_off(Actor *obj)
         obj->targetY = obj->pos.y;
         obj->targetZ = obj->pos.z + 128 * ONE_PIXEL;
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -475,7 +475,7 @@ static void fawful_dive_knocked_up(Actor *obj)
         obj->targetZ = obj->part->homeZ + 32 * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x500;
+        obj->motionSpeed = Q8(5.0);
         obj->motionStart = 0;
         start_motion(obj);
         play_sound(SE_THUD, -1);
@@ -1097,7 +1097,7 @@ static void fawful_ball_rise(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ + 128 * ONE_PIXEL;
         obj->arrived = 1;
-        obj->motionSpeed = 0x300;
+        obj->motionSpeed = Q8(3.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = fawful_ball_above_hero;
@@ -1195,7 +1195,7 @@ static s32 fawful_dive_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
         obj->targetY = obj->part->homeY;
         obj->targetZ = 192 * ONE_PIXEL;
         obj->arrived = 1;
-        obj->motionSpeed = 0x500;
+        obj->motionSpeed = Q8(5.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->timer = 0;

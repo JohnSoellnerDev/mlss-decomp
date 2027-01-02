@@ -16,6 +16,7 @@
 #include "battle/battle_setup.h"
 #include "battle/battle_sprites.h"
 #include "battle/battle_steps.h"
+#include "battle/damage.h"
 #include "battle/game_over.h"
 #include "battle/status.h"
 #include "battle/turn.h"
@@ -100,6 +101,26 @@ enum HoldSprite
     SPRITE_STOPS,
     SPRITE_GOES_ON,
     SPRITE_COPY_POSE /* to the other parts of the actor */
+};
+
+enum SlotHpChange
+{
+    SLOT_LOSES_HP,
+    SLOT_GAINS_HP
+};
+
+/* BattleScript::cmd_slot_set_hit_flags */
+enum SlotHitFlag
+{
+    SLOT_TAKES_NO_DAMAGE, /* and shows none */
+    SLOT_KEEPS_POSE
+};
+
+/* Whose thread the commands for the threads of a battle mean */
+enum BattleThreadOwner
+{
+    THREAD_OF_BATTLE, /* the main one */
+    THREAD_OF_PART
 };
 
 enum SlotPlaceVar
@@ -2229,7 +2250,7 @@ void BattleScript::start_part(u8 idx, ScriptAddr pc)
 {
     s32 args[2];
 
-    args[0] = 1;
+    args[0] = THREAD_OF_PART;
     args[1] = pc;
     (&state->parts[idx].thread)->flags = 0;
     cmd_battle_start_thread(&state->main, args, idx);
@@ -2492,7 +2513,7 @@ u32 BattleScript::cmd_slot_remove(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* Takes args[2] HP from slot args[0] (args[1] is 0) or gives them back (1) and shows the number. A slot
+/* Takes args[2] HP from slot args[0] or gives them back (args[1]: enum SlotHpChange) and shows the number. A slot
  * without HP is defeated; waits while it must not fall. */
 u32 BattleScript::cmd_slot_change_hp(ScriptThread *thread, s32 *args)
 {
@@ -2503,9 +2524,9 @@ u32 BattleScript::cmd_slot_change_hp(ScriptThread *thread, s32 *args)
 
     switch (op)
     {
-    case 0:
+    case SLOT_LOSES_HP:
         amount = *args;
-        kind = 0;
+        kind = POPUP_NORMAL;
 
         /* the HP runs out: the slot is defeated, unless it must stay up */
         if (slot->hp <= amount)
@@ -2528,9 +2549,9 @@ u32 BattleScript::cmd_slot_change_hp(ScriptThread *thread, s32 *args)
 
         break;
 
-    case 1:
+    case SLOT_GAINS_HP:
         amount = *args;
-        kind = 3;
+        kind = POPUP_HEALS;
 
         /* the HP given back stops at the maximum */
         if (slot->hp + amount > slot->maxHp)
@@ -2595,8 +2616,8 @@ u32 BattleScript::cmd_pause_active(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* args[1] bit 0 is what to set for slot ARG_SLOT (SCRIPT_OWN_OBJECT: that of the thread): with bit 1
- * whether hits leave its pose alone, else whether it takes no damage and shows none. */
+/* args[1] >> 1 is the flag of slot ARG_SLOT (enum SlotHitFlag; SCRIPT_OWN_OBJECT: the slot of the thread), and bit 0 is
+ * its value. */
 u32 BattleScript::cmd_slot_set_hit_flags(BattleThread *thread, s32 *args)
 {
     enum
@@ -2615,14 +2636,14 @@ u32 BattleScript::cmd_slot_set_hit_flags(BattleThread *thread, s32 *args)
     s32 mode = arg >> 1;
     switch (mode)
     {
-    case 0:
+    case SLOT_TAKES_NO_DAMAGE:
         on = arg & 1;
         slot->body.noDamage = on;
         slot->body.noPopup = on;
         slot->body.noPopupNext = on;
         break;
 
-    case 1:
+    case SLOT_KEEPS_POSE:
         /* mode is 1 here, so this is the same bit */
         slot->body.noPose = arg & mode;
         slot->body.noPoseNext = arg & mode;
@@ -3914,19 +3935,20 @@ u32 BattleScript::cmd_stop_slot_script(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* Starts script args[1] in the main thread (args[0] = 0) or in that of part `slot` if it is idle (1). */
+/* Starts script args[1] in the main thread or in that of part `slot` if it is idle (args[0]: enum
+ * BattleThreadOwner). */
 u32 BattleScript::cmd_battle_start_thread(BattleThread *unused, s32 *args, u8 slot)
 {
     BattleThread *part;
 
     switch (*args++)
     {
-    case 0:
+    case THREAD_OF_BATTLE:
         part = &state->main;
         thread_start_script(&part->thread, *args, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
 
-    case 1:
+    case THREAD_OF_PART:
         if (slot <= 5)
         {
             part = &state->parts[slot];
@@ -3943,7 +3965,8 @@ u32 BattleScript::cmd_battle_start_thread(BattleThread *unused, s32 *args, u8 sl
     return 1;
 }
 
-/* Ends the script of the main thread (args[0] = 0), of part args[1] (1) or its own. */
+/* Ends the script of the main thread or of part args[1] (args[0]: enum BattleThreadOwner), or its own (any other
+ * number). */
 u32 BattleScript::cmd_battle_stop_thread(BattleThread *node, s32 *args)
 {
     BattleThread *part;
@@ -3951,11 +3974,11 @@ u32 BattleScript::cmd_battle_stop_thread(BattleThread *node, s32 *args)
 
     switch (*args++)
     {
-    case 0:
+    case THREAD_OF_BATTLE:
         part = &state->main;
         break;
 
-    case 1:
+    case THREAD_OF_PART:
         id = *args + 1;
         part = &state->main + id;
         break;
@@ -3975,7 +3998,7 @@ u32 BattleScript::cmd_battle_stop_thread(BattleThread *node, s32 *args)
     return 1;
 }
 
-/* Jumps to args[1] if the main thread (args[0] = 0) or that of part args[2] (1) runs. */
+/* Jumps to args[1] if the main thread or that of part args[2] runs (args[0]: enum BattleThreadOwner). */
 u32 BattleScript::cmd_battle_branch_if_thread_runs(BattleThread *thread, s32 *args)
 {
     u32 sel = *args++;
@@ -3991,10 +4014,10 @@ u32 BattleScript::cmd_battle_branch_if_thread_runs(BattleThread *thread, s32 *ar
 
     switch (sel)
     {
-    case 0:
+    case THREAD_OF_BATTLE:
         part = &state->main;
         break;
-    case 1:
+    case THREAD_OF_PART:
         part = &state->parts[args[ARG_PART]];
         break;
     }
@@ -4005,13 +4028,13 @@ u32 BattleScript::cmd_battle_branch_if_thread_runs(BattleThread *thread, s32 *ar
     return 1;
 }
 
-/* Sets variable ARG_VAR to whether the main thread (ARG_THREAD = 0) or that of part ARG_PART (1) runs. */
+/* Sets variable ARG_VAR to whether the main thread or that of part ARG_PART runs. */
 u32 BattleScript::cmd_battle_set_var_thread_runs(BattleThread *node, s32 *args, s32 *vars)
 {
     enum
     {
         ARG_VAR,
-        ARG_THREAD,
+        ARG_THREAD, /* enum BattleThreadOwner */
         ARG_PART
     };
 
@@ -4019,10 +4042,10 @@ u32 BattleScript::cmd_battle_set_var_thread_runs(BattleThread *node, s32 *args, 
 
     switch (args[ARG_THREAD])
     {
-    case 0:
+    case THREAD_OF_BATTLE:
         part = &state->main;
         break;
-    case 1:
+    case THREAD_OF_PART:
         part = &state->parts[args[ARG_PART]];
         break;
     }

@@ -331,8 +331,8 @@ static void birdo_inhale_pull(Actor *obj)
         s32 defense = targetPart->def;
 
         s32 defScale = targetPart->defScale;
-        s32 damage = power * 0x66;
-        damage = damage * powScale / 256 - (defScale * 0x33 * defense / 256);
+        s32 damage = power * Q8(0.4);
+        damage = damage * powScale / 256 - (defScale * Q8(0.2) * defense / 256);
         damage /= 256;
         if (damage <= 0)
             damage = 1;
@@ -557,7 +557,7 @@ static void birdo_inhale_approach(Actor *obj)
     obj->targetX = obj->target->part->homeX + 80 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
-    obj->motionSpeed = 0x180;
+    obj->motionSpeed = Q8(1.5);
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
@@ -750,12 +750,12 @@ static void egg_roll_left(Actor *obj)
 
     if (((obj->targetZ / 256) & 0x7F) >= 0 && ((obj->targetZ / 256) & 0x7F) < 64)
     {
-        obj->pos.x -= 0x199;
+        obj->pos.x -= Q8(1.6);
         obj->targetZ += 0x400;
     }
     else
     {
-        obj->pos.x -= 0x133;
+        obj->pos.x -= Q8(1.2);
         obj->targetZ += 0x300;
     }
 
@@ -780,12 +780,12 @@ static void egg_roll_return(Actor *obj)
     u8 angle = (obj->targetZ / 256) & 0x7F;
     if (angle < 64)
     {
-        obj->pos.x -= 0x199;
+        obj->pos.x -= Q8(1.6);
         obj->targetZ += 0x400;
     }
     else
     {
-        obj->pos.x -= 0x133;
+        obj->pos.x -= Q8(1.2);
         obj->targetZ += 0x300;
     }
 
@@ -920,7 +920,7 @@ static void egg_hatch_land(Actor *obj)
 
         obj->targetX = obj->target->part->homeX + 64 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x280;
+        obj->motionSpeed = Q8(2.5);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -948,8 +948,8 @@ static void egg_hatch_jump_out(Actor *obj)
     effect_spawn_at(EFFECT_EGG_BREAKS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL,
                     obj);
     sprite_set_action(obj, EGG_BOB_OMB_JUMPS_OUT, SPRITE_EGG_BOB_OMB, 0);
-    obj->work[FALL_SPEED] = 0x300;
-    obj->work[FALL_GRAVITY] = 0x33;
+    obj->work[FALL_SPEED] = Q8(3.0);
+    obj->work[FALL_GRAVITY] = Q8(0.2);
     obj->state = egg_hatch_land;
 }
 
@@ -984,7 +984,7 @@ static void egg_hatch_choose_hero(Actor *obj)
         obj->targetX = obj->target->part->homeX + 48 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x280;
+        obj->motionSpeed = Q8(2.5);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -1003,7 +1003,7 @@ static void egg_hatch_run(Actor *obj)
         obj->targetX = -32 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x280;
+        obj->motionSpeed = Q8(2.5);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -1131,7 +1131,7 @@ static void popple_dash_walk(Actor *obj)
     obj->targetX = 120 * ONE_PIXEL;
     obj->targetY = 104 * ONE_PIXEL;
     obj->targetZ = obj->baseZ;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = Q8(1.0);
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
@@ -1227,7 +1227,7 @@ static void popple_blows_next(Actor *obj)
             obj->targetX = 112 * ONE_PIXEL;
             obj->targetY = 104 * ONE_PIXEL;
             obj->targetZ = obj->baseZ;
-            obj->motionSpeed = 0x100;
+            obj->motionSpeed = Q8(1.0);
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
@@ -1418,7 +1418,7 @@ static void popple_throw_next(Actor *obj)
             obj->targetX = obj->part->homeX;
             obj->targetY = obj->part->homeY;
             obj->targetZ = obj->part->homeZ;
-            obj->motionSpeed = 0x180;
+            obj->motionSpeed = Q8(1.5);
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
@@ -1573,7 +1573,7 @@ static s32 popple_dash_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
-    obj->motionSpeed = 0x280;
+    obj->motionSpeed = Q8(2.5);
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
@@ -1607,7 +1607,7 @@ static void popple_blows_run(Actor *obj)
     obj->targetX = hero->body.part->homeX + 32 * ONE_PIXEL;
     obj->targetY = hero->body.part->homeY;
     obj->targetZ = obj->baseZ;
-    obj->motionSpeed = 0x180;
+    obj->motionSpeed = Q8(1.5);
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
@@ -1642,7 +1642,7 @@ static void popple_throw_walk(Actor *obj)
     obj->targetX = 280 * ONE_PIXEL;
     obj->targetY = obj->baseY;
     obj->targetZ = obj->baseZ;
-    obj->motionSpeed = 0x199;
+    obj->motionSpeed = Q8(1.6);
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
@@ -1659,7 +1659,7 @@ static void popple_throw_walk_on(Actor *obj)
         obj->targetX = 168 * ONE_PIXEL;
         obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x199;
+        obj->motionSpeed = Q8(1.6);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -1717,7 +1717,7 @@ static s32 popple_blows_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
-    obj->motionSpeed = 0x180;
+    obj->motionSpeed = Q8(1.5);
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
