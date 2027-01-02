@@ -62,7 +62,7 @@ enum Song
     SONG_CHATEAU_DE_CHUCKLEHUCK = 0x2A,
     SONG_CACKLETTAS_SOUL_BATTLE = 0x2C,
 
-    SONG_PROFESSOR_GADD = 0x30,
+    SONG_E_GADD = 0x30,
     SONG_STARBEANS_CAFE_BLACKOUT = 0x31,
     SONG_MINIGAME_REWARD = 0x32 /* the room where the hosts hand out their beans */
 };

@@ -1149,7 +1149,7 @@
 08FB7630 gMbcSample02Voice102Title data size=468 as=sample
 08FB7A98 gMbcSample03Voice106Title data size=6CC as=sample
 08FB8164 gMbcSample04Voice107Title data size=19C as=sample
-08FB8304 gMbcSample05Voice108Start data size=1EC as=sample
+08FB8304 gMbcSample05Voice108ComboLife data size=1EC as=sample
 08FB84F0 gMbcSample06Voice113Snare data size=7C4 as=sample
 08FB8CB8 gMbcSample07Voice118Switch data size=78 as=sample
 08FB8D30 gMbcSample08Voice124Star data size=6FC as=sample

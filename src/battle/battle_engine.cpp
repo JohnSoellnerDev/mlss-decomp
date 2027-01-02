@@ -3559,7 +3559,8 @@ void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
         return;
 
     u8 pictures[8] = { 0, 0, 1, 2, 4, 5, 3, 6 };
-    u16 sounds[8] = { 143, 143, 144, 143, 143, 143, 50, 341 };
+    u16 sounds[8] = { SE_WORD_GOOD, SE_WORD_GOOD, SE_WORD_GREAT, SE_WORD_GOOD,
+                      SE_WORD_GOOD, SE_WORD_GOOD, SE_MISS,       SE_ADVANCE };
     u8 halfWidths[8] = { 20, 20, 24, 16, 24, 26, 20, 26 };
     u16 sprites[5][8] = { { 8324, 8324, 8324, 8324, 8325, 8326, 8324, 8328 },
                           { 8351, 8351, 8351, 8351, 8352, 8353, 8351, 8354 },
