@@ -148,9 +148,9 @@ static void page_turn_task(TaskNode *task)
     /* the sine and cosine of the angle, scaled */
     s32 sine = gSineTable[angle & 0xFF] / 64;
     s32 cosine = gCosineTable[angle & 0xFF] / 64;
-    s32 top = ((0x100 - cosine - sine) * (SCREEN_HEIGHT / 2)) / 256;
-    s32 rows = ((cosine + 0x100 - sine) * (SCREEN_HEIGHT / 2)) / 256;
-    s32 upperStep = DIV(0x100 * 256, cosine) - 0x100;
+    s32 top = ((Q8(1.0) - cosine - sine) * (SCREEN_HEIGHT / 2)) / 256;
+    s32 rows = ((cosine + Q8(1.0) - sine) * (SCREEN_HEIGHT / 2)) / 256;
+    s32 upperStep = DIV(Q8(1.0) * 256, cosine) - Q8(1.0);
     u32 *dst = (u32 *)gWorkBuf->lines.scroll[gWorld->lineBuffer];
 
     /* the scroll offsets of the layers, to copy per line */
@@ -181,7 +181,7 @@ static void page_turn_task(TaskNode *task)
     }
 
     /* the lower page gets its own steps */
-    s32 lowerStep = DIV(0x100 * 256, sine) - 0x100;
+    s32 lowerStep = DIV(Q8(1.0) * 256, sine) - Q8(1.0);
 
     /* the lines below the fold: the lower page's offsets */
     for (; line < SCREEN_HEIGHT; line++)
@@ -213,7 +213,7 @@ static void page_turn_task(TaskNode *task)
         s32 dy;
         s32 y;
 
-        scale = lowerStep + 0x100;
+        scale = lowerStep + Q8(1.0);
         OamAffineParams *matrix28 = &gSys.affine[gSys.oamBank][28];
         matrix28->pa = 0x100;
         matrix28->pb = 0;
@@ -256,7 +256,7 @@ static void page_turn_task(TaskNode *task)
 
                 oldY = attr0 & 0xFF;
                 dy = SCREEN_HEIGHT / 2 - ((attr0 & 0xFF) + half);
-                y = ((cosine + 0x100) * (SCREEN_HEIGHT / 2)) / 256 - (dy * sine) / 256 - half;
+                y = ((cosine + Q8(1.0)) * (SCREEN_HEIGHT / 2)) / 256 - (dy * sine) / 256 - half;
 
                 /* a turned sprite gets its new y and the matrix is scaled */
                 if (mode != 0)
@@ -289,7 +289,7 @@ static void page_turn_task(TaskNode *task)
         s32 dy;
         s32 y;
 
-        scale = upperStep + 0x100;
+        scale = upperStep + Q8(1.0);
         OamAffineParams *matrix28 = &gSys.affine[gSys.oamBank][28];
         matrix28->pa = 0x100;
         matrix28->pb = 0;
@@ -329,7 +329,7 @@ static void page_turn_task(TaskNode *task)
 
                 oldY = attr0 & 0xFF;
                 dy = SCREEN_HEIGHT / 2 - ((attr0 & 0xFF) + half);
-                y = ((0x100 - sine) * (SCREEN_HEIGHT / 2)) / 256 - (dy * cosine) / 256 - half;
+                y = ((Q8(1.0) - sine) * (SCREEN_HEIGHT / 2)) / 256 - (dy * cosine) / 256 - half;
 
                 if (mode != 0)
                 {

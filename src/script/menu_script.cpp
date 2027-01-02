@@ -337,7 +337,7 @@ TileHeap *MenuScript::init_text(u8 layer, u8 pal, u32 vramAddr, u32 textSize, u1
         for (count = 12, slot = MENU->tweens; count > 0; count--, slot++)
         {
             slot->sprite = NULL;
-            slot->speed = 0x100;
+            slot->speed = Q8(1.0);
             slot->shown = 1;
         }
     }
@@ -385,7 +385,7 @@ void MenuScript::reset()
             {
                 sprite_delete(tween->sprite);
                 tween->sprite = NULL;
-                tween->speed = 0x100;
+                tween->speed = Q8(1.0);
                 tween->shown = 1;
             }
         }
@@ -1342,23 +1342,23 @@ u32 MenuScript::cmd_own_show_emote(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* Pauses the script of sprite ARG_SLOT (ARG_RESUME = 0) or lets it go on (1). */
+/* Pauses the script of sprite ARG_SLOT or lets it go on. */
 u32 MenuScript::cmd_menu_pause_slot_script(ScriptThread *thread, s32 *args)
 {
     enum
     {
-        ARG_RESUME,
+        ARG_PAUSE, /* enum PauseCmd */
         ARG_SLOT
     };
 
     ScriptThread *slot = &state->threads[args[ARG_SLOT]];
 
-    switch (args[ARG_RESUME])
+    switch (args[ARG_PAUSE])
     {
-    case 0:
+    case PAUSE_START:
         slot[1].flags |= SCRIPT_PAUSED;
         break;
-    case 1:
+    case PAUSE_END:
         slot[1].flags &= ~SCRIPT_PAUSED;
         break;
     }

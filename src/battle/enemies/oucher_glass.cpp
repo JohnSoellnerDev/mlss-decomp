@@ -227,7 +227,7 @@ static void oucher_glass_fist_wait(Actor *obj)
 static void glass_drop_fall(Actor *obj)
 {
     obj->sprite->rotation += 0x200;
-    obj->pos.x -= 0xE6;
+    obj->pos.x -= Q8(0.9);
     s32 dxPx = (obj->pos.x - obj->targetX) / ONE_PIXEL;
     s32 drop = (dxPx * dxPx) * 17;
     obj->pos.z = obj->targetZ - drop;

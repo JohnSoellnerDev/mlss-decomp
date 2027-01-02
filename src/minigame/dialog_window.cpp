@@ -34,6 +34,12 @@ typedef void (*SpanFillRoutine)(u32 *tiles, u32 *spans, u32 color);
 /* A routine in the copy, in a method of TileCanvas */
 #define CANVAS_ROUTINE(type, routine) ((type)(code + (routine - tile_canvas_routines)))
 
+/* So does the routine that draws the frame of the text window (DialogWindow.code). */
+typedef void (*DialogFrameRoutine)(DialogFrame *frame);
+
+/* The same for the copy of dialog_frame_routine */
+#define FRAME_ROUTINE(type, routine) ((type)(this->code + (routine - dialog_frame_routine)))
+
 /* What text_print_char returns for a text code: DLG_CODE | code, with the code in the lower five bits */
 #define DLG_CODE_MASK 0xFFE0
 
@@ -590,7 +596,7 @@ void DialogWindow::open(u8 *text, s32 x, s32 y)
 
     text_printer_setup(&printer, frame.tiles, 32, 12, (32 - frame.width) * 8 + 12, 0, 0, 6, 1, 2);
     text_set_string(&printer, 0, 6, text + 2);
-    ((void (*)(DialogFrame *))(code + (dialog_frame_draw - dialog_frame_routine)))(&frame);
+    FRAME_ROUTINE(DialogFrameRoutine, dialog_frame_draw)(&frame);
 
     /* Goes to the start of a text. */
     wait = 0;
@@ -781,7 +787,7 @@ u32 DialogWindow::step()
             case DLG_PAGE:
                 /* a new page: the cursor goes off, then the frame is drawn */
                 sprite_turn_off(cursor);
-                ((void (*)(DialogFrame *))(this->code + (dialog_frame_draw - dialog_frame_routine)))(&frame);
+                FRAME_ROUTINE(DialogFrameRoutine, dialog_frame_draw)(&frame);
                 printer.x = 12;
                 printer.y = 20;
 

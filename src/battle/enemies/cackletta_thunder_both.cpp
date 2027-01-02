@@ -73,7 +73,7 @@ bool cackletta_thunder_both(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_thunder_both_start;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = Q8(1.0);
     return true;
 }
 

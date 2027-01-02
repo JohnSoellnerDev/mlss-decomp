@@ -47,7 +47,7 @@ enum LaserSnifitEffect
     EFFECT_LASER_SNIFIT_SHOOTS = 0x10EE /* small stars */
 };
 
-#define LASER_FULL_SIZE 0x140 /* 8.8 */
+#define LASER_FULL_SIZE Q8(1.25)
 
 static void laser_beam_grow(Actor *obj);
 static void laser_snifit_beam_approach(Actor *obj);
@@ -76,7 +76,7 @@ static void beam_init(Actor *beam, Actor *obj)
     beam->work[2] = obj->work[2];
     beam->work[3] = obj->work[3];
     beam->drawGroup = obj->drawGroup;
-    beam->sprite->scaleX = 0x10;
+    beam->sprite->scaleX = Q8(0.0625);
 }
 
 /* Sends out the front and the back half of the beam. They grow until the timer of the Snifit, then fly
@@ -102,7 +102,7 @@ static void laser_snifit_beam_shoot(Actor *obj)
         front->hitOnce = obj->hitOnce;
         front->skipHurt = obj->skipHurt;
         beam_init(front, obj);
-        front->sprite->scaleY = 0x10;
+        front->sprite->scaleY = Q8(0.0625);
 
         Actor *back =
             actor_spawn(obj->part, SPRITE_LASER_BACK, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL - 1,
@@ -113,7 +113,7 @@ static void laser_snifit_beam_shoot(Actor *obj)
         back->hitOnce = obj->hitOnce;
         back->skipHurt = obj->skipHurt;
         beam_init(back, obj);
-        back->sprite->scaleY = 0x10;
+        back->sprite->scaleY = Q8(0.0625);
         play_sound(SE_SWOOSH, -1);
     }
 }
@@ -122,8 +122,8 @@ static void laser_beam_grow(Actor *obj)
 {
     if (obj->sprite->scaleX < LASER_FULL_SIZE)
     {
-        obj->sprite->scaleX += 0xC;
-        obj->sprite->scaleY += 0xC;
+        obj->sprite->scaleX += Q8(0.05);
+        obj->sprite->scaleY += Q8(0.05);
         obj->pos.x = obj->baseX - 128;
 
         s32 screenX = obj->pos.x / ONE_PIXEL;
@@ -160,7 +160,7 @@ static void laser_snifit_beam_approach(Actor *obj)
     obj->targetY = target->part->homeY;
     obj->targetZ = target->part->homeZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
     start_motion(obj);
 

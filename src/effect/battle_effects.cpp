@@ -1021,12 +1021,12 @@ s32 particle_spiral_init(SpriteNode *node, s16 *params, EffectTask *task)
 {
     node->y = 0;
     u32 rnd = mt19937_next();
-    node->life = (((rnd & 0xFF) + 0x100) * params[0]) >> 8;
+    node->life = (((rnd & 0xFF) + Q8(1.0)) * params[0]) >> 8;
     rnd >>= 8;
-    node->vy = (((rnd & 0xFF) + 0x100) * params[1]) >> 8;
+    node->vy = (((rnd & 0xFF) + Q8(1.0)) * params[1]) >> 8;
 
     rnd >>= 8;
-    node->count = (((rnd & 0xFF) + 0x100) * params[2]) >> 8;
+    node->count = (((rnd & 0xFF) + Q8(1.0)) * params[2]) >> 8;
     node->vx = 0;
     rnd >>= 8;
     node->vz = rnd;

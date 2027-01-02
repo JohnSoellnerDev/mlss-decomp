@@ -115,7 +115,7 @@ static void glurp_attack_approach(Actor *obj)
         }
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x180;
+        obj->motionSpeed = Q8(1.5);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, GLURP_SLIDES, SAME_SPRITE, 0);
@@ -280,7 +280,7 @@ static void glurp_attack_go_home(Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x180;
+        obj->motionSpeed = Q8(1.5);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = glurp_attack_back_home;
@@ -379,7 +379,7 @@ static void glurp_cover_hit(Actor *obj)
 
 static void glurp_spittle_start(Actor *obj)
 {
-    obj->pos.x -= 0x166;
+    obj->pos.x -= Q8(1.4);
 
     if (obj->sprite->animDone)
     {
@@ -391,7 +391,7 @@ static void glurp_spittle_start(Actor *obj)
 
 static void glurp_spittle_fly(Actor *obj)
 {
-    obj->pos.x -= 0x166;
+    obj->pos.x -= Q8(1.4);
     if (obj->pos.x / ONE_PIXEL <= -32)
         actor_release(obj);
 }

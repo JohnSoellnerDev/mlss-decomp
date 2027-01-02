@@ -65,7 +65,7 @@ static void hammer_throw(Actor *hammer, Actor *obj, s32 aimXOfs, s32 aimHOfs)
     hammer->dhStep =
         jump_velocity(&hammer->dx, &hammer->dy, &hammer->dh, target->homeX - (hammer->baseX - aimXOfs),
                       target->homeY - hammer->baseY, hammer->ground - (hammer->baseZ - aimHOfs),
-                      92 * ONE_PIXEL, 0x466, 0x100, NULL);
+                      92 * ONE_PIXEL, Q8(4.4), Q8(1.0), NULL);
 }
 
 static void hammer_bro_throw_release(Actor *obj)
@@ -97,8 +97,8 @@ static void hammer_bro_throw_release(Actor *obj)
 
 static void hammer_fly(Actor *obj)
 {
-    obj->dx = obj->dx * 0x100 / 256;
-    obj->dy = obj->dy * 0x100 / 256;
+    obj->dx = obj->dx * Q8(1.0) / 256;
+    obj->dy = obj->dy * Q8(1.0) / 256;
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
@@ -117,8 +117,8 @@ static void hammer_bro_jump_throw_release(Actor *obj)
     s32 aimHOfs = 4;
     s32 aimXOfs = 10;
 
-    obj->dx = obj->dx * 0xFD / 256;
-    obj->dy = obj->dy * 0xFD / 256;
+    obj->dx = obj->dx * Q8(0.99) / 256;
+    obj->dy = obj->dy * Q8(0.99) / 256;
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
@@ -148,8 +148,8 @@ static void hammer_bro_jump_throw_release(Actor *obj)
 
 static void hammer_bro_jump_throw_fall(Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 256;
-    obj->dy = obj->dy * 0xFD / 256;
+    obj->dx = obj->dx * Q8(0.99) / 256;
+    obj->dy = obj->dy * Q8(0.99) / 256;
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
@@ -164,8 +164,8 @@ static void hammer_bro_jump_throw_fall(Actor *obj)
 
 static void jump_hammer_fly(Actor *obj)
 {
-    obj->dx = obj->dx * 0x100 / 256;
-    obj->dy = obj->dy * 0x100 / 256;
+    obj->dx = obj->dx * Q8(1.0) / 256;
+    obj->dy = obj->dy * Q8(1.0) / 256;
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
@@ -255,7 +255,8 @@ static void hammer_bro_jump_throw_crouch(Actor *obj)
 
 static void hammer_bro_jump_throw_jump(Actor *obj)
 {
-    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, 0x499, 0xFD, NULL);
+    obj->dhStep =
+        jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, Q8(4.6), Q8(0.99), NULL);
     play_sound(SE_JUMP, -1);
     sprite_set_action(obj, HAMMER_BRO_WINDS_UP_IN_JUMP, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;

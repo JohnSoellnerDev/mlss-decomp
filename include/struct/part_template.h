@@ -76,9 +76,25 @@ struct EnemyAttack
     u16 unused12 : 1;
 };
 
-/* PartTemplate.status: how likely the statuses are to take hold on an enemy, classes 0-3 for 0 (immune), 30,
- * 60 and 100% */
+/* PartTemplate.status: how likely each kind of status is to take hold on an enemy, in percent. Without one of
+ * a kind it is immune. */
+#define PART_STAT_30    1 /* lowered POW, DEF or speed (gStatChancePct) */
+#define PART_STAT_60    2
+#define PART_STAT_100   3
+#define PART_POISON_30  (1 << 2) /* STATUS_POISONED (gPoisonChancePct) */
+#define PART_POISON_60  (2 << 2)
+#define PART_POISON_100 (3 << 2)
+#define PART_DOWN_30    (1 << 4) /* STATUS_DOWN (gDownChancePct) */
+#define PART_DOWN_60    (2 << 4)
+#define PART_DOWN_100   (3 << 4)
+/* Nothing asks for bit 6 alone, so what it stands for is unknown. Only body parts, copies and the like do not
+ * have it. */
 #define IS_MAIN_PART 0x80 /* the main part of an enemy made of several parts */
+
+/* The rows of the tables with the chances */
+#define PART_STAT_CLASS(status)   ((status) & 3)
+#define PART_POISON_CLASS(status) (((status) >> 2) & 3)
+#define PART_DOWN_CLASS(status)   (((status) >> 4) & 3)
 
 /* What happens when a hero hits it with a kind of attack (part_reaction_to) */
 enum PartReaction
@@ -99,7 +115,7 @@ enum PartElement
     ELEMENT_HEALS = 2 /* gives it HP */
 };
 
-/* An enemy (gPartTemplates, indexed by ActorPart.id); place_part_in_slot copies it to
+/* An enemy (gPartTemplates, indexed by enum EnemyId); place_part_in_slot copies it to
  * BattleWork.templates. */
 struct PartTemplate
 {
@@ -114,7 +130,7 @@ struct PartTemplate
     s16 def;
 
     u16 speed;
-    u8 status;   /* what class it is */
+    u8 status;   /* PART_*, IS_MAIN_PART */
     u8 reaction; /* enum PartReaction to a jump << 6, a hammer << 4 and a hand << 2 */
     u8 unused0 : 4;
     u8 thunder : 2;

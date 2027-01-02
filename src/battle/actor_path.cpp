@@ -372,7 +372,7 @@ void path_set_frames(Actor *obj, s32 frames)
     if (frames != 0)
     {
         obj->progress = 0;
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = Q8(1.0);
         obj->motionStart = DIV(frames / 2 + PATH_END, frames);
     }
 }

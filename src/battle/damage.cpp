@@ -113,8 +113,8 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
                     if (HIT_GRADE_OF(hit) == SOLO_GOOD)
                     {
                         target->timer = 5;
-                        target->dx = 0x166;
-                        target->dh = -0x166;
+                        target->dx = Q8(1.4);
+                        target->dh = Q8(-1.4);
                     }
                     else
                     {

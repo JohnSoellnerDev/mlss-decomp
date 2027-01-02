@@ -144,7 +144,7 @@ static void soul_fists_rise(Actor *obj)
                  obj->part->body.baseY / ONE_PIXEL -
                      ((gSineTable[FIRST_FIST_ANGLE & 0xFF] / 64 * ELLIPSE_RADIUS) / 256) * ELLIPSE_HEIGHT /
                          256,
-                 60, 0x100);
+                 60, Q8(1.0));
 
     path_set_end(obj->child,
                  obj->part->body.baseX / ONE_PIXEL -
@@ -152,10 +152,10 @@ static void soul_fists_rise(Actor *obj)
                  obj->part->body.baseY / ONE_PIXEL -
                      ((gSineTable[SECOND_FIST_ANGLE & 0xFF] / 64 * ELLIPSE_RADIUS) / 256) * ELLIPSE_HEIGHT /
                          256,
-                 60, 0x100);
+                 60, Q8(1.0));
 
-    path_set_speed(obj, 0x200);
-    path_set_speed(obj->child, 0x200);
+    path_set_speed(obj, Q8(2.0));
+    path_set_speed(obj->child, Q8(2.0));
     obj->state = soul_fists_arrive;
 }
 
@@ -361,11 +361,11 @@ static void soul_fists_swing(Actor *obj)
     else
     {
         /* the script has ended: the fists are drawn back to the body */
-        path_set_end(obj, obj->part->body.baseX / ONE_PIXEL, obj->part->body.baseY / ONE_PIXEL, 32, 0x100);
+        path_set_end(obj, obj->part->body.baseX / ONE_PIXEL, obj->part->body.baseY / ONE_PIXEL, 32, Q8(1.0));
         path_set_end(obj->child, obj->part->body.baseX / ONE_PIXEL, obj->part->body.baseY / ONE_PIXEL, 32,
-                     0x100);
-        path_set_speed(obj, 0x400);
-        path_set_speed(obj->child, 0x400);
+                     Q8(1.0));
+        path_set_speed(obj, Q8(4.0));
+        path_set_speed(obj->child, Q8(4.0));
         obj->state = soul_fists_draw_in;
     }
 }
@@ -602,7 +602,7 @@ static void soul_flames_circle(Actor *obj)
     /* the flame moves on around the circle */
     obj->targetX += obj->targetY;
     obj->pos.x = 47 * ONE_PIXEL -
-                 (obj->targetZ * (gCosineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256 * 0x280 / 256;
+                 (obj->targetZ * (gCosineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256 * Q8(2.5) / 256;
     obj->pos.y = 108 * ONE_PIXEL - (obj->targetZ * (gSineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256;
 
     /* the flame has gone far enough round: the script gives the next turn */
@@ -652,7 +652,7 @@ static void soul_flames_fly_off(Actor *obj)
         sprite->scaleX = sprite->scaleY = scale;
         obj->targetX += obj->targetY;
         obj->pos.x = 47 * ONE_PIXEL -
-                     (obj->targetZ * (gCosineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256 * 0x280 / 256;
+                     (obj->targetZ * (gCosineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256 * Q8(2.5) / 256;
         obj->pos.y = 108 * ONE_PIXEL - (obj->targetZ * (gSineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256;
     }
     else
@@ -700,7 +700,7 @@ static void soul_flames_follow(Actor *obj)
     /* the flame's place: the leader's place, turned half a turn */
     obj->pos.x =
         47 * ONE_PIXEL -
-        (leader->targetZ * (gCosineTable[(leader->targetX / 256 + 128) & 0xFF] / 64)) / 256 * 0x280 / 256;
+        (leader->targetZ * (gCosineTable[(leader->targetX / 256 + 128) & 0xFF] / 64)) / 256 * Q8(2.5) / 256;
     obj->pos.y =
         108 * ONE_PIXEL - (leader->targetZ * (gSineTable[(leader->targetX / 256 + 128) & 0xFF] / 64)) / 256;
     obj->pos.z = leader->pos.z;

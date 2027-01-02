@@ -141,7 +141,7 @@ void roy_quake_approach(Actor *obj)
         obj->targetY = 106 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x280;
+        obj->motionSpeed = Q8(2.5);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, ROY_WALKS_TO_HIS_PLACE, SAME_SPRITE, 0);

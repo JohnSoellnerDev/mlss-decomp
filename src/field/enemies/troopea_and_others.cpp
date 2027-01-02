@@ -2238,7 +2238,7 @@ void enemy_mode_wander_rush(Room *room, Enemy *enemy)
     enemy->ai.waitTimer = 30;
     enemy->ai.steps.now = enemy_wait;
     enemy->ai.steps.extra = enemy_start_stroll;
-    enemy->moveSpeed = 0x200;
+    enemy->moveSpeed = Q8(2.0);
     enemy->ai.steps.afterWait = enemy_start_wander_rush;
 }
 
@@ -2912,7 +2912,7 @@ static void bob_omb_swell(Room *room, Enemy *enemy, EnemySteps *steps)
     {
         if (!enemy->scale_x_tween_running())
         {
-            enemy->tween_scale_x(TWEEN_TIMED, 0, 0x100, params->shrinkTime);
+            enemy->tween_scale_x(TWEEN_TIMED, 0, Q8(1.0), params->shrinkTime);
             enemy->step_tweens();
             enemy->ai.ready = 1;
         }

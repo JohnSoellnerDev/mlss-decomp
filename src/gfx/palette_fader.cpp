@@ -171,8 +171,8 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
     slots[slot].timer = 0;
     slots[slot].extraTimer = 0;
     slots[slot].direction = 1;
-    slots[slot].step = 0;
-    slots[slot].extraStep = 0;
+    slots[slot].step = PAL_BLEND_TO_ALT;
+    slots[slot].extraStep = PAL_BLEND_TO_ALT;
     slots[slot].colors = new (HEAP_IWRAM, "TPWS", false) u16[PALETTE_SIZE / sizeof(u16)];
 
     /* the row is copied to the palette; the slot keeps the original colors */
@@ -290,8 +290,8 @@ bool PaletteFader::anim_stop(u8 slotIndex, u8 restorePalette)
     slots[slotIndex].timer = 0;
     slots[slotIndex].extraTimer = 0;
     slots[slotIndex].direction = 0;
-    slots[slotIndex].step = 0;
-    slots[slotIndex].extraStep = 0;
+    slots[slotIndex].step = PAL_BLEND_TO_ALT;
+    slots[slotIndex].extraStep = PAL_BLEND_TO_ALT;
     return true;
 }
 
@@ -608,14 +608,14 @@ void PaletteFader::run()
                         colors[1] = (palettes + colorIndex)[slot->extraB];
                 }
 
-                /* step 1 shows the other colors, step 2 the second set, 0 and 3 the normal ones */
+                /* the other colors, then the second set, then the normal ones */
                 switch (DIV(slot->timer, slot->frames))
                 {
-                case 1:
+                case PAL_SWAP_ALT:
                     CpuCopy32(slot->altColors, palettes + colorIndex, PALETTE_SIZE);
                     break;
 
-                case 2:
+                case PAL_SWAP_ALT2:
                     if (slot->altColors2 == NULL)
                         CpuCopy32(slot->colors, palettes + colorIndex, PALETTE_SIZE);
                     else
@@ -623,8 +623,8 @@ void PaletteFader::run()
 
                     break;
 
-                case 0:
-                case 3:
+                case PAL_SWAP_COLORS:
+                case PAL_SWAP_OVER:
                     CpuCopy32(slot->colors, palettes + colorIndex, PALETTE_SIZE);
                     slot->timer = 0;
                     break;
@@ -683,7 +683,7 @@ void PaletteFader::run()
             /* the extra colors change in the same steps, on their own timer */
             switch (DIV(slot->extraTimer, slot->extraFrames))
             {
-            case 1:
+            case PAL_SWAP_ALT:
                 if (slot->extraA != 0)
                     (palettes + colorIndex)[slot->extraA] = slot->altColors[slot->extraA];
                 if (slot->extraB != 0)
@@ -691,7 +691,7 @@ void PaletteFader::run()
 
                 break;
 
-            case 2:
+            case PAL_SWAP_ALT2:
                 if (slot->altColors2 == NULL)
                 {
                     if (slot->extraA != 0)
@@ -709,8 +709,8 @@ void PaletteFader::run()
 
                 break;
 
-            case 0:
-            case 3:
+            case PAL_SWAP_COLORS:
+            case PAL_SWAP_OVER:
                 if (slot->extraA != 0)
                     (palettes + colorIndex)[slot->extraA] = slot->colors[slot->extraA];
                 if (slot->extraA != 0) /* sic, not b */
@@ -771,22 +771,22 @@ void PaletteFader::run()
                 /* the blend goes from one set of colors to the next */
                 switch (slot->step)
                 {
-                case 0:
+                case PAL_BLEND_TO_ALT:
                     blendRows(palettes + colorIndex, slot->colors, slot->altColors, 16,
                               DIV(slot->timer << 5, slot->frames));
                     break;
 
-                case 1:
+                case PAL_BLEND_ALT_TO_ALT2:
                     blendRows(palettes + colorIndex, slot->altColors, slot->altColors2, 16,
                               DIV(slot->timer << 5, slot->frames));
                     break;
 
-                case 2:
+                case PAL_BLEND_FROM_ALT2:
                     blendRows(palettes + colorIndex, slot->altColors2, slot->colors, 16,
                               DIV(slot->timer << 5, slot->frames));
                     break;
 
-                case 3:
+                case PAL_BLEND_FROM_ALT:
                     blendRows(palettes + colorIndex, slot->altColors, slot->colors, 16,
                               DIV(slot->timer << 5, slot->frames));
                     break;
@@ -811,7 +811,7 @@ void PaletteFader::run()
 
                     if (slot->mode == PAL_SLOT_BLEND_ONCE)
                     {
-                        if (slot->altColors2 == NULL || ++slot->step > 1)
+                        if (slot->altColors2 == NULL || ++slot->step > PAL_BLEND_ALT_TO_ALT2)
                         {
                             if (slot->extraTimer == SLOT_TIMER_OFF || slot->extraFrames == 0)
                                 release = true;
@@ -821,11 +821,11 @@ void PaletteFader::run()
                     }
                     else if (slot->altColors2 == NULL)
                     {
-                        slot->step ^= 3;
+                        slot->step ^= PAL_BLEND_TO_ALT ^ PAL_BLEND_FROM_ALT;
                     }
-                    else if (++slot->step > 2)
+                    else if (++slot->step > PAL_BLEND_FROM_ALT2)
                     {
-                        slot->step = 0;
+                        slot->step = PAL_BLEND_TO_ALT;
                     }
                 }
             }
@@ -838,7 +838,7 @@ void PaletteFader::run()
             {
                 switch (slot->extraStep)
                 {
-                case 0:
+                case PAL_BLEND_TO_ALT:
                     if (slot->extraA != 0)
                     {
                         blendRows(palettes + colorIndex + slot->extraA, slot->colors + slot->extraA,
@@ -855,7 +855,7 @@ void PaletteFader::run()
 
                     break;
 
-                case 1:
+                case PAL_BLEND_ALT_TO_ALT2:
                     if (slot->extraA != 0)
                     {
                         blendRows(palettes + colorIndex + slot->extraA, slot->altColors + slot->extraA,
@@ -872,7 +872,7 @@ void PaletteFader::run()
 
                     break;
 
-                case 2:
+                case PAL_BLEND_FROM_ALT2:
                     if (slot->extraA != 0)
                     {
                         blendRows(palettes + colorIndex + slot->extraA, slot->altColors2 + slot->extraA,
@@ -889,7 +889,7 @@ void PaletteFader::run()
 
                     break;
 
-                case 3:
+                case PAL_BLEND_FROM_ALT:
                     if (slot->extraA != 0)
                     {
                         blendRows(palettes + colorIndex + slot->extraA, slot->altColors + slot->extraA,
@@ -924,7 +924,7 @@ void PaletteFader::run()
                 if (slot->mode == PAL_SLOT_BLEND_ONCE)
                 {
                     /* BUG: this counts `step`, not `extraStep` */
-                    if (slot->altColors2 == NULL || ++slot->step > 1)
+                    if (slot->altColors2 == NULL || ++slot->step > PAL_BLEND_ALT_TO_ALT2)
                     {
                         if (slot->timer == SLOT_TIMER_OFF)
                             release = true;
@@ -934,11 +934,11 @@ void PaletteFader::run()
                 }
                 else if (slot->altColors2 == NULL)
                 {
-                    slot->extraStep ^= 3;
+                    slot->extraStep ^= PAL_BLEND_TO_ALT ^ PAL_BLEND_FROM_ALT;
                 }
-                else if (++slot->extraStep > 2)
+                else if (++slot->extraStep > PAL_BLEND_FROM_ALT2)
                 {
-                    slot->extraStep = 0;
+                    slot->extraStep = PAL_BLEND_TO_ALT;
                 }
             }
 

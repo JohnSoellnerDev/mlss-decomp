@@ -444,7 +444,14 @@ class Extractor:
             element = kind.target.of if kind is not None and is_array and kind.target.kind == "array" else kind
         place = text if is_array else "&" + text
         behind = t.target.to if t.target.kind == "pointer" else None
-        same = behind is not None and element is not None and type_text(behind) == type_text(element)
+        # into the arrays in an entry, as far as what the pointer points to
+        inner, entry, rest = element, place, int(distance or 0)
+        while is_array and behind is not None and inner.target.kind == "array" and type_text(inner) != type_text(behind):
+            number, rest = divmod(rest, inner.size)
+            inner, entry = inner.target.of, f"{entry}[{number}]"
+        if entry != place and type_text(inner) == type_text(behind) and rest % inner.size == 0:
+            return f"{entry} + {rest // inner.size}" if rest else entry
+        same = behind is not None and element is not None and type_text(behind) in (type_text(element), "void")
         if distance and same and int(distance) % element.size == 0:
             return f"{place} + {int(distance) // element.size}"
         if distance:

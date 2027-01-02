@@ -58,7 +58,7 @@ static void gritty_goomba_charge_run(Actor *obj)
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x199;
+        obj->motionSpeed = Q8(1.6);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, GRITTY_GOOMBA_CHARGES, SAME_SPRITE, 0);
@@ -129,7 +129,7 @@ static void gritty_goomba_charge_approach(Actor *obj)
         obj->targetY = obj->work[PLACE_Y] * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
 

@@ -60,9 +60,9 @@ bool mario_hammer_start(Actor *self)
     luigi->savedState = NULL;
     mario->savedState = NULL;
 
-    target->motionSpeed = 0x100;
-    luigi->motionSpeed = 0x100;
-    mario->motionSpeed = 0x100;
+    target->motionSpeed = Q8(1.0);
+    luigi->motionSpeed = Q8(1.0);
+    mario->motionSpeed = Q8(1.0);
     self->state = mario_hammer_walk;
 
     luigi->pos.count = 0;
@@ -78,18 +78,18 @@ static void mario_hammer_walk(Actor *self)
 
     if (self->part->status & STATUS_HEAVY)
     {
-        self->motionSpeed = 0x5000 / 100;
+        self->motionSpeed = Q8(0.8);
         self->sprite->animSpeed = 80 * 16 / 100;
     }
 
     if (self->part->status & STATUS_LIGHT)
     {
-        self->motionSpeed = 0xA000 / 100;
+        self->motionSpeed = Q8(1.6);
         self->sprite->animSpeed = 160 * 16 / 100;
     }
 
     play_sound(SE_BRO_RUN, -1);
-    HERO_GO_TO(mario, target->aim_x() - 32, target->aim_y(), 0, 0x300);
+    HERO_GO_TO(mario, target->aim_x() - 32, target->aim_y(), 0, Q8(3.0));
     HERO_WALK(mario);
     self->state = mario_hammer_arrive;
 }
@@ -272,11 +272,11 @@ static void mario_hammer_weak_return(Actor *self)
 
     if (mario->arrived)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -359,11 +359,11 @@ static void mario_hammer_good_return(Actor *self)
 
     if (mario->arrived)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }

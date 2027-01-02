@@ -1078,9 +1078,9 @@ static void actor_move_above_enemies(Actor *obj)
 /* Damage of an attack: (attack * 0.4 - defense * 0.2) / 2, at least 2. */
 static s32 hit_damage(s32 attack, s32 defense)
 {
-    s32 damage = attack * 0x66;
+    s32 damage = attack * Q8(0.4);
 
-    damage -= defense * 0x33;
+    damage -= defense * Q8(0.2);
     damage /= 2 * 0x100;
     if (damage < 2)
         damage = 2;
@@ -1211,7 +1211,7 @@ static void opening_hurt_start(TaskNode *task)
 
     /* (home + position * (n - 1)) / n, in whole pixels */
     path_set_end(obj, DIV((obj->part->homeX + obj->baseX * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft),
-                 DIV((obj->part->homeY + obj->baseY * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft), 0, 0x100);
+                 DIV((obj->part->homeY + obj->baseY * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft), 0, Q8(1.0));
     path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 24);
     task->timer--;
     task->fn = opening_hurt_fade_in;
@@ -1233,7 +1233,7 @@ static void opening_hurt_hop_home(TaskNode *task)
         s32 hopX = DIV((obj->part->homeX + obj->baseX * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft);
         s32 hopY = DIV((obj->part->homeY + obj->baseY * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft);
 
-        path_set_end(obj, hopX, hopY, 0, 0x100);
+        path_set_end(obj, hopX, hopY, 0, Q8(1.0));
         path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 20);
         task->timer--;
     }
@@ -1346,7 +1346,7 @@ static void opening_jump_start(TaskNode *task)
     ActorPart *head = obj->part;
     s32 x = head->homeX / ONE_PIXEL;
     s32 y = head->homeY / ONE_PIXEL;
-    path_set_end(obj, x, y, 0, 0x100);
+    path_set_end(obj, x, y, 0, Q8(1.0));
     path_set_jump(obj, 6 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 32);
 
     sprite_set_action(obj, HERO_JUMP, SAME_SPRITE, 0);

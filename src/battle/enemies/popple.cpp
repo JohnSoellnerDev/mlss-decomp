@@ -145,7 +145,7 @@ static void popple_steal_dash(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x199;
+        obj->motionSpeed = Q8(1.6);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -164,7 +164,7 @@ static void popple_steal_step_back(Actor *obj)
         obj->target->state = NULL;
         aim_off_bros(obj, 64 * ONE_PIXEL, 0, 0);
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -233,7 +233,7 @@ static void popple_steal_walk_home(Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, POPPLE_WALKS, SAME_SPRITE, 0);
@@ -356,7 +356,7 @@ static void popple_use_item_take(Actor *obj)
         gWorld->item = held;
         gWorld->usedItem = &gItemTable[held];
         load_item_sprites(held);
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = Q8(1.0);
         obj->state = popple_use_item_wind_up;
     }
 }
@@ -419,7 +419,7 @@ static void actor_toss_used_item(Actor *obj)
     {
         path_set_end(itemObj, receiver->aim_x(), receiver->aim_y(), receiver->aim_z(), -1);
         itemObj->jump_over(receiver, 40);
-        path_set_jump_speed(itemObj, 0x480);
+        path_set_jump_speed(itemObj, Q8(4.5));
     }
 
     itemObj->state = used_item_fly;
@@ -487,7 +487,7 @@ static void used_item_fly(Actor *item)
         case ITEM_KIND_BATTLE_POW:
             effect_spawn_at(EFFECT_PEPPER, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
                             target->pos.z / ONE_PIXEL - 2, target);
-            status_change_pow(target->part, gWorld->usedItem->amount + 0x100, 200);
+            status_change_pow(target->part, gWorld->usedItem->amount + Q8(1.0), 200);
             status_try_heavy(target->part, 200);
             break;
 
@@ -495,7 +495,7 @@ static void used_item_fly(Actor *item)
         case ITEM_KIND_BATTLE_DEF:
             effect_spawn_at(EFFECT_PEPPER, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
                             target->pos.z / ONE_PIXEL - 2, target);
-            status_change_def(target->part, gWorld->usedItem->amount + 0x100, 200);
+            status_change_def(target->part, gWorld->usedItem->amount + Q8(1.0), 200);
             status_try_light(target->part, 200);
             break;
 
@@ -679,7 +679,7 @@ static void thrown_item_start(Actor *obj)
     obj->ground = obj->target->part->homeZ;
     obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->target->part->homeX - obj->baseX,
                                 obj->target->part->homeY - obj->baseY, obj->ground - obj->baseZ,
-                                40 * ONE_PIXEL, 0x7CC, 0xFD, NULL);
+                                40 * ONE_PIXEL, Q8(7.8), Q8(0.99), NULL);
     obj->state = thrown_item_fly;
 }
 
@@ -767,7 +767,7 @@ static void popple_rush_dash(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -789,7 +789,7 @@ static void popple_rush_step_back(Actor *obj)
             aim_off_bros(obj, 64 * ONE_PIXEL, 0, 0);
 
             obj->arrived = 1;
-            obj->motionSpeed = 0x200;
+            obj->motionSpeed = Q8(2.0);
             obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, POPPLE_RUSH_WALKS, SAME_SPRITE, 0);

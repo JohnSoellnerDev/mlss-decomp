@@ -496,8 +496,8 @@ static void boo_ambush_dash(Actor *obj)
 {
     if (!path_advance(obj))
     {
-        path_set_end(obj, -32, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, 0x100);
-        path_set_speed(obj, 0x200);
+        path_set_end(obj, -32, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, Q8(1.0));
+        path_set_speed(obj, Q8(2.0));
         sprite_set_action(obj, BOO_BITES, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
         play_sound(SE_ENEMY_STRIKE, -1);
@@ -517,8 +517,8 @@ static void boo_ambush_come_back(Actor *obj)
         obj->baseZ = obj->pos.z = part->homeZ;
 
         sprite_set_action(obj, BOO_FLIES, SAME_SPRITE, 0);
-        path_set_end(obj, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, 0x100);
-        path_set_speed(obj, 0x300);
+        path_set_end(obj, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, Q8(1.0));
+        path_set_speed(obj, Q8(3.0));
         sound_stop_song(SE_ENEMY_STRIKE);
         obj->state = boo_ambush_end;
     }
@@ -540,7 +540,7 @@ static s32 boo_ambush_on_hammer(Actor *obj, Actor *partner, s32 face)
     if (contact != CONTACT_PARRIED)
         return contact;
 
-    path_set_speed(obj, 0x300);
+    path_set_speed(obj, Q8(3.0));
     sprite_set_action(obj, BOO_IS_HIT, SAME_SPRITE, 0);
     obj->motionLeft = 0;
     return CONTACT_PARRIED;

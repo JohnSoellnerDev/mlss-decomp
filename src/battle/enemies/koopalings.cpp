@@ -213,8 +213,8 @@ static void koopaling_whirl_approach(Actor *obj)
     {
         obj->dx = WHIRL_RIGHT - WHIRL_LEFT;
         obj->dy = 0;
-        path_set_end(obj, 96 - obj->dx / 2, WHIRL_Y, 0, 0x100);
-        path_set_speed(obj, 0x300);
+        path_set_end(obj, 96 - obj->dx / 2, WHIRL_Y, 0, Q8(1.0));
+        path_set_speed(obj, Q8(3.0));
 
         sprite_set_action(obj, KOOPALING_WHIRLS, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_WHIRL_STARTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -742,7 +742,7 @@ bool larry_tennis_start(Actor *obj)
 {
     /* Step handler: hands the object over to larry_tennis_approach at normal speed (0x100). */
     obj->state = larry_tennis_approach;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = Q8(1.0);
     return true;
 }
 
@@ -762,8 +762,8 @@ bool wendy_rings_start(Actor *obj)
 static void koopaling_whirl_go_home(Actor *obj)
 {
     path_set_end(obj, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
-                 obj->part->homeZ / ONE_PIXEL, 0x100);
-    path_set_speed(obj, 0x300);
+                 obj->part->homeZ / ONE_PIXEL, Q8(1.0));
+    path_set_speed(obj, Q8(3.0));
     obj->work[WHIRL_FLAGS] = 0;
     obj->state = koopaling_whirl_come_out;
 }
@@ -826,8 +826,8 @@ static s32 koopaling_whirl_on_hammer(Actor *obj, Actor *partner, s32 face)
 static void koopaling_whirl_break_off(Actor *obj)
 {
     path_set_end(obj, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
-                 obj->part->homeZ / ONE_PIXEL, 0x100);
-    path_set_speed(obj, 0x300);
+                 obj->part->homeZ / ONE_PIXEL, Q8(1.0));
+    path_set_speed(obj, Q8(3.0));
     sprite_set_action(obj, KOOPALING_WALKS_BACK, SAME_SPRITE, 0);
     obj->state = koopaling_whirl_break_off_end;
 }
@@ -877,8 +877,8 @@ static void koopaling_whirl_bro_waits(Actor *obj) {}
 
 static void larry_tennis_approach(Actor *obj)
 {
-    path_set_end(obj, obj->work[TENNIS_X], obj->work[TENNIS_Y], 0, 0x100);
-    path_set_speed(obj, 0x300);
+    path_set_end(obj, obj->work[TENNIS_X], obj->work[TENNIS_Y], 0, Q8(1.0));
+    path_set_speed(obj, Q8(3.0));
     sprite_set_action(obj, KOOPALING_WALKS, SAME_SPRITE, 0);
     obj->state = larry_tennis_arrive;
     play_sound(SE_ENEMY_WALK, -1);
@@ -947,8 +947,8 @@ static void larry_tennis_go_home(Actor *obj)
     if (gWorld->blockingTasks == NULL)
     {
         path_set_end(obj, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
-                     obj->part->homeZ / ONE_PIXEL, 0x100);
-        path_set_speed(obj, 0x400);
+                     obj->part->homeZ / ONE_PIXEL, Q8(1.0));
+        path_set_speed(obj, Q8(4.0));
         sprite_set_action(obj, KOOPALING_WALKS, SAME_SPRITE, 0);
         obj->state = larry_tennis_end;
         play_sound(SE_ENEMY_WALK, -1);
@@ -971,8 +971,8 @@ static void larry_tennis_end(Actor *obj)
 
 static void wendy_rings_approach(Actor *obj)
 {
-    path_set_end(obj, 138, 108, 0, 0x100);
-    path_set_speed(obj, 0x380);
+    path_set_end(obj, 138, 108, 0, Q8(1.0));
+    path_set_speed(obj, Q8(3.5));
     sprite_set_action(obj, WENDY_WALKS, SAME_SPRITE, 0);
     obj->state = wendy_rings_wind_up;
     play_sound(SE_ENEMY_WALK, -1);
@@ -1035,8 +1035,8 @@ static void wendy_rings_go_home(Actor *obj)
     if (obj->child == NULL)
     {
         path_set_end(obj, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
-                     obj->part->homeZ / ONE_PIXEL, 0x100);
-        path_set_speed(obj, 0x400);
+                     obj->part->homeZ / ONE_PIXEL, Q8(1.0));
+        path_set_speed(obj, Q8(4.0));
         sprite_set_action(obj, WENDY_WALKS, SAME_SPRITE, 0);
         obj->state = wendy_rings_end;
         play_sound(SE_ENEMY_WALK, -1);
@@ -1056,16 +1056,16 @@ static void wendy_rings_end(Actor *obj)
 static void wendy_ring_start_behind(Actor *obj)
 {
     path_set_end(obj, obj->target->part->homeX / ONE_PIXEL, obj->target->part->homeY / ONE_PIXEL,
-                 obj->baseZ / ONE_PIXEL, 0x100);
-    wendy_ring_set_curve(obj, 0x280, 60);
+                 obj->baseZ / ONE_PIXEL, Q8(1.0));
+    wendy_ring_set_curve(obj, Q8(2.5), 60);
     obj->state = wendy_ring_fly;
 }
 
 static void wendy_ring_start_front(Actor *obj)
 {
     path_set_end(obj, obj->target->part->homeX / ONE_PIXEL, obj->target->part->homeY / ONE_PIXEL,
-                 obj->baseZ / ONE_PIXEL, 0x100);
-    wendy_ring_set_curve(obj, 896, 164);
+                 obj->baseZ / ONE_PIXEL, Q8(1.0));
+    wendy_ring_set_curve(obj, Q8(3.5), 164);
     obj->state = wendy_ring_fly;
 }
 

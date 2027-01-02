@@ -79,13 +79,13 @@ static void bob_omb_hop_down(Actor *obj)
         {
             obj->targetX = obj->target->part->homeX + obj->work[DROP_DISTANCE] * ONE_PIXEL;
             obj->targetY = obj->target->part->homeY;
-            obj->motionSpeed = 0x100;
+            obj->motionSpeed = Q8(1.0);
         }
         else
         {
             obj->targetX = obj->work[PLACE_X];
             obj->targetY = obj->work[PLACE_Y];
-            obj->motionSpeed = 0x100;
+            obj->motionSpeed = Q8(1.0);
         }
 
         obj->targetZ = obj->baseZ;
@@ -121,7 +121,7 @@ static void bob_omb_set_off(Actor *obj)
         {
             obj->targetX = 48 * ONE_PIXEL;
             obj->targetY = obj->baseY;
-            obj->motionSpeed = 0x200;
+            obj->motionSpeed = Q8(2.0);
         }
 
         obj->motionStart = 0;
@@ -152,8 +152,8 @@ static void bob_omb_run(Actor *obj)
     if (kind == BOB_OMB && obj->target->part->locked)
     {
         obj->state = bob_omb_stumble;
-        obj->work[DROP_FALL_SPEED] = 0x280;
-        obj->work[DROP_GRAVITY] = 0x66;
+        obj->work[DROP_FALL_SPEED] = Q8(2.5);
+        obj->work[DROP_GRAVITY] = Q8(0.4);
         obj->motionLeft = kind; /* 0 */
         sprite_set_action(obj, BOB_OMB_FALLS_OVER, SAME_SPRITE, 0);
         sound_stop_song(SE_ENEMY_RUN);
@@ -231,7 +231,7 @@ bool bob_omb_run_and_explode(Actor *obj)
     if (obj->work[DROP_DISTANCE] == 0)
     {
         obj->work[DROP_DISTANCE] = 72;
-        obj->work[DROP_SPEED] = 0x200;
+        obj->work[DROP_SPEED] = Q8(2.0);
     }
 
     obj->dx = BOB_OMB;
@@ -253,8 +253,8 @@ static void bob_omb_hop_up(Actor *obj)
     if (is_unpacking() == 0)
     {
         sprite_set_action(obj, BOB_OMB_HOPS, SAME_SPRITE, 0);
-        obj->work[DROP_FALL_SPEED] = 0x300;
-        obj->work[DROP_GRAVITY] = 0x66;
+        obj->work[DROP_FALL_SPEED] = Q8(3.0);
+        obj->work[DROP_GRAVITY] = Q8(0.4);
         obj->state = bob_omb_hop_down;
     }
 }
@@ -307,7 +307,7 @@ static s32 bob_omb_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 
 static void bob_omb_stumble(Actor *obj)
 {
-    obj->pos.x -= 0x80;
+    obj->pos.x -= Q8(0.5);
     obj->pos.z += obj->work[DROP_FALL_SPEED];
     obj->work[DROP_FALL_SPEED] -= obj->work[DROP_GRAVITY];
 

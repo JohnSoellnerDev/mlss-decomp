@@ -189,10 +189,10 @@ u8 gButtonIconSizes[] = {
 #define LUIGI_HEIGHT  36
 
 /* Speeds on the board, 8.8 pixels per frame */
-#define SURF_START_SPEED 0x99
+#define SURF_START_SPEED Q8(0.6)
 
 #define SURF_MAX_SPEED      (3 * ONE_PIXEL)
-#define SURF_ACCEL          0x19
+#define SURF_ACCEL          Q8(0.1)
 #define SURF_BRAKE          12   /* down to one pixel per frame */
 #define SURF_MIN_TURN_SPEED 0x18 /* slower the board does not turn */
 #define SURF_ASHORE_SPEED   (2 * ONE_PIXEL)
@@ -402,7 +402,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
 
         /* his own sprite, at normal size */
         front->set_sprite(front->index == 0 ? BRO_SPRITE_MARIO : BRO_SPRITE_LUIGI);
-        front->sprite->scaleX = front->sprite->scaleY = 0x100;
+        front->sprite->scaleX = front->sprite->scaleY = Q8(1.0);
         front->shadowOnGround = 0;
         front->spriteOfsY = 0;
         front->mini = 0;
@@ -436,7 +436,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         back->airborne = 0;
         back->followsFloor = 1;
         back->set_sprite(back->index == 0 ? BRO_SPRITE_MARIO : BRO_SPRITE_LUIGI);
-        back->sprite->scaleX = back->sprite->scaleY = 0x100;
+        back->sprite->scaleX = back->sprite->scaleY = Q8(1.0);
         back->shadowOnGround = 0;
         back->spriteOfsY = 0;
         back->onTileCorners = 0;
@@ -481,7 +481,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
             mario->button->actionSet = ACTIONS_WATER;
 
         /* Mario swims, full of water */
-        bro_set_speed(mario, 0x100 >> underwater);
+        bro_set_speed(mario, Q8(1.0) >> underwater);
         mario->mini = 0;
         mario->waterFilled = 1;
         mario->set_sprite(BRO_SPRITE_MARIO_FULL);
@@ -507,7 +507,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         luigi->inBarrel = 0;
         luigi->onlyMeetsBoards = 0;
         if (this->together)
-            bro_set_speed(luigi, 0x100 >> underwater);
+            bro_set_speed(luigi, Q8(1.0) >> underwater);
 
         break;
 
@@ -522,7 +522,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
             mario->button->actionSet = ACTIONS_MINI;
 
         /* mini Mario, with the small sprite */
-        bro_set_speed(mario, 0x200 >> underwater);
+        bro_set_speed(mario, Q8(2.0) >> underwater);
         mario->mini = 1;
         mario->waterFilled = 0;
         mario->set_sprite(BRO_SPRITE_MINI_MARIO);
@@ -537,7 +537,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         luigi->inBarrel = 0;
         luigi->onlyMeetsBoards = 0;
         if (this->together)
-            bro_set_speed(luigi, 0x200 >> underwater);
+            bro_set_speed(luigi, Q8(2.0) >> underwater);
 
         break;
 
@@ -552,7 +552,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
             luigi->button->actionSet = ACTIONS_UNDERGROUND;
 
         /* Luigi is buried: his own sprite, and he passes the floor */
-        bro_set_speed(luigi, 0x100 >> underwater);
+        bro_set_speed(luigi, Q8(1.0) >> underwater);
         luigi->set_sprite(BRO_SPRITE_LUIGI_BURIED);
         luigi->underground = 1;
         luigi->inBarrel = 0;
@@ -588,7 +588,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         mario->mini = 0;
         mario->waterFilled = 0;
         if (this->together)
-            bro_set_speed(mario, 0x100 >> underwater);
+            bro_set_speed(mario, Q8(1.0) >> underwater);
 
         break;
 
@@ -602,7 +602,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
             luigi->button->actionSet = ACTIONS_BARREL;
 
         /* Luigi gets into the barrel: his sprite, and only boards touch him */
-        bro_set_speed(luigi, 0x100 >> underwater);
+        bro_set_speed(luigi, Q8(1.0) >> underwater);
         luigi->underground = 0;
         luigi->inBarrel = 1;
         luigi->onlyMeetsBoards = 1;
@@ -632,7 +632,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         mario->mini = 0;
         mario->waterFilled = 0;
         if (this->together)
-            bro_set_speed(mario, 0x100 >> underwater);
+            bro_set_speed(mario, Q8(1.0) >> underwater);
 
         break;
     }
@@ -822,18 +822,18 @@ void Room::bros_step_walking()
 
         if (front->action == BRO_SWIM && back->action == BRO_SWIM)
         {
-            front->walkSpeed = 0x200;
-            back->walkSpeed = 0x200;
+            front->walkSpeed = Q8(2.0);
+            back->walkSpeed = Q8(2.0);
         }
         else if (front->action <= ACTION_WALK || back->action <= ACTION_WALK)
         {
-            front->walkSpeed = 0x100;
-            back->walkSpeed = 0x100;
+            front->walkSpeed = Q8(1.0);
+            back->walkSpeed = Q8(1.0);
         }
 
         if (front->moveSpeed < front->walkSpeed)
         {
-            front->moveSpeed += 0x10;
+            front->moveSpeed += Q8(0.0625);
             if (front->moveSpeed > front->walkSpeed)
                 front->moveSpeed = front->walkSpeed;
         }
@@ -920,13 +920,13 @@ void Room::bros_step_walking()
 
                 if (hit & BEAN_SPOT_NEAR)
                 {
-                    front->attached->scaleX = 0x100 * 7 / 10;
-                    front->attached->scaleY = 0x100 * 7 / 10;
+                    front->attached->scaleX = Q8(0.7);
+                    front->attached->scaleY = Q8(0.7);
                 }
                 else
                 {
-                    front->attached->scaleX = 0x100;
-                    front->attached->scaleY = 0x100;
+                    front->attached->scaleX = Q8(1.0);
+                    front->attached->scaleY = Q8(1.0);
                 }
             }
             else
@@ -2185,7 +2185,7 @@ void Room::bro_step_action(Bro *sub)
         /* landed in the barrel: he stands, and the partner too */
         sub->action = ACTION_STAND;
         sub->busy = 0;
-        sub->walkSpeed = sub->moveSpeed = 0x100 >> underwater;
+        sub->walkSpeed = sub->moveSpeed = Q8(1.0) >> underwater;
         sub->partner->action = ACTION_STAND;
         sub->partner->busy = 0;
         inAction = 0;
@@ -2194,7 +2194,7 @@ void Room::bro_step_action(Bro *sub)
             break;
 
         /* together, the partner walks at barrel speed and they line up */
-        sub->partner->walkSpeed = sub->partner->moveSpeed = 0x100 >> underwater;
+        sub->partner->walkSpeed = sub->partner->moveSpeed = Q8(1.0) >> underwater;
         bros_line_up(0);
         break;
 
@@ -3051,12 +3051,12 @@ void Room::bros_change_places(s32 mode)
         front->state = OBJ_STATE_WALK;
         back->state = OBJ_STATE_WALK;
         front->start_straight_move(MOVE_BY_SPEED, 0, back->posX / ONE_PIXEL, back->posY / ONE_PIXEL, 0,
-                                   0x200 >> underwater);
+                                   Q8(2.0) >> underwater);
         front->moveStopsAtObjs = 1;
         front->moveStopsAtTiles = 1;
 
         back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
-                                  0x200 >> underwater);
+                                  Q8(2.0) >> underwater);
         back->moveStopsAtObjs = 1;
         back->moveStopsAtTiles = 1;
         iconSwap = 1;
@@ -3170,7 +3170,7 @@ void Room::switch_bro(s32 mode)
             else
                 margin = &jumpFollowBottom;
 
-            start_scroll(1, 0, camX, camY - *margin, 0xC00);
+            start_scroll(1, 0, camX, camY - *margin, Q8(12.0));
         }
         else
         {
@@ -3280,7 +3280,7 @@ void Room::bros_enter_room()
 
         speed /= 256;
         dashesIn = 1;
-        back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = 0x400 >> underwater;
+        back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = Q8(4.0) >> underwater;
     }
     else
     {
@@ -4322,7 +4322,7 @@ void Room::bros_step_high_jump()
             if (curveStep >= 4 && curveStep <= HOP_STEPS - 4)
             {
                 back->zOffset = front->zOffset + CARRY_HEIGHT;
-                front->sprite->scaleY = 0x100;
+                front->sprite->scaleY = Q8(1.0);
                 front->spriteOfsY = 0;
                 back->busy = front->busy = 0;
 
@@ -4334,18 +4334,18 @@ void Room::bros_step_high_jump()
                 if (underwater)
                 {
                     front->jump_at_speed(0x3E8, 0x20, -1);
-                    front->moveSpeed = 0x80;
+                    front->moveSpeed = Q8(0.5);
                 }
                 else
                 {
                     front->jump_at_speed(0x75E, DEFAULT_GRAVITY, -1);
-                    front->moveSpeed = 0x100;
+                    front->moveSpeed = Q8(1.0);
                 }
 
                 /* While the one in front carries the other, both move as one body. */
                 front->boxHeight = front->boxHeight + back->boxHeight - 8 * ONE_PIXEL;
                 front->tileBoxHeight = front->tileBoxHeight + back->tileBoxHeight - 8 * ONE_PIXEL;
-                front->sprite->scaleX = 0x100;
+                front->sprite->scaleX = Q8(1.0);
                 back->action = front->action = BRO_HIGH_JUMP_FLY_UP;
                 play_sound(SE_SOAR, -1);
             }
@@ -4684,7 +4684,7 @@ void Room::bros_step_water()
             timer = 0;
 
             /* Mario is normal height again; Luigi walks back to him */
-            front->sprite->scaleY = 0x100;
+            front->sprite->scaleY = Q8(1.0);
             back->state = OBJ_STATE_TURN_WALK;
             back->set_sprite(BRO_SPRITE_LUIGI);
 
@@ -4700,7 +4700,7 @@ void Room::bros_step_water()
 
             /* no water shots left: Mario is on his own again */
             front->set_sprite(BRO_SPRITE_MARIO);
-            front->sprite->scaleY = 0x100;
+            front->sprite->scaleY = Q8(1.0);
             return;
 
         case BRO_SPIT_BACK:
@@ -5471,7 +5471,7 @@ void Room::bros_step_spin_jump()
         /* the whirlwind starts to lift them */
         back->action = front->action = BRO_SPIN_WHIRL_UP;
         timer = 8;
-        whirlSpeed = 0x80;
+        whirlSpeed = Q8(0.5);
         break;
 
     case BRO_SPIN_WHIRL_UP:
@@ -5492,18 +5492,18 @@ void Room::bros_step_spin_jump()
             break;
         }
 
-        if (whirlSpeed >= 512)
+        if (whirlSpeed >= Q8(2.0))
             break;
         if (--timer != 0)
             break;
 
         switch (whirlSpeed)
         {
-        case 0x80:
-            whirlSpeed = 0x100;
+        case Q8(0.5):
+            whirlSpeed = Q8(1.0);
             break;
-        case 0x100:
-            whirlSpeed = 0x200;
+        case Q8(1.0):
+            whirlSpeed = Q8(2.0);
             break;
         }
 
@@ -5706,7 +5706,7 @@ void Room::bros_step_bury()
         this->back->walkSpeed = this->front->walkSpeed = this->back->moveSpeed = this->front->moveSpeed =
             walkSpeed >> underwater;
         this->back->shadowOnGround = 0;
-        this->front->sprite->scaleY = 0x100;
+        this->front->sprite->scaleY = Q8(1.0);
         this->back->followsFloor = 0;
 
         /* he walks to the spot of Luigi, unless combos are off */
@@ -6703,7 +6703,7 @@ void Room::bros_step_mini()
                 back->linkIndex = back->prevLinkIndex;
             if (back->sprite->frameTime == animSpeed)
                 front->sprite->scaleY = gShrinkHammerHeights[back->sprite->frame];
-            if (front->sprite->scaleY < 0x100)
+            if (front->sprite->scaleY < Q8(1.0))
                 front->spriteOfsY = -1;
             if (!back->sprite->animDone)
                 break;
@@ -6722,9 +6722,9 @@ void Room::bros_step_mini()
             back->state = OBJ_STATE_TURN_WALK;
             back->set_sprite(BRO_SPRITE_LUIGI);
             front->set_sprite(BRO_SPRITE_MINI_MARIO);
-            back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = 0x200 >> underwater;
+            back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = Q8(2.0) >> underwater;
 
-            front->sprite->scaleY = 0x100;
+            front->sprite->scaleY = Q8(1.0);
             front->spriteOfsY = 0;
             back->shadowOnGround = 0;
             back->followsFloor = 0;
@@ -6777,7 +6777,7 @@ void Room::bros_step_mini()
                 luigi->linkIndex = luigi->prevLinkIndex;
             if (luigi->sprite->frameTime == animSpeed << fastMoves)
                 mario->sprite->scaleY = gGrowHammerHeights[back->sprite->frame];
-            if (mario->sprite->scaleY < 0x100)
+            if (mario->sprite->scaleY < Q8(1.0))
                 mario->spriteOfsY = -1;
 
             if (!luigi->sprite->animDone)
@@ -6814,7 +6814,7 @@ void Room::bros_step_mini()
         case BRO_GROW_STRETCH:
             /* Mario grows up, from the table of heights */
             mario->sprite->scaleY = gGrowHeights[timer] << 4;
-            if (mario->sprite->scaleY >= 0x100)
+            if (mario->sprite->scaleY >= Q8(1.0))
                 mario->spriteOfsY = 0;
             if (timer >= 0 && timer < GROW_FRAMES)
                 timer += 1 << fastMoves;
@@ -6832,7 +6832,7 @@ void Room::bros_step_mini()
 
         case BRO_GROW_SETTLE:
             mario->sprite->scaleY = gGrowHeights[timer] << 4;
-            if (mario->sprite->scaleY >= 0x100)
+            if (mario->sprite->scaleY >= Q8(1.0))
                 mario->spriteOfsY = 0;
 
             /* Luigi stands on Mario's head: his height follows the top of Mario */
@@ -6873,7 +6873,7 @@ void Room::bros_step_mini()
             /* Mario is full size again; both walk on */
             luigi->state = OBJ_STATE_TURN_WALK;
             back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = walkSpeed;
-            mario->sprite->scaleY = 0x100;
+            mario->sprite->scaleY = Q8(1.0);
             mario->spriteOfsY = 0;
 
             /* Luigi walks back to Mario, when Mario is in front and combos are on */
@@ -8058,7 +8058,7 @@ void Room::bros_step_squash()
 
         front->sprite->scaleX = sizes[timer].width << 4;
         front->sprite->scaleY = (sizes[timer].height << 8) / ownHeight;
-        front->spriteOfsY = front->sprite->scaleY >= 0x100 ? 0 : -1;
+        front->spriteOfsY = front->sprite->scaleY >= Q8(1.0) ? 0 : -1;
         if (timer < frames)
             timer++;
     }
@@ -8154,8 +8154,8 @@ void Room::bros_step_squash()
         back->shadowOnGround = 0;
         maySwitch = 1;
 
-        front->sprite->scaleX = 0x100;
-        front->sprite->scaleY = 0x100;
+        front->sprite->scaleX = Q8(1.0);
+        front->sprite->scaleY = Q8(1.0);
         front->spriteOfsY = 0;
         back->state = OBJ_STATE_TURN_WALK;
         front->state = OBJ_STATE_TURN_WALK;

@@ -809,8 +809,8 @@ static void glurp_lurk(Room *room, Enemy *enemy, EnemySteps *steps)
             enemy->set_visible(1);
             speed = *(((const GlurpParams *)enemy->ai.tables[AI_PARAMS])->growSpeed +
                       rand_below(4, mt19937_next()));
-            enemy->tween_scale_x(TWEEN_TIMED, 0, 0x100, speed);
-            enemy->tween_scale_y(TWEEN_TIMED, 0, 0x100, speed);
+            enemy->tween_scale_x(TWEEN_TIMED, 0, Q8(1.0), speed);
+            enemy->tween_scale_y(TWEEN_TIMED, 0, Q8(1.0), speed);
             enemy->step_tweens();
             steps->now = glurp_grow;
         }
@@ -1185,9 +1185,9 @@ static bool glurp_is_in_home(FieldObj *enemy)
 static void glurp_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if ((rand_below(100, mt19937_next()) & 1) != 0)
-        enemy_wander_straight(enemy, 16, 0x100);
+        enemy_wander_straight(enemy, 16, Q8(1.0));
     else
-        enemy_wander_diagonal(enemy, 16, 0x100);
+        enemy_wander_diagonal(enemy, 16, Q8(1.0));
 
     enemy->state = OBJ_STATE_PLAY;
     steps->now = glurp_wander;

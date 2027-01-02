@@ -366,7 +366,7 @@ s32 sniper_bill_hit_by_jump(Actor *obj, Actor *partner, s32 face)
     obj->targetX = obj->work[LINE_HOME_X];
     obj->targetY = obj->work[LINE_HOME_Y];
     obj->arrived = 1;
-    obj->motionSpeed = 0x300;
+    obj->motionSpeed = Q8(3.0);
     obj->motionStart = 0;
     start_motion(obj);
 

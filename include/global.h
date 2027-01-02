@@ -21,6 +21,9 @@ typedef enum
 #define S32_MIN (-0x80000000)
 #define U32_MAX 0xFFFFFFFF
 
+/* A number in 8.8 fixed point: a factor, a scale or a speed in pixels per frame. It is cut off, not rounded. */
+#define Q8(number) ((s32)((number) * 0x100))
+
 /* Where a script is. The scripts are read byte by byte and their commands hold addresses as numbers, so the script system
  * handles them as numbers too. */
 typedef u32 ScriptAddr;

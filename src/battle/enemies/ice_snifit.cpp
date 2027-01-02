@@ -182,7 +182,7 @@ static void ice_snifit_shoot_approach(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -351,7 +351,7 @@ static void ice_snifit_shoot_charge(Actor *obj)
 
 static void ice_shot_fly(Actor *obj)
 {
-    obj->pos.x -= 0x133;
+    obj->pos.x -= Q8(1.2);
     if (obj->pos.x / ONE_PIXEL <= -32)
         actor_release(obj);
 }
@@ -385,7 +385,7 @@ static s32 ice_shot_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 
 static void ice_shot_fall(Actor *obj)
 {
-    obj->pos.x -= 0x133;
+    obj->pos.x -= Q8(1.2);
     obj->pos.z -= 2 * ONE_PIXEL;
     if (obj->pos.x / ONE_PIXEL <= -0x20 || obj->pos.z / ONE_PIXEL <= 0)
         actor_release(obj);

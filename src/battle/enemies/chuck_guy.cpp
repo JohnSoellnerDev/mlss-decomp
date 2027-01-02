@@ -84,7 +84,7 @@ static void chuck_guy_hop_down(Actor *obj)
     obj->targetZ = obj->pos.z;
 
     obj->arrived = 1;
-    obj->motionSpeed = 0x199;
+    obj->motionSpeed = Q8(1.6);
     obj->motionStart = 0;
     start_motion(obj);
     obj->timer = 0;

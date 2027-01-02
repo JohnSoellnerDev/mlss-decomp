@@ -50,7 +50,7 @@ static void gold_beanie_flee_run(Actor *obj)
 
         /* the beanie runs to the flee point at the side of the screen */
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = gold_beanie_flee_gone;
@@ -69,7 +69,7 @@ static void gold_beanie_flee_part_way(Actor *obj)
     obj->targetZ = obj->part->homeZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = 0x400;
+    obj->motionSpeed = Q8(4.0);
     obj->motionStart = 0;
     start_motion(obj);
     obj->state = gold_beanie_flee_taunt;
@@ -90,7 +90,7 @@ static void gold_beanie_flee_on(Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, BEANIE_WALKS, SAME_SPRITE, 0);

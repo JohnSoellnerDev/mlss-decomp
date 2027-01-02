@@ -17,6 +17,9 @@ MEANINGS = {
     "Attack.hitFlags": "AttackFlag*|+",
     "Attack.openFlags": "ATTACK_OPEN*|+",
     "Attack.dodge": "DodgeKind",
+    "BattleEnemy.id": "EnemyId",
+    "BattleEnemy.gfx": "NO_PART_GFX",
+    "BattleEntry.background": "ROOM_BACKGROUND",
     "BattleEntry.flags": "BATTLE_NO_FLEE*|+",
     "BroStats.gearStat": "GearStat/GearEffect-1",
     "DropRoll.item1": "Goods",
@@ -41,16 +44,16 @@ MEANINGS = {
     "MbSceneRecord.jingle": "MbSong",
     "MbSceneRecord.song": "MbSong",
     "MbSpawn.kind": "MbActorKind",
-    "PartTemplate.status": "IS_MAIN_PART*|+",
+    "PartTemplate.status": "IS_MAIN_PART*|PartDownChance|PartPoisonChance|PartStatChance|+",
     "PartTemplate.reaction": "PartReaction*<<6|PartReaction*<<4|PartReaction*<<2|+",
     "PartTemplate.thunder": "PartElement",
     "PartTemplate.fire": "PartElement",
-    "PartTemplate.dropItem0": "Goods<<7|+",
-    "PartTemplate.dropItem1": "Goods<<7|+",
-    "gCastleGearShopGoods": "Goods<<7|+",
-    "gCastleItemShopGoods": "Goods<<7|+",
-    "gFungitownGearShopGoods": "Goods<<7|+",
-    "gFungitownItemShopGoods": "Goods<<7|+",
+    "PartTemplate.dropItem0": constants.THING,
+    "PartTemplate.dropItem1": constants.THING,
+    "gCastleGearShopGoods": constants.THING,
+    "gCastleItemShopGoods": constants.THING,
+    "gFungitownGearShopGoods": constants.THING,
+    "gFungitownItemShopGoods": constants.THING,
 }
 
 
@@ -114,6 +117,10 @@ class Initializer:
         n = self.bits(offset, size, u.kind == "char" or u.kind == "int" and u.signed)
         if u.kind == "enum":
             return u.names.get(n) or f"({u.name}){n}"
+        if u.name == "bool":
+            if n not in (0, 1):
+                raise ValueError(f"invalid bool value: {n}")
+            return ["false", "true"][n]
         if constants.name(n, meaning) != str(n):
             return constants.name(n, meaning)
         return str(n) if n < 1 << 31 else f"0x{n:X}"  # C warns of a decimal number that is no int

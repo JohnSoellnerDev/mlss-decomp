@@ -148,7 +148,7 @@ static void sister_hug_step_back(Actor *obj)
     obj->targetX = obj->baseX + 16 * ONE_PIXEL;
     obj->targetY = obj->baseY;
     obj->targetZ = obj->baseZ;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = Q8(1.0);
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
@@ -164,7 +164,7 @@ static void sister_hug_approach(Actor *obj)
         obj->targetX = obj->target->part->homeX + 104 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = Q8(1.0);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -190,7 +190,7 @@ static void sister_hug_leap(Actor *obj)
         obj->targetX = obj->target->part->homeX + 24 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x199;
+        obj->motionSpeed = Q8(1.6);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -226,7 +226,7 @@ static void sister_hug_grab(Actor *obj)
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
-        obj->motionSpeed = 0x300;
+        obj->motionSpeed = Q8(3.0);
 
         obj->arrived = 1;
         obj->motionStart = 0;
@@ -341,7 +341,7 @@ static void sister_hug_release(Actor *obj)
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
-        obj->motionSpeed = 0x300;
+        obj->motionSpeed = Q8(3.0);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -536,7 +536,7 @@ static void sister_roll_hero_fly(Actor *obj)
             obj->targetX = obj->part->homeX;
             obj->targetY = obj->part->homeY;
             obj->targetZ = obj->part->homeZ;
-            obj->motionSpeed = 0x180;
+            obj->motionSpeed = Q8(1.5);
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
@@ -689,7 +689,7 @@ static void jojora_freeze_approach(Actor *obj)
     obj->targetX = obj->target->part->homeX + 24 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
-    obj->motionSpeed = 0x199;
+    obj->motionSpeed = Q8(1.6);
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
@@ -742,7 +742,7 @@ static void jojora_freeze_strike(Actor *obj)
         obj->targetX = obj->target->part->homeX + 64 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x199;
+        obj->motionSpeed = Q8(1.6);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -840,7 +840,7 @@ static void sister_roll_walk_off(Actor *obj)
         obj->targetX = obj->baseX + 128 * ONE_PIXEL;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = Q8(2.0);
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -918,7 +918,7 @@ static void jojora_taunt_walk(Actor *obj)
     obj->targetX = obj->target->part->homeX + 56 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
-    obj->motionSpeed = 0x180;
+    obj->motionSpeed = Q8(1.5);
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);

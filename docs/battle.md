@@ -26,7 +26,8 @@ flowchart TD
   camera. There is one, `gWorld`, in IWRAM. The bigger buffers are in `BattleWork`.
 - **`ActorPart`** (`include/struct/actor_part.h`) is a battler: HP, stats, statuses, its place in the formation
   (`homeX`, `homeY`, `homeZ`). There are eight. Slots 0 to 5 are the enemies, 6 is `SLOT_MARIO`, 7 is `SLOT_LUIGI`.
-  What kind of enemy it is stands in its `PartTemplate` in the ROM.
+  What kind of enemy it is stands in its `PartTemplate` in the ROM (`gPartTemplates`, by `enum EnemyId` in
+  `include/struct/enemy_id.h`). What it drops has the names of `include/struct/goods.h`.
 - **`Actor`** (`include/struct/actor.h`) is anything that is drawn and moves. Each `ActorPart` contains one, its
   `body`. Fireballs, hammers, shadows and afterimages are more of them, taken from a pool by `actor_spawn` and
   `actor_spawn_child` and hung behind the body as a chain of `child`.
@@ -165,7 +166,7 @@ compares its box with those of the bros, and `contact_check_hero` calls a `Conta
 
 ## Damage
 
-`src/battle/damage.cpp` works in `Q8`, 8.8 fixed point, and cuts off instead of rounding.
+`src/battle/damage.cpp` works in 8.8 fixed point, `Q8(0.4)` (`include/global.h`), and cuts off instead of rounding.
 
 ### A bro hits an enemy
 
@@ -238,6 +239,19 @@ Two things to know about that table:
 down, down, tripped, heavy, light, and the four that take away jump, hammer, hand or items. `src/battle/status.cpp`
 has a function to try, to show and to end each. Whether one takes hold depends on the chance of the attack, on the
 class of the enemy in its `PartTemplate`, and on the gear of a bro.
+
+### How easily an enemy gets one
+
+`PartTemplate.status` (`include/struct/part_template.h`) has a class for each group of statuses. 0 is immune, the
+others stand for 30, 60 and 100 percent:
+
+| Bits | Names | For | Table of the chances |
+|---|---|---|---|
+| 0–1 | `PART_STAT_30`, `_60`, `_100` | lowered POW, DEF or SPEED | `gStatChancePct` |
+| 2–3 | `PART_POISON_30`, `_60`, `_100` | poison | `gPoisonChancePct` |
+| 4–5 | `PART_DOWN_30`, `_60`, `_100` | down | `gDownChancePct` |
+| 6 (`0x40`) | none | unknown: nothing asks for it alone. Only body parts, copies and the like do not have it. | |
+| 7 | `IS_MAIN_PART` | the main part of an enemy made of several | |
 
 ### The swapped arguments of `status_inflict`
 

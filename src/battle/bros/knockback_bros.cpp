@@ -128,9 +128,9 @@ bool knockback_bros_start(Actor *self)
     luigi->savedState = NULL;
     mario->savedState = NULL;
 
-    target->motionSpeed = 0x100;
-    luigi->motionSpeed = 0x100;
-    mario->motionSpeed = 0x100;
+    target->motionSpeed = Q8(1.0);
+    luigi->motionSpeed = Q8(1.0);
+    mario->motionSpeed = Q8(1.0);
     self->state = knockback_bros_line_up;
 
     luigi->pos.count = 0;
@@ -149,7 +149,7 @@ static void knockback_bros_line_up(Actor *self)
     play_sound(SE_WIND_UP, -1);
 
     HERO_GO_TO(mario, mario->part->homeX / ONE_PIXEL + 8, mario->part->homeY / ONE_PIXEL + 16,
-               mario->part->homeZ / ONE_PIXEL, 0x200);
+               mario->part->homeZ / ONE_PIXEL, Q8(2.0));
     HERO_PLAY(mario, KNOCKBACK_SPIN_OVER, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
 
     if (IN_PLAY(mario))
@@ -159,7 +159,7 @@ static void knockback_bros_line_up(Actor *self)
     }
 
     HERO_GO_TO(luigi, luigi->part->homeX / ONE_PIXEL - 10, luigi->part->homeY / ONE_PIXEL - 16,
-               luigi->part->homeZ / ONE_PIXEL, 0x200);
+               luigi->part->homeZ / ONE_PIXEL, Q8(2.0));
     HERO_PLAY(luigi, KNOCKBACK_SPIN_OVER, SPRITE_LUIGI_KNOCKBACK, ANIM_LOOP);
     self->state = knockback_bros_luigi_arrive;
 }
@@ -359,7 +359,7 @@ static void knockback_bros_missed_push(Actor *self)
         play_sound(SE_HAMMER_WEAK_HIT, -1);
         effect_spawn_at(EFFECT_NONE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
                         mario->pos.z / ONE_PIXEL, mario);
-        HERO_GO_TO(mario, target->aim_x() - 10, target->aim_y(), 0, 0x400);
+        HERO_GO_TO(mario, target->aim_x() - 10, target->aim_y(), 0, Q8(4.0));
 
         HERO_PLAY(mario, MARIO_KNOCKBACK_STAGGER, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
         self->state = knockback_bros_missed_hit;
@@ -406,7 +406,8 @@ static void knockback_bros_missed_recoil(Actor *self)
         }
         else
         {
-            HERO_JUMP_TO(mario, mario->aim_x() - 58, mario->aim_y(), 0, mario->baseZ / ONE_PIXEL + 8, 0x500);
+            HERO_JUMP_TO(mario, mario->aim_x() - 58, mario->aim_y(), 0, mario->baseZ / ONE_PIXEL + 8,
+                         Q8(5.0));
             mario->timing &= 0xFFF;
             self->state = knockback_bros_missed_fall;
         }
@@ -456,11 +457,11 @@ static void knockback_bros_missed_return(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -505,7 +506,7 @@ static void knockback_bros_flatten(Actor *self)
     s32 pressStart = 0;
     s32 full = PATH_END;
     path_advance_flagged(mario);
-    mario->sprite->scaleY = 0x110 - mario->progress / 64;
+    mario->sprite->scaleY = Q8(1.0625) - mario->progress / 64;
 
     /* the advanced form is only there when it is known or hinted */
     if (gWorld->advance != ADVANCE_NONE)
@@ -597,7 +598,7 @@ static void knockback_bros_flatten(Actor *self)
     if (!mario->arrived)
         return;
 
-    mario->sprite->scaleY = 0x100;
+    mario->sprite->scaleY = Q8(1.0);
     HERO_PLAY(mario, MARIO_KNOCKBACK_FLATTENED, SPRITE_MARIO_KNOCKBACK, ANIM_HOLD_LAST);
     HERO_PLAY(luigi, LUIGI_KNOCKBACK_LIFT, SPRITE_LUIGI_KNOCKBACK, ANIM_HOLD_LAST);
     self->state = knockback_bros_draw_back;
@@ -735,7 +736,7 @@ static void knockback_bros_bat(Actor *self)
     {
         path_set_end(mario, target->aim_x() - 10, target->aim_y() + 3, target->aim_z() - 21, -1);
         mario->jump_over(target, -5);
-        path_set_jump_speed(mario, 0x600);
+        path_set_jump_speed(mario, Q8(6.0));
     }
 
     HERO_PLAY(mario, MARIO_KNOCKBACK_SHOOT, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
@@ -782,7 +783,7 @@ static void knockback_bros_weak_hit(Actor *self)
 
         /* Mario jumps back home, rolling */
         HERO_JUMP_TO(mario, mario->part->homeX / ONE_PIXEL + 9, mario->part->homeY / ONE_PIXEL + 16,
-                     mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, 0x400);
+                     mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, Q8(4.0));
         HERO_PLAY(mario, MARIO_KNOCKBACK_ROLL, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
         self->state = knockback_bros_weak_land;
     }
@@ -811,11 +812,11 @@ static void knockback_bros_weak_return(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -827,7 +828,7 @@ static void knockback_adv_start(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    mario->sprite->scaleY = 0x100;
+    mario->sprite->scaleY = Q8(1.0);
     HERO_PLAY(mario, MARIO_KNOCKBACK_BOUNCE, SPRITE_MARIO_KNOCKBACK, ANIM_HOLD_LAST);
     HERO_PLAY(luigi, LUIGI_KNOCKBACK_LIFT, SPRITE_LUIGI_KNOCKBACK, ANIM_HOLD_LAST);
     self->state = knockback_adv_draw_back;
@@ -959,7 +960,7 @@ static void knockback_adv_bat(Actor *self)
 
     /* no good press: Mario goes to the target for a weak hit */
     play_sound(SE_HAMMER_HIT, -1);
-    HERO_GO_TO(mario, target->aim_x() - 10, target->aim_y() + 3, target->aim_z() - 21, 0x600);
+    HERO_GO_TO(mario, target->aim_x() - 10, target->aim_y() + 3, target->aim_z() - 21, Q8(6.0));
     HERO_PLAY(mario, MARIO_KNOCKBACK_ROLL, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
     self->state = knockback_adv_weak_hit;
 }
@@ -990,7 +991,7 @@ static void knockback_adv_weak_hit(Actor *self)
 
         /* Mario jumps back home, rolling */
         HERO_JUMP_TO(mario, mario->part->homeX / ONE_PIXEL + 9, mario->part->homeY / ONE_PIXEL + 16,
-                     mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, 0x400);
+                     mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, Q8(4.0));
         HERO_PLAY(mario, MARIO_KNOCKBACK_ROLL, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
         self->state = knockback_adv_weak_land;
     }
@@ -1019,11 +1020,11 @@ static void knockback_adv_weak_return(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -1041,7 +1042,7 @@ static void knockback_bros_shoot(Actor *self)
     {
         path_set_end(mario, target->aim_x() - 10, target->aim_y() + 3, target->aim_z() - 21, -1);
         mario->jump_over(target, 12);
-        path_set_jump_speed(mario, 0x600);
+        path_set_jump_speed(mario, Q8(6.0));
     }
 
     HERO_PLAY(mario, MARIO_KNOCKBACK_SHOOT, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
@@ -1317,7 +1318,7 @@ static void knockback_bros_fly_on(Actor *self)
         play_sound(SE_HIT, -1);
         HERO_PLAY(mario, MARIO_KNOCKBACK_ROLL, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
         HERO_JUMP_TO(mario, mario->part->homeX / ONE_PIXEL + 9, mario->part->homeY / ONE_PIXEL + 16,
-                     mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, 0x400);
+                     mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, Q8(4.0));
         self->state = knockback_bros_land;
     }
 }
@@ -1345,11 +1346,11 @@ static void knockback_bros_return(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -1394,7 +1395,7 @@ static void knockback_adv_shoot(Actor *self)
     /* the hit sparks on Mario, and he is sent at the target */
     effect_spawn_at(EFFECT_HIT_BRO, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
                     mario->pos.z / ONE_PIXEL + 8, mario);
-    HERO_GO_TO(mario, target->aim_x() - 10, target->aim_y() + 3, target->aim_z() - 21, 0x600);
+    HERO_GO_TO(mario, target->aim_x() - 10, target->aim_y() + 3, target->aim_z() - 21, Q8(6.0));
 
     HERO_PLAY(mario, MARIO_KNOCKBACK_SHOOT, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
     mario->timing &= 0xFFF;
@@ -1627,7 +1628,7 @@ static void knockback_adv_short_recoil(Actor *self)
     {
         HERO_PLAY(mario, MARIO_KNOCKBACK_ROLL, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
         HERO_JUMP_TO(mario, mario->part->homeX / ONE_PIXEL + 9, mario->part->homeY / ONE_PIXEL + 16,
-                     mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, 0x400);
+                     mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, Q8(4.0));
         self->state = knockback_adv_short_land;
     }
 }
@@ -1655,11 +1656,11 @@ static void knockback_adv_short_return(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -1737,7 +1738,7 @@ static void knockback_adv_rebound(Actor *self)
         else
         {
             HERO_JUMP_TO(mario, mario->part->homeX / ONE_PIXEL + 9, mario->part->homeY / ONE_PIXEL + 16,
-                         mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, 0x400);
+                         mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, Q8(4.0));
             HERO_PLAY(mario, MARIO_KNOCKBACK_ROLL, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
             mario->timing &= 0xFFF;
             self->state = knockback_adv_bat_back;
@@ -1877,11 +1878,11 @@ static void knockback_adv_drop_return(Actor *self)
 
     if (luigi->arrived)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -1935,7 +1936,7 @@ static void knockback_adv_shoot_wait(Actor *self)
 
     if (luigi->arrived)
     {
-        HERO_GO_TO(mario, target->aim_x() - 10, target->aim_y() + 3, target->aim_z() - 21, 0x600);
+        HERO_GO_TO(mario, target->aim_x() - 10, target->aim_y() + 3, target->aim_z() - 21, Q8(6.0));
         HERO_PLAY(mario, MARIO_KNOCKBACK_SHOOT, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
         mario->timing &= 0xFFF;
         self->state = knockback_adv_fly_again;
@@ -2175,7 +2176,7 @@ static void knockback_adv_finish_recoil(Actor *self)
     {
         HERO_PLAY(mario, MARIO_KNOCKBACK_ROLL, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
         HERO_JUMP_TO(mario, mario->part->homeX / ONE_PIXEL + 9, mario->part->homeY / ONE_PIXEL + 16,
-                     mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, 0x400);
+                     mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, Q8(4.0));
         self->state = knockback_adv_finish_land;
     }
 }
@@ -2203,11 +2204,11 @@ static void knockback_adv_finish_return(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }

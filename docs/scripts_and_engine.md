@@ -119,7 +119,7 @@ A script looks like this (made up, not from the game):
 
 ```text
 gExampleScript:
-	branch_if CMP_EQ, $FIELD_VAR_LEAD_HERO, 0, 1, gExampleScript_2
+	branch_if CMP_EQ, $FIELD_VAR_LEAD_HERO, PARTY_MARIO, true, gExampleScript_2
 	set_var $12, BINOP_NONE, 1, 0
 	wait 30
 
@@ -134,6 +134,11 @@ is game variable 447 − 61. A row of a table looks like this, and the source in
 /* codes, routine, hitFlags, openFlags, dodge */
 { gExampleAttacks_0_codes, example_attack_start, 0, ATTACK_OPEN, DODGE_JUMP },
 ```
+
+The goods are an example of tables that point to each other. In `src/system/party.cpp` each kind has an array of its texts,
+one of pointers to them and a table, `gBeanTexts[LANGUAGES][BEANS][2]`, `gBeanNames[BEANS][LANGUAGES]` and `gBeanTable`, and each
+pointer names its place in the array (`gBeanTexts[…]`) instead of a distance in bytes. `gBeanTable` has the four beans only. The
+rows are named in `include/struct/goods.h`.
 
 Which names an argument or a field can have is listed in `MEANINGS`, in `tools/scripts.py` for commands and in
 `tools/initializers.py` for structs, in a small language that the top of `tools/constants.py` explains: `CompareOp` is

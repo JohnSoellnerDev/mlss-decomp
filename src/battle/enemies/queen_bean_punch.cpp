@@ -82,15 +82,16 @@ static void queen_bean_punch_approach(Actor *obj)
     {
         obj->dx = bro->homeX / ONE_PIXEL + 46;
         path_set_end(obj, bro->homeX / ONE_PIXEL + 46, bro->homeY / ONE_PIXEL - 2, bro->homeZ / ONE_PIXEL,
-                     0x100);
+                     Q8(1.0));
     }
     else
     {
         obj->dx = bro->homeX / ONE_PIXEL + 64;
-        path_set_end(obj, bro->homeX / ONE_PIXEL + 64, bro->homeY / ONE_PIXEL, bro->homeZ / ONE_PIXEL, 0x100);
+        path_set_end(obj, bro->homeX / ONE_PIXEL + 64, bro->homeY / ONE_PIXEL, bro->homeZ / ONE_PIXEL,
+                     Q8(1.0));
     }
 
-    path_set_speed(obj, 0x100);
+    path_set_speed(obj, Q8(1.0));
     sprite_set_action(obj, QUEEN_BEAN_WALKS, SAME_SPRITE, 0);
     obj->work[PUNCH_DUST_TIMER] = 0;
     obj->state = queen_bean_punch_walk;
@@ -164,8 +165,8 @@ static void queen_bean_punch_go_home(Actor *obj)
         if (obj->work[PUNCH_GOES_HOME] != 0)
         {
             path_set_end(obj, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
-                         obj->part->homeZ / ONE_PIXEL, 0x100);
-            path_set_speed(obj, 0x200);
+                         obj->part->homeZ / ONE_PIXEL, Q8(1.0));
+            path_set_speed(obj, Q8(2.0));
             sprite_set_action(obj, QUEEN_BEAN_WALKS, SAME_SPRITE, 0);
             obj->work[PUNCH_DUST_TIMER] = 0;
             obj->state = queen_bean_punch_end;
@@ -205,7 +206,7 @@ static void queen_bean_throw_bean(Actor *obj)
         bean->pos.x = bean->baseX -= 12 * ONE_PIXEL;
         bean->pos.y = bean->baseY += 2 * ONE_PIXEL;
         bean->pos.z = bean->baseZ += 48 * ONE_PIXEL;
-        bean->motionSpeed = 0x100;
+        bean->motionSpeed = Q8(1.0);
         bean->state = beanie_bean_start;
         bean->shadow = 2;
         contact_list_add_enemy(bean);

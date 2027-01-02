@@ -165,6 +165,24 @@ enum CreditsAction
     PEASLEY_LEAVES = 3
 };
 
+/* The animations of the airplane (1 and 2 are not used) ... */
+enum CreditsAirplaneAnim
+{
+    AIRPLANE_ANIM_FLY = 0,
+    AIRPLANE_ANIM_ACT = 3,
+    AIRPLANE_ANIM_CRASH = 4
+};
+
+/* ... and of Bowser; BOWSER_FALLS plays the last three one after the other */
+enum CreditsBowserAnim
+{
+    BOWSER_ANIM_FLY = 0,
+    BOWSER_ANIM_ACT = 3,
+    BOWSER_ANIM_FALL_STARTS = 4,
+    BOWSER_ANIM_FALL = 5,
+    BOWSER_ANIM_LEAVE = 6 /* off to the right */
+};
+
 /* The credits after the end of the game: pictures with moving sprites, run by a script (gCreditsScript), and
  * the names that scroll over them */
 class Credits : public Task

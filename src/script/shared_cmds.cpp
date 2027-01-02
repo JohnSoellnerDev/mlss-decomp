@@ -97,6 +97,38 @@ enum GoodsChange
 
 #define PARTY_COINS 0xFF /* ScriptCommands::cmd_set_var_goods: no goods but the coins */
 
+/* ScriptCommands::cmd_branch_or_call */
+enum BranchKind
+{
+    BRANCH_JUMP,
+    BRANCH_CALL,     /* ScriptCommands::cmd_return comes back from there */
+    BRANCH_END_BLOCK /* a jump as well: the scripts have it where a case, an if or a turn of a loop ends */
+};
+
+/* When ScriptCommands::cmd_branch_if_keys jumps */
+enum KeyTest
+{
+    IF_PRESSED, /* in this frame */
+    IF_NOT_PRESSED,
+    IF_HELD,
+    IF_NOT_HELD
+};
+
+/* and ScriptCommands::cmd_branch_if_keys_fired */
+enum KeyFiredTest
+{
+    IF_FIRED, /* pressed or repeating */
+    IF_NOT_FIRED
+};
+
+/* Which keys both ask for */
+enum KeyMatch
+{
+    NONE_OF_KEYS,
+    ALL_OTHER_KEYS,
+    ALL_OF_KEYS = 3
+};
+
 enum LoopStep
 {
     LOOP_INC_AFTER = 1, /* the counter changes after the comparison */
@@ -127,6 +159,12 @@ enum PressKeys
     KEYS_FOR_A_FRAME,
     KEYS_FROM_NOW_ON,
     KEYS_LET_GO
+};
+
+enum TextPause
+{
+    TEXT_GOES_ON,
+    TEXT_WAIT_FOR_PAUSE
 };
 
 enum BroStatVar
@@ -755,16 +793,16 @@ u8 ScriptCommands::cmd_return(ScriptThread *thread)
     return 1;
 }
 
-/* Jumps to ARG_PC; with ARG_CALL = 1 ScriptCommands::cmd_return comes back from there. */
+/* Jumps to ARG_PC; with BRANCH_CALL ScriptCommands::cmd_return comes back from there. */
 u32 ScriptCommands::cmd_branch_or_call(ScriptThread *thread, s32 *args)
 {
     enum
     {
-        ARG_CALL,
+        ARG_KIND, /* enum BranchKind */
         ARG_PC
     };
 
-    if (args[ARG_CALL] == 1)
+    if (args[ARG_KIND] == BRANCH_CALL)
         thread->returnPc = thread->pc;
 
     thread->pc = args[ARG_PC];
@@ -872,18 +910,18 @@ u32 ScriptCommands::cmd_close_text(TextLayer *text, ScriptThread *thread, s32 *s
     return 1;
 }
 
-/* args[0]: 0: the text of box args[1] goes on, 1: waits until it pauses. */
+/* The text of box args[1] goes on, or the thread waits until it pauses (args[0]: enum TextPause). */
 u32 ScriptCommands::cmd_text_pause(TextLayer *text, ScriptThread *thread, s32 *args)
 {
     u32 sel = *args++;
 
     switch (sel)
     {
-    case 0:
+    case TEXT_GOES_ON:
         text->box_unpause(*args);
         break;
 
-    case 1:
+    case TEXT_WAIT_FOR_PAUSE:
         if (!text->state->boxes[*args].paused)
         {
             thread->pc = thread->cmdStart;
@@ -1398,8 +1436,8 @@ static void branch_if_keys(s32 *args, u32 held, ScriptThread *thread)
 {
     enum
     {
-        ARG_FLAGS, /* bit 0: jumps if the keys don't match, 1: the held keys instead of the pressed ones */
-        ARG_KIND,  /* 0: none of ARG_KEYS, 1: all others */
+        ARG_TEST,  /* enum KeyTest or KeyFiredTest; bit 0: jumps if the keys don't match */
+        ARG_MATCH, /* enum KeyMatch */
         ARG_KEYS,
         ARG_PC
     };
@@ -1407,7 +1445,7 @@ static void branch_if_keys(s32 *args, u32 held, ScriptThread *thread)
     u32 mask = args[ARG_KEYS];
     u32 want = mask;
 
-    switch (args[ARG_KIND] + CMP_LOGICAL_NOT)
+    switch (args[ARG_MATCH] + CMP_LOGICAL_NOT)
     {
     case CMP_LOGICAL_NOT:
         mask = 0;
@@ -1419,7 +1457,7 @@ static void branch_if_keys(s32 *args, u32 held, ScriptThread *thread)
         break;
     }
 
-    if (args[ARG_FLAGS] & 1)
+    if (args[ARG_TEST] & 1)
     {
         if ((want & held) != mask)
             thread->pc = args[ARG_PC];
@@ -1433,12 +1471,12 @@ u32 ScriptCommands::cmd_branch_if_keys(ScriptThread *thread, s32 *args)
 {
     enum
     {
-        ARG_FLAGS
+        ARG_TEST /* enum KeyTest: bit 1 is for the held keys */
     };
 
     u32 held = gSys.keys[KEY_SLOT_PAD].held;
 
-    if (args[ARG_FLAGS] >> 1 == 0)
+    if (args[ARG_TEST] >> 1 == 0)
         held = gSys.keys[KEY_SLOT_PAD].pressed;
     branch_if_keys(args, held, thread);
     return 1;

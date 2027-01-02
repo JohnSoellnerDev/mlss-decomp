@@ -1689,9 +1689,9 @@ u32 OldCartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
 
         /* 2 px a frame away from Mario */
         if (pos.x > gOldCartGame->mario->pos.x)
-            speedX = 0x200;
+            speedX = Q8(2.0);
         else
-            speedX = -0x200;
+            speedX = Q8(-2.0);
 
         accelX = 0;
         speedY = 0;
@@ -2117,7 +2117,7 @@ u32 OldCartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             sprite->scaleX -= 4;
             sprite->scaleY -= 4;
 
-            if (sprite->scaleX <= 0x20)
+            if (sprite->scaleX <= Q8(0.125))
             {
                 puff->x = sprite->x;
                 puff->y = sprite->y;
@@ -2150,11 +2150,11 @@ u32 OldCartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             gOldCartGame->mario->update(ground, gravity, scroll, CART_MSG_HURT);
 
         /* at full size the Boo moves toward Mario */
-        if (sprite->scaleX >= 0x100)
+        if (sprite->scaleX >= Q8(1.0))
         {
             /* full size: move half a pixel a frame toward Mario */
-            sprite->scaleX = 0x100;
-            sprite->scaleY = 0x100;
+            sprite->scaleX = Q8(1.0);
+            sprite->scaleY = Q8(1.0);
 
             s32 dx = gOldCartGame->mario->pos.x - pos.x;
             s32 dy = gOldCartGame->mario->pos.y - (pos.y + heightOffset);
@@ -2583,7 +2583,7 @@ s32 OldCartPopBanner::update()
             if (phase[i] > 256)
             {
                 shown[i] = 1;
-                parts[i]->scaleX = 0x100;
+                parts[i]->scaleX = Q8(1.0);
             }
         }
     }
@@ -2712,7 +2712,7 @@ s32 OldCartEndBanner::update()
             if (phase[i] > 256)
             {
                 shown[i] = 1;
-                parts[i]->scaleX = 0x100;
+                parts[i]->scaleX = Q8(1.0);
             }
         }
     }
@@ -2769,7 +2769,7 @@ s32 OldCartFinalBanner::update()
                 if (phase[i] > 256)
                 {
                     shown[i] = 1;
-                    parts[i]->scaleX = 0x100;
+                    parts[i]->scaleX = Q8(1.0);
                 }
             }
         }
@@ -2825,8 +2825,8 @@ s32 OldCartSetupStep::run(OldCartGame *game)
 void OldCartLuigiDropper::create_sprite()
 {
     CartObj::create_sprite(0);
-    get_sprite()->scaleX = 0xC0;
-    get_sprite()->scaleY = 0xC0;
+    get_sprite()->scaleX = Q8(0.75);
+    get_sprite()->scaleY = Q8(0.75);
 }
 
 void OldCartLuigiDropper::place_sprite(Vec2 *scroll)
@@ -2866,9 +2866,9 @@ void OldCartGroundBat::walk_to_mario()
     }
 
     if (pos.x > gOldCartGame->mario->pos.x)
-        speedX = 0x200;
+        speedX = Q8(2.0);
     else
-        speedX = -0x200;
+        speedX = Q8(-2.0);
 
     speedY = 0;
     state = OLD_GROUND_BAT_KNOCKED;
@@ -2908,8 +2908,8 @@ OldCartDiamond::OldCartDiamond(const CartSpawn *spawn, u16 kind) : CartObj(spawn
 
     if (variant == 0)
     {
-        sprite->scaleX = 0x120;
-        sprite->scaleY = 0x120;
+        sprite->scaleX = Q8(1.125);
+        sprite->scaleY = Q8(1.125);
     }
 }
 
@@ -2967,8 +2967,8 @@ void OldCartPole::create_sprite()
 
     if (variant == 1)
     {
-        get_sprite()->scaleX = 0x100 * 5 / 4;
-        get_sprite()->scaleY = 0x100 * 5 / 4;
+        get_sprite()->scaleX = Q8(1.25);
+        get_sprite()->scaleY = Q8(1.25);
     }
 
     pos.y = 160 * ONE_PIXEL;

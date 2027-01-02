@@ -49,9 +49,9 @@ u32 flee_carrying_start(Actor *self)
     luigi->savedState = NULL;
     mario->savedState = NULL;
 
-    target->motionSpeed = 0x100;
-    luigi->motionSpeed = 0x100;
-    mario->motionSpeed = 0x100;
+    target->motionSpeed = Q8(1.0);
+    luigi->motionSpeed = Q8(1.0);
+    mario->motionSpeed = Q8(1.0);
     self->state = flee_carrying_init;
 
     luigi->pos.count = 0;
@@ -133,11 +133,11 @@ static void flee_carrying_hop_back(Actor *self)
         {
             path_set_end(self, active->aim_x() + 10, active->aim_y(), 0, -1);
             active->set_peak(self->baseZ / ONE_PIXEL + 14);
-            path_set_jump_speed(active, 0x200);
+            path_set_jump_speed(active, Q8(2.0));
         }
     }
     else
-        HERO_JUMP_TO(self, self->aim_x() + 14, self->aim_y(), 0, self->baseZ / ONE_PIXEL + 14, 0x200);
+        HERO_JUMP_TO(self, self->aim_x() + 14, self->aim_y(), 0, self->baseZ / ONE_PIXEL + 14, Q8(2.0));
 
     self->state = flee_carrying_hop_land;
 }
@@ -218,7 +218,7 @@ static void flee_carrying_run(Actor *self)
     self->work[FLEE_X] -= 25;
 
     /* slide left, but not past the limit */
-    s32 speed = ((self->part->speed / ((self->pos.vz * 0x99) / 256)) + 1.2) * 256.0;
+    s32 speed = ((self->part->speed / ((self->pos.vz * Q8(0.6)) / 256)) + 1.2) * 256.0;
     self->pos.x -= speed;
     if (self->pos.x < self->work[FLEE_X])
         self->pos.x = self->work[FLEE_X];
@@ -236,7 +236,7 @@ static void flee_carrying_run(Actor *self)
             s32 offsetY = self->sprite->y;
 
             self->set_end_on_screen(-48, offsetY, 0);
-            path_set_speed(self, 0x200);
+            path_set_speed(self, Q8(2.0));
         }
 
         self->state = flee_carrying_leave;

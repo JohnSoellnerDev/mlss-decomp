@@ -139,9 +139,9 @@ static void boomerang_bro_throw_release(Actor *obj)
             shot->targetX = shot->baseX;
             shot->targetY = shot->baseY;
 
-            shot->work[VELOCITY_X] = 0x500;
+            shot->work[VELOCITY_X] = Q8(5.0);
             shot->timer = 0;
-            shot->work[VELOCITY_Y] = 0x500;
+            shot->work[VELOCITY_Y] = Q8(5.0);
             shot->state = boomerang_fly_straight;
             play_sound(SE_ENEMY_THROW, -1);
         }
@@ -152,7 +152,7 @@ static void boomerang_bro_throw_release(Actor *obj)
             shot->dy = (shot->baseY - obj->target->part->homeY) / ONE_PIXEL;
             shot->targetX = shot->baseX;
             shot->targetY = shot->baseY;
-            shot->work[VELOCITY_X] = 0x480;
+            shot->work[VELOCITY_X] = Q8(4.5);
             shot->state = boomerang_fly_out;
             play_sound(SE_ENEMY_THROW, -1);
         }
@@ -305,7 +305,7 @@ static void boomerang_loop_turn(Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x900;
+        obj->motionSpeed = Q8(9.0);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = boomerang_loop_return;
@@ -345,8 +345,8 @@ static void boomerang_fly_straight(Actor *obj)
 
         if (obj->pos.x - obj->target->part->homeX < 94 * ONE_PIXEL)
             obj->work[VELOCITY_X] -= 25;
-        if (obj->work[VELOCITY_X] < -0x280)
-            obj->work[VELOCITY_X] = -0x280;
+        if (obj->work[VELOCITY_X] < Q8(-2.5))
+            obj->work[VELOCITY_X] = Q8(-2.5);
 
         if (obj->pos.x > obj->targetX)
         {
@@ -367,7 +367,7 @@ static void boomerang_fly_out(Actor *obj)
     if (x < 94 * ONE_PIXEL)
         obj->work[VELOCITY_X] -= 17;
     if (obj->pos.z > 8 * ONE_PIXEL)
-        obj->pos.z -= 0xE6;
+        obj->pos.z -= Q8(0.9);
 
     if (obj->pos.x < 64 * ONE_PIXEL)
     {
@@ -404,7 +404,7 @@ static void boomerang_fly_back(Actor *obj)
     obj->work[VELOCITY_X] -= 17;
 
     if (obj->pos.z < 16 * ONE_PIXEL)
-        obj->pos.z += 0xE6;
+        obj->pos.z += Q8(0.9);
 
     if (obj->pos.x > obj->targetX)
     {

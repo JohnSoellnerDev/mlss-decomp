@@ -39,7 +39,7 @@
 #include "text/text_printer.h"
 
 /* a figure jump's vertical speed (dh, added to its height) drops by this each frame */
-#define KEY_JUMP_GRAVITY 0xB3
+#define KEY_JUMP_GRAVITY Q8(0.7)
 
 /* In a list of kinds: the blank block, which does not count from the base of the list */
 #define KIND_BLANK 0x7F
@@ -615,8 +615,8 @@ static void command_ring_update(CommandRing *ring)
         if (state == CMD_BLOCK_STATE_PASS_THROUGH)
         {
             slot->sprite->objMode = OBJ_MODE_BLEND;
-            slot->sprite->scaleX = 0x80;
-            slot->sprite->scaleY = 0x80;
+            slot->sprite->scaleX = Q8(0.5);
+            slot->sprite->scaleY = Q8(0.5);
         }
         else
         {
@@ -720,7 +720,7 @@ static BlockFlight *command_block_fly(Actor *block, s32 x, s32 y, s32 height, s3
     arc_through_peak(&offsetX, &offsetY, block->pos.z, height, peak);
     block->work[FLIGHT_SPAN] = offsetX;
     block->work[FLIGHT_OFFSET] = offsetY;
-    block->motionSpeed = DIV(0xB3 * 0x4000, offsetX / 32 * offsetX / 64);
+    block->motionSpeed = DIV(Q8(0.7) * 0x4000, offsetX / 32 * offsetX / 64);
 
     block->targetX = x;
     block->targetY = y;
@@ -746,8 +746,8 @@ static void command_block_fly_step(BlockFlight *task)
         block->pos.x = block->targetX;
         block->pos.y = block->targetY;
         block->pos.z = block->targetZ;
-        block->sprite->scaleX = 0x100;
-        block->sprite->scaleY = 0x100;
+        block->sprite->scaleX = Q8(1.0);
+        block->sprite->scaleY = Q8(1.0);
 
         task->fn = NULL;
         block->state = NULL;
@@ -768,7 +768,7 @@ static void command_block_fly_step(BlockFlight *task)
             parabola_height(t, block->work[FLIGHT_SPAN], block->work[FLIGHT_OFFSET], block->ground);
         s32 startScale = block->dhStep;
         Sprite *sprite = block->sprite;
-        sprite->scaleY = sprite->scaleX = startScale + (frac * (0x100 - startScale)) / 256;
+        sprite->scaleY = sprite->scaleX = startScale + (frac * (Q8(1.0) - startScale)) / 256;
     }
 }
 
@@ -1166,7 +1166,7 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centered
     if (scale <= 0)
         return;
 
-    if (scale >= 0x100)
+    if (scale >= Q8(1.0))
     {
         draw_digits_mario(digits, x, y, 0);
         return;
@@ -1175,7 +1175,7 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centered
     /* the number is drawn through an affine slot with the inverse scale */
     u16 *oam = gSys.oamCur;
     s32 slot = gWorld->affineNext--;
-    s32 invScale = DIV(0x100 * 256, scale);
+    s32 invScale = DIV(Q8(1.0) * 256, scale);
     OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
     affine->pa = invScale;
     affine->pb = 0;
@@ -1314,7 +1314,7 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
         cursor->targetY = y;
         cursor->targetZ = z;
         cursor->arrived = 1;
-        cursor->motionSpeed = 0x1000;
+        cursor->motionSpeed = Q8(16.0);
 
         s32 handle = cursor->motionLeft;
         start_motion(cursor);
@@ -2816,7 +2816,7 @@ static void dodge_sign_update(u32 index)
     /* a sign of the same kind is shown at full size; a sign of another kind shrinks first */
     if (((sign->index >> 1) & 0xF) == gWorld->dodge)
     {
-        if (sprite->scaleX == 0x100)
+        if (sprite->scaleX == Q8(1.0))
         {
             sprite_show(sprite);
             sign->fn = dodge_sign_idle;
@@ -2829,8 +2829,8 @@ static void dodge_sign_update(u32 index)
     }
     else
     {
-        sprite->scaleY = 0x400;
-        sprite->scaleX = 0x400;
+        sprite->scaleY = Q8(4.0);
+        sprite->scaleX = Q8(4.0);
         sprite->hold = 1;
         sign->fn = dodge_sign_shrink;
     }
@@ -2890,13 +2890,13 @@ static void dodge_sign_shrink(TaskNode *sign)
     {
         Sprite *sprite = sign->obj;
 
-        sprite->scaleY -= 0x40;
+        sprite->scaleY -= Q8(0.25);
         sprite->scaleX = sprite->scaleY;
 
-        if (sprite->scaleY <= 0x100)
+        if (sprite->scaleY <= Q8(1.0))
         {
-            sprite->scaleY = 0x100;
-            sprite->scaleX = 0x100;
+            sprite->scaleY = Q8(1.0);
+            sprite->scaleX = Q8(1.0);
             sprite->hold = 0;
             sign->fn = dodge_sign_idle;
         }

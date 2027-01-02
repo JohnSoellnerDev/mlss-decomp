@@ -156,9 +156,9 @@ bool chopper_bros_start(Actor *self)
     luigi->savedState = NULL;
     mario->savedState = NULL;
 
-    target->motionSpeed = 0x100;
-    luigi->motionSpeed = 0x100;
-    mario->motionSpeed = 0x100;
+    target->motionSpeed = Q8(1.0);
+    luigi->motionSpeed = Q8(1.0);
+    mario->motionSpeed = Q8(1.0);
     self->state = chopper_bros_line_up;
 
     luigi->pos.count = 0;
@@ -184,12 +184,12 @@ static void chopper_bros_line_up(Actor *self)
     play_sound(SE_BRO_HURRY, -1);
 
     HERO_GO_TO(luigi, luigi->part->homeX / ONE_PIXEL + 20, luigi->part->homeY / ONE_PIXEL - 16,
-               luigi->part->homeZ / ONE_PIXEL, 0x200);
+               luigi->part->homeZ / ONE_PIXEL, Q8(2.0));
     HERO_WALK(luigi);
     luigi->walk_to_end();
 
     HERO_GO_TO(mario, mario->part->homeX / ONE_PIXEL - 20, mario->part->homeY / ONE_PIXEL + 16,
-               mario->part->homeZ / ONE_PIXEL, 0x200);
+               mario->part->homeZ / ONE_PIXEL, Q8(2.0));
     HERO_WALK(mario);
     self->state = chopper_bros_mario_arrive;
 }
@@ -387,7 +387,7 @@ static void chopper_bros_missed_dash(Actor *self)
                         luigi->pos.z / ONE_PIXEL, luigi);
         HERO_PLAY(luigi, LUIGI_CHOPPER_HOP, SPRITE_LUIGI_CHOPPER, ANIM_LOOP);
 
-        HERO_GO_TO(luigi, target->aim_x() - 8, target->aim_y(), 8, 0x200);
+        HERO_GO_TO(luigi, target->aim_x() - 8, target->aim_y(), 8, Q8(2.0));
         self->state = chopper_bros_missed_hit;
     }
 }
@@ -425,7 +425,7 @@ static void chopper_bros_missed_recoil(Actor *self)
 
     if (luigi->sprite->animDone)
     {
-        HERO_JUMP_TO(luigi, luigi->aim_x() - 12, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 4, 0x500);
+        HERO_JUMP_TO(luigi, luigi->aim_x() - 12, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 4, Q8(5.0));
         HERO_PLAY(luigi, ONLY_ACTION, SPRITE_LUIGI_HURT_BACKWARDS, ANIM_HOLD_LAST);
         self->state = chopper_bros_missed_land;
     }
@@ -453,11 +453,11 @@ static void chopper_bros_missed_return(Actor *self)
 
     if (luigi->sprite->animDone)
     {
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
 
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -500,7 +500,7 @@ static void chopper_bros_jump(Actor *self)
     {
         play_sound(SE_BRO_JUMP, -1);
         HERO_PLAY(luigi, LUIGI_CHOPPER_IN_GROUND, SPRITE_LUIGI_CHOPPER, ANIM_LOOP);
-        HERO_JUMP_TO(mario, target->aim_x() - 24, target->aim_y(), 0, 40, 0x399);
+        HERO_JUMP_TO(mario, target->aim_x() - 24, target->aim_y(), 0, 40, Q8(3.6));
 
         HERO_PLAY(mario, HAMMER_WAIT, SPRITE_MARIO_HAMMER, ANIM_HOLD_LAST);
         mario->timing &= 0xFFF;
@@ -659,7 +659,7 @@ static void chopper_bros_fly(Actor *self)
     HERO_PLAY(mario, HAMMER_RAISE, SPRITE_MARIO_HAMMER, ANIM_HOLD_LAST);
     HERO_PLAY(luigi, LUIGI_CHOPPER_LOOK_OUT, SPRITE_LUIGI_CHOPPER, ANIM_HOLD_LAST);
 
-    HERO_GO_TO(mario, mario->aim_x(), mario->aim_y(), 16, 0x100);
+    HERO_GO_TO(mario, mario->aim_x(), mario->aim_y(), 16, Q8(1.0));
     mario->motionStart = DIV(PATH_END, 4);
     self->state = chopper_bros_weak_swing;
 }
@@ -716,7 +716,7 @@ static void chopper_bros_weak_recoil(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        HERO_JUMP_TO(mario, mario->aim_x() - 32, mario->aim_y(), 0, mario->baseZ / ONE_PIXEL + 4, 0x500);
+        HERO_JUMP_TO(mario, mario->aim_x() - 32, mario->aim_y(), 0, mario->baseZ / ONE_PIXEL + 4, Q8(5.0));
         HERO_ACT(mario, HERO_JUMP);
         self->state = chopper_bros_weak_return;
     }
@@ -734,7 +734,7 @@ static void chopper_bros_weak_return(Actor *self)
         if (IN_PLAY(luigi))
             luigi->state = chopper_bros_luigi_dig_out;
 
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -760,7 +760,7 @@ static void chopper_bros_luigi_hop(Actor *self)
         play_sound(SE_BRO_JUMP, -1);
         HERO_ACT(luigi, HERO_JUMP);
         luigi->sprite->flipX = 1;
-        HERO_JUMP_TO(luigi, luigi->aim_x() - 24, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 32, 0x600);
+        HERO_JUMP_TO(luigi, luigi->aim_x() - 24, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 32, Q8(6.0));
         self->state = chopper_bros_luigi_return;
     }
 }
@@ -773,7 +773,7 @@ static void chopper_bros_luigi_return(Actor *self)
 
     if (luigi->arrived)
     {
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -796,7 +796,7 @@ static void chopper_bros_lift_off(Actor *self)
         path_set_end(mario, mario->baseX / ONE_PIXEL, mario->baseY / ONE_PIXEL,
                      target->baseZ / ONE_PIXEL + target->ofsZ + 6, -1);
         mario->jump_over(target, 48);
-        path_set_jump_speed(mario, 0x300);
+        path_set_jump_speed(mario, Q8(3.0));
     }
 
     mario->timing &= 0xFFF;
@@ -915,7 +915,7 @@ static void chopper_bros_rise(Actor *self)
     if (IN_PLAY(mario))
     {
         path_set_end(mario, mario->aim_x(), mario->aim_y(), 0, -1);
-        path_set_accel(mario, 0, 0x66);
+        path_set_accel(mario, 0, Q8(0.4));
     }
 
     self->state = chopper_bros_short_fall;
@@ -981,11 +981,11 @@ static void chopper_bros_short_return(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
 
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -1012,7 +1012,7 @@ static void chopper_bros_luigi_hop_off(Actor *self)
     if (luigi->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_JUMP_TO(luigi, luigi->aim_x() - 32, luigi->aim_y(), 0, 24, 0x400);
+        HERO_JUMP_TO(luigi, luigi->aim_x() - 32, luigi->aim_y(), 0, 24, Q8(4.0));
 
         if (IN_PLAY(luigi))
         {
@@ -1042,7 +1042,7 @@ static void chopper_adv_start(Actor *self)
 
     gWorld->advance = ADVANCE_RUNNING;
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    HERO_JUMP_TO(mario, mario->aim_x(), mario->aim_y(), 23, 24, 0x300);
+    HERO_JUMP_TO(mario, mario->aim_x(), mario->aim_y(), 23, 24, Q8(3.0));
     self->state = chopper_adv_send_luigi;
 }
 
@@ -1059,7 +1059,7 @@ static void chopper_adv_send_luigi(Actor *self)
     if (mario->arrived)
     {
         HERO_PLAY(mario, HAMMER_HOLD, SPRITE_MARIO_HAMMER, ANIM_LOOP);
-        HERO_GO_TO(luigi, target->aim_x() + 24, target->aim_y(), 0, 0x166);
+        HERO_GO_TO(luigi, target->aim_x() + 24, target->aim_y(), 0, Q8(1.4));
         luigi->timing &= 0xFFF;
         self->state = chopper_adv_burrow;
     }
@@ -1216,7 +1216,7 @@ static void chopper_adv_weak_recoil(Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->sprite->animDone) /* animation done */
     {
-        HERO_JUMP_TO(mario, mario->aim_x() - 32, mario->aim_y(), 0, mario->baseZ / ONE_PIXEL + 2, 0x300);
+        HERO_JUMP_TO(mario, mario->aim_x() - 32, mario->aim_y(), 0, mario->baseZ / ONE_PIXEL + 2, Q8(3.0));
         HERO_ACT(mario, HERO_FALL);
         self->state = chopper_adv_weak_land;
     }
@@ -1244,7 +1244,7 @@ static void chopper_adv_weak_return(Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->sprite->animDone)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -1272,7 +1272,7 @@ static void chopper_adv_luigi_leave(Actor *self)
         if (IN_PLAY(luigi))
         {
             luigi->set_end_on_screen(272, luigi->baseY / ONE_PIXEL, 0);
-            path_set_speed(luigi, 0x400);
+            path_set_speed(luigi, Q8(4.0));
         }
 
         HERO_WALK(luigi);
@@ -1291,7 +1291,7 @@ static void chopper_adv_luigi_come_home(Actor *self)
     {
         luigi->pos.x -= 304 * ONE_PIXEL;
         luigi->baseX = luigi->pos.x;
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -1339,7 +1339,7 @@ static void chopper_bros_whirl_down(Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
-    HERO_GO_TO(mario, mario->baseX / ONE_PIXEL, mario->baseY / ONE_PIXEL, target->baseZ / ONE_PIXEL, 0x400);
+    HERO_GO_TO(mario, mario->baseX / ONE_PIXEL, mario->baseY / ONE_PIXEL, target->baseZ / ONE_PIXEL, Q8(4.0));
     mario->path_start(50);
     hero_show_button(mario, A_BUTTON, 24, 4, BUTTON_TAP);
     self->state = chopper_bros_whirl;
@@ -1362,7 +1362,7 @@ static void chopper_bros_whirl(Actor *self)
         mario->work[DASH_PRESSES]++;
 
     /* at full speed one press is a hit; while slowed, three presses are needed */
-    if ((mario->motionSpeed == 0x100 && mario->work[DASH_PRESSES] > 0) || mario->work[DASH_PRESSES] > 2)
+    if ((mario->motionSpeed == Q8(1.0) && mario->work[DASH_PRESSES] > 0) || mario->work[DASH_PRESSES] > 2)
     {
         battle_word_show(WORD_GREAT, mario, -8, -36);
         mario->statusArg = 0;
@@ -1402,14 +1402,14 @@ static void chopper_bros_whirl(Actor *self)
         enemy_defeat(target);
 
     /* Luigi walks home */
-    HERO_GO_HOME(luigi, 0x400);
+    HERO_GO_HOME(luigi, Q8(4.0));
     HERO_WALK(luigi);
     luigi->walk_to_end();
 
     /* Mario walks home on the ground, or falls from the air */
     if (mario->pos.z == 0)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -1418,7 +1418,7 @@ static void chopper_bros_whirl(Actor *self)
         if (IN_PLAY(mario))
         {
             path_set_end(mario, mario->aim_x(), mario->aim_y(), 0, -1);
-            path_set_accel(mario, 0, 0x66);
+            path_set_accel(mario, 0, Q8(0.4));
         }
 
         HERO_ACT(mario, HERO_FALL);
@@ -1446,7 +1446,7 @@ static void chopper_bros_whirl_return(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -1491,7 +1491,7 @@ static void chopper_adv_push(Actor *self)
 
     if (luigi->arrived)
     {
-        HERO_JUMP_TO(luigi, target->aim_x(), target->aim_y(), 0, 32, 0x600);
+        HERO_JUMP_TO(luigi, target->aim_x(), target->aim_y(), 0, 32, Q8(6.0));
         HERO_ACT(luigi, HERO_JUMP);
         self->state = chopper_adv_luigi_jump;
     }
@@ -1645,7 +1645,7 @@ static void chopper_adv_stop(Actor *self)
         if (IN_PLAY(mario))
         {
             path_set_end(mario, mario->aim_x(), mario->aim_y(), 0, -1);
-            path_set_accel(mario, 0, 0x66);
+            path_set_accel(mario, 0, Q8(0.4));
         }
 
         HERO_ACT(mario, HERO_FALL);
@@ -1673,7 +1673,7 @@ static void chopper_adv_stop_return(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -1734,7 +1734,7 @@ static void chopper_adv_target_launch(Actor *self)
 
         self->target = owner;
         HERO_JUMP_TO(self, self->part->homeX / ONE_PIXEL, self->part->homeY / ONE_PIXEL,
-                     self->part->homeZ / ONE_PIXEL, self->part->homeZ / ONE_PIXEL + 96, 0x600);
+                     self->part->homeZ / ONE_PIXEL, self->part->homeZ / ONE_PIXEL + 96, Q8(6.0));
         next = chopper_adv_target_fly;
     }
 
@@ -1788,7 +1788,7 @@ static void chopper_adv_luigi_walk_off(Actor *self)
         if (IN_PLAY(luigi))
         {
             luigi->set_end_on_screen(272, luigi->baseY / ONE_PIXEL, 0);
-            path_set_speed(luigi, 0x400);
+            path_set_speed(luigi, Q8(4.0));
         }
 
         HERO_WALK(luigi);
@@ -2010,10 +2010,10 @@ static void chopper_adv_slip(Actor *self)
         target->work[PARTNER_JOINED] = 0;
         play_sound(SE_HOP, -1);
         HERO_ACT(mario, HERO_JUMP);
-        HERO_JUMP_TO(mario, mario->aim_x(), mario->aim_y(), 8, 24, 0x400);
+        HERO_JUMP_TO(mario, mario->aim_x(), mario->aim_y(), 8, 24, Q8(4.0));
 
         mario->path_start(15);
-        HERO_GO_TO(luigi, mario->aim_x(), mario->aim_y(), 0, 0x400);
+        HERO_GO_TO(luigi, mario->aim_x(), mario->aim_y(), 0, Q8(4.0));
         luigi->path_start(12);
         self->state = chopper_adv_slip_catch;
     }
@@ -2057,7 +2057,7 @@ static void chopper_adv_slip_carry(Actor *self)
             data = mario->part;
             path_set_end(mario, data->homeX / ONE_PIXEL + 16, data->homeY / ONE_PIXEL + 24,
                          data->homeZ / ONE_PIXEL + 8, -1);
-            path_set_speed(mario, 0x180);
+            path_set_speed(mario, Q8(1.5));
         }
 
         self->state = chopper_adv_slip_jump_off;
@@ -2080,7 +2080,7 @@ static void chopper_adv_slip_jump_off(Actor *self)
         /* Mario jumps down to his home place */
         play_sound(SE_BRO_JUMP, -1);
         HERO_JUMP_TO(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
-                     mario->part->homeZ / ONE_PIXEL, mario->part->homeZ / ONE_PIXEL + 32, 0x500);
+                     mario->part->homeZ / ONE_PIXEL, mario->part->homeZ / ONE_PIXEL + 32, Q8(5.0));
 
         if (IN_PLAY(mario))
         {
@@ -2106,7 +2106,7 @@ static void chopper_adv_slip_dig_out(Actor *self)
     if (luigi->sprite->animDone)
     {
         HERO_JUMP_TO(luigi, luigi->part->homeX / ONE_PIXEL, luigi->part->homeY / ONE_PIXEL,
-                     luigi->part->homeZ / ONE_PIXEL, luigi->part->homeZ / ONE_PIXEL + 32, 0x500);
+                     luigi->part->homeZ / ONE_PIXEL, luigi->part->homeZ / ONE_PIXEL + 32, Q8(5.0));
 
         if (IN_PLAY(luigi))
         {
@@ -2159,7 +2159,7 @@ static void chopper_adv_push_again(Actor *self)
     if (!luigi->arrived)
         return;
 
-    HERO_JUMP_TO(luigi, target->aim_x(), target->aim_y(), 0, 32, 0x600);
+    HERO_JUMP_TO(luigi, target->aim_x(), target->aim_y(), 0, 32, Q8(6.0));
 
     if (IN_PLAY(luigi))
     {
@@ -2383,7 +2383,7 @@ static void chopper_adv_mario_return(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -2401,11 +2401,11 @@ static void chopper_adv_finish(Actor *self)
     {
         play_sound(SE_FALL_FLAT, -1);
         target->work[PARTNER_JOINED] = 0;
-        HERO_GO_HOME(luigi, 0x400);
+        HERO_GO_HOME(luigi, Q8(4.0));
         HERO_WALK(luigi);
         luigi->walk_to_end();
 
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }

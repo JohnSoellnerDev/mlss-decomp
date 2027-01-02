@@ -56,9 +56,9 @@ bool luigi_jump_start(Actor *self)
     luigi->savedState = NULL;
     mario->savedState = NULL;
 
-    target->motionSpeed = 0x100;
-    luigi->motionSpeed = 0x100;
-    mario->motionSpeed = 0x100;
+    target->motionSpeed = Q8(1.0);
+    luigi->motionSpeed = Q8(1.0);
+    mario->motionSpeed = Q8(1.0);
     self->state = luigi_jump_step_forward;
 
     luigi->pos.count = 0;
@@ -73,20 +73,20 @@ static void luigi_jump_step_forward(Actor *self)
 
     if (self->part->status & STATUS_HEAVY)
     {
-        self->motionSpeed = 0xA000 / 100;
+        self->motionSpeed = Q8(1.6);
         self->sprite->animSpeed = 160 * 16 / 100;
     }
 
     if (self->part->status & STATUS_LIGHT)
     {
-        self->motionSpeed = 0x2800 / 100;
+        self->motionSpeed = Q8(0.4);
         self->sprite->animSpeed = 40 * 16 / 100;
     }
 
     effect_spawn_at(EFFECT_JUMP_PUFF, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
                     luigi->pos.z / ONE_PIXEL, luigi);
     HERO_GO_TO(luigi, luigi->part->homeX / ONE_PIXEL + 35, luigi->part->homeY / ONE_PIXEL,
-               luigi->part->homeZ / ONE_PIXEL, 0x200);
+               luigi->part->homeZ / ONE_PIXEL, Q8(2.0));
     HERO_WALK(luigi);
     self->state = luigi_jump_arrive;
 }
@@ -130,7 +130,7 @@ static void luigi_jump_leap(Actor *self)
         {
             path_set_end(luigi, target->aim_x(), target->aim_y(), target->aim_z(), -1);
             luigi->jump_over(target, 42);
-            path_set_jump_speed(luigi, 0x680);
+            path_set_jump_speed(luigi, Q8(6.5));
         }
 
         HERO_ACT(luigi, HERO_JUMP);
@@ -262,7 +262,7 @@ static void luigi_jump_weak_bounce(Actor *self)
 
     if (luigi->arrived)
     {
-        HERO_JUMP_TO(luigi, luigi->aim_x() - 56, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 16, 0x600);
+        HERO_JUMP_TO(luigi, luigi->aim_x() - 56, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 16, Q8(6.0));
         luigi->timing &= 0xFFF;
         self->state = luigi_jump_weak_land;
     }
@@ -301,11 +301,11 @@ static void luigi_jump_weak_return(Actor *self)
 
     if (luigi->sprite->animDone)
     {
-        HERO_GO_HOME(mario, 0x399);
+        HERO_GO_HOME(mario, Q8(3.6));
         HERO_WALK(mario);
         mario->walk_to_end();
 
-        HERO_GO_HOME(luigi, 0x399);
+        HERO_GO_HOME(luigi, Q8(3.6));
         HERO_WALK(luigi);
         luigi->walk_to_end();
     }
@@ -358,7 +358,7 @@ static void luigi_jump_good_bounce(Actor *self)
     if (luigi->arrived)
     {
         HERO_JUMP_TO(luigi, luigi->part->homeX / ONE_PIXEL, luigi->part->homeY / ONE_PIXEL,
-                     luigi->part->homeZ / ONE_PIXEL, luigi->baseZ / ONE_PIXEL + 26, 0x880);
+                     luigi->part->homeZ / ONE_PIXEL, luigi->baseZ / ONE_PIXEL + 26, Q8(8.5));
         luigi->timing &= 0xFFF;
         self->state = luigi_jump_good_land;
     }
@@ -374,7 +374,7 @@ static void luigi_jump_good_land(Actor *self)
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
     {
         HERO_ACT(luigi, HERO_FALL);
-        HERO_GO_HOME(mario, 0x400);
+        HERO_GO_HOME(mario, Q8(4.0));
         HERO_WALK(mario);
         mario->walk_to_end();
     }
@@ -404,7 +404,7 @@ static void luigi_jump_good_end(Actor *self)
 
 static void luigi_jump_target_hit(Actor *self)
 {
-    self->dh = -0x1B3;
+    self->dh = Q8(-1.7);
     self->state = luigi_jump_target_sink;
 }
 
@@ -412,7 +412,7 @@ static void luigi_jump_target_sink(Actor *self)
 {
     Actor *target = self->target;
 
-    self->dh += 0x26;
+    self->dh += Q8(0.15);
 
     if (self->dh < 0)
     {
@@ -423,7 +423,7 @@ static void luigi_jump_target_sink(Actor *self)
         return;
     }
 
-    HERO_GO_HOME(self, 0x100);
+    HERO_GO_HOME(self, Q8(1.0));
     self->state = luigi_jump_target_return;
 }
 

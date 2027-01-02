@@ -14,6 +14,7 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/enemy_id.h"
 #include "struct/map_units.h"
 #include "struct/sound_ids.h"
 #include "struct/sprite.h"
@@ -43,7 +44,6 @@ enum LakipeaAction
 #define SPRITE_SHARPEA_EGG        0x4070 /* a Sharpea that has curled up */
 #define SHARPEA_EGG_SPINS         2
 #define EFFECT_SHARPEA_EGG_BREAKS 0xC6E /* dust */
-#define ENEMY_SHARPEA             0x16  /* ActorPart.id */
 
 static void hatching_egg_first_hop(Actor *obj);
 static void hatching_egg_second_hop(Actor *obj);
@@ -115,7 +115,7 @@ static void lakipea_throw_hatching_release(Actor *obj)
         child->dhStep =
             jump_velocity(&child->dx, &child->dy, &child->dh, (obj->target->part->homeX - child->baseX) / 3,
                           (obj->target->part->homeY - child->baseY) / 3, child->ground - child->baseZ,
-                          60 * ONE_PIXEL, 0x4CC, 0xFD, NULL);
+                          60 * ONE_PIXEL, Q8(4.8), Q8(0.99), NULL);
 
         /* Lakipea no longer hurts while it throws */
         obj->attack = NULL;
@@ -145,7 +145,7 @@ static void hatching_egg_first_hop(Actor *obj)
         s32 halfX = (ownerPart->homeX - obj->baseX) / 2;
         s32 halfY = (ownerPart->homeY - obj->baseY) / 2;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, halfX, halfY, obj->ground - obj->baseZ,
-                                    20 * ONE_PIXEL, 0x4CC, 0xFD, NULL);
+                                    20 * ONE_PIXEL, Q8(4.8), Q8(0.99), NULL);
         obj->state = hatching_egg_second_hop;
     }
 }
@@ -199,7 +199,7 @@ static void hatched_sharpea_run(Actor *obj)
     obj->targetZ = obj->target->part->homeZ;
     obj->targetZ = obj->baseZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = Q8(2.0);
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -217,7 +217,7 @@ static void hatched_sharpea_back_off(Actor *obj)
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x400;
+        obj->motionSpeed = Q8(4.0);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -246,7 +246,7 @@ static void lakipea_throw_plain_release(Actor *obj)
         child->dhStep =
             jump_velocity(&child->dx, &child->dy, &child->dh, (obj->target->part->homeX - child->baseX) / 3,
                           (obj->target->part->homeY - child->baseY) / 3, obj->ground - child->baseZ,
-                          60 * ONE_PIXEL, 0x4CC, 0xFD, NULL);
+                          60 * ONE_PIXEL, Q8(4.8), Q8(0.99), NULL);
 
         obj->attack = NULL;
         sprite_set_action(
@@ -275,7 +275,7 @@ static void plain_egg_first_hop(Actor *obj)
         s32 halfX = (ownerPart->homeX - obj->baseX) / 2;
         s32 halfY = (ownerPart->homeY - obj->baseY) / 2;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, halfX, halfY, obj->ground - obj->baseZ,
-                                    40 * ONE_PIXEL, 0x4CC, 0xFD, NULL);
+                                    40 * ONE_PIXEL, Q8(4.8), Q8(0.99), NULL);
         obj->part->body.work[EGG_DONE] = 1;
         obj->state = plain_egg_second_hop;
     }
@@ -296,8 +296,8 @@ static void plain_egg_second_hop(Actor *obj)
         ActorPart *target = obj->target->part;
         obj->ground = targetH = target->homeZ;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
-                                    target->homeY - obj->baseY, targetH - obj->baseZ, 20 * ONE_PIXEL, 0x4CC,
-                                    0xFD, NULL);
+                                    target->homeY - obj->baseY, targetH - obj->baseZ, 20 * ONE_PIXEL, Q8(4.8),
+                                    Q8(0.99), NULL);
         obj->state = plain_egg_third_hop;
     }
 }
@@ -443,7 +443,7 @@ static void hatched_sharpea_hop(Actor *obj)
 
         obj->ground = targetH = obj->part->homeZ;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseZ, 20 * ONE_PIXEL,
-                                    0x4CC, 260, NULL);
+                                    Q8(4.8), 260, NULL);
         sprite_set_action(obj, SHARPEA_HOPS, SAME_SPRITE, 0);
         obj->state = hatched_sharpea_hopping;
     }

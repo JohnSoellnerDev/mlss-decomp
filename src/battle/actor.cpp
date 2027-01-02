@@ -680,7 +680,7 @@ void enemy_start_attack_alone(Actor *obj, Actor *target, s32 index)
 void actor_walk_home(Actor *obj)
 {
     set_velocity_3d(&obj->dx, &obj->dy, &obj->dh, obj->part->homeX - obj->baseX,
-                    obj->part->homeY - obj->baseY, obj->part->homeZ - obj->baseZ, 0x200);
+                    obj->part->homeY - obj->baseY, obj->part->homeZ - obj->baseZ, Q8(2.0));
 
     if (obj->dx == 0 && obj->dy == 0 && obj->dh == 0)
     {
@@ -917,7 +917,7 @@ static void hero_hop_home(Actor *obj)
 
     s32 jumpsLeft = obj->work[HOP_HOME_LEFT];
     path_set_end(obj, DIV((obj->part->homeX + obj->baseX * (jumpsLeft - 1)) / ONE_PIXEL, jumpsLeft),
-                 DIV((obj->part->homeY + obj->baseY * (jumpsLeft - 1)) / ONE_PIXEL, jumpsLeft), 0, 0x100);
+                 DIV((obj->part->homeY + obj->baseY * (jumpsLeft - 1)) / ONE_PIXEL, jumpsLeft), 0, Q8(1.0));
     path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 24);
     obj->work[HOP_HOME_LEFT]--;
     obj->state = hero_hop_home_step;
@@ -935,7 +935,7 @@ static void hero_hop_home_step(Actor *obj)
             s32 x = DIV((obj->part->homeX + obj->baseX * (jumpsLeft - 1)) / ONE_PIXEL, jumpsLeft);
             s32 y = DIV((obj->part->homeY + obj->baseY * (jumpsLeft - 1)) / ONE_PIXEL, jumpsLeft);
 
-            path_set_end(obj, x, y, 0, 0x100);
+            path_set_end(obj, x, y, 0, Q8(1.0));
             path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 20);
             obj->work[HOP_HOME_LEFT]--;
         }
@@ -954,8 +954,8 @@ static void hero_drop_back_walk(Actor *obj)
     {
         ActorPart *hero = obj->part;
 
-        path_set_end(obj, hero->homeX / ONE_PIXEL, hero->homeY / ONE_PIXEL, hero->homeZ / ONE_PIXEL, 0x100);
-        path_set_speed(obj, 0x400);
+        path_set_end(obj, hero->homeX / ONE_PIXEL, hero->homeY / ONE_PIXEL, hero->homeZ / ONE_PIXEL, Q8(1.0));
+        path_set_speed(obj, Q8(4.0));
         sprite_set_action(obj, ONLY_ACTION,
                           (hero->id == PART_ID_MARIO) ? SPRITE_MARIO_WALK : SPRITE_LUIGI_WALK, 0);
         obj->sprite->flipX = 1;
@@ -1150,7 +1150,7 @@ void enemy_go_home(Actor *obj)
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
     obj->arrived = 1;
-    obj->motionSpeed = 0x800;
+    obj->motionSpeed = Q8(8.0);
     obj->motionStart = 0;
     start_motion(obj);
     obj->state = enemy_go_home_wait;
@@ -1300,7 +1300,7 @@ void bros_start_fleeing(void)
 /* Jumps up and lands on the same spot. */
 void hero_jump_in_place(Actor *obj, u32 peak, u32 speed)
 {
-    path_set_end(obj, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, 0, 0x100);
+    path_set_end(obj, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, 0, Q8(1.0));
     path_set_jump(obj, speed, peak);
     obj->state = NULL;
     hero_jump(obj);
@@ -1335,7 +1335,7 @@ static void hero_defeated_wait(Actor *obj) {}
 /* The hero on top of the other falls off backwards and lands on the ground. */
 static void hero_drop_back(Actor *obj)
 {
-    path_set_end(obj, obj->baseX / ONE_PIXEL - 64, obj->baseY / ONE_PIXEL, 0, 0x100);
+    path_set_end(obj, obj->baseX / ONE_PIXEL - 64, obj->baseY / ONE_PIXEL, 0, Q8(1.0));
     path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 24);
     sprite_set_action(obj, ONLY_ACTION, gHeroPoseSprites[0][0][HURT_BACKWARDS] + ~obj->part->id, 0);
     obj->sprite->hold = 1;

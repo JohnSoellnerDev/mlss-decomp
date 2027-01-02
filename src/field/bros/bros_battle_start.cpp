@@ -963,8 +963,8 @@ void Room::bro_drop_technique(Bro *bro)
 
     bro->set_sprite(normalSprite);
     Sprite *sprite = bro->sprite;
-    sprite->scaleY = 0x100;
-    sprite->scaleX = 0x100;
+    sprite->scaleY = Q8(1.0);
+    sprite->scaleX = Q8(1.0);
 
     bro->spriteOfsY = 0;
     bro->start_blink(BLINK_SLOWER);

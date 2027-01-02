@@ -164,7 +164,7 @@ static void wiggler_run_slow_wait(Actor *self)
 static void wiggler_run_slow_over(Actor *self)
 {
     /* Off to the left, then in again from the right to its place */
-    self->pos.x -= 0x2CC;
+    self->pos.x -= Q8(2.8);
     self->timer += 1;
 
     /* every six frames a running effect is shown at its place */
@@ -455,7 +455,7 @@ static void wiggler_run_wait(Actor *self)
 static void wiggler_run_over(Actor *self)
 {
     /* Off to the left, then in again from the right to its place */
-    self->pos.x -= 0x2CC;
+    self->pos.x -= Q8(2.8);
     self->timer += 1;
 
     if (self->timer > 5)

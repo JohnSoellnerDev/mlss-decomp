@@ -104,7 +104,7 @@ static void tanoomba_strike_hop_down(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x180;
+        obj->motionSpeed = Q8(1.5);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -129,7 +129,7 @@ static void tanoomba_strike_step_back(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->arrived = 1;
-        obj->motionSpeed = 0x180;
+        obj->motionSpeed = Q8(1.5);
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -247,8 +247,8 @@ static void mimic_hop_start(Actor *obj, s32 distX, s32 distY, s32 peak)
 /* He is hit and falls down. */
 static void mimic_start_fall(Actor *obj, Actor *shadow)
 {
-    obj->work[FALL_SPEED] = 0x300;
-    obj->work[FALL_GRAVITY] = 0x66;
+    obj->work[FALL_SPEED] = Q8(3.0);
+    obj->work[FALL_GRAVITY] = Q8(0.4);
     obj->state = tanoomba_mimic_fall;
     actor_release(shadow);
 }
@@ -576,7 +576,7 @@ static void tanoomba_mimic_fall(Actor *obj)
     if (obj->pos.z > 0)
     {
         /* it falls and drifts to the side */
-        obj->pos.x += 0x133;
+        obj->pos.x += Q8(1.2);
         obj->pos.z += obj->work[FALL_SPEED];
         obj->work[FALL_SPEED] -= obj->work[FALL_GRAVITY];
     }
@@ -638,7 +638,7 @@ static void tanoomba_strike_run(Actor *obj)
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = 0x199;
+        obj->motionSpeed = Q8(1.6);
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = tanoomba_strike_arrive;

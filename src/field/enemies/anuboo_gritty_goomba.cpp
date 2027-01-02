@@ -291,7 +291,7 @@ static void anuboo_start_vanish(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     const AnubooParams *params = enemy->ai.tables[AI_PARAMS];
 
-    enemy->moveStepZ = 0x200;
+    enemy->moveStepZ = Q8(2.0);
     enemy->ai.index = rand_below(4, mt19937_next());
     enemy->moveTime = *(params->runTime + enemy->ai.index);
     enemy->solidToBros = 0;
@@ -370,7 +370,7 @@ static void anuboo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->state = OBJ_STATE_STILL;
     enemy->set_visible(1);
     enemy->moveTime = *(params->shakeTime + enemy->ai.index);
-    enemy->moveStepZ = 0x200;
+    enemy->moveStepZ = Q8(2.0);
 
     /* the bro it comes up next to: an active one, else the player's */
     u32 index = room->find_able_bro(&broIndex) ? broIndex : room->playerSteers;
@@ -742,7 +742,7 @@ static void anuboo_fly_body(Room *room, Enemy *enemy, EnemySteps *steps)
 static void anuboo_return(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy->place(enemy->ai.homeX, enemy->ai.homeY, enemy->ai.homeZ + enemy->ai.homeZOffset, 0, 0);
-    enemy->moveStepZ = 0x200;
+    enemy->moveStepZ = Q8(2.0);
     enemy->moveTime = 60;
     steps->now = anuboo_return_shake;
 }

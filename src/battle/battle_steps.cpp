@@ -308,12 +308,6 @@ static TaskNode *level_number_add(s32 level)
     return number;
 }
 
-/* 8.8 fixed point */
-#define FACTOR_1_1 0x119
-
-#define FACTOR_1_2 0x133
-#define FACTOR_1_3 0x14C
-
 void *gHintControls[] = {
 #include "data/battle/battle_steps/gHintControls.inc"
 };
@@ -362,9 +356,9 @@ void battle_begin_rounds(TaskNode *task)
     {
         hero = gWorld->heroes[1];
         if (hero->gearEffect[WORN_BADGE] == GEAR_EFFECT_POW_UP)
-            status_change_pow(hero, 0x180, 200);
+            status_change_pow(hero, Q8(1.5), 200);
         if (hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_DEF_UP)
-            status_change_def(hero, 0x180, 200);
+            status_change_def(hero, Q8(1.5), 200);
 
         gWorld->turnOrder = hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_AFTER_MARIO ? TURN_ORDER_AFTER_MARIO
                             : hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_BEFORE_MARIO
@@ -374,9 +368,9 @@ void battle_begin_rounds(TaskNode *task)
 
     hero = gWorld->heroes[0];
     if (hero->gearEffect[WORN_BADGE] == GEAR_EFFECT_POW_UP)
-        status_change_pow(hero, 0x180, 200);
+        status_change_pow(hero, Q8(1.5), 200);
     if (hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_DEF_UP)
-        status_change_def(hero, 0x180, 200);
+        status_change_def(hero, Q8(1.5), 200);
 
     s32 listCount = 0;
     u8 *slotList = gWorld->items;
@@ -634,7 +628,7 @@ static void turn_start(TaskNode *owner)
         if (--battler->turns.down == 0)
         {
             /* the hero gets up with a jump in place */
-            hero_jump_in_place(&battler->body, 16, 0x500);
+            hero_jump_in_place(&battler->body, 16, Q8(5.0));
             gWorkBuf->savedState = owner->fn;
             owner->fn = turn_wait_got_up;
             battler->status &= ~STATUS_NO_TURN;
@@ -822,7 +816,7 @@ static void turn_count_statuses(TaskNode *owner)
         if (--battler->turns.pow == 0)
         {
             battler->status &= ~STATUS_POW;
-            battler->powScale = 0x100;
+            battler->powScale = Q8(1.0);
         }
     }
 
@@ -831,7 +825,7 @@ static void turn_count_statuses(TaskNode *owner)
         if (--battler->turns.def == 0)
         {
             battler->status &= ~STATUS_DEF;
-            battler->defScale = 0x100;
+            battler->defScale = Q8(1.0);
         }
     }
 
@@ -840,7 +834,7 @@ static void turn_count_statuses(TaskNode *owner)
         if (--battler->turns.speed == 0)
         {
             battler->status &= ~STATUS_SPEED;
-            battler->speedScale = 0x100;
+            battler->speedScale = Q8(1.0);
         }
     }
 
@@ -1019,7 +1013,7 @@ void ko_pick_up_start(TaskNode *owner)
 
     /* the bro hurries to the spot on a short jump */
     sprite_set_action(body, KO_HURRY_OVER, images, 0);
-    path_set_end(body, dest_x, dest_y, 0, 0x100);
+    path_set_end(body, dest_x, dest_y, 0, Q8(1.0));
     path_set_jump(body, 4 * ONE_PIXEL, 32);
 
     owner->fn = ko_pick_up_land;
@@ -1106,7 +1100,7 @@ static void ko_put_down_jump(TaskNode *owner)
 
         sprite_set_action(carrier, KO_JUMP_HOME, SAME_SPRITE, 0);
         sprite_set_action(carried, KO_LIE, SAME_SPRITE, 0);
-        path_set_end(carrier, gWorld->koHero ? 54 : 40, gWorld->koHero ? 92 : 124, 0, 0x100);
+        path_set_end(carrier, gWorld->koHero ? 54 : 40, gWorld->koHero ? 92 : 124, 0, Q8(1.0));
         path_set_jump(carrier, 4 * ONE_PIXEL, 32);
 
         owner->fn = ko_put_down_land;
@@ -4342,7 +4336,7 @@ static void level_up_bro_jumps(TaskNode *owner)
 
     /* the jump takes him to the middle of the screen */
     bro->body.work[LEVEL_UP_ACCEL] =
-        jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 30 * ONE_PIXEL, 0xA00, 0x100, NULL);
+        jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 30 * ONE_PIXEL, Q8(10.0), Q8(1.0), NULL);
     bro->body.dx = vx;
     bro->body.dy = vy;
     bro->body.dh = vh;
@@ -4480,10 +4474,10 @@ static void level_number_shrink(TaskNode *obj)
         s32 affineIndex = gWorld->affineNext--;
         OamAffineParams *affine = &gSys.affine[gSys.oamBank][affineIndex];
 
-        affine->pa = 0x100 - obj->timer;
+        affine->pa = Q8(1.0) - obj->timer;
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = 0x100 - obj->timer;
+        affine->pd = Q8(1.0) - obj->timer;
         s32 x = obj->x;
 
         /* the number moves to its place: x 104 or 120, depending on the number */
@@ -5025,28 +5019,28 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
         switch (stat)
         {
         case BONUS_HP:
-            classScale = FACTOR_1_3;
-            scale = FACTOR_1_2;
+            classScale = Q8(1.3);
+            scale = Q8(1.2);
             break;
 
         case BONUS_BP:
-            classScale = scale = FACTOR_1_2;
+            classScale = scale = Q8(1.2);
             break;
 
         case BONUS_POW:
-            classScale = scale = FACTOR_1_2;
+            classScale = scale = Q8(1.2);
             break;
 
         case BONUS_DEF:
-            classScale = scale = FACTOR_1_2;
+            classScale = scale = Q8(1.2);
             break;
 
         case BONUS_SPEED:
-            classScale = scale = FACTOR_1_2;
+            classScale = scale = Q8(1.2);
             break;
 
         case BONUS_STACHE:
-            classScale = scale = FACTOR_1_3;
+            classScale = scale = Q8(1.3);
             break;
         }
     }
@@ -5055,28 +5049,28 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
         switch (stat)
         {
         case BONUS_HP:
-            classScale = FACTOR_1_1;
-            scale = FACTOR_1_2;
+            classScale = Q8(1.1);
+            scale = Q8(1.2);
             break;
 
         case BONUS_BP:
-            classScale = scale = FACTOR_1_2;
+            classScale = scale = Q8(1.2);
             break;
 
         case BONUS_POW:
-            classScale = scale = FACTOR_1_2;
+            classScale = scale = Q8(1.2);
             break;
 
         case BONUS_DEF:
-            classScale = scale = FACTOR_1_1;
+            classScale = scale = Q8(1.1);
             break;
 
         case BONUS_SPEED:
-            classScale = scale = FACTOR_1_2;
+            classScale = scale = Q8(1.2);
             break;
 
         case BONUS_STACHE:
-            classScale = scale = FACTOR_1_3;
+            classScale = scale = Q8(1.3);
             break;
         }
     }
@@ -5100,16 +5094,16 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
     /* the scale grows with the level */
     quotient = (level << 8) / 5;
     if (quotient < 256)
-        quotient = 0x100;
+        quotient = Q8(1.0);
     scale = (scale * quotient) / 256;
 
     /* the further ahead the stat is, the smaller the scale */
     if (j == 1)
-        scale = (((scale - 0x100) * 2) / 3) + 0x100;
+        scale = (((scale - Q8(1.0)) * 2) / 3) + Q8(1.0);
     if (j == 2)
-        scale = ((scale - 0x100) / 3) + 0x100;
+        scale = ((scale - Q8(1.0)) / 3) + Q8(1.0);
     if (j == 3)
-        scale = 0x100;
+        scale = Q8(1.0);
 
     /* the first five numbers come from one random group of the row */
     pick = rand_below(4, mt19937_next()) * 5;
@@ -5523,7 +5517,7 @@ static void level_up_bro_returns(TaskNode *owner)
     ActorPart *obj = owner->data;
 
     if (set_velocity_3d(&stepX, &stepY, &stepH, obj->homeX - obj->body.pos.x, obj->homeY - obj->body.pos.y,
-                        obj->homeZ - obj->body.pos.z, 0x400) > 0x480)
+                        obj->homeZ - obj->body.pos.z, Q8(4.0)) > 0x480)
     {
         obj->body.pos.x += stepX;
         obj->body.pos.y += stepY;

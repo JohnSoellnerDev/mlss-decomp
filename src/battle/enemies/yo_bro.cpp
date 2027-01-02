@@ -186,8 +186,8 @@ static void yoyo_start(Actor *obj)
 {
     ActorPart *part = obj->target->part;
 
-    path_set_end(obj, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL + 4, 0x100);
-    path_set_speed(obj, 0x300);
+    path_set_end(obj, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL + 4, Q8(1.0));
+    path_set_speed(obj, Q8(3.0));
     obj->drawDepth = part->body.drawDepth - 1;
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_JUMP] = yoyo_on_jump;
@@ -219,8 +219,8 @@ static void yoyo_turn(Actor *obj)
         Actor *src = &obj->part->body;
 
         path_set_end(obj, src->baseX / ONE_PIXEL - 27, src->baseY / ONE_PIXEL + 2,
-                     src->baseZ / ONE_PIXEL + 15, 0x100);
-        path_set_speed(obj, 0x600);
+                     src->baseZ / ONE_PIXEL + 15, Q8(1.0));
+        path_set_speed(obj, Q8(6.0));
         sprite_set_action(obj, YOYO_FLIES, SAME_SPRITE, 0);
         obj->state = yoyo_return;
         sound_stop_song(SE_GRIND);

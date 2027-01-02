@@ -32,8 +32,8 @@ enum ShellTarget
     SHELL_TO_LUIGI
 };
 
-#define SHELL_SPEED_STEP  0x4C
-#define SHELL_SPEED_MAX   0x380
+#define SHELL_SPEED_STEP  Q8(0.3)
+#define SHELL_SPEED_MAX   Q8(3.5)
 #define SHELL_DUST_FRAMES 10
 
 static s32 shell_contact_hurt(Actor *body, Actor *partner, s32 face);
@@ -68,7 +68,7 @@ u32 shell_start_bouncing(Actor *self)
     self->handlers[CONTACT_HAMMER] = shell_contact_jump;
     self->handlers[3] = shell_contact_jump;
     self->hitEffect = EFFECT_SHELL_HURT;
-    self->pos.vx = 0x200;
+    self->pos.vx = Q8(2.0);
     self->pos.vy = SHELL_TO_MARIO;
 
     if (target->part->id == PART_ID_MARIO)
@@ -78,7 +78,7 @@ u32 shell_start_bouncing(Actor *self)
 
     self->savedState = NULL;
     self->state = shell_wait;
-    self->motionSpeed = 0x100;
+    self->motionSpeed = Q8(1.0);
     return 1;
 }
 

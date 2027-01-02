@@ -93,6 +93,13 @@ enum CreditsCommand
     CREDITS_STOP_SOUND   /* a: sound */
 };
 
+/* A line of gCreditsNames that is no name: TEXT_COMMAND, one of these and a number of frames in two bytes */
+enum CreditsTextCommand
+{
+    CREDITS_TEXT_STOPS = 1, /* for so long */
+    CREDITS_TEXT_FADES_OUT = 2
+};
+
 #define CREDITS_BANK_SIZE (256 * TILE_SIZE_4BPP)
 
 static CreditsBands *gCreditsBands;
@@ -1046,19 +1053,18 @@ void Credits::run()
         /* the wait is over: the next name or command is read */
         if (textWait == 0)
         {
-            /* FF 01: stop for so many frames, FF 02: fade out in so many frames */
             if (gCreditsNames[textLine][0] == TEXT_COMMAND && gCreditsNames[textLine][1] != 0)
             {
                 switch (gCreditsNames[textLine][1])
                 {
-                /* command 1: the printing stops for a number of frames */
-                case 1:
+                /* the printing stops for a number of frames */
+                case CREDITS_TEXT_STOPS:
                     gCreditsTextStopped = 1;
                     textWait = gCreditsNames[textLine][2] | (gCreditsNames[textLine][3] << 8);
                     break;
 
-                /* command 2: the names fade out over some frames */
-                case 2:
+                /* the names fade out over some frames */
+                case CREDITS_TEXT_FADES_OUT:
                     blend = CREDITS_BLEND_BG0_OUT;
                     blendLeft = blendFrames = gCreditsNames[textLine][2] | (gCreditsNames[textLine][3] << 8);
 
@@ -1253,30 +1259,30 @@ void Credits::run()
             switch (spriteAction[i])
             {
             case FLYER_LEFT:
-                spriteX[i] -= 0x40;
+                spriteX[i] -= Q8(0.25);
                 break;
 
             case FLYER_STOPS_ACTING:
                 /* the animation goes back to the first picture when the act is done */
-                if (sprites[i]->anim == 3 && sprites[i]->animDone)
-                    sprite_set_anim(sprites[i], 0, 0, NULL, 0);
+                if (sprites[i]->anim == AIRPLANE_ANIM_ACT && sprites[i]->animDone)
+                    sprite_set_anim(sprites[i], AIRPLANE_ANIM_FLY, 0, NULL, 0);
 
                 break;
 
             case FLYER_ACTS:
-                if (sprites[i]->anim == 0)
-                    sprite_set_anim(sprites[i], 3, 0, NULL, 0);
+                if (sprites[i]->anim == AIRPLANE_ANIM_FLY)
+                    sprite_set_anim(sprites[i], AIRPLANE_ANIM_ACT, 0, NULL, 0);
 
                 break;
 
             case FLYER_LEFT_DOWN:
-                spriteX[i] -= 0x40;
-                spriteY[i] += 0x19;
+                spriteX[i] -= Q8(0.25);
+                spriteY[i] += Q8(0.1);
                 break;
 
             case FLYER_RIGHT_UP:
-                spriteX[i] += 0x80;
-                spriteY[i] -= 0x33;
+                spriteX[i] += Q8(0.5);
+                spriteY[i] -= Q8(0.2);
                 break;
 
             case AIRPLANE_STAYS:
@@ -1286,20 +1292,20 @@ void Credits::run()
             case AIRPLANE_FALLS:
                 switch (sprites[i]->anim)
                 {
-                case 0:
+                case AIRPLANE_ANIM_FLY:
                 case 1:
                 case 2:
-                case 3:
-                    sprite_set_anim(sprites[i], 4, 0, NULL, 0);
+                case AIRPLANE_ANIM_ACT:
+                    sprite_set_anim(sprites[i], AIRPLANE_ANIM_CRASH, 0, NULL, 0);
                     sprites[i]->endMode = ANIM_HOLD_LAST;
                     break;
 
                 /* in the crash picture: it moves down until it leaves the screen */
-                case 4:
+                case AIRPLANE_ANIM_CRASH:
                     if (!gCreditsBands->on)
-                        spriteX[i] -= 0x80;
+                        spriteX[i] -= Q8(0.5);
 
-                    spriteY[i] += 0x40;
+                    spriteY[i] += Q8(0.25);
                     if (spriteY[i] >= 120 * ONE_PIXEL)
                         sprite_turn_off(sprites[i]);
 
@@ -1316,61 +1322,61 @@ void Credits::run()
             switch (spriteAction[i])
             {
             case FLYER_LEFT:
-                spriteX[i] -= 0x40;
+                spriteX[i] -= Q8(0.25);
                 break;
 
             case FLYER_STOPS_ACTING:
-                if (sprites[i]->anim == 3 && sprites[i]->animDone)
-                    sprite_set_anim(sprites[i], 0, 0, NULL, 0);
+                if (sprites[i]->anim == BOWSER_ANIM_ACT && sprites[i]->animDone)
+                    sprite_set_anim(sprites[i], BOWSER_ANIM_FLY, 0, NULL, 0);
 
                 break;
 
             case FLYER_ACTS:
-                if (sprites[i]->anim == 0)
-                    sprite_set_anim(sprites[i], 3, 0, NULL, 0);
+                if (sprites[i]->anim == BOWSER_ANIM_FLY)
+                    sprite_set_anim(sprites[i], BOWSER_ANIM_ACT, 0, NULL, 0);
 
                 break;
 
             case FLYER_LEFT_DOWN:
-                spriteX[i] -= 0x40;
-                spriteY[i] += 0x19;
+                spriteX[i] -= Q8(0.25);
+                spriteY[i] += Q8(0.1);
                 break;
 
             case FLYER_RIGHT_UP:
-                spriteX[i] += 0x80;
-                spriteY[i] -= 0x33;
+                spriteX[i] += Q8(0.5);
+                spriteY[i] -= Q8(0.2);
                 break;
 
             case BOWSER_FALLS:
                 switch (sprites[i]->anim)
                 {
-                case 0:
+                case BOWSER_ANIM_FLY:
                 case 1:
                 case 2:
-                case 3:
-                    sprite_set_anim(sprites[i], 4, 0, NULL, 0);
+                case BOWSER_ANIM_ACT:
+                    sprite_set_anim(sprites[i], BOWSER_ANIM_FALL_STARTS, 0, NULL, 0);
                     spriteX[i] += 47 * ONE_PIXEL;
                     break;
 
-                case 4:
+                case BOWSER_ANIM_FALL_STARTS:
                     if (sprites[i]->animDone)
-                        sprite_set_anim(sprites[i], 5, 0, NULL, 0);
+                        sprite_set_anim(sprites[i], BOWSER_ANIM_FALL, 0, NULL, 0);
 
                     break;
 
-                case 5:
+                case BOWSER_ANIM_FALL:
                     spriteY[i] += ONE_PIXEL;
 
                     if (spriteY[i] >= 120 * ONE_PIXEL)
                     {
-                        sprite_set_anim(sprites[i], 6, 0, NULL, 0);
+                        sprite_set_anim(sprites[i], BOWSER_ANIM_LEAVE, 0, NULL, 0);
                         sprites[i]->endMode = ANIM_VANISH;
                     }
 
                     break;
 
-                case 6:
-                    spriteX[i] += 0x80;
+                case BOWSER_ANIM_LEAVE:
+                    spriteX[i] += Q8(0.5);
                     if (spriteX[i] >= 248 * ONE_PIXEL)
                         sprite_turn_off(sprites[i]);
 
@@ -1384,25 +1390,25 @@ void Credits::run()
 
         /* the castle, the sun, the moon and others drift to the right, one step a frame */
         case CREDITS_CASTLE:
-            spriteX[i] += 0x80;
+            spriteX[i] += Q8(0.5);
             break;
 
         case CREDITS_SUN:
-            spriteX[i] += 0x80;
+            spriteX[i] += Q8(0.5);
             break;
 
         case CREDITS_SUN_IN_SEA:
-            spriteX[i] += 0x80;
+            spriteX[i] += Q8(0.5);
             break;
 
         case CREDITS_MOON:
-            spriteX[i] += 0x80;
+            spriteX[i] += Q8(0.5);
             break;
 
         /* the clouds come down to their place; they stay still on the screen while the picture scrolls */
         case CREDITS_CLOUDS_TOP:
             if (spriteY[i] < 24 * ONE_PIXEL)
-                spriteY[i] += 0x40;
+                spriteY[i] += Q8(0.25);
 
             dy = -scrollY;
             break;
@@ -1411,7 +1417,7 @@ void Credits::run()
         case CREDITS_CLOUDS_LEFT1:
         case CREDITS_CLOUDS_LEFT2:
             if (spriteX[i] < 8 * ONE_PIXEL)
-                spriteX[i] += 0x40;
+                spriteX[i] += Q8(0.25);
 
             dy = -scrollY;
             break;
@@ -1420,31 +1426,31 @@ void Credits::run()
         case CREDITS_CLOUDS_RIGHT1:
         case CREDITS_CLOUDS_RIGHT2:
             if (spriteX[i] > 232 * ONE_PIXEL)
-                spriteX[i] -= 0x40;
+                spriteX[i] -= Q8(0.25);
 
             dy = -scrollY;
             break;
 
         /* the toad walks to the right, a little faster if his action says so */
         case CREDITS_TOAD:
-            spriteX[i] += 0x80;
+            spriteX[i] += Q8(0.5);
             if (spriteAction[i] == TOAD_FASTER)
                 spriteX[i] += ONE_PIXEL;
 
             break;
 
         case CREDITS_TOADS:
-            spriteX[i] += 0x80;
+            spriteX[i] += Q8(0.5);
             break;
 
         /* the fish move to the right */
         case CREDITS_FISH_FIRST ... CREDITS_FISH_LAST:
-            spriteX[i] += 0x80;
+            spriteX[i] += Q8(0.5);
             break;
 
         case CREDITS_WALKERS1:
         case CREDITS_WALKERS2:
-            spriteX[i] += 0x80;
+            spriteX[i] += Q8(0.5);
             break;
 
         /* Boo flies in, turns, and vanishes in a fade */
@@ -1452,12 +1458,12 @@ void Credits::run()
             switch (spriteAction[i])
             {
             case BOO_FLIES:
-                spriteX[i] += 0x80;
+                spriteX[i] += Q8(0.5);
                 break;
 
             /* Boo turns round in three pictures, and keeps moving */
             case BOO_TURNS:
-                spriteX[i] += 0x80;
+                spriteX[i] += Q8(0.5);
 
                 if (sprites[i]->anim == 0)
                 {
@@ -1470,7 +1476,7 @@ void Credits::run()
                 }
                 else if (sprites[i]->anim == 2)
                 {
-                    spriteX[i] += 0x80;
+                    spriteX[i] += Q8(0.5);
                 }
 
                 break;
@@ -1550,7 +1556,7 @@ void Credits::run()
 
         /* Hermie walks right; while he acts he changes pictures */
         case CREDITS_HERMIE:
-            spriteX[i] += 0x80;
+            spriteX[i] += Q8(0.5);
 
             if (spriteAction[i] == HERMIE_ACTS)
             {
@@ -1568,7 +1574,7 @@ void Credits::run()
         case CREDITS_SURFER1:
         case CREDITS_SURFER2:
         case CREDITS_SURFER3:
-            spriteX[i] += 0x80;
+            spriteX[i] += Q8(0.5);
 
             switch (spriteAction[i])
             {
@@ -1588,7 +1594,7 @@ void Credits::run()
                 }
                 else if (phase == 1)
                 {
-                    spriteY[i] += 0x40;
+                    spriteY[i] += Q8(0.25);
 
                     if (s->animDone)
                     {
@@ -1615,11 +1621,11 @@ void Credits::run()
                 break;
 
             case BIRD_LEFT:
-                spriteX[i] -= 0x40;
+                spriteX[i] -= Q8(0.25);
                 break;
 
             case BIRD_TURNS_BACK:
-                spriteX[i] += 0x80;
+                spriteX[i] += Q8(0.5);
 
                 if (sprites[i]->anim == 0)
                     sprite_set_anim(sprites[i], 1, 0, NULL, 0);
@@ -1659,7 +1665,7 @@ void Credits::run()
 
             /* Peasley leaves to the right */
             case PEASLEY_LEAVES:
-                spriteX[i] += 0x80;
+                spriteX[i] += Q8(0.5);
                 if (sprites[i]->anim == 0)
                     sprite_set_anim(sprites[i], 4, 0, NULL, 0);
 

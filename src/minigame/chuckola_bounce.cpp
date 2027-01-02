@@ -793,7 +793,7 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
             return;
         }
 
-        sprite->scaleX = sprite->scaleY = smoothstep_lerp(0x100, 0x10, 10, time);
+        sprite->scaleX = sprite->scaleY = smoothstep_lerp(Q8(1.0), Q8(0.0625), 10, time);
         break;
 
     case ROCK_HIT:
@@ -811,7 +811,7 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
             return;
         }
 
-        sprite->scaleX = sprite->scaleY = smoothstep_lerp(0x200, 0x10, 20, time);
+        sprite->scaleX = sprite->scaleY = smoothstep_lerp(Q8(2.0), Q8(0.0625), 20, time);
         break;
     }
 }
@@ -892,8 +892,8 @@ Chuckorok::Chuckorok(s32 centerX, s32 centerZ, s32 angle, u32 radiusX, u32 radiu
     create_sprite(4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOROK_ANIM_THROW, 2);
     this->sprite->hold = 1;
     Sprite *sprite = this->sprite;
-    sprite->scaleY = 0x200;
-    sprite->scaleX = 0x200;
+    sprite->scaleY = Q8(2.0);
+    sprite->scaleX = Q8(2.0);
 
     stateTimer = 0;
     hitTimer = 0;
@@ -941,13 +941,13 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
             kind = CHUCKOLA_OBJ_CHUCKOROK;
             state = CHUCKOROK_ORBIT;
             sprite = this->sprite;
-            sprite->scaleY = 0x100;
-            sprite->scaleX = 0x100;
+            sprite->scaleY = Q8(1.0);
+            sprite->scaleX = Q8(1.0);
         }
         else
         {
             /* while it comes in it shrinks from twice its size */
-            scale = smoothstep_lerp(0x200, 0x100, 60, stateTimer);
+            scale = smoothstep_lerp(Q8(2.0), Q8(1.0), 60, stateTimer);
             sprite = this->sprite;
             sprite->scaleY = scale;
             sprite->scaleX = scale;
@@ -1082,7 +1082,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
             return false;
         }
 
-        scale = smoothstep_lerp(0x100, 0x10, 60, hitTimer);
+        scale = smoothstep_lerp(Q8(1.0), Q8(0.0625), 60, hitTimer);
         sprite = this->sprite;
         sprite->scaleY = scale;
         sprite->scaleX = scale;

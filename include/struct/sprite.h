@@ -28,7 +28,7 @@ typedef void (*SpriteCallback)(Sprite *sprite, s32 arg);
 #define TILE_MAP_FILLED 1 /* the first byte of Sprite.tileMap once it is made */
 
 /* A sprite (made by sprite_new, listed in gObjLists): its screen position and affine values, tiles and
- * palette slots, animation, OAM nodes and list links. Scales are 8.8 fixed point, 0x100 = normal size. */
+ * palette slots, animation, OAM nodes and list links. Scales are 8.8 fixed point, Q8(1.0) = normal size. */
 struct Sprite
 {
     s16 x; /* on the screen, in pixels */
