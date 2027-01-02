@@ -212,14 +212,14 @@ def write_gif(width, height, frames, colors):
 
 
 def draw(sprite, anim, scale, sheet_path, gif_path):
-    """Writes the files that are asked for and says what they are, or why there are none."""
+    """Writes the files that are asked for. Returns whether there is anything to see, and a line about it."""
     if anim is not None and not 0 <= anim < len(sprite.animations):
-        return f"{sprite.name} has the animations 0 to {len(sprite.animations) - 1}"
+        return False, f"{sprite.name} has the animations 0 to {len(sprite.animations) - 1}"
     numbers = range(len(sprite.animations)) if anim is None else [anim]
     found = frames_of(sprite, numbers)
     if not found:
         has_parts = any(sprite.cells[cell]["parts"] for number in numbers for cell, _, _, _ in sprite.frames(number))
-        return f"{sprite.name}: nothing to draw, it has no {'visible pixels' if has_parts else 'parts'}"
+        return False, f"{sprite.name}: nothing to draw, it has no {'visible pixels' if has_parts else 'parts'}"
     animations, width, height = found
     animations = [[(enlarged(rows, scale), duration) for rows, duration in animation] for animation in animations]
     frames = [frame for animation in animations for frame in animation]
@@ -228,7 +228,7 @@ def draw(sprite, anim, scale, sheet_path, gif_path):
         save(sheet_path, gfx.write_png(len(rows[0]), rows, sprite.colors, CLEAR))
     if gif_path:
         save(gif_path, write_gif(width * scale, height * scale, frames, sprite.colors))
-    return f"{sprite.name}: {len(animations)} animations, {len(frames)} frames of {width}x{height} pixels"
+    return True, f"{sprite.name}: {len(animations)} animations, {len(frames)} frames of {width}x{height} pixels"
 
 
 def save(path, data):
@@ -297,7 +297,7 @@ def draw_to_folder(job):
     bank, number, args = job
     sprite = game().sprite(bank, number, args.bright)
     path = os.path.join(args.out, f"{bank:02}_{number:03}_{sprite.name}")
-    return f"{bank:2} {number:3} " + draw(sprite, args.anim, args.scale, path + ".png", path + ".gif")
+    return f"{bank:2} {number:3} " + draw(sprite, args.anim, args.scale, path + ".png", path + ".gif")[1]
 
 
 def main():
@@ -343,7 +343,7 @@ def main():
         sprite = game().sprite(args.bank, args.index, args.bright)
     else:
         parser.error("say which sprite: --sprite, --bank and --index, or --all")
-    print(draw(sprite, args.anim, args.scale, args.sheet, args.gif))
+    print(draw(sprite, args.anim, args.scale, args.sheet, args.gif)[1])
 
 
 if __name__ == "__main__":

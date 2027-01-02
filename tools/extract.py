@@ -103,9 +103,13 @@ this file and the `.ld` files, you can change everything here: `tools/bin/ninja`
 |---|---|---|---|
 {rows}
 
+The pictures in `graphics/*_obj_tiles/` look cut up because the ROM has each sprite as small pieces, one after the other:
+`tools/preview_sprite.py` and `tools/preview_all.py` put them together.
+
 Some commands to start with, from the root of the repository:
 
 ```sh
+python3 tools/preview_all.py previews/                                                 # all songs, sprites and maps to hear and see
 python3 tools/songs.py to-midi data/sound/songs/gMusic10Battle.song.txt battle.mid     # or to-wav ... battle.wav
 python3 tools/preview_sprite.py --sprite gMarioAnims --sheet mario.png --gif mario.gif --scale 4
 python3 tools/render_map.py --list                                                     # the numbers of the rooms
