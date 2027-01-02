@@ -109,6 +109,9 @@ have a name in the C get it, addresses are labels, scripts and texts are text.
 | `tools/initializers.py` | writes the rows of a table for the C++ source (`data/UNIT/TABLE.inc`) |
 | `tools/scripts.py` | turns scripts into commands (`data/scripts/*.script`) and back into bytes when the game is built |
 | `tools/texts.py` | the same for texts (`data/**/*.txt`) |
+| `tools/samples.py` | turns samples into sound files (`data/**/*.wav`) and back |
+| `tools/songs.py` | the same for the songs of the main game (`data/sound/songs/*.song.txt`), and exports them as MIDI or sound |
+| `tools/m4a_songs.py` | writes the songs of *Mario Bros.* as assembly with the names of Nintendo's SDK |
 | `tools/constants.py` | reads the enums and `#define`s of the C, so that the others can use their names |
 
 Everything can be turned back into exactly the same bytes. The build does it every time, and the check of the ROM
@@ -260,6 +263,39 @@ The main game has a sound driver of its own, and *Mario Bros.* uses Nintendo's. 
 
 The game does not call the driver directly but `src/system/sound.cpp`.
 
+### Songs and samples as files
+
+A song is in `data/sound/songs/` as a score (made up, not from the game):
+
+```text
+tracks 0, 8
+
+track0:                 @ sample
+	tempo 120
+	program 12
+track0_loop:
+	note C4, 24
+	hold F#4, 12
+	note G4, 12
+	jump track0_loop
+
+track8:                 @ square wave 1
+	pan left 30
+	note C3, 48
+	end
+```
+
+A quarter note has 48 ticks. `hold` sounds until the next note, which only changes its pitch. The top of `tools/songs.py`
+has all commands. To hear a song without the game, or to open it in a music program:
+
+```sh
+python3 tools/songs.py to-wav data/sound/songs/gMusic10Battle.song.txt battle.wav
+python3 tools/songs.py to-midi data/sound/songs/gMusic10Battle.song.txt battle.mid
+```
+
+A sample is an ordinary WAV file. If you change one, save it as unsigned 8-bit PCM, mono. The build turns both kinds back
+into the bytes of the ROM, in `build/assets/`.
+
 ### Two tables with the same numbers
 
 | | Sound effects | Music |
@@ -280,7 +316,8 @@ both take the full volume. A song that is playing already is not started again.
 
 `src/mario_bros/m4a.c` and `src/mario_bros/m4a_1.s` are the driver of Nintendo's SDK, known from many games. Its songs
 have a format of their own (`song.m4a` in `config/mario_bros/symbols.txt`), and `src/mario_bros/song_table.c` lists
-them.
+them. `data/mario_bros/songs.s` has them with the SDK's names for the commands (`VOICE`, `N24, Cn3, v100`, `PATT`), which
+`songs.inc` explains.
 
 ## Mario Bros. and its multiboot programs
 

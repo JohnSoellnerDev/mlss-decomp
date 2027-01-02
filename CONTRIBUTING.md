@@ -152,11 +152,13 @@ said by `as=` in `config/symbols.txt`:
 
 | `as=` | What it is |
 |---|---|
-| `tiles`, `palette`, `map`, `metatiles`, `tilemap`, `sprite`, `song`, `sample`, `packed` | A file of its own for each (`….4bpp`, `….palette`), `.packed` if it is compressed |
+| `tiles`, `palette`, `map`, `metatiles`, `tilemap`, `sprite`, `packed` | A file of its own for each (`….4bpp`, `….palette`), `.packed` if it is compressed |
+| `sample` | A sound file, `….wav` (8-bit, mono) |
+| `song` | A song of the main game as a score, `….song.txt`, one command per line |
 | `text`, `messages` | Strings of the text printer, one per line; messages begin with the size of their box |
 | `script.field`, `script.battle`, `script.menu` | Scripts, one command per line, with names for what they jump to and use |
 | `offsets` | A table of the distances to other data |
-| `song.m4a` | A song of *Mario Bros.*: its tracks, and the header behind them |
+| `song.m4a` | A song of *Mario Bros.*: its tracks in the assembly of Nintendo's SDK, and the header behind them |
 | `room.objs`, `room.zones`, `room.blocks` | What is in a room |
 | `u16`, `x8[7]`, `en:ptr,fr:ptr` | Rows of plain values (`x` in hexadecimal), or of a structure that no source declares |
 
@@ -196,6 +198,7 @@ the first line of a file (`/* agbcc: … */`) gives the options that are special
 | `tools/check_rom.py ROM` | SHA-1 check; on a mismatch names the first misplaced function and the first differing byte |
 | `tools/lz77.py` | Packs code that the original has LZ77-compressed (`PACKED_CODE` in `configure.py`: the mixer's inner loops, `src/sound/mixer_iwram.s`) |
 | `tools/disasm.py` | The disassembler behind `asm/`; `tools/disasm.py FUNC` prints one function |
-| `tools/extract.py` | Writes `data/`, with `datatypes.py` (the types of the tables, from the compiler), `initializers.py` (their rows), `scripts.py` and `texts.py` |
+| `tools/extract.py` | Writes `data/`, with `datatypes.py` (the types of the tables, from the compiler), `initializers.py` (their rows), `scripts.py`, `texts.py`, `samples.py`, `songs.py` and `m4a_songs.py` |
+| `tools/songs.py to-midi SONG OUT`, `to-wav SONG OUT` | Exports a song of the main game, `data/sound/songs/….song.txt`, as MIDI or sound; `--all FOLDER` all of them |
 | `tools/constants.py` | Knows the enums and `#define`s of the headers, so that the files in `data/` have names instead of numbers |
 | `tools/progress.py`, `tools/progress_svg.py` | Summary of `build/report.json`, and the pictures of the README |

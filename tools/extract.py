@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Takes the data out of baserom.gba and writes it to data/ as sources: tables as rows of numbers and names, scripts and
-texts as text, graphics, maps and sounds as binary files. configure.py runs it when it has to be done again.
+texts as text, songs as scores, samples as WAV files, graphics and maps as binary files. configure.py runs it when it has
+to be done again.
 
 config/units.txt says which files there are (`START END data/NAME SECTION`), config/symbols.txt what lies in them: a
 symbol has the type of its declaration in the C++ or C source, or what its `as=` says:
@@ -9,7 +10,8 @@ symbol has the type of its declaration in the C++ or C source, or what its `as=`
   text, messages            strings (tools/texts.py), messages begin with the size of their box
   script.field ...          scripts (tools/scripts.py)
   offsets                   the distances of other symbols from the table
-  song.m4a                  a song of Nintendo's sound driver: its tracks, and the header behind them
+  sample, song              a sound file (tools/samples.py) and a score (tools/songs.py), which the build turns back
+  song.m4a                  a song of Nintendo's sound driver: its tracks, and the header behind them (tools/m4a_songs.py)
   room.objs, room.zones,    what the headers in gRoomObjLists, gRoomZoneTables and gRoomBlockTables belong to
   room.blocks               (room_lines)
   u16, name:u8,to:ptr ...   the type of an entry, where no source declares one (datatypes.parse_type)
@@ -27,15 +29,18 @@ from concurrent.futures import ProcessPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import constants  # noqa: E402
+import m4a_songs  # noqa: E402
+import samples  # noqa: E402
 import scripts  # noqa: E402
+import songs  # noqa: E402
 import texts  # noqa: E402
 from datatypes import declared_types, flatten, included_tables, parse_type  # noqa: E402
 from initializers import WIDTH, Initializer, type_text  # noqa: E402
 from symbols import load_programs  # noqa: E402
 
 BINARY = {"tiles": "4bpp", "tiles.packed": "4bpp.packed", "palette": "palette", "packed": "packed", "tilemap": "tilemap",
-          "tilemap.packed": "tilemap.packed", "map": "map", "metatiles": "metatiles", "sprite": "sprite", "sample": "sample",
-          "song": "song"}
+          "tilemap.packed": "tilemap.packed", "map": "map", "metatiles": "metatiles", "sprite": "sprite"}
+SOUNDS = {"sample": "wav", "song": "song.txt"}  # kind -> what it is in data/; build/assets/ has it as in the ROM
 TEXTS = {"text": False, "messages": True}  # kind -> whether each begins with the size of its box
 # The lists of a room lie before their header, which says how far back each begins. kind -> table of the headers,
 # what a header consists of, and the lists
@@ -52,9 +57,7 @@ ROOM_LISTS = {
 # What the numbers in these lists mean (tools/constants.py)
 ROOM_MEANINGS = {"cellZ": "DEF_HAS_TILE_MAP*|+", "spriteKind": "NO_DEF_SPRITE_KIND", "spriteExtra": "NO_DEF_SPRITE_EXTRA",
                  "flags": "FieldObjType<<19|Shadow<<16|ObjTrigger<<1|ObjDefFlag*", "trigger": "ZoneTrigger", "kind": "BlockKind*"}
-SONG_ADDRESSES = {0xB2: 0, 0xB3: 0, 0xB5: 1}  # song.m4a: GOTO, PATT and REPT -> what stands between command and address
-SONG_ARGUMENTS = {0xB9: 3, 0xCD: 2, **dict.fromkeys(range(0xBA, 0xCD), 1)}  # of commands whose first one can look like a command
-KINDS = {*BINARY, *TEXTS, *ROOM_LISTS, "offsets", "song.m4a", *(f"script.{name}" for name in scripts.LANGUAGES)}
+KINDS = {*BINARY, *SOUNDS, *TEXTS, *ROOM_LISTS, "offsets", "song.m4a", *(f"script.{name}" for name in scripts.LANGUAGES)}
 DIRECTIVES = {1: ".byte", 2: ".2byte", 4: ".4byte"}
 NO_ADDRESS = 0, 0xFFFFFFFF
 
@@ -107,7 +110,7 @@ class Extractor:
             if s.form in KINDS:
                 kinds[address] = s.form
                 end = address + (s.size or 0) + 3 & ~3
-                if s.form in {*BINARY, "offsets"} and s.size and self.file_of(end) and not any(a in self.symbols for a in range(address + s.size, end + 1)):
+                if s.form in {*BINARY, *SOUNDS, "offsets"} and s.size and self.file_of(end) and not any(a in self.symbols for a in range(address + s.size, end + 1)):
                     rest.add(end)
                 continue
             t = parse_type(s.form) if s.form else self.types.get(s.name)
@@ -208,7 +211,7 @@ class Extractor:
                 add(target, f"{self.names[span[0]]}_{(target - span[0]) // span[2]}")
             elif block.kind == "sprite" and f"{self.names[block.start]}Set" not in taken:
                 add(target, f"{self.names[block.start]}Set")
-            return target in self.names or block.kind in BINARY
+            return target in self.names or block.kind in BINARY or block.kind in SOUNDS
 
         for block in self.blocks:
             if block.kind == "song.m4a":
@@ -251,21 +254,13 @@ class Extractor:
         for n, address in enumerate(starts[1:], 2):
             add(address, f"{name}_track{n}")
         add(header, f"{name}_header")
-        block.pointers = []
-        pos = 0
-        while block.start + pos < header:
-            command = data[pos]
-            pos += 1 + SONG_ARGUMENTS.get(command, 0)
-            if command in SONG_ADDRESSES:
-                pos += SONG_ADDRESSES[command]
-                block.pointers.append(block.start + pos)
-                pos += 4
+        block.header, block.commands = header, list(m4a_songs.commands(data[:header - block.start]))
+        block.pointers = [block.start + c.address for c in block.commands if c.address is not None]
         counts = {}
         for target in sorted({self.word(a) for a in block.pointers}):
             track = starts[bisect.bisect_right(starts, target) - 1]
             counts[track] = counts.get(track, 0) + 1
             add(target, f"{self.names[track]}_{counts[track]}")
-        block.pointers += range(header + 4, block.end, 4)
 
     def room_parts(self, block):
         """The lists of the rooms and their headers: (address, name of the list or None, rows of (value, number))."""
@@ -347,6 +342,9 @@ class Extractor:
                     lines.append(f"\t.section {section}\n")
                     # a section that follows the strings of a unit at an odd address cannot be aligned
                     self.alignment = blocks[0].start & -blocks[0].start
+                    if any(b.kind == "song.m4a" for b in blocks):
+                        self.save(name + ".inc", m4a_songs.definitions())
+                        lines.append(f"\t.include \"{name}.inc\"\n")
                     for block in blocks:
                         lines += ["\n" + self.align(block.start), *self.block_lines(block, name)]
                 self.save(name + ".s", "".join(lines).encode("latin-1"))
@@ -500,7 +498,7 @@ class Extractor:
                 yield scripts.write(language, command, self.reference) + "\n"
 
     def block_lines(self, block, file):
-        if block.kind in BINARY:
+        if block.kind in BINARY or block.kind in SOUNDS:
             yield from self.binary_lines(block, file)
         elif block.kind in TEXTS:
             for address, text in self.strings(block):
@@ -515,13 +513,7 @@ class Extractor:
         elif block.kind in ROOM_LISTS:
             yield from self.room_lines(block)
         elif block.kind == "song.m4a":
-            stops = sorted({*self.labels_in(block.start, block.end), *block.pointers, *(a + 4 for a in block.pointers), block.end})
-            for start, end in zip(stops, stops[1:]):
-                yield self.label(start)
-                if start in block.pointers:
-                    yield f"\t.4byte {self.reference(self.word(start))}\n"
-                else:
-                    yield from self.byte_lines(start, end)
+            yield from self.song_lines(block)
         elif block.type:
             yield from self.table_lines(block)
         else:
@@ -530,12 +522,31 @@ class Extractor:
 
     def binary_lines(self, block, file):
         """The bytes go to a file of their own. A name in the middle splits what is included, not the file."""
-        path = f"{file}/{self.names[block.start]}.{BINARY[block.kind]}"
-        self.save(path, self.bytes(block.start, block.end))
+        path, data = f"{file}/{self.names[block.start]}", self.bytes(block.start, block.end)
+        if block.kind in SOUNDS:
+            self.save(f"{path}.{SOUNDS[block.kind]}", samples.decode(data, samples.is_signed(path)) if block.kind == "sample"
+                      else songs.decode(data, self.names[block.start]))
+            path = f"{path.replace('data', 'build/assets', 1)}.{block.kind}"
+        else:
+            path += f".{BINARY[block.kind]}"
+            self.save(path, data)
         places = self.labels_in(block.start, block.end)
         for start, end in zip(places, places[1:] + [None]):
             part = "" if len(places) == 1 else f", {start - block.start}" + (f", {end - start}" if end else "")
             yield self.label(start) + f"\t.incbin \"{path}\"{part}\n"
+
+    def song_lines(self, block):
+        """The tracks with a command in each line, and the header. The file that has the songs includes the names."""
+        pos = block.start
+        for command in block.commands:
+            yield self.label(pos) + f"\t.byte {command.text}\n"
+            if command.address is not None:
+                yield f"\t.4byte {self.reference(self.word(block.start + command.address))}\n"
+            pos = block.start + command.end
+        yield self.align(block.header) + self.label(block.header)
+        yield m4a_songs.header_line(self.bytes(block.header, block.header + 4))
+        for address in range(block.header + 4, block.end, 4):
+            yield f"\t.4byte {self.reference(self.word(address))}\n"
 
     def room_lines(self, block):
         """The names of the numbers, then the lists of each room and behind them their header, as the distance back to each
