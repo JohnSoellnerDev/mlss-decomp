@@ -152,7 +152,11 @@ said by `as=` in `config/symbols.txt`:
 
 | `as=` | What it is |
 |---|---|
-| `tiles`, `palette`, `map`, `metatiles`, `tilemap`, `sprite`, `packed` | A file of its own for each (`….4bpp`, `….palette`), `.packed` if it is compressed |
+| `tiles` | Tiles as a picture, an indexed `….png` |
+| `palette` | A palette, `….pal` (JASC-PAL) |
+| `sprite` | The cells and animations of a sprite, `….sprite.json` |
+| `map`, `metatiles`, `tilemap` | A binary file of its own for each |
+| `tiles.packed`, `palette.packed`, `tilemap.packed` | The same, but compressed in the ROM. The file in `data/` is not |
 | `sample` | A sound file, `….wav` (8-bit, mono) |
 | `song` | A song of the main game as a score, `….song.txt`, one command per line |
 | `text`, `messages` | Strings of the text printer, one per line; messages begin with the size of their box |
@@ -198,7 +202,8 @@ the first line of a file (`/* agbcc: … */`) gives the options that are special
 | `tools/check_rom.py ROM` | SHA-1 check; on a mismatch names the first misplaced function and the first differing byte |
 | `tools/lz77.py` | Packs code that the original has LZ77-compressed (`PACKED_CODE` in `configure.py`: the mixer's inner loops, `src/sound/mixer_iwram.s`) |
 | `tools/disasm.py` | The disassembler behind `asm/`; `tools/disasm.py FUNC` prints one function |
-| `tools/extract.py` | Writes `data/`, with `datatypes.py` (the types of the tables, from the compiler), `initializers.py` (their rows), `scripts.py`, `texts.py`, `samples.py`, `songs.py` and `m4a_songs.py` |
+| `tools/extract.py` | Writes `data/`, with `datatypes.py` (the types of the tables, from the compiler), `initializers.py` (their rows), `scripts.py`, `texts.py`, `samples.py`, `songs.py`, `m4a_songs.py`, `gfx.py`, `tile_colors.py`, `palettes.py`, `sprites.py` and `pack.py` |
+| `tools/preview_sprite.py --sprite NAME --sheet OUT.png --gif OUT.gif` | Draws a sprite of `data/` with all its animations; `--all --out FOLDER` all of them |
 | `tools/songs.py to-midi SONG OUT`, `to-wav SONG OUT` | Exports a song of the main game, `data/sound/songs/….song.txt`, as MIDI or sound; `--all FOLDER` all of them |
 | `tools/constants.py` | Knows the enums and `#define`s of the headers, so that the files in `data/` have names instead of numbers |
 | `tools/progress.py`, `tools/progress_svg.py` | Summary of `build/report.json`, and the pictures of the README |

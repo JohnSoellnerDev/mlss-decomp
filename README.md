@@ -18,7 +18,7 @@ the map is one source file, its area the size of its code.
 The data is there as well, as far as it is ours to give. Variables and tables are defined in the source file that owns them,
 with their types: `Attack gMarioSoloAttacks[] = { … }`. What stands between the braces is the game's, and comes from your
 ROM: `configure.py` writes it to `data/`, the tables as rows of numbers and names, scripts, texts and songs as text, samples as
-WAV files, and every map and picture as a file of its own. All addresses in there are names, and no piece of the ROM is copied
+WAV files, pictures as PNG files, palettes and sprites as text, and every map as a file of its own. All addresses in there are names, and no piece of the ROM is copied
 that would hide one. So **code and data can move**: a ROM with nearly 12,000 gaps between its functions and tables plays the same as the original.
 
 The cartridge holds two programs, and both are here. *Mario Bros.*, the arcade game that comes with the main game, lies
@@ -82,7 +82,7 @@ OK), `tools/bin/ninja report` writes the progress report `build/report.json`,
 | `config/mario_bros/`, `config/mario_bros_battle/`, `config/mario_bros_boot/` | The same two files for *Mario Bros.* and its two small programs, whose variables lie at the same addresses in RAM. |
 | `configure.py` | Writes `build.ninja`, the linker script and `objdiff.json`, and `asm/` and `data/` when `config/` changed. |
 | `asm/UNIT/FUNC.s` | The original assembly of every function: what the source is compared against. Generated from `baserom.gba` by `configure.py` and not part of the repository. |
-| `data/` | The data of the game: `data/UNIT/TABLE.inc` has the rows of a table that `src/UNIT.cpp` defines, the other files are scripts, texts, graphics, maps and sounds. Generated like `asm/` and not part of the repository. |
+| `data/` | The data of the game: `data/UNIT/TABLE.inc` has the rows of a table that `src/UNIT.cpp` defines, the other files are scripts, texts, pictures, palettes, sprites, maps and sounds. Generated like `asm/` and not part of the repository. |
 | `tools/` | Toolchain setup, compiler wrapper, ROM check, `asmdiff.py`, `rename.py`, `disasm.py` and `extract.py`, which generate `asm/` and `data/`. |
 
 The original names of files, functions and variables are not known. The borders of the files are: the compiler
