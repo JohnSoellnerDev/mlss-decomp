@@ -258,9 +258,10 @@ has its number. The other two are addresses of records in `gSensorBoxes`. They e
 `AI_PARAMS` has speeds, waits and chances (`include/struct/enemy_params.h`), `AI_SENSOR` the places the enemy watches,
 usually its home and the box in which it notices a bro (`include/struct/sensor.h`).
 
-`gSensorBoxes` stays plain bytes on purpose. A record does not say what it is, only the command that uses it does, and
-many end early: where a count is 0, the rest of the struct is missing. `include/struct/sensor.h` has a struct for each
-layout.
+A record does not say what it is, only the command that uses it does. So `tools/sensor_records.py` goes by the scripts: 38 of
+the 377 records are parameters, 339 are sensors, and none is both. In `data/scripts/sensor_boxes.s` each one has the behaviors
+that use it and the structs they read above it, and the names of the fields behind the numbers. Many end early: where a count
+is 0, the rest of the struct is missing. What a behavior does not read is marked as `not read`.
 
 ### Bits with a meaning of their own
 

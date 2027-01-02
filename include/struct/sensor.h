@@ -9,8 +9,9 @@
  * The records are in gSensorBoxes (data/scripts/sensor_boxes.s), mixed with the parameters of the behaviors
  * (struct/enemy_params.h). A record does not say what it is: only the script command that uses it does,
  *     set_behavior_and_sensor BEHAVIOR, parameters, sensor
- * where BEHAVIOR is an index into gFieldBehaviors. No record is used as both. They stay plain bytes there,
- * as many of them are shorter than their struct:
+ * where BEHAVIOR is an index into gFieldBehaviors. No record is used as both. tools/sensor_records.py knows
+ * which structs a behavior reads and writes the names of the fields behind the numbers. Many records are
+ * shorter than their struct:
  * - a sensor ends after the last part its behavior reads: most are only the home (8 bytes), and where hasZone
  *   or hasBarriers is 0, or the enemy never looks for a zone, the rest is missing
  * - WanderParams.groups says which groups of the parameters are there; the others take up no space */
@@ -31,6 +32,22 @@ struct TileReach
     s8 right;
     s8 bottom;
 } __attribute__((packed));
+
+/* SpinyParams, of the one that only wanders (enemy_load_area) */
+struct AreaSensor
+{
+    u16 flags; /* bit 0: in tiles, else in pixels; bit 1: from where the enemy stands */
+    TileBox home;
+} __attribute__((packed, aligned(2)));
+
+/* SpinyParams, of the one that walks along a path (enemy_load_path) */
+struct PathSensor
+{
+    u8 mode;
+    u8 random;
+    u16 count;
+    s16 points[1][2]; /* as many as count says, in pixels */
+};
 
 /* DiveParams, BlooperParams and the enemies of field/enemies/blooper_sand_cheep.cpp */
 struct DiveSensor
@@ -127,6 +144,15 @@ struct BooSensor
     TileBox nearReach;
     u16 minHeight; /* of the bro, pixels */
     u16 maxHeight;
+};
+
+/* MagikoopaParams */
+struct MagikoopaSensor
+{
+    TileBox home;
+    TileBox reach; /* to each side of the enemy */
+    TileBox nearReach;
+    u8 filler18[6]; /* not read */
 };
 
 /* Where enemy_load_box, enemy_load_box_mirrored and enemy_load_box_oriented find a box (with its offset

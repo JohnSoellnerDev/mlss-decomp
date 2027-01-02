@@ -8136,7 +8136,7 @@
 0827FBC0 gRoom314Script4 data size=375 as=script.field
 0827FF35 gRoom015Script data size=124 as=script.field
 08280059 gBeanbeanCastleScript17 data size=2EBC as=script.field
-082813BC gSensorBoxes data as=u8
+082813BC gSensorBoxes data as=sensors
 08282F15 gFieldObjScripts data as=script.field
 08283FDC gNoTurnScript data size=7 as=script.battle
 08283FE3 gCommonBattleScripts1 data size=54F as=script.battle

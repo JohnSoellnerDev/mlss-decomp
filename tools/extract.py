@@ -15,6 +15,7 @@ symbol has the type of its declaration in the C++ or C source, or what its `as=`
   offsets                   the distances of other symbols from the table
   sample, song              a sound file (tools/samples.py) and a score (tools/songs.py), which the build turns back
   song.m4a                  a song of Nintendo's sound driver: its tracks, and the header behind them (tools/m4a_songs.py)
+  sensors                   the parameters of the enemies and what they watch (tools/sensor_records.py)
   room.objs, room.zones,    what the headers in gRoomObjLists, gRoomZoneTables and gRoomBlockTables belong to
   room.blocks               (room_lines)
   u16, name:u8,to:ptr ...   the type of an entry, where no source declares one (datatypes.parse_type)
@@ -39,13 +40,14 @@ import palettes  # noqa: E402
 import parts  # noqa: E402
 import samples  # noqa: E402
 import scripts  # noqa: E402
+import sensor_records  # noqa: E402
 import songs  # noqa: E402
 import sprites  # noqa: E402
 import texts  # noqa: E402
-from datatypes import declared_types, flatten, included_tables, parse_type  # noqa: E402
-from initializers import WIDTH, Initializer, type_text  # noqa: E402
+from datatypes import declared_types, flatten, included_tables, parse_type, structures_in  # noqa: E402
+from initializers import MEANINGS, WIDTH, Initializer, type_text  # noqa: E402
 from symbols import load_programs  # noqa: E402
-from tile_colors import TileColors  # noqa: E402
+from tile_colors import NO_LAYOUT, Tables as TileTables, TileColors  # noqa: E402
 
 # kind -> what it is called in data/ and, as it is in the ROM, in build/assets/
 FILES = {"map": ("map", "map"), "metatiles": ("metatiles", "metatiles"), "tilemap": ("tilemap", "tilemap"), "tiles": ("png", "4bpp"),
@@ -75,7 +77,7 @@ SPLIT = {
     "data/text/field_message_texts": ("field_messages", ["The messages of the field in ROM order. A file has those that belong to one place, in one language;",
                                                          "the numbers are their rows in gFieldMessages (data/text/field_messages.s)."]),
 }
-KINDS = {*BINARY, *TEXTS, *ROOM_LISTS, "offsets", "song.m4a", *(f"script.{name}" for name in scripts.LANGUAGES)}
+KINDS = {*BINARY, *TEXTS, *ROOM_LISTS, "offsets", "sensors", "song.m4a", *(f"script.{name}" for name in scripts.LANGUAGES)}
 DIRECTIVES = {1: ".byte", 2: ".2byte", 4: ".4byte"}
 NO_ADDRESS = 0, 0xFFFFFFFF
 
@@ -356,7 +358,7 @@ class Extractor:
             elif all(k and k.startswith("script.") for k in kinds):
                 self.save_text(name, f".{kinds.pop().split('.')[1]}.script", self.script_lines(sections[0][1]))
             else:
-                lines = []
+                lines, self.macros = [], set()
                 for section, blocks in sections:
                     lines.append(f"\t.section {section}\n")
                     # a section that follows the strings of a unit at an odd address cannot be aligned
@@ -580,6 +582,14 @@ class Extractor:
             yield from self.room_lines(block)
         elif block.kind == "song.m4a":
             yield from self.song_lines(block)
+        elif block.kind == "sensors":
+            yield from self.sensor_lines(block)
+        elif self.map_change(block):
+            yield from self.rect_lines(block)
+        elif block.type and is_bit_fields(block.type.target):
+            yield from self.bit_field_lines(block)
+        elif block.type and is_grid(block.type.target):
+            yield from self.grid_lines(block)
         elif block.type:
             yield from self.table_lines(block)
         else:
@@ -710,6 +720,93 @@ class Extractor:
         yield from rows(line)
         yield from self.byte_lines(pos, block.end)
 
+    def sensor_lines(self, block):
+        """Each record with a comment that says what it is, which the scripts know."""
+        uses, script = [], None
+        for b in self.blocks:
+            if b.kind != "script.field":
+                continue
+            number = next(n for n, name in self.languages["field"].names.items() if name == sensor_records.COMMAND)
+            for command in b.commands:
+                script = self.names[command.start] if command.start in self.symbols else script
+                if command.number == number:
+                    uses.append((*(n for _, n in command.arguments[:3]), script))
+        functions = next(b.start for b in self.blocks if self.names.get(b.start) == "gFieldBehaviors")
+        function = lambda number: self.program.syms.get(self.word(functions + 4 * number) & ~1)
+        behaviors = {b: function(b).name.removesuffix("_start") if function(b) else "nothing" for b, *_ in uses}
+        names = {name for pair in sensor_records.STRUCTS.values() for name in pair} | set(sensor_records.REST.values())
+        records = sensor_records.Records(structures_in(sensor_records.HEADERS, sorted(names)), uses, behaviors)
+        places = self.labels_in(block.start, block.end)
+        yield sensor_records.definitions()
+        for start, end in zip(places, [*places[1:], block.end]):
+            head, lines = records.lines(start, self.bytes(start, end))
+            yield from ["\n", *head, self.label(start), *lines]
+
+    def bit_field_lines(self, block):
+        """A table of words with nothing but bit fields: a macro for each word, with the fields that are not 0."""
+        t, name, fields = block.type.target, parts.snake_case(block.type.target.name), [f for f in block.type.target.fields if f[0]]
+        meanings = [MEANINGS.get(f"{t.name}.{field}") for field, _, _, _ in fields]
+        if name not in self.macros:
+            self.macros.add(name)
+            used = constants.names(filter(None, meanings))
+            yield "".join(f"\t.set {constant}, {number}\n" for constant, number in sorted(used.items(), key=lambda c: c[1]))
+            yield f"\n\t.macro {name} {', '.join(f'{field}=0' for field, _, _, _ in fields)}\n"
+            yield f"\t.4byte {' | '.join(f'({chr(92)}{field})' + f' << {at}' * bool(at) for field, _, at, _ in fields)}\n\t.endm\n\n"
+        yield self.label(block.start)
+        for number, pos in enumerate(range(block.start, block.end - 3, 4)):
+            word = self.word(pos)
+            values = [(field, constants.name(word >> at & (1 << size) - 1, meaning)) for (field, _, at, size), meaning in zip(fields, meanings)]
+            text = f"\t{name} {', '.join(f'{field}={text}' for field, text in values if text != '0')}".rstrip()
+            yield f"{text:<70} @ {number}\n"
+
+    def grid_lines(self, block):
+        """Rows of cells, each on one line however long it is."""
+        columns = block.type.target.count
+        what = self.maps_with_grid.get(block.start)
+        if what:
+            yield f"\t@ {columns} x {(block.end - block.start) // columns} cells, {what}\n"
+        yield self.label(block.start)
+        end = block.end - (block.end - block.start) % columns
+        yield from number_rows(".byte", self.bytes(block.start, end), columns)
+        yield from self.byte_lines(end, block.end)
+
+    @functools.cached_property
+    def maps_with_grid(self):
+        """Address of a grid of collision tiles -> which maps have it, and the table with these tiles."""
+        tables, found = TileTables(self.program, self.rom), {}
+        for room, area in enumerate(tables.areas()):
+            grid = tables.layouts_of(room)[3]
+            if grid != NO_LAYOUT:
+                found.setdefault(tables.in_archive("gCollisionGrids", grid), {}).setdefault(area.collisionTiles, []).append(room)
+        return {address: "; ".join(f"numbers in gMapGridTiles_{table}: room {', '.join(map(str, rooms))}" for table, rooms in grids.items())
+                for address, grids in found.items()}
+
+    def map_change(self, block):
+        """What the block is in gMapChanges: None or the size of a cell. The size of the rectangle has to fit."""
+        m = re.fullmatch(r"gMapChanges_\d+_list_\d+_(rects\d|gridRect)", self.names.get(block.start, ""))
+        if not m:
+            return None
+        size = 1 if m[1] == "gridRect" else 2
+        *_, columns, rows = self.rect(block.start, size)
+        end = block.start + 4 + columns * rows * size
+        return size if columns * rows and end <= block.end else None
+
+    def rect(self, address, size):
+        """(x, y, columns, rows): a byte each, or in halfwords of two."""
+        a, b, c, d = self.bytes(address, address + 4)
+        return (a, b, c, d) if size == 1 else (b, a, d, c)
+
+    def rect_lines(self, block):
+        """A part of a map that changes: where it is, its size, and the new cells row by row."""
+        size = self.map_change(block)
+        x, y, columns, rows = self.rect(block.start, size)
+        where = f".byte {x}, {y}, {columns}, {rows}" if size == 1 else f".2byte {x} << 8 | {y}, {columns} << 8 | {rows}"
+        yield self.label(block.start) + f"\t{where}  @ x, y, columns, rows\n"
+        end = block.start + 4 + columns * rows * size
+        cells = self.bytes(block.start + 4, end)
+        yield from number_rows(DIRECTIVES[size], cells if size == 1 else struct.unpack(f"<{columns * rows}H", cells), columns)
+        yield from self.byte_lines(end, block.end)
+
     def byte_lines(self, start, end):
         """Bytes without a type. Zeros before an aligned address are left to the alignment."""
         data = self.bytes(start, end)
@@ -726,6 +823,21 @@ def is_text(t):
 
 def is_signed(value):
     return value.kind == "int" and value.type.signed
+
+
+def is_bit_fields(t):
+    """Whether it is a structure of one word with nothing but bit fields."""
+    return t.kind == "struct" and t.size == 4 and not t.bases and len(t.fields) > 1 and all(size < 32 and size % 8 for _, _, _, size in t.fields)
+
+
+def is_grid(t):
+    return t.kind == "array" and t.of.size == 1 and t.of.target.kind == "int" and t.count > 8
+
+
+def number_rows(directive, cells, columns):
+    """One line for each row, the numbers under one another."""
+    width = len(str(max(cells, default=0)))
+    return [f"\t{directive} {', '.join(f'{n:{width}}' for n in cells[i:i + columns])}\n" for i in range(0, len(cells), columns)]
 
 
 def type_name(t):

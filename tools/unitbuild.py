@@ -27,7 +27,7 @@ CONFIG = [f"config/{folder}{name}.txt" for folder in ("", "mario_bros/", "mario_
 ASM_INPUTS = [*CONFIG, "config/pool_numbers.txt", "tools/disasm.py", "tools/symbols.py"]
 DATA_INPUTS = [*CONFIG, "tools/constants.py", "tools/datatypes.py", "tools/extract.py", "tools/gfx.py", "tools/initializers.py",
                "tools/lz77.py", "tools/m4a_songs.py", "tools/pack.py", "tools/palettes.py", "tools/parts.py", "tools/samples.py",
-               "tools/scripts.py", "tools/songs.py", "tools/sprites.py", "tools/stabs.py", "tools/symbols.py",
+               "tools/scripts.py", "tools/sensor_records.py", "tools/songs.py", "tools/sprites.py", "tools/stabs.py", "tools/symbols.py",
                "tools/texts.py", "tools/tile_colors.py"]
 
 
