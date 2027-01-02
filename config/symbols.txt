@@ -242,7 +242,20 @@
 0801393C gSpriteSizes2 data as=x8[7]
 0801434C gSpriteSizes7 data as=x8[7]
 08014CC4 gSpriteSizes8 data as=x8[7]
-08014DEC gMinigameBouncingFruitAnims data as=sprite
+08014DEC gMinigameBouncingFruitAnims data size=7C as=sprite
+08014E68 gBorderBrosAnims data size=813 as=sprite
+0801567B gBorderJumpAnims data size=15C as=sprite
+080157D7 gBorderJumpElderAnims data size=6A as=sprite
+08015841 gMineCartEntranceAnims data size=65 as=sprite
+080158A6 gCartBannersAnims data size=3F4 as=sprite
+08015C9A gChuckolaBounceAnims data size=3CB as=sprite
+08016065 gStacheGameAnims data size=454 as=sprite
+080164B9 gCartObjsAnims data size=A45 as=sprite
+08016EFE gBarrelGameAnims data size=609 as=sprite
+08017507 gCartWaterAnims data size=E1 as=sprite
+080175E8 gNumberLabelAnims data size=1BE as=sprite
+080177A6 gCartDigitsAnims data size=149 as=sprite
+080178EF gBorderJumpElderSmallAnims data size=C0 as=sprite
 080179B0 gSpriteSizes4 data as=x8[7]
 08017A00 agb_main thumb
 08017E48 frame_update thumb
@@ -14825,7 +14838,7 @@
 08A5D088 gSaveMenuLabelTilesDe data size=257 as=tiles.packed
 08A5D2E0 gSaveMenuLabelTilesIt data size=26B as=tiles.packed
 08A5D54C gSaveMenuLabelTilesEs data size=276 as=tiles.packed
-08A5D7C4 gUnusedMenuPalettes data size=E4 as=packed
+08A5D7C4 gUnusedMenuPalettes data size=E4 as=palette.packed
 08A5D8A8 gPauseBgTiles data size=1931 as=tiles.packed
 08A5F1DC gPauseBgTilesEn data size=F6 as=tiles.packed
 08A5F2D4 gPauseBgTilesFr data size=F3 as=tiles.packed

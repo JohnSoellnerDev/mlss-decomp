@@ -20,7 +20,7 @@ config/symbols.txt, config/units.txt or tools/disasm.py changed (tools/unitbuild
 Objects per code unit:
   build/expected/UNIT.o  all functions from asm/UNIT/ (the target objdiff compares against)
   build/src/UNIT.o       src/UNIT.cpp, src/UNIT.c or src/UNIT.s (objdiff's base)
-  build/assets/NAME      the samples and songs of data/ as they are in the ROM; data/UNIT.s includes them
+  build/assets/NAME      the sounds, pictures, colors and sprites of data/ as they are in the ROM; data/UNIT.s includes them
   build/packed/FILE.lz   src/FILE.s of PACKED_CODE, assembled and packed; the unit that unpacks it includes it
 A unit from src/UNIT.s (code that was hand-written assembly in the original) is objdiff's target
 as well: the source is the original form, and the ROM check proves its bytes.
@@ -213,9 +213,13 @@ def main():
     for file, unit in PACKED_CODE.items():
         n.append(f"build build/packed/{file}.lz: pack src/{file}.s | tools/lz77.py")
         packed.setdefault(unit, []).append(f"build/packed/{file}.lz")
+    made = {}  # (source, tool) -> what is made from it: two files of a sprite
     for file, source, asset_tool in [a for found in asset_files.values() for a in found]:
-        asset_tool = os.path.relpath(asset_tool.__file__, ROOT)
-        n += [f"build {file}: asset {source} | {asset_tool}", f"  tool = {asset_tool}"]
+        made.setdefault((source, os.path.relpath(asset_tool.__file__, ROOT)), []).append(file)
+    packers = ["tools/pack.py", "tools/lz77.py"]
+    asset_inputs = {"tools/gfx.py": packers, "tools/palettes.py": packers, "tools/pack.py": packers[1:]}
+    for (source, asset_tool), files in made.items():
+        n += [f"build {' '.join(files)}: asset {source} | {' '.join([asset_tool, *asset_inputs.get(asset_tool, [])])}", f"  tool = {asset_tool}"]
     tool_inputs = {"texts": ["tools/texts.py"], "scripts": ["tools/scripts.py", "tools/constants.py", *CONSTANT_SOURCES]}
     section_of = {d[2]: d[3] for p in programs for d in p.unit_data}
     for p, name in [(p, name) for p in programs for name in units_of(p)]:

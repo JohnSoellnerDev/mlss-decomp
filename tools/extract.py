@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Takes the data out of baserom.gba and writes it to data/ as sources: tables as rows of numbers and names, scripts and
-texts as text, songs as scores, samples as WAV files, graphics and maps as binary files. configure.py runs it when it has
-to be done again.
+texts as text, songs as scores, samples as WAV files, tiles as pictures, palettes as lists of colors, sprites as JSON and maps
+as binary files. configure.py runs it when it has to be done again.
 
 config/units.txt says which files there are (`START END data/NAME SECTION`), config/symbols.txt what lies in them: a
 symbol has the type of its declaration in the C++ or C source, or what its `as=` says:
 
-  tiles, palette, map ...   a binary file (BINARY)
+  tiles, palette, sprite    a picture (tools/gfx.py), a list of colors (tools/palettes.py), the cells and animations of a
+                            sprite (tools/sprites.py), which the build turns back
+  map, metatiles, tilemap   a binary file
+  tiles.packed ...          the same, but packed in the ROM (tools/pack.py)
   text, messages            strings (tools/texts.py), messages begin with the size of their box
   script.field ...          scripts (tools/scripts.py)
   offsets                   the distances of other symbols from the table
@@ -29,18 +32,25 @@ from concurrent.futures import ProcessPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import constants  # noqa: E402
+import gfx  # noqa: E402
 import m4a_songs  # noqa: E402
+import pack  # noqa: E402
+import palettes  # noqa: E402
 import samples  # noqa: E402
 import scripts  # noqa: E402
 import songs  # noqa: E402
+import sprites  # noqa: E402
 import texts  # noqa: E402
 from datatypes import declared_types, flatten, included_tables, parse_type  # noqa: E402
 from initializers import WIDTH, Initializer, type_text  # noqa: E402
 from symbols import load_programs  # noqa: E402
+from tile_colors import TileColors  # noqa: E402
 
-BINARY = {"tiles": "4bpp", "tiles.packed": "4bpp.packed", "palette": "palette", "packed": "packed", "tilemap": "tilemap",
-          "tilemap.packed": "tilemap.packed", "map": "map", "metatiles": "metatiles", "sprite": "sprite"}
-SOUNDS = {"sample": "wav", "song": "song.txt"}  # kind -> what it is in data/; build/assets/ has it as in the ROM
+# kind -> what it is called in data/ and, as it is in the ROM, in build/assets/
+FILES = {"map": ("map", "map"), "metatiles": ("metatiles", "metatiles"), "tilemap": ("tilemap", "tilemap"), "tiles": ("png", "4bpp"),
+         "palette": ("pal", "palette"), "sprite": ("sprite.json", "cells"), "sample": ("wav", "sample"), "song": ("song.txt", "song")}
+PACKED = {f"{kind}.packed": kind for kind in ("tiles", "palette", "tilemap")}
+BINARY = {*FILES, *PACKED}
 TEXTS = {"text": False, "messages": True}  # kind -> whether each begins with the size of its box
 # The lists of a room lie before their header, which says how far back each begins. kind -> table of the headers,
 # what a header consists of, and the lists
@@ -57,7 +67,7 @@ ROOM_LISTS = {
 # What the numbers in these lists mean (tools/constants.py)
 ROOM_MEANINGS = {"cellZ": "DEF_HAS_TILE_MAP*|+", "spriteKind": "NO_DEF_SPRITE_KIND", "spriteExtra": "NO_DEF_SPRITE_EXTRA",
                  "flags": "FieldObjType<<19|Shadow<<16|ObjTrigger<<1|ObjDefFlag*", "trigger": "ZoneTrigger", "kind": "BlockKind*"}
-KINDS = {*BINARY, *SOUNDS, *TEXTS, *ROOM_LISTS, "offsets", "song.m4a", *(f"script.{name}" for name in scripts.LANGUAGES)}
+KINDS = {*BINARY, *TEXTS, *ROOM_LISTS, "offsets", "song.m4a", *(f"script.{name}" for name in scripts.LANGUAGES)}
 DIRECTIVES = {1: ".byte", 2: ".2byte", 4: ".4byte"}
 NO_ADDRESS = 0, 0xFFFFFFFF
 
@@ -82,6 +92,7 @@ class Extractor:
         self.names = {a: s.name for a, s in self.symbols.items()}
         self.ram = sorted(a for a, s in self.program.syms.items() if s.kind == "ram")
         self.languages = {}
+        self.colors = TileColors(program, self.rom).colors
 
     def file_of(self, address):
         i = bisect.bisect_right(self.files, address, key=lambda d: d[0]) - 1
@@ -110,7 +121,7 @@ class Extractor:
             if s.form in KINDS:
                 kinds[address] = s.form
                 end = address + (s.size or 0) + 3 & ~3
-                if s.form in {*BINARY, *SOUNDS, "offsets"} and s.size and self.file_of(end) and not any(a in self.symbols for a in range(address + s.size, end + 1)):
+                if s.form in {*BINARY, "offsets"} and s.size and self.file_of(end) and not any(a in self.symbols for a in range(address + s.size, end + 1)):
                     rest.add(end)
                 continue
             t = parse_type(s.form) if s.form else self.types.get(s.name)
@@ -211,7 +222,7 @@ class Extractor:
                 add(target, f"{self.names[span[0]]}_{(target - span[0]) // span[2]}")
             elif block.kind == "sprite" and f"{self.names[block.start]}Set" not in taken:
                 add(target, f"{self.names[block.start]}Set")
-            return target in self.names or block.kind in BINARY or block.kind in SOUNDS
+            return target in self.names or block.kind in BINARY
 
         for block in self.blocks:
             if block.kind == "song.m4a":
@@ -498,7 +509,7 @@ class Extractor:
                 yield scripts.write(language, command, self.reference) + "\n"
 
     def block_lines(self, block, file):
-        if block.kind in BINARY or block.kind in SOUNDS:
+        if block.kind in BINARY:
             yield from self.binary_lines(block, file)
         elif block.kind in TEXTS:
             for address, text in self.strings(block):
@@ -521,19 +532,44 @@ class Extractor:
             yield from self.byte_lines(block.start, block.end)
 
     def binary_lines(self, block, file):
-        """The bytes go to a file of their own. A name in the middle splits what is included, not the file."""
-        path, data = f"{file}/{self.names[block.start]}", self.bytes(block.start, block.end)
-        if block.kind in SOUNDS:
-            self.save(f"{path}.{SOUNDS[block.kind]}", samples.decode(data, samples.is_signed(path)) if block.kind == "sample"
-                      else songs.decode(data, self.names[block.start]))
-            path = f"{path.replace('data', 'build/assets', 1)}.{block.kind}"
-        else:
-            path += f".{BINARY[block.kind]}"
-            self.save(path, data)
+        """The bytes go to a file of their own. A name in the middle splits what is included, not the file, apart from the
+        set of a sprite: its two halves are two files, so that they can grow."""
+        data, kind = self.bytes(block.start, block.end), PACKED.get(block.kind, block.kind)
+        end, how = len(data), ""
+        if block.kind in PACKED:
+            data, end, how = pack.unpack(data)
+        name, built = f"{file}/{self.names[block.start]}", FILES[kind][1] + how
         places = self.labels_in(block.start, block.end)
-        for start, end in zip(places, places[1:] + [None]):
-            part = "" if len(places) == 1 else f", {start - block.start}" + (f", {end - start}" if end else "")
-            yield self.label(start) + f"\t.incbin \"{path}\"{part}\n"
+        if kind == "sprite":
+            sprite, header, end = sprites.decode(data)
+            self.save(f"{name}.{FILES[kind][0]}", sprites.to_text(sprite))
+            if places != [block.start, block.start + header]:
+                sys.exit(f"{block.start:08X}: a sprite has two names, its own and that of its header")
+            pieces = [("cells", ""), ("anims", "")]
+        else:
+            self.save(f"{name}.{FILES[kind][0]}", self.readable(block.start, kind, data))
+            pieces = [(built, "" if len(places) == 1 else f", {start - block.start}" + (f", {stop - start}" if stop else ""))
+                      for start, stop in zip(places, places[1:] + [None])]
+        if built != FILES[kind][0]:
+            name = name.replace("data", "build/assets", 1)
+        for start, (built, part) in zip(places, pieces):
+            yield self.label(start) + f"\t.incbin \"{name}.{built}\"{part}\n"
+        yield from self.byte_lines(block.start + end, block.end)
+
+    def readable(self, address, kind, data):
+        """What the file in data/ has for these bytes."""
+        if kind == "tiles":
+            colors = self.colors.get(address)
+            if colors is None:
+                return gfx.decode(data, 4)
+            block = self.blocks[bisect.bisect_right(self.blocks, colors.palette, key=lambda b: b.start) - 1]
+            count = min((block.end - colors.palette) // 32, 16)  # how many palettes follow there
+            banks = [colors.banks.get(tile, 0) for tile in range(len(data) // 32)]
+            palette = palettes.rgb(self.bytes(colors.palette, colors.palette + 32 * count))
+            return gfx.decode(data, 4, palette, [bank if bank < count else 0 for bank in banks])
+        if kind == "sample":
+            return samples.decode(data, samples.is_signed(self.file_of(address)[2]))
+        return {"palette": palettes.decode, "song": lambda song: songs.decode(song, self.names[address])}.get(kind, bytes)(data)
 
     def song_lines(self, block):
         """The tracks with a command in each line, and the header. The file that has the songs includes the names."""
